@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "published_at": "2026-12-21T23:40:00.000Z",
+  "published_at": "2026-12-21T23:40:01.000Z",
   "entries": [
     {
       "id": "BFIT-00001",
@@ -3495,22 +3495,41 @@
       "easier": "Use a smaller slow circle with both hands and supporting knee stable.",
       "harder": "Increase the circle size only while the trunk stays still.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a padded nonslip floor. Keep the circle small enough to avoid twisting the trunk or shifting abruptly onto the supporting arm. Stop if hip, wrist or knee pain develops.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Hip flexors",
+        "Gluteus maximus",
+        "Gluteus medius",
+        "Deep hip rotators",
+        "Hip adductors"
+      ],
+      "muscles_secondary": [
+        "Abdominal wall",
+        "Obliques",
+        "Deltoids"
+      ],
+      "movement_pattern": "Hip circumduction; controlled mobility",
+      "laterality": "Unilateral",
+      "category": "Mobility",
+      "subtype": "Quadruped controlled hip rotation",
+      "equipment_required": [
+        "Stable nonslip floor"
+      ],
+      "equipment_optional": [
+        "Mat",
+        "Knee padding"
+      ],
+      "equipment_alternatives": [
+        "Smaller quadruped hip circle"
+      ],
+      "starting_position": "Hands under shoulders, knees under hips, spine comfortable.",
+      "setup": "Pad knees and establish stable hand and knee support before lifting one bent leg.",
+      "breathing": "Breathe normally throughout the circle.",
+      "execution_feel": "The working hip moves through a controlled circle while the trunk remains steady.",
+      "prerequisites": [
+        "Comfortable quadruped support and unloaded hip movement"
+      ]
     },
     {
       "id": "BFIT-00068",
@@ -3527,22 +3546,38 @@
       "easier": "Bend the knees more or shorten the walkout.",
       "harder": "Add a controlled push-up only when the basic version feels easy.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Keep the floor clear and hands secure. Shorten the walkout or bend the knees if the back sags or balance changes. Return slowly to standing; stop for pain or dizziness.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Abdominal wall",
+        "Deltoids",
+        "Hip flexors"
+      ],
+      "muscles_secondary": [
+        "Hamstrings",
+        "Gluteus maximus",
+        "Serratus anterior",
+        "Triceps brachii"
+      ],
+      "movement_pattern": "Hip hinge; walkout; anti-extension",
+      "laterality": "Bilateral with alternating hand steps",
+      "category": "Mobility & conditioning",
+      "subtype": "Standing-to-plank walkout",
+      "equipment_required": [
+        "Clear nonslip floor"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Shortened bent-knee walkout"
+      ],
+      "starting_position": "Stand with feet comfortable and a clear path in front.",
+      "setup": "Rehearse a hinge and supported plank; bend knees to reach the floor without forcing a stretch.",
+      "breathing": "Breathe steadily through the walkout and return.",
+      "execution_feel": "Trunk and shoulders support the plank; hips fold comfortably on return.",
+      "prerequisites": [
+        "Comfortable floor transfer",
+        "stable supported plank"
+      ]
     },
     {
       "id": "BFIT-00069",
@@ -3562,22 +3597,40 @@
       "easier": "Easier: pogos without the rope if impact is suitable; step-pattern practice if it is not.",
       "harder": "Increase pace, or add double-unders once basic timing is solid.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Check the rope and clearance; wear suitable footwear and keep bounces low. Stop when timing or landing control deteriorates. Use stepping rather than hopping if impact is unsuitable.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Gastrocnemius",
+        "Soleus",
+        "Quadriceps"
+      ],
+      "muscles_secondary": [
+        "Gluteus maximus",
+        "Foot intrinsic muscles",
+        "Forearm muscles",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Repeated bilateral jump and landing; conditioning",
+      "laterality": "Bilateral",
+      "category": "Conditioning & coordination",
+      "subtype": "Basic rope bounce",
+      "equipment_required": [
+        "Suitable jump rope",
+        "Level nonslip surface",
+        "Clear overhead space"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Rope-free step-pattern practice or low pogo"
+      ],
+      "starting_position": "Stand tall with feet close together, handles at sides and rope behind heels.",
+      "setup": "Choose rope length suited to the user; clear the full rope arc and start with small bounces.",
+      "breathing": "Breathe naturally during short bouts.",
+      "execution_feel": "Small rhythmic ankle-driven contacts with soft knees and relaxed wrists.",
+      "prerequisites": [
+        "Comfortable low-impact step rhythm",
+        "tolerance of low two-foot bounces"
+      ]
     },
     {
       "id": "BFIT-00070",
@@ -3596,22 +3649,36 @@
       "easier": "Reduce the size of the circle.",
       "harder": "Make the circle slightly larger only while the thigh stays still and the motion remains comfortable.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Keep the thigh supported and rotate only slightly with the knee bent. Do not force rotation or apply external pressure. Stop for joint pain, catching or instability.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Quadriceps",
+        "Hamstrings",
+        "Popliteus"
+      ],
+      "muscles_secondary": [
+        "Gastrocnemius"
+      ],
+      "movement_pattern": "Knee flexion and extension; controlled tibial rotation",
+      "laterality": "Unilateral",
+      "category": "Mobility",
+      "subtype": "Seated knee controlled articular rotation",
+      "equipment_required": [
+        "Stable nonrolling seat"
+      ],
+      "equipment_optional": [
+        "Thigh support"
+      ],
+      "equipment_alternatives": [
+        "Small unloaded knee bend and straighten"
+      ],
+      "starting_position": "Sit with thigh supported and foot free to move.",
+      "setup": "Choose seat height that supports balance and permits unloaded lower-leg movement.",
+      "breathing": "Breathe normally.",
+      "execution_feel": "Small controlled knee motion without lifting or twisting the thigh.",
+      "prerequisites": [
+        "Comfortable unloaded knee movement"
+      ]
     },
     {
       "id": "BFIT-00071",
@@ -3628,22 +3695,40 @@
       "easier": "Use less resistance or a securely anchored band pulldown (BFIT-00154) with controlled range.",
       "harder": "Increase resistance, or slow the release phase.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Confirm the bar attachment, pin and thigh pad are secure. Pull toward the upper chest rather than behind the neck. Return the bar under control before leaving the seat; avoid letting the stack drop.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Latissimus dorsi",
+        "Teres major",
+        "Biceps brachii"
+      ],
+      "muscles_secondary": [
+        "Brachialis",
+        "Lower trapezius",
+        "Rhomboids",
+        "Posterior deltoids",
+        "Forearm muscles"
+      ],
+      "movement_pattern": "Vertical pull; shoulder adduction; elbow flexion",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Seated cable vertical pull",
+      "equipment_required": [
+        "Lat pulldown machine",
+        "Compatible overhead bar"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Securely anchored band pulldown BFIT-00154"
+      ],
+      "starting_position": "Sit beneath the bar with feet supported, thigh pad secure and arms comfortably overhead.",
+      "setup": "Have staff demonstrate model, pin, thigh restraint and safe bar return; select comfortable grip and light load.",
+      "breathing": "Exhale while pulling; inhale during controlled return.",
+      "execution_feel": "Back and upper arms pull elbows down without jerking or leaning far backward.",
+      "prerequisites": [
+        "Model-specific demonstration",
+        "comfortable overhead reach"
+      ]
     },
     {
       "id": "BFIT-00072",
@@ -3661,24 +3746,40 @@
       "cues": "Stick each landing before repeating; reduce travel distance when balance or alignment becomes inconsistent.",
       "mistakes": "Landing with a stiff, straight leg.",
       "easier": "Make a smaller bound, or begin with a controlled lateral step-and-stick before adding a jump.",
-      "harder": "Bound further, or chain reps together without a full stop.",
+      "harder": "Increase distance slightly only after repeated stable landings; continuous bounds are a separate progression once individual contacts are controlled.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Start with a short submaximal bound on a dry level surface. Hold each landing before reversing; stop if balance or landing alignment is lost. Do not chain bounds until repeated single landings are controlled.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Gluteus maximus",
+        "Gluteus medius",
+        "Quadriceps",
+        "Calves"
+      ],
+      "muscles_secondary": [
+        "Hamstrings",
+        "Hip adductors",
+        "Obliques",
+        "Foot intrinsic muscles"
+      ],
+      "movement_pattern": "Lateral jump; unilateral landing; deceleration",
+      "laterality": "Alternating unilateral",
+      "category": "Plyometrics & power",
+      "subtype": "Side-to-side single-leg bound",
+      "equipment_required": [
+        "Clear level nonslip landing area"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Lateral step-and-stick"
+      ],
+      "starting_position": "Stand balanced on one leg with hip and knee softly bent.",
+      "setup": "Check side clearance; rehearse a step-and-stick and a very short bound.",
+      "breathing": "Breathe naturally; brace lightly during landing.",
+      "execution_feel": "Hip, knee and ankle absorb lateral landing without uncontrolled inward collapse.",
+      "prerequisites": [
+        "Controlled lateral step and stable single-leg landing"
+      ]
     },
     {
       "id": "BFIT-00073",
@@ -3698,22 +3799,39 @@
       "easier": "Hold a sturdy support, take a shorter step and stay shallow.",
       "harder": "Gradually increase the lateral step or depth without losing alignment.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use fixed support that cannot move and a dry floor. Keep the stepping foot planted and do not force depth or inner-thigh stretch; return before balance deteriorates.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Quadriceps",
+        "Gluteus maximus",
+        "Hip adductors"
+      ],
+      "muscles_secondary": [
+        "Gluteus medius",
+        "Hamstrings",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Lateral lunge; frontal-plane weight shift",
+      "laterality": "Alternating unilateral emphasis",
+      "category": "Strength",
+      "subtype": "Supported bodyweight lateral lunge",
+      "equipment_required": [
+        "Fixed rail or stable hand support",
+        "Level nonslip floor"
+      ],
+      "equipment_optional": [
+        "Dumbbell only with secure support and appropriate ability"
+      ],
+      "equipment_alternatives": [
+        "Shallow supported lateral weight shift"
+      ],
+      "starting_position": "Stand upright beside fixed support with feet stable.",
+      "setup": "Place support within reach; choose a short lateral step and manageable depth.",
+      "breathing": "Inhale during descent; exhale returning to standing.",
+      "execution_feel": "Stepping thigh and hip work while the other leg stays comfortably extended.",
+      "prerequisites": [
+        "Comfortable supported lateral weight shift"
+      ]
     },
     {
       "id": "BFIT-00074",
@@ -3732,22 +3850,37 @@
       "easier": "Remove the dumbbell and perform a supported, shallow lateral lunge.",
       "harder": "Add modest load or controlled depth once bodyweight form is steady.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Clear space on both sides, keep the weight close, and use a short controlled step initially. Do not force range or continue through groin or knee pain. Set the dumbbell down safely after the set.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Quadriceps",
+        "Gluteus maximus",
+        "Hip adductors"
+      ],
+      "muscles_secondary": [
+        "Gluteus medius",
+        "Hamstrings",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Lateral lunge; frontal-plane weight shift",
+      "laterality": "Alternating unilateral emphasis",
+      "category": "Strength",
+      "subtype": "Loaded lateral lunge",
+      "equipment_required": [
+        "One manageable dumbbell",
+        "Clear level floor"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Supported bodyweight lateral lunge BFIT-00073"
+      ],
+      "starting_position": "Stand with dumbbell held securely close to chest.",
+      "setup": "Rehearse the lateral step unloaded; choose load and step length that allow a stable return.",
+      "breathing": "Inhale while stepping and lowering; exhale on return.",
+      "execution_feel": "Stepping hip and thigh drive the return without trunk twisting.",
+      "prerequisites": [
+        "Controlled unloaded lateral lunge and safe weight handling"
+      ]
     },
     {
       "id": "BFIT-00075",
@@ -3766,22 +3899,37 @@
       "easier": "Easier: lateral step-touch.",
       "harder": "Increase speed or add a direction-change cue.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Keep feet from crossing and leave room to slow before reversing. Begin at a manageable pace on a nonslip surface; stop before fatigue causes uncontrolled steps.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Gluteus medius",
+        "Hip adductors",
+        "Quadriceps",
+        "Calves"
+      ],
+      "muscles_secondary": [
+        "Gluteus maximus",
+        "Hamstrings",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Lateral locomotion; change of direction",
+      "laterality": "Alternating lateral steps",
+      "category": "Agility & coordination",
+      "subtype": "Non-crossing side shuffle",
+      "equipment_required": [
+        "Clear dry level surface"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Lateral step-touch"
+      ],
+      "starting_position": "Stand in a comfortable athletic stance with knees softly bent.",
+      "setup": "Mark safe travel and braking space; rehearse slow sideways steps.",
+      "breathing": "Breathe naturally throughout the effort.",
+      "execution_feel": "Quick lateral steps with a controlled hip and knee bend when slowing.",
+      "prerequisites": [
+        "Comfortable lateral stepping and controlled stop"
+      ]
     },
     {
       "id": "BFIT-00076",
@@ -3798,22 +3946,34 @@
       "easier": "Reduce resistance or range.",
       "harder": "Increase resistance, or add a pause at the top.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Align the machine as instructed and use a comfortable arc. Do not snap the knees into lockout or let the stack slam. Return the pad to rest before exiting; stop for knee pain.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Quadriceps"
+      ],
+      "muscles_secondary": [
+        "Hip flexors",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Knee extension",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Seated machine knee isolation",
+      "equipment_required": [
+        "Seated leg extension machine"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Unloaded seated knee extension"
+      ],
+      "starting_position": "Sit with back supported and shin pad positioned according to the machine.",
+      "setup": "Have staff demonstrate pivot alignment, pad, pin, range and release; choose light load.",
+      "breathing": "Exhale on extension; inhale as knees bend.",
+      "execution_feel": "Front thighs straighten knees without jerking the pad or lifting hips.",
+      "prerequisites": [
+        "Model-specific demonstration",
+        "comfortable knee extension"
+      ]
     },
     {
       "id": "BFIT-00077",
@@ -3830,22 +3990,37 @@
       "easier": "Reduce the range or the weight.",
       "harder": "Increase weight once form is consistent.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Ask gym staff to demonstrate the machine and its safety stops if unfamiliar. Do not force a deep position or snap your knees straight.",
+      "safety": "Confirm safety stops and release mechanism before loading. Lower only while pelvis and back remain supported; avoid snapping knees straight. Reengage catches or return the platform to its designated rest position before exiting.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Quadriceps",
+        "Gluteus maximus"
+      ],
+      "muscles_secondary": [
+        "Adductor magnus",
+        "Hamstrings",
+        "Calves"
+      ],
+      "movement_pattern": "Squat-like leg press; hip and knee extension",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Machine compound lower-body press",
+      "equipment_required": [
+        "Leg press machine with functional safety stops",
+        "Foot platform"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Supported squat or sit-to-stand"
+      ],
+      "starting_position": "Sit or lie against backrest with both feet securely on platform.",
+      "setup": "Have staff demonstrate exact model, safety catches, range and safe exit; rehearse unloaded or light setup.",
+      "breathing": "Inhale during controlled descent; exhale while pressing, with appropriate bracing.",
+      "execution_feel": "Thighs and hips extend while back and pelvis stay supported.",
+      "prerequisites": [
+        "Model-specific demonstration",
+        "ability to control platform and engage stops"
+      ]
     },
     {
       "id": "BFIT-00078",
@@ -3860,24 +4035,43 @@
       "cues": "Generate power from coordinated hip and trunk rotation; keep the throw area clear and use a ball suitable for the wall or partner.",
       "mistakes": "Using an unsuitable wall or hard-rebound ball, crowding the rebound zone, or throwing only with the arms.",
       "easier": "Use a lighter ball, practice a slow unloaded torso turn, or use a controlled rotational chest pass in an approved space.",
-      "harder": "Use a heavier ball, or add a small step into the throw.",
+      "harder": "Increase intent or add a controlled step only after repeatable throws and safe ball recovery; select a ball that permits fast controlled movement rather than assuming heavier is better.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use only equipment and space rated for throws; keep bystanders outside the path and rebound zone. Let unpredictable rebounds settle rather than attempting a rushed catch. Reset feet before each effort and stop if control deteriorates.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Obliques",
+        "Gluteus maximus",
+        "Hip rotators"
+      ],
+      "muscles_secondary": [
+        "Pectoralis major",
+        "Deltoids",
+        "Abdominal wall",
+        "Quadriceps",
+        "Calves"
+      ],
+      "movement_pattern": "Rotational throw; transverse-plane power",
+      "laterality": "Alternating sides",
+      "category": "Plyometrics & power",
+      "subtype": "Side-on medicine-ball throw",
+      "equipment_required": [
+        "Throw-rated medicine ball",
+        "Approved throwing wall or clearly designated competent partner setup",
+        "Clear rebound area"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Unloaded controlled rotational rehearsal"
+      ],
+      "starting_position": "Stand side-on to target with feet stable and ball held in both hands.",
+      "setup": "Confirm wall and ball compatibility, rebound clearance and agreed partner readiness; rehearse slowly before throwing.",
+      "breathing": "Exhale during the throw; reset breathing between efforts.",
+      "execution_feel": "Hips and trunk rotate together to transfer force through the arms.",
+      "prerequisites": [
+        "Comfortable rotation",
+        "safe throwing technique and approved space"
+      ]
     },
     {
       "id": "BFIT-00079",
@@ -3894,22 +4088,39 @@
       "easier": "Slow the pace significantly.",
       "harder": "Increase cadence in short intervals while keeping shoulders supported over hands and hips steady; slow down when form changes.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Keep hands secure on a stable surface and move one foot at a time. Slow or elevate the hands if hips sag or shoulders shift. Lower knees to finish; stop for wrist, shoulder or back pain.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Hip flexors",
+        "Abdominal wall"
+      ],
+      "muscles_secondary": [
+        "Obliques",
+        "Deltoids",
+        "Serratus anterior",
+        "Quadriceps",
+        "Triceps brachii"
+      ],
+      "movement_pattern": "Alternating hip flexion; plank anti-extension; conditioning",
+      "laterality": "Alternating unilateral",
+      "category": "Core & conditioning",
+      "subtype": "High-plank knee drive",
+      "equipment_required": [
+        "Clear nonslip floor"
+      ],
+      "equipment_optional": [
+        "Firm elevated support for regression"
+      ],
+      "equipment_alternatives": [
+        "Slow alternating elevated knee drive"
+      ],
+      "starting_position": "Start in a high plank, hands under shoulders and feet behind.",
+      "setup": "Rehearse a stable supported plank and slow knee drives before adding cadence.",
+      "breathing": "Breathe continuously; exhale gently on knee drive as needed.",
+      "execution_feel": "Front of hips moves while shoulders and trunk remain supported.",
+      "prerequisites": [
+        "Comfortable high plank or supported incline plank"
+      ]
     },
     {
       "id": "BFIT-00080",
@@ -3929,22 +4140,34 @@
       "easier": "Turn a few degrees each way with eyes and chin level, staying comfortable.",
       "harder": "Slowly explore a slightly wider comfortable range, never forcing it.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Move slowly without using your hands to force rotation. Stop for pain, dizziness, visual changes or numbness; seek medical advice for unexplained symptoms.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
+      "muscles_primary": [
+        "Sternocleidomastoid",
+        "Splenius capitis",
+        "Cervical rotators"
+      ],
+      "muscles_secondary": [
+        "Deep neck stabilizers"
+      ],
+      "movement_pattern": "Cervical rotation; controlled mobility",
+      "laterality": "Alternating sides",
+      "category": "Mobility",
+      "subtype": "Unloaded neck rotation",
       "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_optional": [
+        "Stable nonrolling chair"
+      ],
+      "equipment_alternatives": [
+        "Smaller comfortable head turn"
+      ],
+      "starting_position": "Sit or stand upright with eyes level and shoulders relaxed.",
+      "setup": "Choose a stable position and a small comfortable range without external pressure.",
+      "breathing": "Breathe naturally.",
+      "execution_feel": "Gentle head turning without shoulder rotation, dizziness or pinching.",
+      "prerequisites": [
+        "Comfortable unloaded neck movement"
+      ]
     },
     {
       "id": "BFIT-00081",
@@ -3963,22 +4186,32 @@
       "easier": "Make a small chin glide while sitting upright with the eyes level.",
       "harder": "Hold the gentle retraction briefly without tensing the neck.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Do not force the head backward or press with your hands. Keep the motion small and stop if pain, dizziness or radiating symptoms occur.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
+      "muscles_primary": [
+        "Deep cervical flexors"
+      ],
+      "muscles_secondary": [
+        "Cervical stabilizers"
+      ],
+      "movement_pattern": "Cervical retraction; controlled mobility",
+      "laterality": "Bilateral",
+      "category": "Mobility",
+      "subtype": "Gentle chin glide",
       "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_optional": [
+        "Stable chair"
+      ],
+      "equipment_alternatives": [
+        "Smaller chin glide"
+      ],
+      "starting_position": "Sit or stand tall with eyes level and chin relaxed.",
+      "setup": "Keep shoulders relaxed; move the head straight back rather than tilting down.",
+      "breathing": "Breathe naturally during glide and release.",
+      "execution_feel": "A small controlled chin movement without jaw clenching or pressure.",
+      "prerequisites": [
+        "Comfortable neutral head position"
+      ]
     },
     {
       "id": "BFIT-00082",
@@ -3997,22 +4230,34 @@
       "easier": "Use small, slow side-to-side movements in the comfortable front half of the arc.",
       "harder": "Slightly expand the comfortable half-circle while avoiding pressure or dizziness.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Keep the arc slow, small and in front of the body. Avoid backward circles, forced stretching or external pressure. Stop for pain, dizziness or visual changes.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Sternocleidomastoid",
+        "Splenius capitis",
+        "Cervical lateral flexors"
+      ],
+      "muscles_secondary": [
+        "Deep neck stabilizers"
+      ],
+      "movement_pattern": "Cervical flexion and lateral flexion; controlled mobility",
+      "laterality": "Alternating sides",
+      "category": "Mobility",
+      "subtype": "Gentle front-half neck arc",
+      "equipment_required": [
+        "Stable nonrolling seat"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Small separate neck turns or side bends"
+      ],
+      "starting_position": "Sit upright with shoulders relaxed and chin slightly lowered.",
+      "setup": "Use a small front-half arc; avoid rolling the head backward or forcing end range.",
+      "breathing": "Breathe naturally throughout.",
+      "execution_feel": "Gentle movement through the front arc without dizziness or joint pressure.",
+      "prerequisites": [
+        "Comfortable small unloaded neck motions"
+      ]
     },
     {
       "id": "BFIT-00083",
@@ -4031,22 +4276,43 @@
       "easier": "Use a lighter bar and controlled overhead range; a dumbbell press may suit some readers.",
       "harder": "Increase load gradually while keeping balance and trunk control.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a rack and clear overhead space. Start light, avoid excessive back arch and return the bar to shoulder height under control before reracking. Get competent instruction if unfamiliar with barbell handling.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Anterior deltoids",
+        "Lateral deltoids",
+        "Triceps brachii"
+      ],
+      "muscles_secondary": [
+        "Upper trapezius",
+        "Serratus anterior",
+        "Rotator cuff",
+        "Abdominal wall",
+        "Gluteus maximus"
+      ],
+      "movement_pattern": "Vertical push; shoulder elevation; elbow extension",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Standing barbell overhead press",
+      "equipment_required": [
+        "Barbell",
+        "Suitable plates",
+        "Collars",
+        "Stable rack",
+        "Clear overhead space"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Light dumbbell overhead press or unloaded rehearsal"
+      ],
+      "starting_position": "Stand with bar supported near upper chest, feet stable and wrists comfortable.",
+      "setup": "Set rack height and secure plates; rehearse unrack and rerack with a manageable load and clear overhead path.",
+      "breathing": "Breathe and brace before pressing; reset breathing as the bar returns to shoulders.",
+      "execution_feel": "Shoulders and triceps drive the bar upward while trunk and feet stay steady.",
+      "prerequisites": [
+        "Comfortable overhead reach",
+        "safe barbell handling and rack setup"
+      ]
     },
     {
       "id": "BFIT-00084",
@@ -4065,22 +4331,41 @@
       "easier": "Lower the weight to shoulder height instead of overhead.",
       "harder": "Slow the descent to 3 seconds.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Learn an unloaded squat and a comfortable overhead reach separately before combining them. Stop if you lose balance or experience pain.",
+      "safety": "Keep the weight very light and the area clear. Stop the descent if balance or overhead alignment changes. Stand fully and lower the weight to a secure shoulder-height position before setting it down. Do not attempt if overhead control is uncertain.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Quadriceps",
+        "Gluteus maximus",
+        "Deltoids"
+      ],
+      "muscles_secondary": [
+        "Adductor magnus",
+        "Rotator cuff",
+        "Serratus anterior",
+        "Obliques",
+        "Erector spinae"
+      ],
+      "movement_pattern": "Squat; unilateral overhead support; trunk anti-lateral flexion",
+      "laterality": "Bilateral lower body with unilateral load",
+      "category": "Strength & stability",
+      "subtype": "Single-arm overhead loaded squat",
+      "equipment_required": [
+        "One very light dumbbell",
+        "Clear overhead and floor space"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Unloaded squat or light shoulder-height hold"
+      ],
+      "starting_position": "Stand with feet stable and one light dumbbell securely overhead.",
+      "setup": "Practice unloaded squat and overhead reach separately; use a load that can be lowered safely.",
+      "breathing": "Breathe steadily with light bracing; exhale as you stand.",
+      "execution_feel": "Legs drive the squat while shoulder and trunk maintain a controlled overhead position.",
+      "prerequisites": [
+        "Controlled squat",
+        "comfortable overhead reach",
+        "safe dumbbell handling"
+      ]
     },
     {
       "id": "BFIT-00085",
@@ -4097,22 +4382,36 @@
       "easier": "Make the movement smaller.",
       "harder": "Pause for two seconds at each end without bracing hard.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Do not force the lower back flat or arch it maximally. Keep the motion gentle; stop for back or hip pain and change position slowly.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Abdominal wall",
+        "Gluteus maximus"
+      ],
+      "muscles_secondary": [
+        "Erector spinae",
+        "Hip flexors"
+      ],
+      "movement_pattern": "Pelvic anterior and posterior tilt; lumbopelvic mobility",
+      "laterality": "Bilateral",
+      "category": "Mobility",
+      "subtype": "Unloaded pelvic control",
+      "equipment_required": [
+        "Comfortable floor or stable wall"
+      ],
+      "equipment_optional": [
+        "Mat"
+      ],
+      "equipment_alternatives": [
+        "Small supine pelvic tilt"
+      ],
+      "starting_position": "Lie with knees bent and feet flat, or stand supported at a wall.",
+      "setup": "Choose a comfortable supported position and a small available pelvic motion.",
+      "breathing": "Exhale gently during posterior tilt; breathe normally as you release.",
+      "execution_feel": "Small pelvic movement changes low-back contact without forceful bracing.",
+      "prerequisites": [
+        "Comfortable supine or supported standing position"
+      ]
     },
     {
       "id": "BFIT-00086",
@@ -4131,22 +4430,40 @@
       "easier": "Drop to your knees, or shorten the hold time.",
       "harder": "Extend the hold, or lift one foot briefly.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a stable floor and comfortable elbow support. End the hold before trunk or shoulder position fails; lower knees first, then rest. Stop for shoulder or back pain.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Abdominal wall",
+        "Obliques"
+      ],
+      "muscles_secondary": [
+        "Gluteus maximus",
+        "Quadriceps",
+        "Deltoids",
+        "Serratus anterior"
+      ],
+      "movement_pattern": "Trunk anti-extension; isometric support",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Prone forearm isometric hold",
+      "equipment_required": [
+        "Nonslip floor"
+      ],
+      "equipment_optional": [
+        "Mat",
+        "Firm elevated support for regression"
+      ],
+      "equipment_alternatives": [
+        "Knee-supported or elevated forearm plank"
+      ],
+      "starting_position": "Place forearms on floor with elbows under shoulders and feet behind.",
+      "setup": "Pad elbows; choose a hold duration and support position that permit steady breathing and alignment.",
+      "breathing": "Breathe continuously; avoid prolonged breath-holding.",
+      "execution_feel": "Abdomen and glutes support the trunk without lower-back sag.",
+      "prerequisites": [
+        "Comfortable forearm support",
+        "controlled knee-supported plank"
+      ]
     },
     {
       "id": "BFIT-00087",
@@ -4163,22 +4480,39 @@
       "easier": "Widen your feet for more stability.",
       "harder": "Narrow your feet, or slow the tap.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use secure hand support and a stance wide enough to stay balanced. Tap slowly without rolling hips or collapsing through the shoulder. Return both hands to support and lower knees to finish.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Obliques",
+        "Abdominal wall"
+      ],
+      "muscles_secondary": [
+        "Deltoids",
+        "Serratus anterior",
+        "Triceps brachii",
+        "Gluteus medius"
+      ],
+      "movement_pattern": "Trunk anti-rotation; alternating upper-limb support",
+      "laterality": "Alternating unilateral arm support",
+      "category": "Strength",
+      "subtype": "High-plank stability drill",
+      "equipment_required": [
+        "Clear nonslip floor"
+      ],
+      "equipment_optional": [
+        "Firm elevated support"
+      ],
+      "equipment_alternatives": [
+        "Elevated shoulder tap or wider feet"
+      ],
+      "starting_position": "Start in a high plank with hands under shoulders and feet comfortably apart.",
+      "setup": "Practice stable weight shifts before lifting a hand; choose wider stance if needed.",
+      "breathing": "Breathe continuously; exhale gently during each tap.",
+      "execution_feel": "Supporting shoulder and trunk resist rotation as one hand lifts.",
+      "prerequisites": [
+        "Comfortable high plank or elevated plank",
+        "controlled weight shift"
+      ]
     },
     {
       "id": "BFIT-00088",
@@ -4195,22 +4529,37 @@
       "easier": "Slide the hands on the floor.",
       "harder": "Lift the arms or add a brief hold.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use a comfortable arm position and stop for shoulder or back pain.",
+      "safety": "Keep neck supported, use a small lift and avoid forcing arms overhead or arching the back. Lower arms fully between efforts; stop for shoulder or back pain.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Lower trapezius",
+        "Serratus anterior"
+      ],
+      "muscles_secondary": [
+        "Deltoids",
+        "Rotator cuff",
+        "Middle trapezius"
+      ],
+      "movement_pattern": "Scapular upward rotation; shoulder elevation",
+      "laterality": "Bilateral",
+      "category": "Mobility & activation",
+      "subtype": "Prone unloaded Y raise",
+      "equipment_required": [
+        "Comfortable floor or mat"
+      ],
+      "equipment_optional": [
+        "Folded towel for forehead support"
+      ],
+      "equipment_alternatives": [
+        "Supported arm slide within comfortable range"
+      ],
+      "starting_position": "Lie prone with arms angled forward in a comfortable Y and forehead supported as needed.",
+      "setup": "Choose arm angle and height without shrugging or arching the back.",
+      "breathing": "Exhale gently as arms lift; inhale on lowering.",
+      "execution_feel": "Upper-back and shoulder-blade muscles guide a small lift without neck tension.",
+      "prerequisites": [
+        "Comfortable prone position and overhead arm range"
+      ]
     },
     {
       "id": "BFIT-00089",
@@ -4229,22 +4578,39 @@
       "easier": "Reduce the range of the pulse.",
       "harder": "Add a 1-second pause at the bottom of each pulse.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Do not force a wide stance or deep pulse. Rise enough to change foot position without twisting loaded knees; slow down or stop when balance or alignment changes.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Quadriceps",
+        "Gluteus maximus",
+        "Hip adductors"
+      ],
+      "muscles_secondary": [
+        "Gluteus medius",
+        "Hamstrings",
+        "Calves",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Squat; repeated partial-range hip and knee flexion",
+      "laterality": "Bilateral",
+      "category": "Strength & conditioning",
+      "subtype": "Narrow-to-wide squat pulse sequence",
+      "equipment_required": [
+        "Clear nonslip floor"
+      ],
+      "equipment_optional": [
+        "Fixed hand support for regression"
+      ],
+      "equipment_alternatives": [
+        "Shallower pulse in one comfortable stance"
+      ],
+      "starting_position": "Stand in a comfortable narrow squat stance with room to change foot position.",
+      "setup": "Rehearse both stances separately; stand enough to reposition feet securely.",
+      "breathing": "Breathe continuously through small pulses.",
+      "execution_feel": "Thighs and hips maintain controlled tension while feet stay stable.",
+      "prerequisites": [
+        "Controlled bodyweight squat in comfortable stances"
+      ]
     },
     {
       "id": "BFIT-00090",
@@ -4257,28 +4623,46 @@
       "equipment": "Dumbbells",
       "readiness": "Beginner",
       "purpose": "Combine punches and squats for full-body conditioning and coordination.",
-      "steps": "Stand with a light dumbbell in each hand. Reach one hand forward at a time for two controlled punches. Bring the weights back in, bend your hips and knees into a squat, then stand.",
+      "steps": "Stand with feet stable. Perform two controlled alternating punches with empty hands, then return hands toward the chest, bend hips and knees into a squat and stand. If using very light dumbbells for the slower strength-oriented version, use controlled arm reaches rather than ballistic punches.",
       "cues": "Keep your core braced through the punches so your torso doesn't twist wildly.",
       "mistakes": "Rushing the punches and losing squat form.",
-      "easier": "Remove the dumbbell and punch with open hands.",
+      "easier": "Use empty hands, slow reaches and a shallow squat.",
       "harder": "Add a small, quiet hop only after the squat and punches stay controlled; return to the no-hop version if landings become loud.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Prefer unweighted punches for faster efforts. Never snap or throw a dumbbell forward; keep weighted reaches slow and elbows soft. Clear space and omit hops if landing control is uncertain.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Quadriceps",
+        "Gluteus maximus",
+        "Anterior deltoids",
+        "Triceps brachii"
+      ],
+      "muscles_secondary": [
+        "Serratus anterior",
+        "Obliques",
+        "Hamstrings",
+        "Calves"
+      ],
+      "movement_pattern": "Conditioning; alternating horizontal arm reach; squat",
+      "laterality": "Alternating arms with bilateral squat",
+      "category": "Conditioning & coordination",
+      "subtype": "Controlled punch-and-squat sequence",
+      "equipment_required": [
+        "Clear floor and arm space"
+      ],
+      "equipment_optional": [
+        "Very light dumbbells for slow controlled reaches only"
+      ],
+      "equipment_alternatives": [
+        "Unweighted punches and shallower squat"
+      ],
+      "starting_position": "Stand tall with feet stable and hands near chest.",
+      "setup": "Rehearse unweighted reaches and squat separately; if using weights keep reaches slow and short.",
+      "breathing": "Exhale gently during reaches or stand; breathe throughout.",
+      "execution_feel": "Legs drive squat; shoulders and arms reach while trunk stays controlled.",
+      "prerequisites": [
+        "Comfortable squat and controlled unloaded arm reach"
+      ]
     },
     {
       "id": "BFIT-00091",
@@ -4297,22 +4681,40 @@
       "easier": "Step the feet out and in instead of hopping.",
       "harder": "Add a push-up between each jack.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a nonslip surface; keep hops small and stop if hips sag or shoulders shift. Step instead of hop when control or impact tolerance is uncertain. Lower knees before resting.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Abdominal wall",
+        "Gluteus medius",
+        "Hip adductors"
+      ],
+      "muscles_secondary": [
+        "Deltoids",
+        "Serratus anterior",
+        "Triceps brachii",
+        "Calves",
+        "Obliques"
+      ],
+      "movement_pattern": "Plank anti-extension; bilateral lateral foot hops; conditioning",
+      "laterality": "Bilateral",
+      "category": "Core & conditioning",
+      "subtype": "High-plank jumping jack",
+      "equipment_required": [
+        "Clear nonslip floor"
+      ],
+      "equipment_optional": [
+        "Firm elevated support for step regression"
+      ],
+      "equipment_alternatives": [
+        "Alternating plank side steps"
+      ],
+      "starting_position": "Start with hands under shoulders and feet together in a high plank.",
+      "setup": "Practice controlled lateral steps from stable plank before hopping.",
+      "breathing": "Breathe continuously throughout the bout.",
+      "execution_feel": "Trunk and shoulders remain steady as feet move apart and together.",
+      "prerequisites": [
+        "Controlled high plank and tolerance of small foot hops"
+      ]
     },
     {
       "id": "BFIT-00092",
@@ -4331,22 +4733,41 @@
       "easier": "Perform incline push-ups on a stable elevated surface.",
       "harder": "Gradually lower the hand support height or add controlled reps.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a stable floor and comfortable hand width. Lower only through a controlled shoulder range; stop before trunk position fails. Lower knees to rest rather than dropping to the floor.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Pectoralis major",
+        "Triceps brachii",
+        "Anterior deltoids"
+      ],
+      "muscles_secondary": [
+        "Serratus anterior",
+        "Rotator cuff",
+        "Abdominal wall",
+        "Gluteus maximus"
+      ],
+      "movement_pattern": "Horizontal push; elbow extension; trunk anti-extension",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Floor bodyweight press",
+      "equipment_required": [
+        "Clear nonslip floor"
+      ],
+      "equipment_optional": [
+        "Mat",
+        "Fixed elevated support for regression"
+      ],
+      "equipment_alternatives": [
+        "Incline push-up BFIT-00002"
+      ],
+      "starting_position": "Start in a high plank with hands slightly wider than shoulders and feet behind.",
+      "setup": "Set hands securely and choose a range or incline that preserves alignment.",
+      "breathing": "Inhale during lowering; exhale while pressing away.",
+      "execution_feel": "Chest and backs of upper arms work while trunk moves as a unit.",
+      "prerequisites": [
+        "Controlled incline push-up",
+        "comfortable wrist and shoulder support"
+      ]
     },
     {
       "id": "BFIT-00093",
@@ -4365,22 +4786,38 @@
       "easier": "Move the hands closer to a regular push-up width or use a stable incline.",
       "harder": "Add repetitions with a controlled range; wider hand placement is not required for progress.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Avoid extreme hand width or forced shoulder depth. Keep the surface secure and lower knees to finish if control fades; stop for shoulder or wrist pain.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Pectoralis major",
+        "Anterior deltoids",
+        "Triceps brachii"
+      ],
+      "muscles_secondary": [
+        "Serratus anterior",
+        "Rotator cuff",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Horizontal push; elbow extension; trunk anti-extension",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Modestly wide floor push-up",
+      "equipment_required": [
+        "Clear nonslip floor"
+      ],
+      "equipment_optional": [
+        "Fixed elevated support for regression"
+      ],
+      "equipment_alternatives": [
+        "Regular-width or incline push-up"
+      ],
+      "starting_position": "Start in a high plank with hands modestly wider than regular push-up stance.",
+      "setup": "Choose a hand width and depth that allow comfortable shoulders and stable hands.",
+      "breathing": "Inhale as you lower; exhale pressing away.",
+      "execution_feel": "Chest and arms press while shoulders remain comfortable and trunk moves together.",
+      "prerequisites": [
+        "Controlled regular-width or incline push-up"
+      ]
     },
     {
       "id": "BFIT-00094",
@@ -4397,22 +4834,44 @@
       "easier": "Use an assisted pull-up machine, a resistance band, or a lat pulldown while building the required strength.",
       "harder": "Add a pause near the top or add external weight after you can complete controlled full-range repetitions.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Check bar security and use a stable designated step when needed. Stop before grip fails; lower to a still hang and place feet securely before releasing. Added load requires experienced handling and an appropriate setup.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Latissimus dorsi",
+        "Teres major",
+        "Brachialis",
+        "Biceps brachii"
+      ],
+      "muscles_secondary": [
+        "Rhomboids",
+        "Lower trapezius",
+        "Posterior deltoids",
+        "Forearm muscles",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Vertical pull; shoulder adduction; elbow flexion",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Pronated-grip bodyweight pull",
+      "equipment_required": [
+        "Secure rated pull-up bar"
+      ],
+      "equipment_optional": [
+        "Stable designated mounting step",
+        "Suitable assistance equipment"
+      ],
+      "equipment_alternatives": [
+        "Assisted pull-up or lat pulldown BFIT-00071"
+      ],
+      "starting_position": "Hang from secure bar with palms facing away, hands comfortably spaced and body still.",
+      "setup": "Check installation and plan safe mounting/dismount; choose assistance before fatigue becomes limiting.",
+      "breathing": "Exhale while pulling; inhale during controlled lowering.",
+      "execution_feel": "Back and upper arms pull body upward without swinging or neck reaching.",
+      "prerequisites": [
+        "Secure grip",
+        "controlled assisted pull",
+        "safe dismount"
+      ]
     },
     {
       "id": "BFIT-00095",
@@ -4431,22 +4890,38 @@
       "easier": "Use both hands and a smaller turn. If single-leg balance is difficult, practice supported sideways weight shifts first; they are preparation, not the same exercise.",
       "harder": "Gradually increase the comfortable turn or reduce hand support only if balance stays steady.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "This is an advanced movement. Do not force hip rotation or attempt without stable support if balance is uncertain.",
+      "safety": "Use fixed support throughout and keep standing foot planted. Reduce turn if balance changes; return both feet to the floor before resting. Do not force rotation or continue through hip pain.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Gluteus medius",
+        "Gluteus maximus",
+        "Deep hip rotators"
+      ],
+      "muscles_secondary": [
+        "Hip adductors",
+        "Hamstrings",
+        "Obliques",
+        "Foot intrinsic muscles"
+      ],
+      "movement_pattern": "Single-leg hip hinge; hip rotation; balance",
+      "laterality": "Unilateral",
+      "category": "Mobility & stability",
+      "subtype": "Supported single-leg rotational hinge",
+      "equipment_required": [
+        "Fixed stable rail, rack or wall",
+        "Nonslip floor"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Supported lateral weight shift or smaller turn"
+      ],
+      "starting_position": "Stand on one leg beside fixed support, knee slightly bent and trunk hinged a little.",
+      "setup": "Use both hands if needed; practice a shallow supported hinge before adding pelvic rotation.",
+      "breathing": "Breathe steadily through the turn and return.",
+      "execution_feel": "Standing hip and foot maintain balance while pelvis rotates within a controlled range.",
+      "prerequisites": [
+        "Comfortable supported single-leg stance and hip hinge"
+      ]
     },
     {
       "id": "BFIT-00096",
@@ -4463,22 +4938,42 @@
       "easier": "Widen your feet for more stability, or drop to your knees.",
       "harder": "Narrow your foot stance to increase the balance challenge.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use flat-sided dumbbells that do not roll and keep the floor clear. Lower each weight fully before switching hands. Drop knees to exit before balance or grip fails.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Latissimus dorsi",
+        "Rhomboids",
+        "Middle trapezius",
+        "Obliques"
+      ],
+      "muscles_secondary": [
+        "Biceps brachii",
+        "Posterior deltoids",
+        "Abdominal wall",
+        "Gluteus medius",
+        "Triceps brachii"
+      ],
+      "movement_pattern": "Horizontal pull; plank anti-rotation",
+      "laterality": "Alternating unilateral row",
+      "category": "Strength",
+      "subtype": "Dumbbell row from high plank",
+      "equipment_required": [
+        "Two stable flat-sided nonrolling dumbbells",
+        "Nonslip level floor"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Knee-supported renegade row or supported one-arm row"
+      ],
+      "starting_position": "Grip stable dumbbells beneath shoulders in a plank with feet apart.",
+      "setup": "Test dumbbells cannot roll or tip; choose light load and a wide stable stance.",
+      "breathing": "Exhale while rowing; inhale during controlled lowering.",
+      "execution_feel": "Back pulls weight while supporting shoulder and trunk resist twisting.",
+      "prerequisites": [
+        "Controlled high plank",
+        "comfortable grip",
+        "supported row technique"
+      ]
     },
     {
       "id": "BFIT-00097",
@@ -4489,28 +4984,39 @@
       "equipment": "Bodyweight",
       "readiness": "Advanced",
       "purpose": "Build short-distance speed and the ability to produce force quickly.",
-      "steps": "Short, near-maximal sprints (e.g., 20 meters) with full recovery between efforts.",
+      "steps": "After a progressive warm-up, perform the assigned short accelerations or sprints with ample space to slow down. Walk or rest until recovered before starting the next effort. Build speed only as appropriate to your experience and program.",
       "cues": "Prioritize quality. Each sprint should be close to your best effort, not a pace you can sustain forever.",
       "mistakes": "Not resting long enough between sprints, turning it into a conditioning drill instead of a speed drill.",
       "easier": "Shorten the sprint distance or extend the rest.",
-      "harder": "Add more repeats, or shorten the rest between them.",
+      "harder": "Add a small number of quality repetitions only when speed and mechanics stay consistent; preserve full recovery. Short-rest sprint conditioning is a different session format.",
       "units": "minutes, distance, work/rest intervals",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a clear suitable surface and adequate run-out. Build speed progressively, recover fully between efforts and end the session when speed or mechanics decline. Stop for pain, dizziness or unusual symptoms.",
       "last_reviewed": "2026-10-24",
       "muscles_primary": [],
       "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "movement_pattern": "Sprint acceleration; high-speed locomotion; repeated efforts",
+      "laterality": "Alternating reciprocal",
+      "category": "Speed & power",
+      "subtype": "Repeated short sprint session format",
+      "equipment_required": [
+        "Suitable dry sprint surface",
+        "Clear run-out and recovery area"
+      ],
+      "equipment_optional": [
+        "Distance markers",
+        "Timing device"
+      ],
+      "equipment_alternatives": [
+        "Submaximal accelerations with full recovery"
+      ],
+      "starting_position": "Begin each repetition from a controlled standing or assigned start position.",
+      "setup": "Warm up progressively; mark distance and adequate stopping space; plan full recoveries.",
+      "breathing": "Breathe naturally during efforts and recover until ready for the next quality rep.",
+      "execution_feel": "Fast coordinated acceleration and relaxed running mechanics, with quality preserved between repetitions.",
+      "prerequisites": [
+        "Prior progressive sprint exposure",
+        "ability to accelerate and decelerate safely"
+      ]
     },
     {
       "id": "BFIT-00098",
@@ -4525,24 +5031,40 @@
       "cues": "Keep your chest and head gently lifted, squeezing your upper back throughout.",
       "mistakes": "Shrugging the shoulders up toward the ears instead of squeezing the back.",
       "easier": "Reduce the range of the arm sweep.",
-      "harder": "Slow the tempo, or hold light weights.",
+      "harder": "Slow the unloaded sweep or add a brief controlled pause at a comfortable position.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Keep range small enough to avoid shoulder pinching or neck strain. Use unloaded arms and a slow sweep; lower to the floor before resting.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Middle trapezius",
+        "Lower trapezius",
+        "Posterior deltoids"
+      ],
+      "muscles_secondary": [
+        "Rotator cuff",
+        "Rhomboids",
+        "Serratus anterior"
+      ],
+      "movement_pattern": "Shoulder circumduction; scapular control",
+      "laterality": "Bilateral",
+      "category": "Mobility & activation",
+      "subtype": "Prone unloaded arm sweep",
+      "equipment_required": [
+        "Comfortable floor or mat"
+      ],
+      "equipment_optional": [
+        "Forehead towel"
+      ],
+      "equipment_alternatives": [
+        "Smaller arm sweep with hands sliding"
+      ],
+      "starting_position": "Lie prone with arms alongside body and neck neutral.",
+      "setup": "Choose a comfortable arm arc and keep forehead supported if needed.",
+      "breathing": "Breathe naturally throughout the sweep.",
+      "execution_feel": "Shoulder blades and upper back guide the arms without excessive back arch.",
+      "prerequisites": [
+        "Comfortable prone position and unloaded shoulder movement"
+      ]
     },
     {
       "id": "BFIT-00099",
@@ -4562,22 +5084,38 @@
       "easier": "Practice a bodyweight hip hinge or use lighter dumbbells with a shorter lowering distance.",
       "harder": "Increase load slightly while keeping the weights close and maintaining the hinge.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use manageable weights and clear floor. Stop lowering before trunk control changes; do not chase floor contact. Stand fully and set weights down with a controlled supported hinge after the set.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Hamstrings",
+        "Gluteus maximus"
+      ],
+      "muscles_secondary": [
+        "Adductor magnus",
+        "Erector spinae",
+        "Abdominal wall",
+        "Forearm muscles",
+        "Latissimus dorsi"
+      ],
+      "movement_pattern": "Hip hinge; hip extension",
+      "laterality": "Bilateral independent-limb loading",
+      "category": "Strength",
+      "subtype": "Dumbbell Romanian deadlift",
+      "equipment_required": [
+        "Two manageable dumbbells",
+        "Clear level floor"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Bodyweight hip hinge or lighter shorter-range dumbbell hinge"
+      ],
+      "starting_position": "Stand tall with dumbbells near thighs, knees softly bent and feet stable.",
+      "setup": "Pick weights up safely; rehearse hips-back motion with weights close before increasing range.",
+      "breathing": "Inhale and brace during lowering; exhale on standing or reset between reps.",
+      "execution_feel": "Backs of thighs and hips load as hips travel backward while trunk stays steady.",
+      "prerequisites": [
+        "Controlled unloaded hip hinge and secure grip"
+      ]
     },
     {
       "id": "BFIT-00100",
@@ -4596,22 +5134,43 @@
       "easier": "Use an unloaded/light bar, shorten the lowering range, and practice a hip hinge.",
       "harder": "Increase load gradually without losing a controlled hip hinge or bar proximity.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use collars and a manageable load. Limit lowering range to a repeatable hinge without forced back rounding. Stand and return bar to rack or floor under control before releasing grip.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Hamstrings",
+        "Gluteus maximus"
+      ],
+      "muscles_secondary": [
+        "Adductor magnus",
+        "Erector spinae",
+        "Latissimus dorsi",
+        "Abdominal wall",
+        "Forearm muscles"
+      ],
+      "movement_pattern": "Hip hinge; hip extension",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Barbell Romanian deadlift",
+      "equipment_required": [
+        "Barbell",
+        "Suitable plates",
+        "Collars",
+        "Clear level floor"
+      ],
+      "equipment_optional": [
+        "Stable rack for starting and reracking"
+      ],
+      "equipment_alternatives": [
+        "Unloaded bar or light dumbbell Romanian deadlift"
+      ],
+      "starting_position": "Stand with bar near thighs, grip secure and knees softly bent.",
+      "setup": "Use a rack or safe lifting setup; secure plates and rehearse controlled hip hinge.",
+      "breathing": "Breathe and brace before lowering; reset breathing at top as needed.",
+      "execution_feel": "Hips move backward and hamstrings load while bar remains close.",
+      "prerequisites": [
+        "Controlled unloaded hinge",
+        "safe barbell handling"
+      ]
     },
     {
       "id": "BFIT-00101",
@@ -4621,29 +5180,44 @@
       "family": "Rotation and Throwing",
       "equipment": "Dumbbells",
       "readiness": "Intermediate",
-      "purpose": "Build rotational power and coordination through the trunk and hips.",
+      "purpose": "Develop controlled trunk rotation and seated trunk stability.",
       "steps": "Seated with knees bent, lean back slightly and rotate your torso side to side.",
       "cues": "Rotate from your ribcage, not just by swinging your arms.",
       "mistakes": "Moving fast instead of controlling the rotation.",
       "easier": "Keep your feet on the floor for more stability.",
-      "harder": "Lift your feet off the floor, or hold a light weight.",
+      "harder": "Increase controlled range slightly or use a light weight only after stable unloaded rotations with feet supported.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Keep feet supported initially and rotate slowly in a comfortable arc. Do not jerk a weight or force end-range. Sit upright and set any weight down before exiting; stop for back pain.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Obliques",
+        "Abdominal wall"
+      ],
+      "muscles_secondary": [
+        "Hip flexors",
+        "Erector spinae"
+      ],
+      "movement_pattern": "Trunk rotation; seated trunk stabilization",
+      "laterality": "Alternating sides",
+      "category": "Strength",
+      "subtype": "Seated controlled rotational exercise",
+      "equipment_required": [
+        "Comfortable floor"
+      ],
+      "equipment_optional": [
+        "Mat",
+        "Light dumbbell only after unloaded control"
+      ],
+      "equipment_alternatives": [
+        "Upright seated small-range trunk rotation"
+      ],
+      "starting_position": "Sit with knees bent, feet supported and torso slightly reclined if comfortable.",
+      "setup": "Start unloaded with feet planted; choose a small rotation without forced spinal flexion.",
+      "breathing": "Exhale gently as you turn; inhale toward center.",
+      "execution_feel": "Abdomen controls rotation rather than arms swinging across the body.",
+      "prerequisites": [
+        "Comfortable seated trunk rotation and balance"
+      ]
     },
     {
       "id": "BFIT-00102",
@@ -4660,22 +5234,35 @@
       "easier": "Use a smaller circle.",
       "harder": "Use a wall-supported plank position for more control demand.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use a fixed wall if supporting body weight. Keep circles small and slow; avoid forceful shrugging or painful shoulder range.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
+      "muscles_primary": [
+        "Trapezius",
+        "Serratus anterior",
+        "Rhomboids"
+      ],
+      "muscles_secondary": [
+        "Levator scapulae",
+        "Rotator cuff"
+      ],
+      "movement_pattern": "Scapular elevation, retraction, depression and protraction; mobility",
+      "laterality": "Bilateral",
+      "category": "Mobility",
+      "subtype": "Controlled shoulder-blade circle",
       "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_optional": [
+        "Stable wall for supported version"
+      ],
+      "equipment_alternatives": [
+        "Smaller unloaded shoulder-blade circle"
+      ],
+      "starting_position": "Stand or sit with arms relaxed, or place hands on fixed wall.",
+      "setup": "Choose stable support if used and keep elbows comfortably straight during wall version.",
+      "breathing": "Breathe naturally.",
+      "execution_feel": "Shoulder blades move smoothly over rib cage without neck strain.",
+      "prerequisites": [
+        "Comfortable shoulder-blade movement"
+      ]
     },
     {
       "id": "BFIT-00103",
@@ -4694,22 +5281,34 @@
       "easier": "Use a lighter stack setting and a smaller comfortable knee-bending arc.",
       "harder": "Add a few repetitions or a modest load increase while returning slowly.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Secure thigh restraint and confirm pad alignment before loading. Use a comfortable range and do not let the stack drop. Return the pad to rest before releasing the restraint and exiting.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Hamstrings"
+      ],
+      "muscles_secondary": [
+        "Gastrocnemius",
+        "Abdominal wall"
+      ],
+      "movement_pattern": "Knee flexion",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Seated machine hamstring isolation",
+      "equipment_required": [
+        "Seated leg curl machine with thigh restraint and lower-leg pad"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Unloaded seated knee flexion"
+      ],
+      "starting_position": "Sit with thighs supported, knees aligned with pivot and lower-leg pad positioned per model.",
+      "setup": "Have staff demonstrate restraints, pad, range, pin and release; begin light.",
+      "breathing": "Exhale bending knees; inhale during controlled return.",
+      "execution_feel": "Backs of thighs draw heels down and back while pelvis stays supported.",
+      "prerequisites": [
+        "Model-specific demonstration",
+        "comfortable knee bending"
+      ]
     },
     {
       "id": "BFIT-00104",
@@ -4726,22 +5325,40 @@
       "easier": "Reduce resistance.",
       "harder": "Increase resistance, or add a brief pause at full contraction.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Check seat, handle and pin settings; do not overreach or rock the torso to move the weight. Return handles and stack to rest before leaving the seat.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
-      "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "muscles_primary": [
+        "Latissimus dorsi",
+        "Rhomboids",
+        "Middle trapezius"
+      ],
+      "muscles_secondary": [
+        "Biceps brachii",
+        "Brachialis",
+        "Posterior deltoids",
+        "Forearm muscles"
+      ],
+      "movement_pattern": "Horizontal pull; shoulder extension; elbow flexion",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Seated machine row",
+      "equipment_required": [
+        "Seated row machine with pulling handles and seat"
+      ],
+      "equipment_optional": [
+        "Chest pad if provided"
+      ],
+      "equipment_alternatives": [
+        "Light supported dumbbell row"
+      ],
+      "starting_position": "Sit with feet supported, handles within reach and torso supported as machine allows.",
+      "setup": "Have staff demonstrate model adjustments and exit; select light load and comfortable starting reach.",
+      "breathing": "Exhale on pull; inhale on controlled return.",
+      "execution_feel": "Back and upper arms draw handles toward ribs without jerking torso.",
+      "prerequisites": [
+        "Model-specific demonstration",
+        "comfortable horizontal pulling"
+      ]
     },
     {
       "id": "BFIT-00105",
@@ -4751,31 +5368,47 @@
       ],
       "domain": "Conditioning & endurance",
       "family": "Conditioning",
-      "equipment": "Bodyweight or Light Dumbbell",
+      "equipment": "Bodyweight; clear floor and arm space",
       "readiness": "Beginner",
       "purpose": "Build work capacity and the ability to repeat effort.",
-      "steps": "Stand with a comfortable staggered stance and throw relaxed alternating punches into the air, returning hands to a ready position.",
+      "steps": "Stand with a comfortable staggered stance and throw relaxed alternating unweighted punches into the air, returning hands to a ready position. Keep elbows soft and add small controlled steps if appropriate.",
       "cues": "Do not snap the elbows into hard lockout. Allow comfortable foot and hip movement.",
       "mistakes": "Locking out the elbows aggressively on every punch.",
       "easier": "Easier: slower punches with minimal stepping. No weights needed.",
-      "harder": "Increase pace or add head movement between punches.",
+      "harder": "Increase unweighted cadence or add simple controlled footwork only while balance and arm control stay steady.",
       "units": "minutes, distance, work/rest intervals",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Use no hand weights for fast air punches. Keep elbows soft rather than snapping into lockout; slow footwork when balance changes. Stop for shoulder pain or unusual breathlessness.",
       "last_reviewed": "2026-10-24",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Anterior deltoids",
+        "Triceps brachii",
+        "Serratus anterior"
+      ],
+      "muscles_secondary": [
+        "Obliques",
+        "Gluteus medius",
+        "Calves",
+        "Biceps brachii"
+      ],
+      "movement_pattern": "Alternating punches; footwork; conditioning",
+      "laterality": "Alternating unilateral",
+      "category": "Conditioning & coordination",
+      "subtype": "Unweighted shadowboxing",
+      "equipment_required": [
+        "Clear nonslip floor and arm space"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Slow stationary unweighted punches"
+      ],
+      "starting_position": "Stand in a comfortable staggered stance with relaxed hands near chest.",
+      "setup": "Clear the full arm and footwork area; rehearse slow unweighted punches and returns.",
+      "breathing": "Exhale gently during punches and breathe naturally between them.",
+      "execution_feel": "Arms reach and return smoothly with comfortable trunk and foot movement.",
+      "prerequisites": [
+        "Comfortable unloaded shoulder and elbow movement",
+        "standing balance"
+      ]
     },
     {
       "id": "BFIT-00106",
@@ -4792,22 +5425,37 @@
       "easier": "Reduce resistance.",
       "harder": "Increase resistance once form is consistent.",
       "units": "repetitions, sets; per side where applicable",
-      "safety": "Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.",
+      "safety": "Confirm seat and pin are secure and handles start in a comfortable range. Do not force deep shoulder positions or snap elbows straight. Return handles and stack to rest before leaving.",
       "last_reviewed": "2026-11-27",
-      "muscles_primary": [],
-      "muscles_secondary": [],
-      "movement_pattern": "",
-      "laterality": "",
-      "category": "",
-      "subtype": "",
-      "equipment_required": [],
+      "muscles_primary": [
+        "Anterior deltoids",
+        "Lateral deltoids",
+        "Triceps brachii"
+      ],
+      "muscles_secondary": [
+        "Serratus anterior",
+        "Upper trapezius",
+        "Rotator cuff"
+      ],
+      "movement_pattern": "Vertical push; shoulder elevation; elbow extension",
+      "laterality": "Bilateral",
+      "category": "Strength",
+      "subtype": "Seated machine overhead press",
+      "equipment_required": [
+        "Seated shoulder press machine"
+      ],
       "equipment_optional": [],
-      "equipment_alternatives": [],
-      "starting_position": "",
-      "setup": "",
-      "breathing": "",
-      "execution_feel": "",
-      "prerequisites": []
+      "equipment_alternatives": [
+        "Light seated dumbbell press or unloaded overhead reach"
+      ],
+      "starting_position": "Sit with feet supported, handles near shoulder height and back supported.",
+      "setup": "Have staff demonstrate model seat, starting range, pin and safe release; choose a light load.",
+      "breathing": "Exhale pressing upward; inhale on controlled descent.",
+      "execution_feel": "Shoulders and backs of upper arms press without forced range or back arch.",
+      "prerequisites": [
+        "Model-specific demonstration",
+        "comfortable overhead reach"
+      ]
     },
     {
       "id": "BFIT-00107",

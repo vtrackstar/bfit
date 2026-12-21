@@ -89,3 +89,20 @@ for(let n=31;n<=66;n++){
 assert.ok(!snapshot.entries.find(e=>e.id==='BFIT-00032').muscles_primary.concat(snapshot.entries.find(e=>e.id==='BFIT-00032').muscles_secondary).some(m=>/pector|chest/i.test(m)),'Optional push-up must not assign chest to canonical burpees');
 assert.ok(!snapshot.entries.find(e=>e.id==='BFIT-00063').muscles_primary.concat(snapshot.entries.find(e=>e.id==='BFIT-00063').muscles_secondary).some(m=>/biceps/i.test(m)),'Hanging knee raise must not be assigned biceps');
 console.log('PASS expanded editorial metadata BFIT-00031–00066');
+
+// Expanded metadata batch BFIT-00067 through BFIT-00106.
+// A session format (repeated sprints) intentionally does not assign a fixed muscle group.
+for(let n=67;n<=106;n++){
+ const id='BFIT-'+String(n).padStart(5,'0');
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(id!=='BFIT-00097') assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(e.safety&&!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00097').harder,/preserve full recovery/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00105').equipment,/Bodyweight/);
+assert.doesNotMatch(snapshot.entries.find(e=>e.id==='BFIT-00105').equipment,/dumbbell/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00077').safety,/catches|designated rest position/i);
+console.log('PASS expanded editorial metadata BFIT-00067–00106');
