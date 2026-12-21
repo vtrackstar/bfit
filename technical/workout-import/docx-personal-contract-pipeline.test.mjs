@@ -18,7 +18,7 @@ const normalized={
   ]}
  ]
 };
-const docxCell=text=>({text,gridSpan:1,verticalMerge:null,hasNestedTable:false,paragraphs:text?[{index:0,text,style:"Normal",numbering:null,breaks:[]}]:[]});
+const docxCell=value=>{const paragraphs=(Array.isArray(value)?value:[value]).filter(Boolean);return {text:paragraphs.join("\\n"),gridSpan:1,verticalMerge:null,hasNestedTable:false,paragraphs:paragraphs.map((text,index)=>({index,text,style:"Normal",numbering:null,breaks:[]}))};};
 const docxTable=(order,rows)=>({order,kind:"table",table:{rows:rows.map(cells=>({cells:cells.map(docxCell)}))}});
 const lpDocument={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
  {order:0,kind:"paragraph",paragraph:{index:0,text:"Sample workout for college freshman female former athlete",style:"Normal",numbering:null,breaks:[]}},
@@ -32,8 +32,20 @@ const mcDocument={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
  {order:0,kind:"paragraph",paragraph:{index:0,text:"GPP - Phase I",style:"Normal",numbering:null,breaks:[]}},
  docxTable(1,[
   ["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"],
-  ["W","Warm up / static and dynamic mobility / isometrics / core / jump rope","Warm up / mobility / isometrics / core / jump rope","Warm up / mobility / jump drills","Warm up / mobility / strength","Warm up / mobility / hip control"],
-  ["","Explosive Plyo Circuit - 2x Ascending Plyo Ladder (10x Jump Squat, alternating lunge jump, tuck jump)","Barbell Deadlift from Elevated Platform 3x6 @ 80% / Barbell Split Squat 3x6 per leg","Multi-directional Single Leg Pogos 10 meters / Elastic Plyo Circuit","Single arm Dumbbell power snatch 6x2 per arm @ 60lb / Barbell Quarter Squat 6x2","Hip Mobility - Fire Hydrant Lifts 3x10 per leg / Glute Bridge March 3x20"]
+  ["W",
+   ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)"],
+   ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],
+   ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Reactive)"],
+   ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],
+   ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Hip Mobility"]
+  ],
+  ["",
+   ["Explosive Plyo Circuit -","2x Ascending Plyo Ladder (10x Jump Squat, JS+Alternating Lunge Jump, JS+ALJ+Tuck Jump, JS+ALJ+TJ+Alternating Split Jump) w/ 30 second break bw reps, 9 minute break bw sets"],
+   ["Barbell Deadlift from Elevated Platform (bar at upper shin) 3x6 @ 80%","Barbell Split Squat 3x6 per leg @ 115?(I use 135lb adjust accordingly)","Weight Room Circuit - 3 rounds of every station","Assisted Pistol Squat (elevated or band/TRX assisted) x8 per leg / Dumbbell Pushup+Row x8 per arm @ 10lb","Nordic Curls x6 / Pullups x6","Isometric RFD Circuit","Single Leg Wall Sit RFD (5 second contractions) / Seated RFD Hamstring Curls (5 second contractions) / Single Leg Achilles RFD Wall Push (5 second contractions per leg)"],
+   ["Multi-directional Single Leg (hold free leg in front) Pogos (forward, backward, lateral left, lateral right) @ 10 meters","5-5-5 Elastic Plyo Circuit (5 Pogo Jumps, 5 Tuck Jumps, 5 Alternating Split Jumps) - 3 sets w/ 2 minute rest bw sets","Jump Rope - 3x1 minute freestyle"],
+   ["Single arm Dumbbell power snatch - 6x2 per arm @ 60lb","Barbell Quarter Squat 6x2 @ 2xBodyweight","Circuit (3 rounds at every station)","Heavy Dumbbell Goblet Squat x8 @70% / Bench Press x6 @ 80% / Lat Pulldown x12 @ 70%","Isometric RFD Circuit","Single Leg Wall Sit RFD (5 second contractions) / Seated RFD Hamstring Curls (5 second contractions) / Single Leg Achilles RFD Wall Push (5 second contractions per leg)"],
+   ["Hip Mobility-","Fire Hydrant Lifts @ 3x10 per leg / Fire Hydrant Kickbacks @ 3x10 per leg / Lateral Lunges 3x10 per leg","Glute Bridge March 3x20 / Clamshells 3x15 / Lying Side Adductions 3x10 per leg","RDL Airplanes 3x10 per leg / Reverse Crunches 3x15 / Downward Dog to Pike Yoga Flow 3x10","Jump Rope - 5 minute freestyle"]
+  ]
  ])
 ]};
 mcDocument.blocks.push(
@@ -70,7 +82,7 @@ async function main(){
   check("L.P. AM and PM workout blocks become separate sessions without merging day labels",()=>lpMatrix.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Monday AM")&&lpMatrix.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Monday PM")&&lpMatrix.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 1")&&lpMatrix.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 2")),
   check("L.P. weekday DOCX grid preserves AM/PM focus notes and full prescriptions",()=>lpMatrix.draft.sourceNotes.some(note=>note.text.includes("AM: Full Body / PM: Running"))&&lpMatrix.draft.sessions[0].movements[0].prescription.protocol.includes("Landmine Squat to Press (4x8)")&&lpMatrix.draft.sessions[0].movements[0].prescription.sets===null&&lpMatrix.draft.sessions[0].movements[0].prescription.reps===null),
   check("M.C. GPP DOCX table routes through the existing paragraph-and-weekly-table adapter",()=>mcMatrix?.status==="REVIEW_REQUIRED"&&mcMatrix.workoutProfileReview?.profile==="paragraph-and-weekly-table-workout"&&mcMatrix.draft.sourceKind==="docx"&&mcMatrix.draft.sessions.some(session=>session.sourceContext.phase==="GPP - Phase I"&&session.sourceContext.day==="Wednesday/Saturday")),
-  check("M.C. DOCX keeps warm-up and main workout blocks separate and preserves later paragraph programs",()=>mcMatrix.draft.sessions.some(session=>session.sourceContext.phase==="GPP - Phase I"&&session.movements.length===2)&&mcMatrix.draft.sessions.some(session=>session.sourceContext.phase.startsWith("3. (Weekend Warrior)")&&session.sourceContext.day==="Monday")),
+  check("M.C. DOCX keeps warm-up sections as source notes, splits main exercises, and preserves later paragraph programs",()=>mcMatrix.draft.sourceNotes.some(note=>note.text==="Isometrics")&&mcMatrix.draft.sessions.some(session=>session.sourceContext.phase==="GPP - Phase I"&&session.movements.some(movement=>movement.exercise==="Ascending Plyo Ladder"))&&mcMatrix.draft.sessions.some(session=>session.sourceContext.phase==="GPP - Phase I"&&session.movements.some(movement=>movement.group==="Weight Room Circuit - 3 rounds of every station"))&&mcMatrix.draft.sessions.some(session=>session.sourceContext.phase.startsWith("3. (Weekend Warrior)")&&session.sourceContext.day==="Monday")),
   check("M.C. DOCX table preserves unparsed circuit text and does not invent dates",()=>{const gpp=mcMatrix.draft.sessions.filter(session=>session.sourceContext.phase==="GPP - Phase I");const plyo=gpp.flatMap(session=>session.movements).find(m=>m.prescription.protocol.includes("Ascending Plyo Ladder"));return gpp.length===5&&gpp.every(session=>(session.date??null)===null)&&(plyo?.prescription.sets??null)===null&&(plyo?.prescription.reps??null)===null;}),
   check("weekly DOCX candidates remain review-only and enter the shared Personal contract",()=>lpMatrix.authority==="none"&&lpMatrix.saveAuthorized===false&&lpMatrix.executionAuthorized===false&&lpCandidate.status==="REVIEW_REQUIRED"&&mcCandidate.status==="REVIEW_REQUIRED")
  ];
