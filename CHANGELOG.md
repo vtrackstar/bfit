@@ -1,3 +1,11 @@
+## 2026-12-21 — Reconcile merged Personal guest UI release status
+
+- PR [#230](https://github.com/vtrackstar/bfit/pull/230) merged 2026-12-20 03:00:47 UTC as `4ad0d61a07d696c0b19267158a1b23159376fc38`; PR [#231](https://github.com/vtrackstar/bfit/pull/231) merged 2026-12-20 14:03:45 UTC as `5480f2cee2faa5e7ede34dc2cd483f3277ff015a`.
+- PR #231 exact reconciled head `c04588b7c43fa68fefd0732630088c6fa4e025ac` reports the full Personal responsive UI, importer Chromium/WebKit, offline and backup, sealed guest, parser/package/regression, backend, coaching, first-5K, purpose-journey, public-site and branch Worker-build qualification passed.
+- Current main at review: `947f10a9dd113a70e9cbb338e12ce066a929f0df`; current-main site smoke [50667618347](https://github.com/vtrackstar/bfit/actions/runs/50667618347) and coaching regression [50667618385](https://github.com/vtrackstar/bfit/actions/runs/50667618385) passed.
+- Merge did not publish the Worker. PR #231 records no production traffic change and keeps guest Personal as the only approved beta scope. The last production Worker readback cited by that PR is dated Dec 20; this documentation reconciliation does not claim a newer provider readback or authorize production publication. Accounts/cloud sync, Client/Athlete/Coach/Team activation and paid entitlements remain disabled; physical-device acceptance remains separate. Exact production confirmation remains `DEPLOY-BFIT-GUEST-BETA`.
+- This entry corrects the prior Dec 20 lines that incorrectly continued to describe PR #231 as open/unmerged; those entries are historical at their observation time.
+
 ## 2026-12-20 — Complete Personal guest navigation and UI qualification
 
 - Primary app navigation is now **Today | Train | Progress | More**.
