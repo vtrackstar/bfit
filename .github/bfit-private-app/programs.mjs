@@ -460,7 +460,7 @@ function renderLibrary(data){
     const panel=el("section","","panel");
     panel.append(el("h2",program.name),el("p",program.sessions.length+" saved session(s) · Added "+formatDate(program.createdAt),"muted"));
     const trainingPlan=program.source?.trainingPlan;
-    if(trainingPlan)panel.append(createTrainingPlanSourceDetails(document,trainingPlan));
+    if(trainingPlan)panel.append(createTrainingPlanSourceDetails(document,trainingPlan,program.sessions));
     panel.append(createSavedWeekTables(program));
     for(const session of [...program.sessions].sort((a,b)=>a.order-b.order)){
       const section=el("div","","movement");
