@@ -4,7 +4,7 @@ const BFitForms = [
     "key": "mobility",
     "name": "Build Your Mobility",
     "weeks": 4,
-    "price": 29,
+    "price": 39.99,
     "fields": [
       [
         "mobility_goal",
@@ -102,7 +102,7 @@ const BFitForms = [
     "key": "conditioning",
     "name": "Build Your Conditioning",
     "weeks": 4,
-    "price": 29,
+    "price": 39.99,
     "fields": [
       [
         "cond_goal",
@@ -190,7 +190,7 @@ const BFitForms = [
     "key": "weekend_warrior",
     "name": "Weekend Warrior",
     "weeks": 4,
-    "price": 29,
+    "price": 39.99,
     "fields": [
       [
         "ww_priority",
@@ -244,8 +244,8 @@ const BFitForms = [
   {
     "key": "glutes",
     "name": "Build Your Glutes",
-    "weeks": 8,
-    "price": 49,
+    "weeks": 4,
+    "price": 39.99,
     "fields": [
       [
         "gl_goal",
