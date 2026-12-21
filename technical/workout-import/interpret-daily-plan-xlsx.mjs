@@ -85,6 +85,8 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
  const programDays=Number(get(settings,6,2)?.value);
  if(!startDate||!Number.isSafeInteger(programDays)||programDays<1||programDays>365)return hold("program start or duration is missing or invalid in Settings");
  const days=[];
+ const trailingPlanRow=sheet.rows.find(row=>row.row>=5+programDays&&row.cells.some(cell=>cell.column<=8&&(text(cell.value)!==""||cell.formula!=null)));
+ if(trailingPlanRow)return hold("populated content continues beyond the declared "+programDays+"-day plan at row "+trailingPlanRow.row);
  for(let row=5;row<5+programDays;row++){
   const cells=Array.from({length:8},(_,i)=>get(sheet,row,i+1));
   const values=cells.map(cell=>cell?.value??null);
@@ -217,6 +219,7 @@ export function dailyPlanInterpreterTests(){
  check("assembles simple 56-day plan into standard day sessions with mobility rows",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);const assembled=assembleDailyPlanReviewDraft(r);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length===56&&assembled.draft.sessions.some(s=>s.movements.some(m=>m.kind==="mobility"));});
  check("keeps composite training instruction separate from recovery instruction",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.days[0].contentKind==="composite-session-instruction"&&r.days[1].contentKind==="recovery-instruction";});
  check("rejects changed date formula instead of evaluating it",()=>{const bad=structuredClone(sheet);bad.rows[1].cells[1].formula="TODAY()";return interpretDailyPlanWorkbookSheet(bad,workbook).status==="HOLD";});
+ check("holds populated workout rows beyond the declared program duration",()=>{const extra=structuredClone(sheet);extra.rows.push({row:61,hidden:false,cells:[{address:"A61",row:61,column:1,value:57,rawType:"n",formula:null},{address:"F61",row:61,column:6,value:"Additional session not included in Settings duration",rawType:"inlineStr",formula:null}]});return interpretDailyPlanWorkbookSheet(extra,workbook).status==="HOLD";});
  check("does not grant persistence or execution authority",()=>{const r=interpretDailyPlanWorkbookSheet(sheet,workbook);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  check("recognizes All-In-One daily schedule with consecutive source dates and explicit week zero",()=>bfitReview.status==="REVIEW_REQUIRED"&&bfitReview.profile==="bfit-daily-program-v1"&&bfitReview.programDays===56&&bfitReview.programStart==="2026-10-01"&&bfitReview.days[0].week===0&&bfitReview.days[4].week===1&&bfitReview.enginePlan.sessions.length===56);
  check("assembles All-In-One daily schedule into separate main and Hip/PM review blocks",()=>bfitAssembly.status==="REVIEW_REQUIRED"&&bfitAssembly.draft.sessions.length===56&&bfitAssembly.draft.sessions.every(s=>s.movements.length===2)&&bfitAssembly.draft.sessions.every(s=>s.movements.every(m=>m.kind==="other"&&m.metric===null))&&bfitAssembly.draft.sourceLayout==="bfit-daily-program");
