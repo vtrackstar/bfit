@@ -66,6 +66,10 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
     if(unprocessedRows.length)return hold("weekly workout table contains populated rows beyond the supported warm-up/main-session rows at source row "+unprocessedRows[0].row);
     for(const col of cols){for(const [r,role] of [[rows[1],"warmup"],[rows[2],"main"]]){
      const cell=r?.cells?.[col.i],raw=clean(cell?.text);if(!raw)continue;
+     const populatedParagraphs=(cell?.paragraphs??[]).filter(paragraph=>clean(paragraph?.text));
+     if(populatedParagraphs.length>1||/\\r?\\n/.test(String(cell?.text??""))||cell?.hasNestedTable===true){
+      return hold("weekly workout table cell contains multiple paragraphs, line-separated content, or a nested table that is not yet split into individual movements at source row "+r.row+", column "+(col.i+1));
+     }
      const p=cell?.paragraphs?.[0]??{index:0,text:raw};
      const source=[{column:col.i+1,header:col.day,raw,sourceBlock:block.order,sourceTableRow:r.row,
       cellParagraphs:(cell.paragraphs??[{index:0,text:raw}]).map(x=>({index:x.index,text:x.text,style:x.style??null,numbering:x.numbering??null,breaks:x.breaks??[]})),
@@ -111,6 +115,8 @@ export function paragraphWorkoutDocxTests(){
  const recoveryDraft=assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"Combo Linebacker"),p(1,1,"Monday"),p(2,2,"Hill sprints"),p(3,3,"5x10m, 4x20m with 90 sec rest") ]});
  check("attaches explicit shared recovery to every sprint segment",()=>{const segments=recoveryDraft.draft.sessions[0].movements[0].prescription.protocolSegments;return segments.length===2&&segments.every(segment=>segment.rest?.value===90&&segment.rest?.unit==="sec");});
  check("holds weekly tables with populated content after the supported warm-up and main rows",()=>{const extra=structuredClone(document);extra.blocks.find(block=>block.kind==="table").table.rows.push({row:4,cells:[{row:4,column:1,text:""},{row:4,column:2,text:"Additional accessory work 3x8"},{row:4,column:3,text:""}]});return assembleParagraphWorkoutDocxReviewDraft(extra).status==="HOLD";});
+ check("holds multi-paragraph workout table cells instead of collapsing multiple exercises into one",()=>{const multi=structuredClone(document);const cell=multi.blocks.find(block=>block.kind==="table").table.rows[2].cells[1];cell.text="Squat 3x5\\nRDL 3x8";cell.paragraphs=[{index:0,text:"Squat 3x5"},{index:1,text:"RDL 3x8"}];return assembleParagraphWorkoutDocxReviewDraft(multi).status==="HOLD";});
+ check("holds nested workout table cells until nested exercises can be classified",()=>{const nested=structuredClone(document);nested.blocks.find(block=>block.kind==="table").table.rows[2].cells[1].hasNestedTable=true;return assembleParagraphWorkoutDocxReviewDraft(nested).status==="HOLD";});
  check("holds unclassified DOCX source blocks instead of ignoring them",()=>assembleParagraphWorkoutDocxReviewDraft({...document,blocks:[...document.blocks,{order:99,kind:"unclassified",localName:"drawing",text:"Embedded workout diagram"}]}).status==="HOLD");
  check("holds overlong program labels rather than shortening phase identity",()=>assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[p(0,0,"GPP - "+"A".repeat(121)),p(1,1,"Monday"),p(2,2,"Squat 3x5")]}).status==="HOLD");
  check("holds overlong unmapped table notes rather than truncating source context",()=>assembleParagraphWorkoutDocxReviewDraft({status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[{order:0,kind:"table",table:{text:"N".repeat(8193)}}]}).status==="HOLD");
