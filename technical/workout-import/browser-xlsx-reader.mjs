@@ -190,7 +190,7 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount, dateSyste
   };
 }
 
-export async function readBrowserXlsxFile(file) {
+export async function readBrowserXlsxFile(file, options = {}) {
   try {
     if (!file || typeof file.name !== "string" || !/\.xlsx$/i.test(file.name) ||
         typeof file.size !== "number" || typeof file.arrayBuffer !== "function") fail("a local .xlsx file is required");
@@ -201,49 +201,56 @@ export async function readBrowserXlsxFile(file) {
     if (!zip.has("xl/workbook.xml")) fail("workbook.xml is missing");
     const workbook = xmlDocument(zip.get("xl/workbook.xml"), "workbook");
     const relationships = readRelationships(zip);
-    const sharedStrings = readSharedStrings(zip);
     const dateSystem = readDateSystem(workbook);
-    const dateStyleIndexes = readDateStyleIndexes(zip);
     const sheetsNode = elements(workbook, "sheets")[0];
     if (!sheetsNode) fail("workbook has no sheets");
     const sheetNodes = direct(sheetsNode, "sheet");
     if (!sheetNodes.length || sheetNodes.length > BrowserXlsxLimits.maxSheets) fail("sheet count is outside supported bounds");
-    const sheets = [], seenIds = new Set();
-    let totalCells = 0;
-    for (const sheetNode of sheetNodes) {
+    const sheets = [], seenIds = new Set(), seenNames = new Set();
+    for (const [order, sheetNode] of sheetNodes.entries()) {
       const name = attr(sheetNode, "name"), id = attr(sheetNode, "id", REL_NS);
-      if (!name || name.length > 128 || !id || seenIds.has(id)) fail("invalid or duplicate worksheet identity");
-      seenIds.add(id);
+      if (!name || name.length > 128 || seenNames.has(name) || !id || seenIds.has(id)) fail("invalid or duplicate worksheet identity");
+      seenIds.add(id);seenNames.add(name);
       const rel = relationships.get(id);
       if (!rel || !rel.type.endsWith("/worksheet")) fail("worksheet relationship is missing or invalid");
-      const parsed = readSheet(zip, partPath(rel.target), sharedStrings, name, attr(sheetNode, "state") || "visible", totalCells, dateSystem, dateStyleIndexes);
-      totalCells += parsed.cellCount;
-      sheets.push({ order: sheets.length, ...parsed });
+      const state = attr(sheetNode, "state") || "visible";
+      sheets.push({order,name,state,hidden:state==="hidden"||state==="veryHidden",path:partPath(rel.target),
+        rows:[],hiddenColumns:[],mergedRanges:[],cellCount:0,unparsed:true});
     }
+    const requested = typeof options.sheetName === "string" && options.sheetName.trim() ? options.sheetName.trim() : null;
+    const metadataOnly = options.metadataOnly === true || (!requested && sheets.length > 1);
+    if (metadataOnly) {
+      return {
+        status:"REVIEW_REQUIRED",sourceKind:"xlsx",file:{name:file.name,bytes:raw.byteLength},sheets,dateSystem,
+        warnings:[
+          ...(sheets.some(sheet=>sheet.hidden)?["Workbook contains hidden or very-hidden sheets; review them before choosing import content."]:[]),
+          "Worksheet contents are parsed only after a worksheet is selected; other worksheets remain unread."
+        ],
+        authority:"none",saveAuthorized:false,executionAuthorized:false
+      };
+    }
+    const selected = requested ? sheets.find(sheet=>sheet.name===requested) : sheets[0];
+    if (!selected) fail("selected worksheet was not found in the workbook");
+    const sharedStrings = readSharedStrings(zip);
+    const dateStyleIndexes = readDateStyleIndexes(zip);
+    const parsed = readSheet(zip,selected.path,sharedStrings,selected.name,selected.state,0,dateSystem,dateStyleIndexes);
+    const selectedSheet = {...selected,...parsed,unparsed:false};
+    const parsedSheets = sheets.map(sheet=>sheet.name===selected.name?selectedSheet:sheet);
     return {
-      status: "REVIEW_REQUIRED",
-      sourceKind: "xlsx",
-      file: { name: file.name, bytes: raw.byteLength },
-      sheets,
-      dateSystem,
-      warnings: [
-        ...(sheets.some(s => s.hidden) ? ["Workbook contains hidden or very-hidden sheets; review them before choosing import content."] : []),
-        ...(sheets.some(s => s.hiddenColumns.length) ? ["Workbook contains hidden columns; their contents are preserved in the source inventory."] : []),
-        ...(sheets.some(s => s.rows.some(r => r.hidden)) ? ["Workbook contains hidden rows; their contents are preserved in the source inventory."] : []),
-        ...(sheets.some(s => s.rows.some(r => r.cells.some(c => c.formula !== null))) ? ["Formula text and cached results are retained; formulas are never executed."] : [])
+      status:"REVIEW_REQUIRED",sourceKind:"xlsx",file:{name:file.name,bytes:raw.byteLength},sheets:parsedSheets,dateSystem,
+      warnings:[
+        ...(parsedSheets.some(sheet=>sheet.hidden)?["Workbook contains hidden or very-hidden sheets; review them before choosing import content."]:[]),
+        ...(selectedSheet.hiddenColumns.length?["Selected worksheet contains hidden columns; their contents are preserved in the source inventory."]:[]),
+        ...(selectedSheet.rows.some(row=>row.hidden)?["Selected worksheet contains hidden rows; their contents are preserved in the source inventory."]:[]),
+        ...(selectedSheet.rows.some(row=>row.cells.some(cell=>cell.formula!==null))?["Formula text and cached results are retained; formulas are never executed."]:[]),
+        ...(parsedSheets.length>1?["Only the selected worksheet was parsed; other worksheet contents were not read."]:[])
       ],
-      authority: "none",
-      saveAuthorized: false,
-      executionAuthorized: false
+      authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   } catch (error) {
     return {
-      status: "HOLD",
-      reason: String(error?.message ?? error).slice(0, 240),
-      sheets: [],
-      authority: "none",
-      saveAuthorized: false,
-      executionAuthorized: false
+      status:"HOLD",reason:String(error?.message??error).slice(0,240),sheets:[],
+      authority:"none",saveAuthorized:false,executionAuthorized:false
     };
   }
 }
