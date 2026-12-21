@@ -123,6 +123,9 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
       const movementSegments=[];
       for(const [segmentIndex,originalSegment] of segments.entries()){
        let segmentRaw=originalSegment;
+       const timeMatch=/^(AM(?:\s*\(\d+\))?|PM)\s*:\s*/i.exec(segmentRaw);
+       if(timeMatch)timeBlock=timeMatch[1].replace(/\s+/g,"").toUpperCase();
+       if(timeMatch)segmentRaw=segmentRaw.slice(timeMatch[0].length).trim();
        if(isTableSectionHeading(segmentRaw)){
         section=segmentRaw.replace(/[-–:]\s*$/,"").trim();
         notes.push({sourceBlock:block.order,style:"Workout table section",text:segmentRaw,
@@ -136,19 +139,20 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
          paragraphIndex:p.index,column:col.i+1,sourceRow:r.row});
         segmentRaw=inlineCircuit[2].trim();
        }
-       movementSegments.push({segmentIndex,segmentRaw});
+       movementSegments.push({segmentIndex,segmentRaw,sourceText:originalSegment,timeBlock});
       }
       const groupLabel=movementSegments.length>1?(section==="Main session"||section==="Warm up"?"Workout cell group":section):null;
-      for(const {segmentIndex,segmentRaw} of movementSegments){
+      for(const {segmentIndex,segmentRaw,sourceText,timeBlock:segmentTimeBlock} of movementSegments){
        let movementName=segmentRaw.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
        if(/^jump rope\s*[-–:]/i.test(movementName))movementName="Jump Rope";
        else if(movementName.length>120){
         const concise=movementName.split(/\s*[([]/,1)[0].trim().replace(/^\d+\s*[x×]\s*/,"");
         if(concise)movementName=concise;
        }else movementName=movementName.replace(/^\d+\s*[x×]\s*/,"");
-       const segmentSource=source.map(cell=>({...cell,sourceParagraphIndex:p.index,sourceSegmentIndex:segmentIndex,paragraphText:segmentRaw}));
+       const segmentSource=source.map(cell=>({...cell,sourceParagraphIndex:p.index,sourceSegmentIndex:segmentIndex,paragraphText:sourceText}));
+       const resolvedGroup=segmentTimeBlock?(groupLabel&&groupLabel!=="Workout cell group"?segmentTimeBlock+" · "+groupLabel:segmentTimeBlock):groupLabel;
        add(block,p,segmentRaw,kindOf(segmentRaw,section),role,segmentSource,movementName,
-        {row:r.row,column:col.i+1,segmentIndex},groupLabel);
+        {row:r.row,column:col.i+1,segmentIndex,timeBlock:segmentTimeBlock},resolvedGroup);
       }
      }
      day=savedDay;program=savedProgram;section=savedSection;
