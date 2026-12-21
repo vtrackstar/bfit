@@ -1,6 +1,6 @@
 # Exercise Library purpose and progression-language triage
 
-**Source snapshot:** `main` catalog at `2b6df7c3914a1f2ff52535f9c311a8a92d554915` (264 entries)  
+**Source:** `main` branch `exercise-library/catalog.json`, blob SHA `2b6df7c3914a1f2ff52535f9c311a8a92d554915` (264 entries)  
 **Prepared:** 2026-12-21  
 **Scope:** editorial review prompts only; no catalog or runtime changes.
 
