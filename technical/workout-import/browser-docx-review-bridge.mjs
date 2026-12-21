@@ -124,6 +124,12 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
 
 const DOCX_WEEKDAY_HEADERS=new Set(["monday","mon","tuesday","tue","tues","wednesday","wed","wednesday/saturday","wednesday / saturday","thursday","thu","thur","friday","fri","saturday","sat","sunday","sun"]);
 const isDocxWeekLabel=value=>/^(?:week\s*)?\d+(?:\s*\([^)]*\))?$/i.test(String(value??"").trim());
+const hasDocxAmPmDayOverview=(rows,headerIndex,dayColumns)=>{
+  const overview=rows[headerIndex+1],week=rows[headerIndex+2];
+  if(!overview||!week||String(overview.cells?.[0]?.text??"").trim()||!isDocxWeekLabel(week.cells?.[0]?.text))return false;
+  const values=dayColumns.map(item=>String(overview.cells?.[item.column-1]?.text??"").trim()).filter(Boolean);
+  return values.length>=4&&values.every(value=>/^\\s*(?:AM|PM)(?:\\s*\\(\\d+\\))?\\s*:/i.test(value));
+};
 
 
 export function assembleDocxWeeklyMatrixReviewFromDocument(document,options={}){
@@ -142,6 +148,7 @@ export function assembleDocxWeeklyMatrixReviewFromDocument(document,options={}){
     }
     if(headerCandidates.length!==1)continue;
     const {rowIndex:headerIndex}=headerCandidates[0];
+    if(hasDocxAmPmDayOverview(rows,headerIndex,headerCandidates[0].dayColumns))continue;
     const dataRows=rows.slice(headerIndex+1);
     const hasExplicitWeek=dataRows.some(row=>isDocxWeekLabel(row.cells?.[0]?.text));
     const paragraphsBefore=document.blocks.filter(item=>item.kind==="paragraph"&&item.order<block.order&&item.paragraph?.text?.trim());
@@ -201,6 +208,19 @@ export function assembleDocxReviewFromDocument(document, options = {}) {
     const tableText=String(typeof block.table.text==="string"&&block.table.text.trim()?block.table.text:rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
     return rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
   });
+  const hasAmPmDayOverview=document.blocks.some(block=>{
+    if(block.kind!=="table")return false;
+    const rows=block.table?.rows??[];
+    for(let rowIndex=0;rowIndex<Math.min(10,rows.length);rowIndex++){
+      const dayColumns=[];
+      for(const [column,cell] of (rows[rowIndex].cells??[]).entries()){
+        const label=String(cell.text??"").trim().toLowerCase().replace(/\\s+/g," ");
+        if(DOCX_WEEKDAY_HEADERS.has(label))dayColumns.push({column:column+1,label});
+      }
+      if(dayColumns.length>=4&&dayColumns.length<=7&&hasDocxAmPmDayOverview(rows,rowIndex,dayColumns))return true;
+    }
+    return false;
+  });
   const hasGppWeekdayTable=document.blocks.some(block=>{
     if(block.kind!=="table")return false;
     const rows=block.table?.rows??[];
@@ -209,9 +229,10 @@ export function assembleDocxReviewFromDocument(document, options = {}) {
     const hasGppPreamble=document.blocks.some(item=>item.kind==="paragraph"&&item.order<block.order&&/^GPP\s*[-–]/i.test(item.paragraph?.text?.trim()??""));
     return hasGppPreamble&&/^d$/i.test(header)&&/^w$/i.test(context);
   });
-  const paragraphDraft=(!hasWideWeekdayTable||hasGppWeekdayTable)?assembleParagraphWorkoutDocxReviewDraft(document):{status:"HOLD"};
+  const paragraphDraft=(!hasWideWeekdayTable||hasGppWeekdayTable||hasAmPmDayOverview)?assembleParagraphWorkoutDocxReviewDraft(document):{status:"HOLD"};
   if(paragraphDraft.status==="REVIEW_REQUIRED")return {
     status:paragraphDraft.status,reason:null,document,normalized:null,assembly:paragraphDraft,
+    sourceLayout:hasAmPmDayOverview?"docx-day-overview-weekly-table":"docx-paragraph-weekly-table",
     draft:paragraphDraft.draft,workoutProfileReview:{profile:"paragraph-and-weekly-table-workout"},
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
