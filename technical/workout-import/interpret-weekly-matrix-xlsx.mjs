@@ -140,7 +140,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
    }
    continue;
   }
-  if(!isWeek(week)&&week!==defaultPeriodLabel)return hold("first column contains a non-week label at row "+row.row+"; layout needs explicit review");
+  if(!isWeek(week)&&week!==defaultPeriodLabel)return hold("week-label column contains a non-week label at row "+row.row+"; layout needs explicit review");
   for(const item of dayValues){
    const description=text(item.cell?.value);
    if(!description)continue;
@@ -150,7 +150,7 @@ export function interpretWeeklyMatrixWorkbookSheet(sheet,options={}){
     order:sessions.length,description,rowKind,classification:classify(description),
     requiresHumanClassification:!["rest-day","event-day"].includes(rowKind)||classify(description)==="unclassified-session-content",
     prescriptionText:description,structuredPrescription:null,
-    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,merged:item.cell?.merged===true,mergedFrom:item.cell?.mergedFrom??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null,weekSource:{address:weekCell?.address??null,raw:weekCell?.value??null,rawType:weekCell?.rawType??null,formula:weekCell?.formula??null},weeklyMetrics:weeklyMetrics.map(metric=>({label:metric.label,address:metric.cell.address??null,raw:metric.cell.value??null})),sourceBlock:options.sourceBlock??null}
+    source:{sheet:sheet.name,row:row.row,column:item.column,cell:item.cell?.address??null,merged:item.cell?.merged===true,mergedFrom:item.cell?.mergedFrom??null,raw:item.cell?.value??null,rawType:item.cell?.rawType??null,formula:item.cell?.formula??null,weekSource:{address:weekCell?.address??null,raw:weekCell?.rawValue??weekCell?.value??null,value:weekCell?.value??null,rawType:weekCell?.rawType??null,formula:weekCell?.formula??null},weeklyMetrics:weeklyMetrics.map(metric=>({label:metric.label,address:metric.cell.address??null,raw:metric.cell.rawValue??metric.cell.value??null,value:metric.cell.value??null})),sourceBlock:options.sourceBlock??null}
    });
   }
  }
