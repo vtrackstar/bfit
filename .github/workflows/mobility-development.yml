@@ -37,6 +37,22 @@ jobs:
           package-manager-cache: false
       - run: node scripts/mobility-engine-test.mjs
       - run: node scripts/audit-exercise-library.mjs
+  library-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8081 --bind 127.0.0.1 > /tmp/bfit-library-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8081/ >/dev/null && break; sleep 1; done
+          BFIT_TEST_URL=http://127.0.0.1:8081 node scripts/exercise-library-browser-test.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:
