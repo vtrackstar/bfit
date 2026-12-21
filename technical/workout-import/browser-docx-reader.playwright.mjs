@@ -219,7 +219,6 @@ try {
   console.log("PASS browser DOCX-to-Personal pipeline: session mapping, source note provenance and validated record preparation");
 
   // Real-program wide-table fixtures transcribed from the user's M.C. and L.P. Word programs.
-  const xmlEscape=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const xmlCell=value=>"<w:tc><w:p><w:r><w:t>"+xmlEscape(value)+"</w:t></w:r></w:p></w:tc>";
   const xmlRow=values=>"<w:tr>"+values.map(xmlCell).join("")+"</w:tr>";
   const makeWideDocx=(heading,rows)=>zipStored({
