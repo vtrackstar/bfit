@@ -59,3 +59,7 @@ The live main catalog and library source were re-read after the initial contract
 - The current browser cache uses the bfit-approved-feed-v1.1: key and can reuse a checked feed for up to 24 hours. Any future approved-only transition must test old cache entries and the embedded fallback together.
 
 These checks establish structural integrity only. They do not validate exercise technique, prove the accuracy of safety instructions, or approve any catalog entry. The existing audit must be deliberately redesigned as part of the future publication migration; simply removing staged entries would fail its current count and guide-reference expectations.
+
+## Integrity-audit hardening added on the review branch
+
+The existing Exercise Library audit script now additionally asserts that all catalog entries have non-empty required exercise-content fields (including equipment, readiness, instructions, cues, progressions, and safety); staged variation IDs are unique; only the explicitly staged 22 IDs have blank legacy review dates; the remaining baseline dates use the expected ISO date shape; and normalized exercise names are unique. These are structural/content-presence checks only. They do not assess the correctness of technique, qualify reviewers, establish that anyone reviewed a revision, or authorize publication. The assertions are awaiting exact-head CI validation.
