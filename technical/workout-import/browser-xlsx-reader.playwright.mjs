@@ -653,6 +653,16 @@ try {
   };
   for(let index=1;index<seanNames.length;index++)seanFiles["xl/worksheets/sheet"+(index+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData></sheetData></worksheet>';
   const seanZip=zipStored(seanFiles);
+  const seanDebug=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const {interpretWeeklyMatrixWorkbookSheet}=await import("/technical/workout-import/interpret-weekly-matrix-xlsx.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    const workbook=await readBrowserXlsxFile(new File([bytes],"sean-weekly-workout.xlsx"),{sheetName:"Weekly Workout"});
+    const sheet=workbook.sheets.find(item=>item.name==="Weekly Workout");
+    const review=interpretWeeklyMatrixWorkbookSheet(sheet);
+    return {readerStatus:workbook.status,reviewStatus:review.status,reason:review.reason,rows:sheet.rows.map(row=>({row:row.row,cells:row.cells.map(cell=>({address:cell.address,value:cell.value}))}))};
+  },seanZip.toString("base64"));
+  console.log("SEAN_WEEKLY_MATRIX_DEBUG "+JSON.stringify(seanDebug));
   const seanResult=await page.evaluate(async base64=>{
     const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
     const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
