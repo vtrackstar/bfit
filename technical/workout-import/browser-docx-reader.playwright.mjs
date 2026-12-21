@@ -67,6 +67,7 @@ const files = new Map([
 const server = createServer((req, res) => {
   const path = new URL(req.url, "http://127.0.0.1").pathname;
   const file = files.get(path);
+  if (!file && path === "/") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end("<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>"); return; }
   if (!file) { console.error("DOCX browser test server missing module:", path); res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Missing test module: " + path); return; }
   res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
   res.end(readFileSync(resolve(root, file)));
