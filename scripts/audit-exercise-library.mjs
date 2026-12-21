@@ -25,6 +25,34 @@ for(const entry of snapshot.entries){
  if(!stagedIds.has(entry.id))assert.match(entry.last_reviewed,/^\d{4}-\d{2}-\d{2}$/,'Invalid legacy review date on '+entry.id);
 }
 assert.equal(new Set(snapshot.entries.map(entry=>entry.name.trim().toLocaleLowerCase())).size,snapshot.entries.length,'Duplicate exercise names require editorial reconciliation');
+ // Execute the browser feed validator against the embedded baseline, not only syntax-check it.
+const feedContext={};
+vm.runInNewContext(fs.readFileSync(base+'catalog-feed.js','utf8'),feedContext,{filename:'catalog-feed.js'});
+assert.ok(feedContext.BFitCatalog,'Catalog feed validator did not expose its API');
+const feedApi=feedContext.BFitCatalog;
+const validatedBaseline=feedApi.validate(snapshot);
+assert.equal(validatedBaseline.entries.length,snapshot.entries.length,'Feed validator changed the baseline entry count');
+assert.ok(validatedBaseline.entries.every(entry=>entry.id&&entry.name&&entry.steps),'Feed validator returned incomplete baseline entries');
+const optionalLinksSnapshot=JSON.parse(JSON.stringify(snapshot));
+delete optionalLinksSnapshot.entries[0].search_url;
+delete optionalLinksSnapshot.entries[0].source_urls;
+assert.equal(feedApi.validate(optionalLinksSnapshot).entries.length,snapshot.entries.length,'Optional query/source links must not block catalog validation');
+function assertFeedRejects(data,message){
+ assert.throws(()=>feedApi.validate(data),undefined,message);
+}
+const duplicateFeed=JSON.parse(JSON.stringify(snapshot));
+duplicateFeed.entries[1].id=duplicateFeed.entries[0].id;
+assertFeedRejects(duplicateFeed,'Feed validator must reject duplicate exercise IDs');
+const missingStepsFeed=JSON.parse(JSON.stringify(snapshot));
+missingStepsFeed.entries[0].steps='';
+assertFeedRejects(missingStepsFeed,'Feed validator must reject missing exercise instructions');
+const invalidSearchFeed=JSON.parse(JSON.stringify(snapshot));
+invalidSearchFeed.entries[0].search_url='javascript:alert(1)';
+assertFeedRejects(invalidSearchFeed,'Feed validator must reject unsafe search URLs');
+const invalidDemoFeed=JSON.parse(JSON.stringify(snapshot));
+invalidDemoFeed.entries[0].demo_status='Approved';
+assertFeedRejects(invalidDemoFeed,'Feed validator must reject unknown demo status values');
+
 
 // Keep readiness-language triage counts reproducible against the catalog snapshot.
 const readinessSupport=snapshot.entries.filter(entry=>entry.readiness==='Match support, range and effort to current ability');
