@@ -137,7 +137,7 @@ try{
  await page.locator("#review-file").click();
  await page.locator("#review-panel").waitFor({state:"visible"});
  await page.locator("#review-content details summary").filter({hasText:"Original cells"}).first().click();
- await page.getByText(longSourceNote,{exact:true}).waitFor();
+ await page.locator("#review-content details").filter({hasText:longSourceNote}).waitFor();
  await page.locator('input[data-session-index="0"]').fill("Monday AM");
  await page.locator('select[data-source-row="2"]').selectOption("loaded-repetitions");
  await page.locator('select[data-source-row="3"]').selectOption("repetitions");
