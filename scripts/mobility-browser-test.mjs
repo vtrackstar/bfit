@@ -157,6 +157,12 @@ const withheldCard=integrated.locator('#BFIT-00265');
 assert.equal(await withheldCard.getAttribute('data-publication-status'),'withheld');
 assert.equal(await withheldCard.getByRole('status',{name:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
 assert.match(await withheldCard.innerText(),/displayed for review only\. Do not use it as a self-guided workout/i);
+await integrated.locator('#level').selectOption('Beginner');
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld swimming must not appear in beginner exercise results');
+await integrated.locator('#level').selectOption('Intermediate');
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld swimming must not appear in intermediate exercise results');
+await integrated.locator('#reset').click();
+assert.equal(await integrated.locator('#BFIT-00265').getAttribute('data-publication-status'),'withheld');
 // Multiword search and equipment-free filter must not mistake a floor or bench for absence of required weights.
 await integrated.locator('#search').fill('goblet chest');
 assert.ok(await integrated.locator('#BFIT-00001').isVisible());
