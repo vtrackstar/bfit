@@ -126,9 +126,10 @@ const DOCX_WEEKDAY_HEADERS=new Set(["monday","mon","tuesday","tue","tues","wedne
 const isDocxWeekLabel=value=>/^(?:week\s*)?\d+(?:\s*\([^)]*\))?$/i.test(String(value??"").trim());
 const hasDocxAmPmDayOverview=(rows,headerIndex,dayColumns)=>{
   const overview=rows[headerIndex+1],week=rows[headerIndex+2];
-  if(!overview||!week||String(overview.cells?.[0]?.text??"").trim()||!isDocxWeekLabel(week.cells?.[0]?.text))return false;
+  const weekLabel=String(week?.cells?.[0]?.text??"").trim();
+  if(!overview||!/^week\\s*\\d+/i.test(weekLabel))return false;
   const values=dayColumns.map(item=>String(overview.cells?.[item.column-1]?.text??"").trim()).filter(Boolean);
-  return values.length>=4&&values.every(value=>/^\s*(?:AM|PM)(?:\s*\(\d+\))?\s*:/i.test(value));
+  return values.length>=4&&values.filter(value=>/^\\s*(?:AM|PM)(?:\\s*\\(\\d+\\))?\\s*:/i.test(value)).length>=4;
 };
 
 
