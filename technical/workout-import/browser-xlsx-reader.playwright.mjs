@@ -97,6 +97,26 @@ try {
   assert.equal(result.saveAuthorized, false);
   assert.equal(result.executionAuthorized, false);
 
+  const formulaEmptyZip=zipStored({
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Formula empty" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1"><f>1+1</f><v></v></c><c r="B1"><f>2+2</f></c><c r="C1" t="inlineStr"><is><t></t></is></c></row></sheetData></worksheet>'
+  });
+  const formulaEmptyResult=await page.evaluate(async base64=>{
+    const {readBrowserXlsxFile}=await import("/technical/workout-import/browser-xlsx-reader.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await readBrowserXlsxFile(new File([bytes],"formula-empty.xlsx"));
+  },formulaEmptyZip.toString("base64"));
+  const formulaEmptyCells=formulaEmptyResult.sheets[0].rows[0].cells;
+  assert.equal(formulaEmptyCells[0].value,null);
+  assert.equal(formulaEmptyCells[0].formulaCachedValue,null);
+  assert.equal(formulaEmptyCells[0].formulaWithoutCachedValue,true);
+  assert.equal(formulaEmptyCells[1].value,null);
+  assert.equal(formulaEmptyCells[1].formulaCachedValue,null);
+  assert.equal(formulaEmptyCells[1].formulaWithoutCachedValue,true);
+  assert.equal(formulaEmptyCells[2].value,"");
+  console.log("PASS browser XLSX reader: empty formula caches are treated as absent; formulas remain inert and literal empty strings are preserved");
+
   const simpleZip = zipStored({
     "xl/workbook.xml": '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Personal" sheetId="1" r:id="rId1"/></sheets></workbook>',
     "xl/_rels/workbook.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
