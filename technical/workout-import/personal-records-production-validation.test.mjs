@@ -110,5 +110,29 @@ export function runTests() {
     }
   });
 
+  test("production accepts the normalized 120-character imported session type",()=>{
+    const doc=structuredClone(program);doc.source.enginePlan.sessions[0].sessionType="x".repeat(120);
+    assert.equal(validatePersonalProgramRecord(doc),doc);
+    doc.source.enginePlan.sessions[0].sessionType+="x";
+    assert.throws(()=>validatePersonalProgramRecord(doc),/source metadata/i);
+  });
+  test("production validates multiline Training Plan schedule and held source rows without truncation",()=>{
+    const doc=structuredClone(program);doc.source.kind="xlsx";
+    const schedule=Array.from({length:56},(_,index)=>({
+      sourceRow:index+10,date:new Date(Date.UTC(2027,0,4+index)).toISOString().slice(0,10),
+      day:"Monday",trainingWeek:"1",phase:"Prep",plannedMainSession:index===0?"Warmup\n"+"x".repeat(8185):"Rest",
+      plannedMobility:null,footballStudy:null,guardrail:null,source:[{column:1,address:"A"+(index+10),raw:"source",formula:null,kind:"literal"}]
+    }));
+    // The original detail row remains linked to the first scheduled day.
+    doc.source.trainingPlan={schema:1,scheduleSemantics:"planned-prescription-only",schedule,nonExecutableRows:[{
+      sourceRow:2,date:"2027-01-04",order:1,kind:"coaching-instruction",disposition:"preserved-coaching-source",
+      section:"Main",label:"Coach note",prescriptionText:"Line 1\nLine 2",keyCue:null,purpose:null
+    }]};
+    assert.equal(validatePersonalProgramRecord(doc),doc);
+    for(const invalid of ["x".repeat(8193),"unsafe\u0001source"]){
+      const copy=structuredClone(doc);copy.source.trainingPlan.schedule[0].plannedMainSession=invalid;
+      assert.throws(()=>validatePersonalProgramRecord(copy),/source metadata/i);
+    }
+  });
   return results;
 }
