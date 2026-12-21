@@ -6,6 +6,7 @@ import { createTrainingPlanProgramCandidate } from "./training-plan-program-cand
 import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
 import { interpretAthleteHorizontalWorkbookSheet, assembleAthleteHorizontalReviewDraft } from "./interpret-athlete-horizontal-xlsx.mjs";
 import { interpretDailyPlanWorkbookSheet, assembleDailyPlanReviewDraft } from "./interpret-daily-plan-xlsx.mjs";
+import { isDailyColumnTrainingPlanSheet, interpretDailyColumnTrainingPlanSheet } from "./interpret-daily-column-training-plan-xlsx.mjs";
 import { interpretEthanCalendarWorkbookSheet, assembleEthanCalendarReviewDraft } from "./interpret-ethan-calendar-xlsx.mjs";
 import { interpretLegacyMergedTrainingGrid } from "./interpret-legacy-merged-training-grid.mjs";
 
@@ -311,6 +312,21 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
     return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:dailyPlanReview,
       normalized:null,assembly,draft:assembly.draft??null,
       authority:"none",saveAuthorized:false,executionAuthorized:false};
+  }
+  if (isDailyColumnTrainingPlanSheet(sheet)) {
+    const dailyColumnReview=interpretDailyColumnTrainingPlanSheet(sheet);
+    if (dailyColumnReview.status !== "REVIEW_REQUIRED") {
+      return hold(dailyColumnReview.reason ?? "daily-column Training Plan requires review", { workbook, specializedReview:dailyColumnReview });
+    }
+    const programCandidate=createTrainingPlanProgramCandidate(dailyColumnReview);
+    if (programCandidate.status !== "REVIEW_REQUIRED") {
+      return hold(programCandidate.reason ?? "daily-column Training Plan mapping candidate requires review", { workbook, specializedReview:dailyColumnReview, programCandidate });
+    }
+    return {
+      status:"REVIEW_REQUIRED",workbook,specializedReview:dailyColumnReview,programCandidate,
+      normalized:null,assembly:null,draft:null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
   }
   const athleteHorizontalReview = interpretAthleteHorizontalWorkbookSheet(sheet);
   if (athleteHorizontalReview.status === "REVIEW_REQUIRED") {
