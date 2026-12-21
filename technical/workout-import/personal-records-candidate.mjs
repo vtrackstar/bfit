@@ -110,7 +110,7 @@ const nullableText = (value, max=500) => value === null || value === undefined |
 // Master schedule cells preserve coach-authored multiline notes verbatim. Permit
 // normal whitespace while rejecting other controls and enforcing the XLSX cell bound.
 const nullableSourceText = (value, max=8192) => value === null || value === undefined ||
-  typeof value === "string" && value.length <= max && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/.test(value);
+  typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
 const trainingPlanContextErrors = value => {
