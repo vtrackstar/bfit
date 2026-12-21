@@ -133,8 +133,13 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      const source=[{column:col.i+1,header:col.day,raw:String(cell.text??raw),sourceBlock:block.order,sourceTableRow:r.row,
       cellParagraphs,span:String(cell.gridSpan??1),verticalMerge:cell.verticalMerge??null,nestedTable:false}];
      const savedDay=day,savedProgram=program,savedSection=section;
+     const overviewCell=rows[1]?.cells?.[col.i];
+     const overviewLabels=(overviewCell?.paragraphs??[]).map(paragraph=>clean(paragraph?.text)).filter(Boolean);
+     if(!overviewLabels.length)overviewLabels.push(...clean(overviewCell?.text).split(/\r?\n|[|;]/).map(clean).filter(Boolean));
+     const overviewHasAM=overviewLabels.some(label=>/^AM(?:\s*\(\d+\))?\s*:/i.test(label));
      day=col.day;program="GPP - Phase I";section=role==="warmup"?"Warm up":"Main session";
-     let timeBlock=null;
+     // L.P.-style day overviews explicitly identify the first unprefixed block as AM.
+     let timeBlock=role==="main"&&overviewHasAM?"AM":null;
      for(const p of paragraphs){
       const paragraphText=String(p.text??"");
       const lines=paragraphText.split(/\r?\n/);
