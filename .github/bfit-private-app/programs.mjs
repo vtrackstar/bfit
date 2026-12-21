@@ -307,9 +307,18 @@ function renderHistory(attempts,programs=[]){
     historyContent.append(row);
   }
 }
+// The saved engine plan is canonical when native tracking represents only a subset.
+function savedEngineMovements(program,session){
+  return program.source?.enginePlan?.sessions?.[session.order]?.movements??[];
+}
+function usesCompleteEnginePlan(program,session){
+  return savedEngineMovements(program,session).length>session.movements.length;
+}
+function savedDisplayMovements(program,session){
+  return usesCompleteEnginePlan(program,session)?savedEngineMovements(program,session):session.movements;
+}
 function createSessionPreview(program,session){
-  const engineMovements=program.source?.enginePlan?.sessions?.[session.order]?.movements??[];
-  const movements=session.movements.length?session.movements:engineMovements;
+  const movements=savedDisplayMovements(program,session);
   if(!movements.length)return null;
   const preview=document.createElement("details");
   preview.className="session-preview";
@@ -376,7 +385,7 @@ function createSessionPreview(program,session){
 }
 function weekTablePrescription(movement){
   const target=movement.target??movement.prescription??{};
-  const fields=["sets","reps","load","loadRange","loadUnit","distance","duration","pace","intensity","tempo","rest","hold","height","implement","contacts","work","recovery","effort","equipment","surface","sideBasis","protocol"];
+  const fields=["sets","reps","load","loadRange","loadUnit","distance","time","duration","pace","intensity","tempo","rest","hold","height","implement","contacts","work","recovery","effort","equipment","surface","sideBasis","protocol","rounds","intervals"];
   const parts=fields.filter(key=>target[key]!==undefined&&target[key]!==null&&target[key]!=="")
     .map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(target[key]));
   const stations=movement.prescription?.stations??[];
@@ -428,9 +437,12 @@ function createSavedWeekTables(program){
       const context=[session.sourceContext?.phase?"Phase "+session.sourceContext.phase:null,
         session.sourceContext?.week?"Week "+session.sourceContext.week:null,
         session.dayType==="incomplete"?"Incomplete source day":session.dayType==="rest"?"Rest day":null].filter(Boolean).join(" · ");
-      const engineMovements=program.source?.enginePlan?.sessions?.[session.order]?.movements??[];
-      const movements=session.movements.length?session.movements:engineMovements;
-      if(!movements.length){
+      const movements=savedDisplayMovements(program,session);
+      const displayedSourceRows=new Set(movements.map(m=>m.sourceRow??m.sourceDetails?.sourceRow).filter(Number.isSafeInteger));
+      const sessionSourceRows=new Set((session.sourceRows??[]).map(row=>row.sourceRow));
+      const sourceOnly=(program.source?.trainingPlan?.nonExecutableRows??[]).filter(row=>
+        row.date===session.sourceContext?.date&&sessionSourceRows.has(row.sourceRow)&&!displayedSourceRows.has(row.sourceRow));
+      if(!movements.length&&!sourceOnly.length){
         const row=document.createElement("tr");
         row.append(el("td",day),el("td",session.dayType==="rest"?"Rest / recovery":session.dayType==="incomplete"?"Source day retained; no mapped movements":"No exercises listed"),
           el("td","No prescription recorded"),el("td",context||"No additional notes in saved record"));
@@ -445,6 +457,16 @@ function createSavedWeekTables(program){
           sourceDetails.section??null,sourceDetails.sourceLabel??null,movement.notes??null].filter(Boolean);
         row.append(el("td",day+(context?"\n"+context:"")),el("td",name),el("td",weekTablePrescription(movement)),
           el("td",notes.join(" · ")||"—"));
+        body.append(row);
+      }
+      for(const source of sourceOnly){
+        const row=document.createElement("tr");
+        const notes=[source.section,source.keyCue,source.purpose,
+          source.disposition==="preserved-unmapped-source"?"Source retained; not mapped for execution":"Source note; not an executable movement"].filter(Boolean);
+        row.append(el("td",day+(context?"\n"+context:"")),
+          el("td",source.label??"Source instruction"),
+          el("td",source.prescriptionText??"Prescription not specified in source"),
+          el("td",notes.join(" · ")));
         body.append(row);
       }
     }
@@ -580,7 +602,12 @@ async function startEngineSession(program,session,data){
   }catch(error){status(String(error?.message??error));}
 }
 async function startSession(program,session,data){
-  if(!session.movements.length&&program.source?.enginePlan?.sessions?.[session.order]?.movements?.length){
+  const existing=data.attempts.filter(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
+  // Do not switch an existing native attempt to the typed runner or lose its history.
+  if(existing.length===1&&Array.isArray(existing[0].engineEntries)){
+    return startEngineSession(program,session,data);
+  }
+  if(existing.length===0&&usesCompleteEnginePlan(program,session)){
     return startEngineSession(program,session,data);
   }
   const prepared=prepareSavedPersonalSession(program,session.id);
