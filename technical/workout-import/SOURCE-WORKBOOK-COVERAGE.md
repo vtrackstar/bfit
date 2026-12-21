@@ -1,6 +1,6 @@
 ## December 21, 2026 — exact private-original qualification inventory
 
-Active importer PR: [#238](https://github.com/vtrackstar/bfit/pull/238), branch `fix/import-save-engine-plan-date`. Latest application-code commit: `8fc4299b4b2cfcaabbd478dcf226d57ce9a12d84`; current branch head `fe5dc93b88edec8b646d10027d8be80a21b4cc10` includes the subsequent documentation-only update. All eight pull-request workflows passed on the current branch head, including importer regression, importer foundation (all four jobs), site smoke audit, guest integration, sealed guest/offline qualification, coaching regression, technical foundation and synthetic PostgreSQL backend. The exact private original workbook has separately passed local conversion, record validation and memory-backed save-helper readback; this is not a browser IndexedDB journey. Exact-original browser acceptance and physical-device acceptance remain open.
+Active importer PR: [#238](https://github.com/vtrackstar/bfit/pull/238), branch `fix/import-save-engine-plan-date`. Latest application-code commit: `8fc4299b4b2cfcaabbd478dcf226d57ce9a12d84`; CI-qualified application-code head `fe5dc93b88edec8b646d10027d8be80a21b4cc10`. All eight pull-request workflows passed on the current branch head, including importer regression, importer foundation (all four jobs), site smoke audit, guest integration, sealed guest/offline qualification, coaching regression, technical foundation and synthetic PostgreSQL backend. The exact private original workbook has separately passed local conversion, record validation and memory-backed save-helper readback; this is not a browser IndexedDB journey. Exact-original browser acceptance and physical-device acceptance remain open.
 
 **Exact-source interpreter, conversion and save/readback qualification (not a browser IndexedDB roundtrip):** the original Library workbook `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx` was run from its original bytes through the shipped private Personal package's XLSX reader, two-table Training Plan review bridge, Personal conversion candidate, Personal record validator, preparation helper and save helper. It produced a review-only 56-day schedule and 592 unique detail rows, with 242 exercise candidates, 84 mobility candidates, 56 focus rows, 195 coaching-instruction rows and 15 unclassified rows (7 meaningful Main-section instructions plus 8 empty template slots). This exposed two downstream validators that rejected valid multiline master schedule text. Both now accept normal tab/newline/carriage-return whitespace and source-cell text up to the browser reader's 8,192-character limit, while still rejecting other control characters and oversized cells. The display label is whitespace-normalized only; full source text remains intact.
 
@@ -203,7 +203,7 @@ This improves confidence in the implementation and representative fixtures only.
 
 ### December 21, 2026 — current branch-head CI completion
 
-PR #238 current head `fe5dc93b88edec8b646d10027d8be80a21b4cc10` completed all eight pull-request workflows successfully:
+PR #238 CI-qualified application-code head `fe5dc93b88edec8b646d10027d8be80a21b4cc10` completed all eight pull-request workflows successfully:
 
 - Unified guest integration source checks: `50895699136`
 - Workout import regression: `50895699098`
