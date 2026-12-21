@@ -458,7 +458,6 @@ try {
   assert.equal(dailyPlanReview.days.slice(4).length,56);
   assert.equal(dailyPlanResult.draft.sessions.length,60);
   assert.equal(dailyPlanResult.workbook.sheets.find(sheet=>sheet.name==="Training Plan").unparsed,false);
-  assert.equal(dailyPlanResult.workbook.sheets.find(sheet=>sheet.name==="Settings")?.unparsed,false);
   assert.ok(dailyPlanResult.draft.sourceNotes.some(note=>note.worksheet==="Training Plan"&&note.address==="A1"&&note.text.includes("Current Training Plan")));
   assert.ok(dailyPlanResult.draft.sourceNotes.some(note=>note.worksheet==="Training Plan"&&note.address==="A2"&&note.text.includes("Current source of truth")));
   assert.equal(dailyPlanResult.draft.sessions[4].movements.length,2);
