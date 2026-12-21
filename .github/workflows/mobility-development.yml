@@ -9,6 +9,7 @@ on:
       - 'exercise-library/**'
       - 'scripts/mobility-engine-test.mjs'
       - 'scripts/mobility-browser-test.mjs'
+      - 'scripts/exercise-library-browser-test.mjs'
       - '.github/workflows/mobility-development.yml'
   workflow_dispatch:
   pull_request:
