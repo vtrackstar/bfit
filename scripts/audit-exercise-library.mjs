@@ -30,6 +30,12 @@ for(const record of variationStaging.records){
 const withheldSwimming=snapshot.entries.find(entry=>entry.id==='BFIT-00265');
 assert.match(withheldSwimming.readiness,/WITHHELD from self-guided beta/);
 assert.match(withheldSwimming.steps,/withheld from self-guided use/i);
+assert.equal(snapshot.entries.filter(entry=>/^WITHHELD from self-guided beta/i.test(entry.readiness)).length,1,'Only the swimming entry may be withheld in this beta catalog');
+assert.equal(withheldSwimming.id,'BFIT-00265');
+const libraryApp=fs.readFileSync(base+'app.js','utf8');
+assert.ok(libraryApp.includes("'WITHHELD · NOT FOR SELF-GUIDED USE'"),'Withheld entry needs a visible status label');
+assert.ok(libraryApp.includes("'data-publication-status':withheld?'withheld':'listed'"),'Withheld state must be exposed to browser tests and assistive technology');
+assert.ok(libraryApp.includes('This entry is displayed for review only. Do not use it as a self-guided workout.'),'Withheld entry needs an explicit usage warning');
 const knownIds=new Set(snapshot.entries.map(e=>e.id));
 for(const file of ['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html']){
  for(const match of fs.readFileSync(file,'utf8').matchAll(/BFIT-\d{5}/g))assert.ok(knownIds.has(match[0]),'Unknown exercise reference '+match[0]+' in '+file);
