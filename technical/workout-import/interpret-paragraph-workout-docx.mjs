@@ -101,9 +101,22 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    const rows=block.table?.rows??[],header=rows[0]?.cells??[];
    const cols=header.map((cell,i)=>({i,day:clean(cell.text)})).filter(x=>daySet.has(x.day.toLowerCase())||/wednesday\s*\/\s*saturday/i.test(x.day));
    if(cols.length>=4&&rows.length>=3){
+    const warmupRowLabel=clean(rows[1]?.cells?.[0]?.text);
+    const firstScheduleRow=cols.map(col=>clean(rows[1]?.cells?.[col.i]?.text)).filter(Boolean);
+    const rowHasWarmupSections=firstScheduleRow.some(value=>splitTopLevelSlashSegments(value).some(segment=>{
+     const withoutTime=segment.replace(/^(?:AM(?:\s*\(\d+\))?|PM)\s*:\s*/i,"").trim();
+     return isTableSectionHeading(withoutTime)||/^warm\s*up\b/i.test(withoutTime);
+    }));
+    const hasWarmupRow=/^(?:w|warm\s*up|warmup)$/i.test(warmupRowLabel)||rowHasWarmupSections;
     const unprocessedRows=rows.slice(3).filter(row=>(row.cells??[]).some(cell=>clean(cell.text)));
     if(unprocessedRows.length)return hold("weekly workout table contains populated rows beyond the supported warm-up/main-session rows at source row "+unprocessedRows[0].row);
-    for(const col of cols){for(const [r,role] of [[rows[1],"warmup"],[rows[2],"main"]]){
+    for(const col of cols){
+     if(!hasWarmupRow){
+      const overview=clean(rows[1]?.cells?.[col.i]?.text);
+      if(overview)notes.push({sourceBlock:block.order,style:"Daily schedule overview",text:overview,column:col.i+1,day:col.day,sourceRow:rows[1].row});
+     }
+     const tableRows=hasWarmupRow?[[rows[1],"warmup"],[rows[2],"main"]]:[[rows[2],"main"]];
+     for(const [r,role] of tableRows){
      const cell=r?.cells?.[col.i],raw=clean(cell?.text);if(!raw)continue;
      const populatedParagraphs=(cell?.paragraphs??[]).filter(paragraph=>clean(paragraph?.text));
      if(cell?.hasNestedTable===true||populatedParagraphs.some(paragraph=>
@@ -162,6 +175,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      }
      day=savedDay;program=savedProgram;section=savedSection;
     }}
+    }
    }else if(block.table?.text){if(block.table.text.length>8192)sourceNoteOverflow=true;else notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text});}
   }
  }
