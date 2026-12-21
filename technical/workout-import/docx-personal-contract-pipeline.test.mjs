@@ -18,7 +18,7 @@ const normalized={
   ]}
  ]
 };
-const docxCell=value=>{const paragraphs=(Array.isArray(value)?value:[value]).filter(Boolean);return {text:paragraphs.join("\\n"),gridSpan:1,verticalMerge:null,hasNestedTable:false,paragraphs:paragraphs.map((text,index)=>({index,text,style:"Normal",numbering:null,breaks:[]}))};};
+const docxCell=value=>{const paragraphs=(Array.isArray(value)?value:[value]).filter(Boolean);return {text:paragraphs.join("\n"),gridSpan:1,verticalMerge:null,hasNestedTable:false,paragraphs:paragraphs.map((text,index)=>({index,text,style:"Normal",numbering:null,breaks:[]}))};};
 const docxTable=(order,rows)=>({order,kind:"table",table:{rows:rows.map(cells=>({cells:cells.map(docxCell)}))}});
 const lpDocument={status:"REVIEW_REQUIRED",sourceKind:"docx",blocks:[
  {order:0,kind:"paragraph",paragraph:{index:0,text:"Sample workout for college freshman female former athlete",style:"Normal",numbering:null,breaks:[]}},
