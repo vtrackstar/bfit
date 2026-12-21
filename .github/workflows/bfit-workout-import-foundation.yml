@@ -251,6 +251,15 @@ jobs:
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
+      - name: Install browser runtime dependencies from Ubuntu repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t microsoft_sources < <(sudo grep -Ril 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          for source in "${microsoft_sources[@]}"; do
+            sudo mv "$source" "$source.disabled"
+          done
+          npx --no-install playwright install-deps chromium webkit
           npx --no-install playwright install chromium webkit
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
