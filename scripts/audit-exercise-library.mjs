@@ -26,6 +26,15 @@ for(const entry of snapshot.entries){
 }
 assert.equal(new Set(snapshot.entries.map(entry=>entry.name.trim().toLocaleLowerCase())).size,snapshot.entries.length,'Duplicate exercise names require editorial reconciliation');
 
+// Keep readiness-language triage counts reproducible against the catalog snapshot.
+const readinessSupport=snapshot.entries.filter(entry=>entry.readiness==='Match support, range and effort to current ability');
+const readinessRunning=snapshot.entries.filter(entry=>entry.readiness==='Match the session to recent running and faster-work experience');
+const readinessStaged=snapshot.entries.filter(entry=>entry.readiness==="Use the guide's readiness requirements; follow applicable setup and support instructions.");
+assert.equal(readinessSupport.length,45,'Baseline support/range readiness triage changed; reconcile the editorial worklist');
+assert.equal(readinessRunning.length,17,'Running readiness triage changed; reconcile the editorial worklist');
+assert.equal(readinessStaged.length,22,'Staged readiness placeholders changed; reconcile staged review');
+assert.ok(readinessStaged.every(entry=>stagedIds.has(entry.id)),'A non-staged entry unexpectedly uses staged readiness placeholder');
+
 // Keep the dated human-review queue reproducible against the catalog snapshot.
 // CSV parsing is deliberately small but handles quoted commas, escaped quotes and CRLF.
 function parseCsv(source){
