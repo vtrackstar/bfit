@@ -5,8 +5,8 @@ const daySet=new Set(["monday","tuesday","wednesday","thursday","friday","saturd
 const headings=new Set(["hill sprints","weight room","pilates","barefoot in sand","pool jumps","weight room circuit","stadium runs","beach workout","med ball throws","partner takedowns"]);
 const tableSectionHeadings=new Set(["warm up","static / dynamic mobility","isometrics","core","jump rope","jump drills","jumps (explosive)","strength","jumps (reactive)","hip mobility"]);
 function isTableSectionHeading(raw){
- const normalized=clean(raw).replace(/[-–:]\\s*$/,"").toLowerCase();
- return tableSectionHeadings.has(normalized)||/\\bcircuit\\s*[-–:]/i.test(raw)||/\\bcircuit$/i.test(normalized)||/^circuit\\s*\\(/i.test(raw);
+ const normalized=clean(raw).replace(/[-–:]\s*$/,"").toLowerCase();
+ return tableSectionHeadings.has(normalized)||/\bcircuit\s*[-–:]/i.test(raw)||/\bcircuit$/i.test(normalized)||/^circuit\s*\(/i.test(raw);
 }
 function kindOf(v,section=""){const s=(v+" "+section).toLowerCase();if(/jump|plyo|bound|hop|pogo/.test(s))return "plyometric";if(/sprint|run|acceleration|backpedal|stadium/.test(s))return "sprint";if(/iso|hold|wall sit/.test(s))return "isometric";if(/mobility|pilates|stretch|tibialis|yoga/.test(s))return "mobility";if(/circuit|hiit|interval|off work|seconds? rest|rounds/.test(s))return "conditioning";if(/throw|med ball/.test(s))return "throw";if(/deadlift|squat|press|snatch|clean|row|pull.?up|curl|lunge|push.?up/.test(s))return "strength";return "skill";}
 function prescription(raw,kind){const p={protocol:raw};let m;
@@ -73,7 +73,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      const cell=r?.cells?.[col.i],raw=clean(cell?.text);if(!raw)continue;
      const populatedParagraphs=(cell?.paragraphs??[]).filter(paragraph=>clean(paragraph?.text));
      if(cell?.hasNestedTable===true||populatedParagraphs.some(paragraph=>
-       /\\r?\\n/.test(String(paragraph?.text??""))||(paragraph?.breaks??[]).length>0)){
+       /\r?\n/.test(String(paragraph?.text??""))||(paragraph?.breaks??[]).length>0)){
       return hold("weekly workout table cell contains a nested table or explicit line break that is not yet split into individual movements at source row "+r.row+", column "+(col.i+1));
      }
      const paragraphs=populatedParagraphs.length?populatedParagraphs:[{index:0,text:raw,style:null,numbering:null,breaks:[]}];
@@ -85,12 +85,12 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      for(const p of paragraphs){
       const paragraphRaw=clean(p.text);if(!paragraphRaw)continue;
       if(paragraphRaw==="-"||isTableSectionHeading(paragraphRaw)){
-       if(paragraphRaw!=="-")section=paragraphRaw.replace(/[-–:]\\s*$/,"").trim();
+       if(paragraphRaw!=="-")section=paragraphRaw.replace(/[-–:]\s*$/,"").trim();
        notes.push({sourceBlock:block.order,style:"Workout table section",text:paragraphRaw,
         paragraphIndex:p.index,column:col.i+1});
        continue;
       }
-      const movementName=paragraphRaw.replace(/^\\s*[-•]\\s*/,"").replace(/^\\d+\\s*[.)]\\s*/,"").trim();
+      const movementName=paragraphRaw.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
       add(block,p,paragraphRaw,kindOf(paragraphRaw,section),role,source,movementName,{row:r.row,column:col.i+1});
      }
      day=savedDay;program=savedProgram;section=savedSection;
