@@ -77,7 +77,7 @@ try {
     const { readBrowserXlsxFile } = await import("/technical/workout-import/browser-xlsx-reader.mjs");
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
     const file = new File([bytes], "strength-plan.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    return await readBrowserXlsxFile(file);
+    return await readBrowserXlsxFile(file,{sheetName:"Strength"});
   }, base64);
   assert.equal(result.status, "REVIEW_REQUIRED", JSON.stringify(result));
   assert.equal(result.sheets.length, 2);
