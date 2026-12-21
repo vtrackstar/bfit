@@ -641,6 +641,29 @@ try {
   assert.equal(rickResult.executionAuthorized,false);
   console.log("PASS browser XLSX reader → 17-sheet Rick weekly matrix: Week Of in column B, Monday–Sunday in C:I, MPW preserved as weekly context, unselected tabs left unread");
 
+  const seanNames=["Weekly Workout","Intro (The Why Behind The Workout)","Exercise Drill Glossary"];
+  const seanValues=[["Weekly Workout Plan"],[],["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],["AM Workout","Workout A","Workout A","Workout A","Workout A","Workout A","Workout A","Workout A"],["AM Breakdown","Details","Details","Details","Details","Details","Details","Details"],["PM Workout","Workout B","Workout B","Workout B","Workout B","Workout B","Workout B","Workout B"],["PM Breakdown","Details","Details","Details","Details","Details","Details","Details"]];
+  const seanRows=seanValues.map((row,ri)=>'<row r="'+(ri+1)+'">'+row.map((value,ci)=>value?inlineCell(String.fromCharCode(65+ci),ri+1,value):"").join("")+'</row>').join("");
+  const seanNodes=seanNames.map((name,index)=>'<sheet name="'+name+'" sheetId="'+(index+1)+'" r:id="rId'+(index+1)+'"/>').join("");
+  const seanRels=seanNames.map((name,index)=>'<Relationship Id="rId'+(index+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(index+1)+'.xml"/>').join("");
+  const seanFiles={
+    "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+seanNodes+'</sheets></workbook>',
+    "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+seanRels+'</Relationships>',
+    "xl/worksheets/sheet1.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+seanRows+'</sheetData></worksheet>'
+  };
+  for(let index=1;index<seanNames.length;index++)seanFiles["xl/worksheets/sheet"+(index+1)+".xml"]='<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData></sheetData></worksheet>';
+  const seanZip=zipStored(seanFiles);
+  const seanResult=await page.evaluate(async base64=>{
+    const {assembleBrowserXlsxReviewDraft}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserXlsxReviewDraft(new File([bytes],"sean-weekly-workout.xlsx"),{sheetName:"Weekly Workout"});
+  },seanZip.toString("base64"));
+  assert.equal(seanResult.status,"HOLD");
+  assert.match(seanResult.reason,/no explicit week\/date anchor/);
+  assert.equal(seanResult.saveAuthorized,false);
+  assert.equal(seanResult.executionAuthorized,false);
+  console.log("PASS browser XLSX reader → undated Sean weekly AM/PM template: explicit HOLD until a week/date anchor is supplied; no dates or sessions are invented");
+
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
