@@ -108,7 +108,11 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    const cols=header.map((cell,i)=>({i,day:clean(cell.text)})).filter(x=>daySet.has(x.day.toLowerCase())||/wednesday\s*\/\s*saturday/i.test(x.day));
    if(cols.length>=4&&rows.length>=3){
     const warmupRowLabel=clean(rows[1]?.cells?.[0]?.text);
-    const firstScheduleRow=cols.map(col=>clean(rows[1]?.cells?.[col.i]?.text)).filter(Boolean);
+    const firstScheduleRow=cols.flatMap(col=>{
+     const cell=rows[1]?.cells?.[col.i];
+     const paragraphs=(cell?.paragraphs??[]).map(paragraph=>clean(paragraph?.text)).filter(Boolean);
+     return paragraphs.length?paragraphs:clean(cell?.text).split(/\r?\n|[|;]/).map(clean).filter(Boolean);
+    });
     const rowHasWarmupSections=firstScheduleRow.some(value=>splitTopLevelSlashSegments(value).some(segment=>
      /^warm\s*up\b/i.test(segment.replace(/^(?:AM(?:\s*\(\d+\))?|PM)\s*:\s*/i,"").trim())
     ));
