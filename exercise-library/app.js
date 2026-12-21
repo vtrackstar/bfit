@@ -32,11 +32,15 @@ const patternRules={
  mobility:/mobility|stretch|rockback|car|range of motion|rotation drill/i,
  conditioning:/conditioning|endurance|cardio|interval|cycling|swimming/i
 };
-function textFor(e){return [e.name,e.family,e.domain,e.movement_pattern,e.category,e.subtype,e.purpose,e.steps,e.cues].filter(Boolean).join(' ');}
 function matchesMuscle(e,key){
- const names=[...(e.muscles_primary||[]),...(e.muscles_secondary||[])].join(' ');
- if(names&&muscleRules[key].test(names))return true;
- return muscleRules[key].test(textFor(e));
+ const rule=muscleRules[key];
+ const names=[...(e.muscles_primary||[]),...(e.muscles_secondary||[])].filter(Boolean);
+ // When the catalog supplies muscle metadata, treat it as authoritative. Do not
+ // match incidental mentions in setup cues (for example, a burpee's optional push-up).
+ if(names.length)return rule.test(names.join(' '));
+ // Legacy entries do not yet have structured muscle fields. Use descriptive
+ // classification and purpose text only, never execution instructions or cues.
+ return rule.test([e.name,...(e.aliases||[]),e.family,e.movement_pattern,e.category,e.subtype,e.purpose].filter(Boolean).join(' '));
 }
 function matchesPattern(e,key){return patternRules[key].test([e.movement_pattern,e.family,e.name,e.category,e.subtype,e.domain].filter(Boolean).join(' '));}
 
