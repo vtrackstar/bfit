@@ -233,17 +233,27 @@ export async function readBrowserXlsxFile(file, options = {}) {
     if (!selected) fail("selected worksheet was not found in the workbook");
     const sharedStrings = readSharedStrings(zip);
     const dateStyleIndexes = readDateStyleIndexes(zip);
-    const parsed = readSheet(zip,selected.path,sharedStrings,selected.name,selected.state,0,dateSystem,dateStyleIndexes);
-    const selectedSheet = {...selected,...parsed,unparsed:false};
-    const parsedSheets = sheets.map(sheet=>sheet.name===selected.name?selectedSheet:sheet);
+    const companionNames=Array.isArray(options.companionSheetNames)?options.companionSheetNames.filter(name=>typeof name==="string"&&name.trim()).map(name=>name.trim()):[];
+    if(companionNames.length>10)fail("too many companion worksheets requested");
+    const parseNames=new Set([selected.name,...companionNames]);
+    const parsedByName=new Map();
+    let parsedCellCount=0;
+    for(const meta of sheets){
+      if(!parseNames.has(meta.name))continue;
+      const parsed=readSheet(zip,meta.path,sharedStrings,meta.name,meta.state,parsedCellCount,dateSystem,dateStyleIndexes);
+      parsedCellCount+=parsed.cellCount;
+      parsedByName.set(meta.name,{...meta,...parsed,unparsed:false});
+    }
+    const selectedSheet=parsedByName.get(selected.name);
+    const parsedSheets=sheets.map(sheet=>parsedByName.get(sheet.name)??sheet);
     return {
       status:"REVIEW_REQUIRED",sourceKind:"xlsx",file:{name:file.name,bytes:raw.byteLength},sheets:parsedSheets,dateSystem,
       warnings:[
         ...(parsedSheets.some(sheet=>sheet.hidden)?["Workbook contains hidden or very-hidden sheets; review them before choosing import content."]:[]),
-        ...(selectedSheet.hiddenColumns.length?["Selected worksheet contains hidden columns; their contents are preserved in the source inventory."]:[]),
-        ...(selectedSheet.rows.some(row=>row.hidden)?["Selected worksheet contains hidden rows; their contents are preserved in the source inventory."]:[]),
-        ...(selectedSheet.rows.some(row=>row.cells.some(cell=>cell.formula!==null))?["Formula text and cached results are retained; formulas are never executed."]:[]),
-        ...(parsedSheets.length>1?["Only the selected worksheet was parsed; other worksheet contents were not read."]:[])
+        ...(parsedSheets.some(sheet=>!sheet.unparsed&&sheet.hiddenColumns.length)?["A parsed worksheet contains hidden columns; their contents are preserved in the source inventory."]:[]),
+        ...(parsedSheets.some(sheet=>!sheet.unparsed&&sheet.rows.some(row=>row.hidden))?["A parsed worksheet contains hidden rows; their contents are preserved in the source inventory."]:[]),
+        ...(parsedSheets.some(sheet=>!sheet.unparsed&&sheet.rows.some(row=>row.cells.some(cell=>cell.formula!==null)))?["Formula text and cached results are retained; formulas are never executed."]:[]),
+        ...(parsedSheets.length>1?["Only the selected worksheet and explicitly required companion worksheets were parsed; other worksheet contents were not read."]:[])
       ],
       authority:"none",saveAuthorized:false,executionAuthorized:false
     };
