@@ -32,7 +32,7 @@ const splitAmPmSegments=value=>{
  const source=String(value??"");
  const matches=[...source.matchAll(/\b(AM|PM)(?:\s*\((\d+)\))?\s*:\s*/gi)];
  if(!matches.length)return null;
- const leading=source.slice(0,matches[0].index).trim();
+ const leading=source.slice(0,matches[0].index).replace(/^\s*(?:(?:\/\s*-\s*\/)|\/|-)\s*/,"").trim();
  const parts=matches.map((match,index)=>{
   const start=match.index+match[0].length;
   const end=matches[index+1]?.index??source.length;
