@@ -36,6 +36,19 @@ try{
   assert.ok(await page.locator('#BFIT-00002').isVisible(),'Stable wall/counter push-up should remain in home filter');
   await page.locator('#reset').click();
 
+  await page.locator('#muscle-filter').selectOption('quadriceps');
+  await page.locator('#pattern-filter').selectOption('squat');
+  assert.ok(await page.locator('#BFIT-00001').isVisible(),'Muscle and movement-pattern filters should find the goblet squat');
+  await page.locator('#pattern-filter').selectOption('push');
+  assert.equal(await page.locator('#BFIT-00001').count(),0,'Combined muscle and movement-pattern filters should narrow results');
+  await page.locator('#reset').click();
+  await page.locator('#muscle-filter').selectOption('chest');
+  await page.locator('#pattern-filter').selectOption('push');
+  assert.ok(await page.locator('#BFIT-00002').isVisible(),'Chest and push filters should find the incline push-up');
+  await page.locator('#reset').click();
+  assert.equal(await page.locator('#muscle-filter').inputValue(),'','Clear filters should reset muscle group');
+  assert.equal(await page.locator('#pattern-filter').inputValue(),'','Clear filters should reset movement pattern');
+
   await page.evaluate(()=>location.hash='BFIT-99999');
   await page.locator('#route-status').waitFor({state:'visible'});
   assert.match(await page.locator('#route-status').innerText(),/ask Coach Bryan before choosing a replacement/i);
