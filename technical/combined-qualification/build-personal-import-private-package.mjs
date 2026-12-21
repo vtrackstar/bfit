@@ -241,7 +241,7 @@ const changed=final.filter(entry=>entry.sha256!==old.entries.find(previous=>prev
 const dashboardSource=files.get("app/training-dashboard.mjs").toString();
 assert(dashboardSource.includes("bfitNextWorkout")&&dashboardSource.includes("projectGuestShellRows"),"Current Today dashboard must already contain the guest workout entry and supported progress projection");
 const requiredChanged=[
-  "app/shell.mjs","app/index.html","app/programs.html","app/programs.mjs",
+  "app/shell.mjs","app/index.html","app/import.html","app/programs.html","app/programs.mjs",
   "install-worker.js","install/download-info.json"
 ];
 const missingRequiredChanged=requiredChanged.filter(path=>!changed.some(entry=>entry.path===path));
