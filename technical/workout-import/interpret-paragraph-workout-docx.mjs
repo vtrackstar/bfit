@@ -183,7 +183,6 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
    }
   }else if(block.table?.text){if(block.table.text.length>8192)sourceNoteOverflow=true;else notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text});}
  }
-}
  if(movementLabelOverflow)return hold("DOCX contains a movement or program label longer than the supported 120-character limit; source text was not shortened into a saved label");
  if(sourceNoteOverflow)return hold("DOCX contains an unmapped table note longer than the supported 8192-character limit; source text was not truncated");
  if(!records.length)return hold("No day-grouped workout content found");
