@@ -505,13 +505,17 @@ try{
    const program=programCollection.programs.find(item=>item.source?.trainingPlan);
    if(!program)throw new Error("saved Training Plan record is missing");
    const renderer=await import("/shared/workout-import/training-plan-source-details.mjs");
-   const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan);
+   const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan,program.sessions);
    document.body.append(details);
    return details.textContent;
  },savedTrainingPlan);
  assert.match(sourceDetailsText,/Original 56-day schedule, mobility and coaching notes/);
  assert.match(sourceDetailsText,/mobility/i);
  assert.match(sourceDetailsText,/Source row/);
+ assert.ok(sourceDetailsText.includes("Original formula provenance (1240)"));
+ assert.ok(sourceDetailsText.includes("A5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(sourceDetailsText.includes("J5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(sourceDetailsText.includes("Q5: =J5*100+K5 · no cached result"));
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
  await sixth.close();
