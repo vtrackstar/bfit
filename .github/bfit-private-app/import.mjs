@@ -43,11 +43,11 @@ function extension(file){return file.name.toLowerCase().match(/(\.[a-z0-9]+)$/)?
 function optionsFor(file){
   const ext=extension(file);
   if(ext===".csv"||ext===".tsv")return 500_000;
-  return ext===".xlsx"?2_000_000:2_000_000;
+  return (ext===".xlsx"||ext===".xlsm")?2_000_000:2_000_000;
 }
 function sizeLimitLabel(file){
   const ext=extension(file);
-  return ext===".csv"||ext===".tsv"?"500 KB":ext===".xlsx"?"2 MB":"2 MB";
+  return ext===".csv"||ext===".tsv"?"500 KB":(ext===".xlsx"||ext===".xlsm")?"2 MB":"2 MB";
 }
 function clearReview(){
   currentDraft=null;currentPrepared=null;sessionLabelInputs=new Map();rowSessionInputs=new Map();exerciseNameInputs=new Map();metricInputs=new Map();reviewItems=[];selectedReviewRows=new Set();confirmButton=null;currentApprovedRows=[];trainingPlanReviewItems=[];trainingPlanReviewConfirmed=false;trainingPlanMappingItems=[];trainingPlanMappingConfirmed=false;refreshTrainingPlanMappingReview=null;trainingPlanProgramCandidate=null;trainingPlanPersonalProgramCandidate=null;trainingPlanExecutionMetricBySourceRow={};trainingPlanNativeNameInputs=new Map();trainingPlanNativeMetricInputs=new Map();trainingPlanNativeMappingGroups=new Map();
@@ -79,7 +79,7 @@ async function inspectSelectedFile(){
   if(selectedFile.size>optionsFor(selectedFile)){status("This file is larger than the "+sizeLimitLabel(selectedFile)+" limit for this file type. Choose a smaller file or export a smaller version.");return;}
   const ext=extension(selectedFile);
   try{
-    if(ext===".xlsx"){
+    if(ext===".xlsx"||ext===".xlsm"){
       const inspectedWorkbook=await readBrowserXlsxFile(selectedFile,{metadataOnly:true});
       if(inspectionVersion!==fileInspectionVersion||selectedFile!==fileInput.files?.[0])return;
       workbook=inspectedWorkbook;
@@ -506,11 +506,11 @@ async function reviewSelectedFile(){
   clearReview();
   if(!selectedFile){status("Choose a workout file first.");return;}
   const ext=extension(selectedFile);
-  if(ext===".xlsx"&&workbook?.status!=="REVIEW_REQUIRED"){status("Wait for workbook inspection to finish before reviewing it.");return;}
+  if((ext===".xlsx"||ext===".xlsm")&&workbook?.status!=="REVIEW_REQUIRED"){status("Wait for workbook inspection to finish before reviewing it.");return;}
   const opts={defaultSessionLabel:defaultSession.value.trim()||undefined};
     let result;
     if(ext===".csv"||ext===".tsv")result=await readDelimitedWorkoutFile(selectedFile,opts);
-    else if(ext===".xlsx"){
+    else if(ext===".xlsx"||ext===".xlsm"){
       if(workbook?.sheets?.length>1&&!sheetSelect.value){status("Choose a worksheet before continuing.");return;}
       result=await assembleBrowserXlsxReviewDraft(selectedFile,{...opts,sheetName:sheetSelect.value||undefined,metadataWorkbook:workbook});
     }
@@ -523,7 +523,7 @@ async function reviewSelectedFile(){
       const labels={};for(const [key,input] of sessionInputs)if(input.value.trim())labels[key]=input.value.trim();
       result=await assembleBrowserDocxReviewDraft(selectedFile,{...opts,sessionLabelByBlock:labels});
     }else{status("Unsupported file type.");return;}
-    if(ext===".xlsx"){
+    if(ext===".xlsx"||ext===".xlsm"){
       const chosenSheet=result.workbook?.sheets?.find(sheet=>sheet.name===(sheetSelect.value||result.workbook.sheets[0]?.name));
       const weeklyCalendarReview=interpretWeeklyCalendarTrainingPlanSheet(chosenSheet);
       if(weeklyCalendarReview.profile==="weekly-calendar-v1"){
@@ -788,7 +788,7 @@ async function prepareProgram(){
   for(const [row,select] of metricInputs)if(select.value)executionMetricBySourceRow[row]=select.value;
   const ext=extension(selectedFile),opts={
     name:programName.value.trim(),defaultSessionLabel:defaultSession.value.trim()||undefined,
-    sheetName:ext===".xlsx"?sheetSelect.value:undefined,
+    sheetName:(ext===".xlsx"||ext===".xlsm")?sheetSelect.value:undefined,
     sessionLabelByBlock:ext===".docx"?Object.fromEntries([...sessionInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])):undefined,
     exerciseBySourceRow:Object.fromEntries([...exerciseNameInputs].filter(([,input])=>input.value.trim()).map(([key,input])=>[key,input.value.trim()])),
     sessionBySourceRow:(()=>{
