@@ -306,13 +306,6 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
       normalized:null,assembly,draft:assembly.draft??null,
       authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
-  const dailyPlanReview = interpretDailyPlanWorkbookSheet(sheet, workbook);
-  if (dailyPlanReview.status === "REVIEW_REQUIRED") {
-    const assembly=assembleDailyPlanReviewDraft(dailyPlanReview);
-    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:dailyPlanReview,
-      normalized:null,assembly,draft:assembly.draft??null,
-      authority:"none",saveAuthorized:false,executionAuthorized:false};
-  }
   if (isDailyColumnTrainingPlanSheet(sheet)) {
     const dailyColumnReview=interpretDailyColumnTrainingPlanSheet(sheet);
     if (dailyColumnReview.status !== "REVIEW_REQUIRED") {
@@ -327,6 +320,13 @@ export async function assembleBrowserXlsxReviewDraft(file, options = {}) {
       normalized:null,assembly:null,draft:null,
       authority:"none",saveAuthorized:false,executionAuthorized:false
     };
+  }
+  const dailyPlanReview = interpretDailyPlanWorkbookSheet(sheet, workbook);
+  if (dailyPlanReview.status === "REVIEW_REQUIRED") {
+    const assembly=assembleDailyPlanReviewDraft(dailyPlanReview);
+    return {status:assembly.status,reason:assembly.reason??null,workbook,workoutProfileReview:dailyPlanReview,
+      normalized:null,assembly,draft:assembly.draft??null,
+      authority:"none",saveAuthorized:false,executionAuthorized:false};
   }
   const athleteHorizontalReview = interpretAthleteHorizontalWorkbookSheet(sheet);
   if (athleteHorizontalReview.status === "REVIEW_REQUIRED") {
