@@ -18,8 +18,6 @@ The current `scripts/audit-exercise-library.mjs` encodes the contradictory state
 
 The staged IDs are referenced by four guide resources:
 
-| Resource | Staged IDs | Publication observation |
-| --- | --- | --- |
 | Resource | Staged IDs | Parent route publication observation |
 | --- | --- | --- |
 | `guides/50-plus/keep-moving.js` (loaded by `guides/50-plus/index.html`) | BFIT-00245–BFIT-00250 | Parent HTML currently has `meta name="robots" content="noindex"`. |
