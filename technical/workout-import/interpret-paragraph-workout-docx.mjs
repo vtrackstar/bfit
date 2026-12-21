@@ -81,11 +81,11 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!document||document.status!=="REVIEW_REQUIRED"||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return hold("Reviewed DOCX inventory required");
  if(document.blocks.some(block=>block.kind!=="paragraph"&&block.kind!=="table"))return hold("DOCX contains unclassified source blocks that require explicit review");
- const records=[],notes=[];let program="General training",weekLabel=null,day=null,section=null,row=2,movementLabelOverflow=false,sourceNoteOverflow=false;
+ const records=[],notes=[];let program="General training",weekLabel=null,day=null,section=null,row=2,movementLabelOverflow=false,movementLabelOverflowDetail=null,sourceNoteOverflow=false;
  const add=(block,p,raw,kind,role="main",source=null,name=null,sourcePosition=null,group=null)=>{
   if(!day||!raw)return;
   const movementName=(name??raw.replace(/^\d+\s*[.)]\s*/,"")).trim();
-  if(!movementName||movementName.length>120){movementLabelOverflow=true;return;}
+  if(!movementName||movementName.length>120){movementLabelOverflow=true;movementLabelOverflowDetail={length:movementName.length,sourceRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,paragraphIndex:p.index,segmentIndex:sourcePosition?.segmentIndex??null};return;}
   const target=prescription(raw,kind);target.kind=kind;target.role=role;target.group=group??null;
   const period=sourcePosition?.timeBlock?.replace(/\((\d+)\)/g," $1")??null;
   const sessionDay=period?day+" "+period:day;
@@ -215,7 +215,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
   }else if(block.table?.text){if(block.table.text.length>8192)sourceNoteOverflow=true;else notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text});}
  }
  }
- if(movementLabelOverflow)return hold("DOCX contains a movement or program label longer than the supported 120-character limit; source text was not shortened into a saved label");
+ if(movementLabelOverflow)return hold("DOCX contains a movement or program label longer than the supported 120-character limit; source text was not shortened into a saved label. Source location: "+JSON.stringify(movementLabelOverflowDetail));
  if(sourceNoteOverflow)return hold("DOCX contains an unmapped table note longer than the supported 8192-character limit; source text was not truncated");
  if(!records.length)return hold("No day-grouped workout content found");
  const assembled=assembleReviewDraft({version:"bfit-import-preview-v1",mode:"prescription",authority:"none",disposition:"REVIEW_REQUIRED",records,blankRows:[],issues:[]});
