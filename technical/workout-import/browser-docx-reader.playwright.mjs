@@ -247,8 +247,8 @@ try {
   assert.equal(mcWideResult.status,"REVIEW_REQUIRED",JSON.stringify(mcWideResult));
   assert.equal(mcWideResult.draft.unassignedRows.length,0);
   assert.equal(mcWideResult.draft.sessions.length,5);
+  console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.map(movement=>movement.exercise)}))));
   assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),6);
-  console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.length}))));
   assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.sourceContext.date===null));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.sourceContext.day==="Wednesday/Saturday"));
   assert.ok(mcWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("3x6 @ 80%"))));
