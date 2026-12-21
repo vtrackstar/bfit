@@ -21,6 +21,7 @@ on:
       - 'guides/build-your-mobility/**'
       - 'scripts/mobility-engine-test.mjs'
       - 'scripts/mobility-browser-test.mjs'
+      - 'scripts/exercise-library-browser-test.mjs'
       - 'guides/gamer-fit/**'
       - '.github/workflows/mobility-development.yml'
 permissions:
