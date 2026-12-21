@@ -104,7 +104,7 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
         paragraphIndex:p.index,column:col.i+1});
        continue;
       }
-      const segments=paragraphRaw.split(/\s+\/\s+/).map(value=>value.trim()).filter(Boolean);
+      const segments=role==="main"?paragraphRaw.split(/\s+\/\s+/).map(value=>value.trim()).filter(Boolean):[paragraphRaw];
       const groupLabel=segments.length>1?(section==="Main session"||section==="Warm up"?"Workout cell group":section):null;
       for(const [segmentIndex,segmentRaw] of segments.entries()){
        let movementName=segmentRaw.replace(/^\s*[-•]\s*/,"").replace(/^\d+\s*[.)]\s*/,"").trim();
