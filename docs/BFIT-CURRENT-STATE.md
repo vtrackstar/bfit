@@ -2,6 +2,17 @@
 
 This section supersedes older checkpoint statements below where they conflict. Historical notes are retained for traceability.
 
+
+## December 21, 2026 follow-up — exact-head qualification refresh
+
+- Importer PR #238 advanced to code head `462aab31dea186cf78d3ea2bee02c38d22d8011d`. On that exact code head, the standalone **BFIT Workout Import Regression Tests passed 373/373**, the coaching/browser regression passed, technical foundation passed, synthetic PostgreSQL backend passed, unified guest integration source checks passed, and sealed guest rebuild/offline qualification passed. The site-smoke workflow is still in progress; its First 5K browser job has passed, while desktop/mobile and remaining hub, guide, workout, and screenshot audits are still running.
+- Important distinction: the separate **BFit workout import foundation** workflow on the same code head is not green. Its Personal core package job passed, but the bounded-import-parsers job failed in `docx-personal-contract-pipeline.test.mjs` at the M.C. DOCX assertion named “M.C. DOCX keeps warm-up sections as source notes, splits main exercises, and preserves later paragraph programs.” The DOCX contract output shows the L.P. checks and the other M.C. checks passing. Static comparison indicates the failing assertion expects the full phrase “Weight Room Circuit - 3 rounds of every station” as a movement group, while the interpreter intentionally stores “Weight Room Circuit” as the group and “3 rounds of every station” as a separate circuit-prescription source note. This appears to be a test expectation / representation mismatch, not yet a confirmed parser data-loss defect; inspect the actual emitted draft before changing behavior. The browser import qualification was skipped because the bounded parser job failed. Do not describe the full importer foundation as green on this head.
+- The 373/373 standalone suite and coaching pass do not replace the failed importer-foundation gate. The six exact original workout files still lack the full browser upload → review → explicit save → persisted-record readback → reload/offline reopen → source schedule comparison. Physical iPhone acceptance remains outstanding.
+- Exercise Library audit PR #239 exact head `b00eae4cbdc8a1fc760d0a50720b41e2f8a157a2` now has both coaching regression and site-smoke workflows completed successfully. It remains documentation-only and does not authorize publication of the 22 staged exercise records.
+- Current-state documentation PR #240 exact head `3bc867e18d279f3f276c6e92573693c552028b55` now has both coaching regression and site-smoke workflows completed successfully. It remains documentation-only.
+- Cloudflare readback remains unchanged: `bfit-app` Worker version 18 is still the active 100%-traffic deployment. No production deployment, merge, account activation, cloud-sync activation, or publication action was performed.
+
+
 ## Repository and active work
 
 - Main branch readback: `947f10a9dd113a70e9cbb338e12ce066a929f0df`.
