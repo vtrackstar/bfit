@@ -174,6 +174,37 @@ try {
   assert.deepEqual(preservedNote.breaks, [{ type: "page" }]);
   assert.equal(personalResult.saveAuthorized, false);
   assert.equal(personalResult.executionAuthorized, false);
+  const xmlEscape=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const wideCell=paragraphs=>'<w:tc>'+paragraphs.map(text=>'<w:p><w:r><w:t xml:space="preserve">'+xmlEscape(text)+'</w:t></w:r></w:p>').join("")+'</w:tc>';
+  const wideRow=cells=>'<w:tr>'+cells.map(wideCell).join("")+'</w:tr>';
+  const wideTable=[
+    wideRow(["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"]),
+    wideRow(["W",["Warm up","Isometrics","Core"],["Warm up","Mobility"],["Warm up"],["Warm up"],["Hip Mobility"]]),
+    wideRow(["",["Explosive Plyo Circuit -","Squat 3x5","RDL 3x8"],["Weight Room Circuit - 3 rounds of every station","Deadlift 3x6","Split Squat 3x6"],["Pogos 3x10"],["Power Snatch 6x2 @ 60lb"],["Hip Mobility -","Lateral Lunge 3x10 per leg"]])
+  ].map(row=>Array.isArray(row)?row:row).join("");
+  const wideZip=zipStored({
+    "word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>GPP - Phase I</w:t></w:r></w:p><w:p><w:r><w:t>WARMUP</w:t></w:r></w:p><w:tbl>'+wideTable+'</w:tbl><w:sectPr/></w:body></w:document>'
+  });
+  const wideResult=await page.evaluate(async base64=>{
+    const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserDocxReviewDraft(new File([bytes],"mc-wide-multiparagraph.docx"));
+  },wideZip.toString("base64"));
+  assert.equal(wideResult.status,"REVIEW_REQUIRED",JSON.stringify(wideResult).slice(0,2500));
+  const wideMovements=wideResult.draft.sessions.flatMap(session=>session.movements);
+  const mondaySquat=wideMovements.find(movement=>movement.exercise==="Squat 3x5");
+  const mondayRdl=wideMovements.find(movement=>movement.exercise==="RDL 3x8");
+  assert.ok(mondaySquat&&mondayRdl,"distinct paragraphs in the same workout cell must become separate review movements");
+  assert.equal(mondaySquat.sourceDetails.additionalFields.paragraphIndex,1);
+  assert.equal(mondayRdl.sourceDetails.additionalFields.paragraphIndex,2);
+  assert.equal(mondaySquat.sourceDetails.additionalFields.sourceTableRow,3);
+  assert.equal(mondaySquat.sourceDetails.additionalFields.sourceColumn,2);
+  assert.equal(mondaySquat.source[0].cellParagraphs.length,3);
+  assert.ok(wideResult.draft.sourceNotes.some(note=>note.text==="Isometrics"&&note.paragraphIndex===1&&note.column===2));
+  assert.equal(wideResult.saveAuthorized,false);
+  assert.equal(wideResult.executionAuthorized,false);
+  console.log("PASS browser DOCX wide weekday table: multiple paragraphs split into separate movements with cell/paragraph provenance and section headings retained");
+
   console.log("PASS browser DOCX-to-Personal pipeline: session mapping, source note provenance and validated record preparation");
 
   // Real-program wide-table fixtures transcribed from the user's M.C. and L.P. Word programs.
