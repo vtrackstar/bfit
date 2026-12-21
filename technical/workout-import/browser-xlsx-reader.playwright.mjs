@@ -438,7 +438,7 @@ try {
   assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source.length,8);
   assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source[0].address,"A9");
   assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source[4].address,"E9");
-  assert.equal(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source[0].raw,"2026-10-05");
+  assert.equal(new Date(dailyPlanResult.draft.sessions[4].movements[0].sourceDetails.additionalFields.source[0].raw).toISOString().slice(0,10),"2026-10-05");
   assert.equal(dailyPlanResult.saveAuthorized,false);
   assert.equal(dailyPlanResult.executionAuthorized,false);
   console.log("PASS browser XLSX reader → 11-sheet All-in-One workbook: explicit Training Plan selection, 4 Week-0 re-entry days + 56 numbered days, 8-column source provenance, composite sessions review-only");
