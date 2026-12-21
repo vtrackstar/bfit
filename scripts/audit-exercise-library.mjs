@@ -18,8 +18,18 @@ for(const record of variationStaging.records){
  const entry=snapshot.entries.find(e=>e.id===record.id);
  assert.ok(entry,'Missing staged variation '+record.id);
  assert.equal(entry.name,record.name,'Variation name mismatch '+record.id);
- assert.equal(entry.steps,record.entry.steps,'Variation instruction mismatch '+record.id);
- assert.equal(entry.safety,record.entry.safety,'Variation safety mismatch '+record.id);
+ // The dated register preserves the original draft. Revised beta copy must be distinct,
+ // complete and no longer rely on generic guide placeholders.
+ assert.notEqual(entry.steps,record.entry.steps,'Staged variation instructions were not revised '+record.id);
+ assert.notEqual(entry.safety,record.entry.safety,'Staged variation safety text was not revised '+record.id);
+ for(const field of ['readiness','purpose','steps','cues','mistakes','easier','harder','safety'])
+  assert.ok(typeof entry[field]==='string'&&entry[field].trim().length>0,'Missing revised beta copy '+field+' on '+record.id);
+ assert.ok(!entry.readiness.includes("Use the guide's readiness requirements"),'Generic readiness placeholder remains '+record.id);
+ assert.ok(!entry.purpose.includes('Practice comfortable controlled movement.')&&!entry.purpose.includes('Practice the strength movement assigned by your guide.'),'Generic purpose placeholder remains '+record.id);
+}
+const withheldSwimming=snapshot.entries.find(entry=>entry.id==='BFIT-00265');
+assert.match(withheldSwimming.readiness,/WITHHELD from self-guided beta/);
+assert.match(withheldSwimming.steps,/withheld from self-guided use/i);
 }
 const knownIds=new Set(snapshot.entries.map(e=>e.id));
 for(const file of ['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html']){
