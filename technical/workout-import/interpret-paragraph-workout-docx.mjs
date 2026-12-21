@@ -43,9 +43,11 @@ function prescription(raw,kind){const p={protocol:raw};let m;
 function paraCell(block,p){return {column:1,header:"Paragraph",raw:p.text,sourceBlock:block.order,sourceTableRow:p.index,
  cellParagraphs:[{index:p.index,text:p.text,style:p.style??null,numbering:p.numbering??null,breaks:p.breaks??[]}],
  span:"1",verticalMerge:null,nestedTable:false};}
-function detail(program,section,block,p,raw){return {section:section||null,sourceLabel:raw.slice(0,500),plannedPrescription:raw.slice(0,500),keyCue:null,
+function detail(program,section,block,p,raw,sourcePosition=null){return {section:section||null,sourceLabel:raw.slice(0,500),plannedPrescription:raw.slice(0,500),keyCue:null,
  purpose:section||program,lookupKey:null,plyometricPrescription:null,contactCounts:null,
- additionalFields:{sourceKind:"paragraph-workout-docx",program,section,sourceBlock:block.order,paragraphIndex:p.index,style:p.style??null,numbering:p.numbering??null}};}
+ additionalFields:{sourceKind:"paragraph-workout-docx",program,section,sourceBlock:block.order,paragraphIndex:p.index,
+  sourceTableRow:sourcePosition?.row??null,sourceColumn:sourcePosition?.column??null,sourceSegmentIndex:sourcePosition?.segmentIndex??null,
+  style:p.style??null,numbering:p.numbering??null}};}
 export function assembleParagraphWorkoutDocxReviewDraft(document){
  const hold=reason=>({status:"HOLD",reason,draft:null,authority:"none",saveAuthorized:false,executionAuthorized:false});
  if(!document||document.status!=="REVIEW_REQUIRED"||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return hold("Reviewed DOCX inventory required");
