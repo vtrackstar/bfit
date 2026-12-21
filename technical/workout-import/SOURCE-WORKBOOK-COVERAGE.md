@@ -130,3 +130,26 @@ Original coach workbooks are retained in the user's ChatGPT Library, not copied 
 ## Regression entry point
 
 Run `node technical/workout-import/workbook-import-regression-suite.mjs` in the repository environment. The suite aggregates shared engine, execution, Ethan phase/microcycle calendar, weekly matrix, athlete-horizontal, daily-plan, two-table Training Plan, and XLSX assembly regressions. CI status must be checked separately; a regression file existing is not evidence that it has run.
+
+
+---
+
+## December 21, 2026 — supplementary original workbook and unresolved FAU source
+
+A further Library search found the newer exact source **`Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx`** (226,093 bytes). It is a separate revision from `Washed_to_Worldclass_PLYO_AUDITED.xlsx`; do not treat their Training Plan sheets as interchangeable.
+
+Static inspection of the original bytes found:
+
+- 16 visible worksheets and 3,062 formula cells across the workbook.
+- The selected `Training Plan` sheet is 596 × 19, with 4,645 nonblank cells.
+- It contains **1,240 formulas inside the Training Plan sheet**: 56 date formulas in A5:A60, 592 detail-date formulas in J5:J596, and 592 lookup-key formulas in Q5:Q596.
+- The workbook's editable start date is in S2. All 1,240 Training Plan formulas returned **no cached result** when read in data-only mode.
+- The formula-driven dates and lookup keys therefore cannot be recovered from cached values in this original. The importer must not execute formulas or silently infer/rebuild those values. Preserve formula text and source coordinates, hold affected rows/fields for review, and require explicit human resolution before save. The rest of the populated text remains useful source evidence, but this exact workbook has **not** passed browser import, approval, save, reload, or offline qualification.
+
+This is a new source-coverage item, not a replacement for the formula-free `Washed_to_Worldclass_PLYO_AUDITED.xlsx` Training Plan already listed above. Exact browser qualification must select the Training Plan sheet and explicitly verify how formula-bearing cells are disclosed and held.
+
+### FAU S&C Planner — raw source unavailable
+
+The previously inspected FAU S&C Planner was described as a macro-enabled workbook with 30 worksheets, approximately 3,708 merged ranges, 12,225 formulas, and approximately 69.6 MB expanded content. A fresh December 21 search of the accessible Library and current conversation files did **not** locate its exact original bytes. The FAU source therefore remains unqualified; do not substitute a reconstructed workbook, execute macros, or claim parser compatibility from the prior structural description. The current browser picker also does not accept XLSM, so even recovery of the original would require a separately bounded, non-executing static-extraction path before browser acceptance.
+
+The exact Fall 2012 workbook is present and already included in the six-original inventory above. Its structural inspection is not a substitute for the required per-sheet or proven-profile-equivalence browser review.
