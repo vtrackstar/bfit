@@ -238,18 +238,18 @@ try {
   let detailRow=5;
   for(let day=0;day<56;day++){
     const masterRow=5+day;
-    addText(masterRow,1,new Date(Date.UTC(2026,10,23+day)).toISOString().slice(0,10));addText(masterRow,2,new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2026,10,23+day))));addNumber(masterRow,3,Math.floor(day/7)+1);
+    addFormula(masterRow,1,day);addText(masterRow,2,new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2026,10,23+day))));addNumber(masterRow,3,Math.floor(day/7)+1);
     addText(masterRow,4,"Phase "+(Math.floor(day/14)+1));addText(masterRow,5,"Strength");
     addText(masterRow,6,"Mobility");addText(masterRow,7,"Study");addText(masterRow,8,"Guardrail");
     const count=day<32?11:10;
     for(let order=1;order<=count;order++,detailRow++){
-      addText(detailRow,10,new Date(Date.UTC(2026,10,23+day)).toISOString().slice(0,10));addNumber(detailRow,11,order);
+      addFormula(detailRow,10,day);addNumber(detailRow,11,order);
       if(order===1){
         addText(detailRow,12,"Focus");addText(detailRow,13,"Session focus");
         addText(detailRow,16,"Main session focus");addNumber(detailRow,17,7000000+detailRow);
       }else{
         addText(detailRow,12,"Main");addText(detailRow,13,"Squat");addText(detailRow,14,"3×5");
-        addText(detailRow,15,"Brace");addText(detailRow,16,"Strength");addNumber(detailRow,17,7000000+detailRow);
+        addText(detailRow,15,"Brace");addText(detailRow,16,"Strength");addXmlCell(detailRow,17,'<c r="'+colName(17)+detailRow+'"><f>J'+detailRow+'*100+K'+detailRow+'</f><v></v></c>');
       }
     }
   }
@@ -270,6 +270,13 @@ try {
   assert.equal(specialized.masterSchedule.length,56);
   assert.equal(specialized.dailyDetails.length,592);
   assert.equal(specialized.dailyDetails[1].date,"2026-11-23");
+  assert.equal(specialized.masterSchedule[0].source[0].value,null);
+  assert.equal(specialized.masterSchedule[0].source[0].formula,"\'Training Plan\'!$S$2+0");
+  assert.equal(specialized.dailyDetails[1].source[0].value,null);
+  assert.equal(specialized.dailyDetails[1].source[0].formula,"\'Training Plan\'!$S$2+0");
+  assert.equal(specialized.dailyDetails[1].source[7].value,null);
+  assert.equal(specialized.dailyDetails[1].source[7].formula,"J6*100+K6");
+  assert.equal(specialized.dailyDetails[1].lookupKeyFormula,"J6*100+K6");
   assert.equal(specialized.dailyDetails[1].prescriptionText,"3×5");
   assert.equal(specialized.authority,"none");
   const programCandidate=trainingPlanResult.programCandidate;
