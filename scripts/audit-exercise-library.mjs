@@ -22,7 +22,7 @@ assert.deepEqual(new Set(missingReviewDate),stagedIds,'Only explicitly staged va
 const requiredTextFields=['domain','family','equipment','readiness','purpose','steps','cues','mistakes','easier','harder','units','safety'];
 for(const entry of snapshot.entries){
  for(const field of requiredTextFields)assert.ok(typeof entry[field]==='string'&&entry[field].trim(), 'Missing required exercise content '+field+' on '+entry.id);
- if(!stagedIds.has(entry.id))assert.match(entry.last_reviewed,/^\\d{4}-\\d{2}-\\d{2}$/,'Invalid legacy review date on '+entry.id);
+ if(!stagedIds.has(entry.id))assert.match(entry.last_reviewed,/^\d{4}-\d{2}-\d{2}$/,'Invalid legacy review date on '+entry.id);
 }
 assert.equal(new Set(snapshot.entries.map(entry=>entry.name.trim().toLocaleLowerCase())).size,snapshot.entries.length,'Duplicate exercise names require editorial reconciliation');
 for(const record of variationStaging.records){
