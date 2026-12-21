@@ -257,6 +257,8 @@ export function trainingPlanInterpreterTests() {
   };
   const tests = [];
   const check = (name, fn) => { try { tests.push({ name, pass: !!fn() }); } catch (error) { tests.push({ name, pass:false, error:String(error) }); } };
+  check("detects the exact two-table Training Plan layout for browser routing", () => isTwoTableTrainingPlanSheet(makeSheet()));
+  check("does not confuse an unrelated sheet with the two-table profile", () => !isTwoTableTrainingPlanSheet({name:"Jumpers",rows:[]}));
   check("recognizes two-table layout and resolves only safe date formulas", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
     return result.status==="REVIEW_REQUIRED"&&result.masterSchedule.length===56&&result.dailyDetails.length===592&&result.dailyDetails[1].date==="2026-11-23"&&result.dailyDetails[1].rowKind==="exercise-candidate";
