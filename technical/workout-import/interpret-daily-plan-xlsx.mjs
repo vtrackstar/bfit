@@ -16,11 +16,6 @@ function interpretBfitDailyProgramSheet(sheet){
  if(!dataRows.length||dataRows.length>365)return hold("daily program must contain between 1 and 365 dated rows");
  if(dataRows[0].row!==5||dataRows.some((row,index)=>row.row!==index+5))return hold("daily program rows are missing or out of order");
  const sourceNotes=sheet.rows.filter(row=>row.row<4).flatMap(row=>(row.cells??[]).filter(cell=>text(cell.value)).map(cell=>({sourceBlock:0,sourceRow:row.row,worksheet:sheet.name,address:cell.address??null,style:row.row===1?"Worksheet title":"Worksheet context",text:text(cell.value)})));
- const sourceNotes=sheet.rows.filter(row=>row.row<4).flatMap(row=>(row.cells??[]).filter(cell=>text(cell.value)).map(cell=>({sourceBlock:0,sourceRow:row.row,worksheet:sheet.name,address:cell.address??null,style:row.row===1?"Worksheet title":"Worksheet context",text:text(cell.value)})));
- const settingsNote=(row,label)=>{const cell=get(settings,row,2),value=text(cell?.value);if(value)sourceNotes.push({sourceBlock:1,sourceRow:row,worksheet:settings.name,address:cell.address??"B"+row,style:"Settings context",text:label+": "+value});};
- sourceNotes.push({sourceBlock:1,sourceRow:5,worksheet:settings.name,address:get(settings,5,2)?.address??"B5",style:"Program setting",text:"Program start: "+startDate});
- sourceNotes.push({sourceBlock:1,sourceRow:6,worksheet:settings.name,address:get(settings,6,2)?.address??"B6",style:"Program setting",text:"Program days: "+programDays});
- settingsNote(11,"Client data policy");settingsNote(12,"Marketing disclosure");
  const days=[];
  let previousDate=null,previousWeek=-1;
  for(let index=0;index<dataRows.length;index++){
@@ -90,6 +85,11 @@ export function interpretDailyPlanWorkbookSheet(sheet,workbook){
  const startDate=dateOnly(get(settings,5,2)?.value);
  const programDays=Number(get(settings,6,2)?.value);
  if(!startDate||!Number.isSafeInteger(programDays)||programDays<1||programDays>365)return hold("program start or duration is missing or invalid in Settings");
+ const sourceNotes=sheet.rows.filter(row=>row.row<4).flatMap(row=>(row.cells??[]).filter(cell=>text(cell.value)).map(cell=>({sourceBlock:0,sourceRow:row.row,worksheet:sheet.name,address:cell.address??null,style:row.row===1?"Worksheet title":"Worksheet context",text:text(cell.value)})));
+ const settingsNote=(row,label)=>{const cell=get(settings,row,2),value=text(cell?.value);if(value)sourceNotes.push({sourceBlock:1,sourceRow:row,worksheet:settings.name,address:cell.address??"B"+row,style:"Settings context",text:label+": "+value});};
+ sourceNotes.push({sourceBlock:1,sourceRow:5,worksheet:settings.name,address:get(settings,5,2)?.address??"B5",style:"Program setting",text:"Program start: "+startDate});
+ sourceNotes.push({sourceBlock:1,sourceRow:6,worksheet:settings.name,address:get(settings,6,2)?.address??"B6",style:"Program setting",text:"Program days: "+programDays});
+ settingsNote(11,"Client data policy");settingsNote(12,"Marketing disclosure");
  const days=[];
  const trailingPlanRow=sheet.rows.find(row=>row.row>=5+programDays&&row.cells.some(cell=>cell.column<=8&&(text(cell.value)!==""||cell.formula!=null)));
  if(trailingPlanRow)return hold("populated content continues beyond the declared "+programDays+"-day plan at row "+trailingPlanRow.row);
