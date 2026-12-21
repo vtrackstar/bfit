@@ -312,6 +312,8 @@ try {
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 2"));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Monday PM"));
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Thursday AM"), JSON.stringify({sessions:lpWideResult.draft.sessions.map(session=>session.sourceSessionLabel),overview:lpWideResult.draft.sourceNotes.filter(note=>note.style==="Daily schedule overview"&&note.day==="Thursday")}));
+  const thursdayAm=lpWideResult.draft.sessions.find(session=>session.sourceSessionLabel==="Week 1 / Thursday AM");
+  assert.ok(thursdayAm?.movements.some(movement=>movement.prescription.protocol.includes("35 seconds of work per set")&&movement.prescription.protocol.includes("9.plank")), "unprefixed circuit content before PM remains in the inferred AM review block");
   assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday PM"));
   assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("35 seconds of work per set")));
   assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("45 second rest between laps")));
