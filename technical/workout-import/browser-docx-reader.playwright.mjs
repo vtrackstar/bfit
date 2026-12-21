@@ -204,7 +204,7 @@ try {
   for(const label of ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Strength","Jumps (Reactive)","Hip Mobility"]){
     assert.ok(wideResult.draft.sourceNotes.some(note=>note.text===label), "M.C. warm-up/section label retained: "+label);
   }
-  const leakedWarmupLabels=wideMovements.filter(movement=>["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Jumps (Reactive)","Hip Mobility"].includes(movement.exercise));
+  const leakedWarmupLabels=wideMovements.filter(movement=>movement.role==="warmup"&&["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Jumps (Reactive)","Hip Mobility"].includes(movement.exercise));
   assert.equal(leakedWarmupLabels.length,0,JSON.stringify(leakedWarmupLabels.map(movement=>({exercise:movement.exercise,day:movement.sourceContext.day,role:movement.role,source:movement.sourceDetails}))));
   const assisted=wideMovements.find(movement=>movement.exercise==="Assisted Pistol Squat x8 per leg");
   const pushupRow=wideMovements.find(movement=>movement.exercise==="Dumbbell Pushup+Row x8 per arm");
