@@ -172,3 +172,14 @@ This is a new source-coverage item, not a replacement for the formula-free `Wash
 The Library listing contains `FAU S&C Planner - 2020.xlsm` (3,351,962 bytes, macro-enabled XLSM). It exceeds the current 2,000,000-byte upload ceiling and the browser picker does not accept XLSM. Do not execute macros or claim parser compatibility from its prior structural description. A future attempt would require the user to provide a non-macro `.xlsx` export under the upload limit, followed by a fresh structural review. The Library also lists `Ethan.xlsx` (44,128 bytes), but its raw bytes did not materialize through Files, so it is not included in the 15-byte-stream inventory or qualification count. `Sean - Weekly Workout.pdf` and `Ethan's Road to 50 Feet.pdf.pdf` remain outside scope because PDF is not accepted and the user did not require PDF support.
 
 The exact Fall 2012 workbook is present and already included in the fifteen-original inventory above. Its structural inspection is not a substitute for the required per-sheet or proven-profile-equivalence browser review.
+
+
+### Additional recovered workbook — not yet included in the 15-source acceptance set
+
+A separate Library workbook was also present in the local source-materialization directory and was inspected on December 21, 2026:
+
+| Exact original | Bytes | SHA-256 | Confirmed structure | Qualification implications |
+|---|---:|---|---|---|
+| `Sample Workout Programs + Client Macro Tracker For Tennessee Orthopaedic Alliance - Bryan Louissaint.xlsx` | 331,422 | `351085b396f9a1c49bb4b13427fe55144019dca79ff3a885e7eeff9df319c059` | 10 sheets. `Athlete 1` and `Athlete 2` contain separate client programs laid out in parallel workout columns; Athlete 1 has A/B/C workout blocks with paired exercise groups and set/repetition prescriptions. Athlete 2 includes strength, timed conditioning, and non-timed workouts, with explanatory notes and phase/microcycle headings. Nutrition-related sheets contain extensive formulas (including 9,910 formulas on Food Entries); the two athlete sheets inspected contain no formulas. | This is a distinct multi-client, multi-workout source and should be explicitly sheet-selected. Preserve client/program identity, phase and microcycle, A/B/C or A/B/C/D workout identity, paired group labels, workout timing protocols, notes, sets and mixed text/numeric reps. Do not import nutrition/calculation tabs as workouts or evaluate their formulas. Exact browser import, review, explicit save, reload/offline reopen and source-to-preview comparison have not been performed. This file is recorded as an additional recovered candidate, not silently added to the original 15-source acceptance count. |
+
+The additional workbook is below the 2 MB file-size ceiling. Its presence expands the potential source-coverage scope, but does not change any browser qualification status or establish that the user intended it as part of the initial 15-source acceptance set.
