@@ -174,7 +174,6 @@ export function assembleParagraphWorkoutDocxReviewDraft(document){
      }
      day=savedDay;program=savedProgram;section=savedSection;
     }}
-    }
    }else if(block.table?.text){if(block.table.text.length>8192)sourceNoteOverflow=true;else notes.push({sourceBlock:block.order,style:"Unmapped source table",text:block.table.text});}
   }
  }
