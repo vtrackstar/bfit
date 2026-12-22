@@ -25,3 +25,6 @@ Cash waterfall: segregate collected taxes and funds owed, reserve refunds/disput
 
 ## Next assignment and evidence
 Finish guest candidate; reconcile active workstreams; perform pricing research trio and production connected capacity qualification; prepare approved budget and entitlements/report contract; qualify hosted recovery before paid launch. Use existing ECAS, weekly infrastructure and technical reviews; no duplicate automation. Preserve existing release gates and private records. This roadmap is not a claim that new features are implemented.
+
+## December 22 — approved balanced pricing and Personal release boundary
+Owner approved balanced target prices for the existing 36 offerings on Dec 22. Commercial cutover remains separate; software prices and feature boundaries remain proposals. See [decision and cutover gates](BFIT-BALANCED-PRICE-CUTOVER.md).
