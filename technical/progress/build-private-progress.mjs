@@ -1,0 +1,48 @@
+// Private overlay on the exact independently qualified Personal artifact.
+// Retain the existing authority, routes, records and offline packaging contract.
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {execFileSync} from "node:child_process";
+import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
+const root="parent-package/candidate",dest="artifacts/unified-progress/candidate",inv="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex"),blob=b=>createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
+const parentSeal="eae103f92fded47a6b66e1446c5d78586a356f6925d36ff3109a9b03dfaede4f",parentCohort="454e29eb752458511b2c181b69b96622f71ae50cfc99257b3e8995268762da0c";
+const raw=read(join(root,inv));assert.equal(hash(raw),parentSeal);
+const old=JSON.parse(raw),review=JSON.parse(read("parent-package/review.json"));assert.equal(old.releaseAdmission,false);assert.equal(review.candidateSeal,parentSeal);assert.equal(review.deploy,false);assert.equal(old.entries.length,228);
+const files=new Map(old.entries.map(e=>{assert(/^[A-Za-z0-9_./-]+$/.test(e.path)&&!e.path.startsWith("/")&&!e.path.split("/").includes(".."));const b=read(join(root,e.path));assert.equal(hash(b),e.sha256,e.path);assert.equal(b.length,e.bytes);return [e.path,b];}));assert.equal(files.size,228);
+const worker=files.get("install-worker.js").toString(),first=worker.split("\n")[0];assert(first.startsWith("const COHORT=")&&first.endsWith(";"));const parent=JSON.parse(first.slice(13,-1));assert.equal(parent.id,parentCohort);assert.equal(hash(JSON.stringify(parent.entries)),parent.id);assert.equal(parent.entries.length,173);
+for(const e of parent.entries){const b=files.get(e.path);assert.equal(hash(b),e.sha256,e.path);assert.equal(b.length,e.bytes);}
+const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,"Reviewed anchor missing or repeated: "+a.slice(0,70));return s.replace(a,b);};
+const put=(p,b)=>files.set(p,Buffer.from(b));const patch=(p,a,b)=>put(p,replace(files.get(p).toString(),a,b));
+assert.equal(blob(files.get("app/training-dashboard.mjs")),"5f14200c21dd03667b2f9adbc282c92a9d7bdbd0");
+assert.equal(blob(files.get("app/shell.mjs")),"400493ca7d188523eb72bb59abf4752f1d6b0f76");
+// Keep actual Nutrition history calculation as the sole nutrient-period source.
+const history=read(".progress-nutrition/technical/nutrition/diary-history.mjs");assert.equal(blob(files.get("nutrition/diary-history.mjs")),"355a2bf0717b8445916356943f72db4efb9d84a2");assert(history.toString().includes("export function periodOverview("));put("nutrition/diary-history.mjs",history);
+// Use the exact existing library catalog path, not an independently maintained lookup.
+const catalog=read(".progress-library/exercise-library/catalog.json");assert.equal(blob(catalog),"4ac54481977a8b3c6e5089bf75e179d5f7cb82d6");assert.equal(JSON.parse(catalog).entries.length,264);
+assert(!files.has("exercise-library/catalog.json"));put("exercise-library/catalog.json",catalog);
+for(const name of ["personal-progress-read-model.mjs","personal-progress-view.mjs"])put("app/"+name,read("technical/progress/"+name));
+patch("app/training-dashboard.mjs",'import {deriveTrainingView,registry} from "./training-read-model.mjs";','import {deriveTrainingView,registry} from "./training-read-model.mjs";\nimport {readPersonalProgress} from "./personal-progress-read-model.mjs";\nimport {renderUnifiedProgress} from "./personal-progress-view.mjs";');
+patch("app/training-dashboard.mjs","export async function readDashboard(idb){","export async function readDashboard(idb,{includeProgress=false}={}){");
+patch("app/training-dashboard.mjs","}}),prefs};","}}),prefs,progress:includeProgress?await readPersonalProgress(observed,today):null};");
+patch("app/training-dashboard.mjs",'if(tab==="Progress")button(host,"Refresh saved training",()=>controls.refresh());','if(tab==="Progress")button(host,"Refresh progress",()=>controls.refresh());');
+patch("app/training-dashboard.mjs",'  section(host,"Your saved training",copy.progressIntro);\n  alerts(host,o);','  alerts(host,o);\n  renderUnifiedProgress(host,data.progress??{},controls,host=>{\n  section(host,"Your saved training",copy.progressIntro);');
+patch("app/training-dashboard.mjs","select.onchange=range.onchange=draw;draw();return;","select.onchange=range.onchange=draw;draw();});return;");
+patch("app/shell.mjs",'import {admitFreshFixture,exportFixture,inspectShellFixture} from "../runtime/guest-record-authority.mjs";','import {admitFreshFixture,exportFixture,inspectShellFixture} from "../runtime/guest-record-authority.mjs";\nimport {renderUnifiedProgress} from "./personal-progress-view.mjs";\nimport {derivePersonalProgress} from "./personal-progress-read-model.mjs";');
+patch("app/shell.mjs","mod.readDashboard(indexedDB)","mod.readDashboard(indexedDB,{includeProgress:tab===\"Progress\"})");
+patch("app/shell.mjs",'const q=card("Your progress starts with your first saved workout","Choose a training guide when you are ready. Your saved entries will appear here as you train.");action(q,"Explore training",()=>navigate("Train"));return;','const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");renderUnifiedProgress(screen,{7:derivePersonalProgress({status:"missing"},null,today,7),30:derivePersonalProgress({status:"missing"},null,today,30)},{navigate},host=>{const q=el("section");q.append(el("h2","Your saved training"),el("p","Choose a training guide when you are ready. Your saved entries will appear here as you train."));action(q,"Explore training",()=>navigate("Train"));host.append(q);});return;');
+patch("app/index.html",'</head>', '<style id="unified-progress-layout">.progress-subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.progress-subnav button{min-height:48px;padding:6px 3px;overflow-wrap:anywhere}.progress-subnav button[aria-pressed="true"]{background:var(--accent);color:#14251a;font-weight:700}.progress-subnav+#screen select{width:100%}#unified-progress-panel{min-width:0;overflow-wrap:anywhere}#unified-progress-panel label{display:block;margin-top:8px}#unified-progress-panel details summary{cursor:pointer;min-height:44px;padding:8px 0}#unified-progress-panel h3{font-size:1rem;margin:12px 0 4px}#unified-progress-panel p{margin:8px 0}</style></head>');
+const added=["app/personal-progress-read-model.mjs","app/personal-progress-view.mjs","exercise-library/catalog.json"];
+const paths=[...parent.entries.map(e=>e.path),...added];const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
+const pre=Buffer.from(JSON.stringify({...old,entries:entries()})),seal=hash(pre);
+const cohort=buildMobileCohort({inventory:pre,inventorySha256:seal,review:{inventorySha256:seal,releaseAdmission:false,paths},readBytes:p=>files.get(p)});
+assert.equal(cohort.entries.length,176);assert(cohort.bytes<=5_000_000);
+put("install-worker.js","const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length));
+put("install/download-info.json",JSON.stringify({...JSON.parse(files.get("install/download-info.json")),files:cohort.entries.length,bytes:cohort.bytes,releaseAdmission:false}));
+const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(x=>x.path===e.path)?.sha256);const allow=new Set([...added,"app/index.html","app/shell.mjs","app/training-dashboard.mjs","nutrition/diary-history.mjs","install-worker.js","install/download-info.json"]);assert(changed.every(e=>allow.has(e.path)));assert.equal(changed.length,allow.size);
+assert(!existsSync(dest));for(const [p,b] of files){const path=join(dest,p);mkdirSync(dirname(path),{recursive:true});write(path,b);}
+const stats={files:final.length,bytes:final.reduce((n,e)=>n+e.bytes,0)},next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));write(join(dest,inv),next);
+for(const p of allow)if(p.endsWith(".mjs")||p.endsWith(".js"))execFileSync(process.execPath,["--check",join(dest,p)],{stdio:"inherit"});
+const evidence={parentSeal,candidateSeal:hash(next),parentCohort,cohort,stats,changed,releaseAdmission:false,deploy:false,accountSync:false};
+write("artifacts/unified-progress/review.json",JSON.stringify(evidence,null,2));console.log("BFIT_UNIFIED_PROGRESS_PACKAGE "+JSON.stringify({files:stats.files,offlineFiles:cohort.entries.length,offlineBytes:cohort.bytes,changed:changed.map(x=>x.path),releaseAdmission:false}));

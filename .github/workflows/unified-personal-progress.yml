@@ -1,0 +1,50 @@
+name: BFIT unified Personal Progress qualification
+on:
+  pull_request:
+    paths:
+      - 'technical/progress/**'
+      - '.github/workflows/unified-personal-progress.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  private-progress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-core-ui-package
+          run-id: 50942757519
+          github-token: ${{ github.token }}
+          path: parent-package
+      - uses: actions/checkout@v4
+        with:
+          ref: 06da5254eacea7701d1b8325780926bcc27af8b0
+          path: .progress-library
+          sparse-checkout: exercise-library/catalog.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 10f0b3b325a9caa8c11124cc2446f94337b4536c
+          path: .progress-nutrition
+          sparse-checkout: technical/nutrition/diary-history.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: node technical/progress/build-private-progress.mjs
+      - run: node technical/progress/personal-progress.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-progress-private-evidence
+          path: artifacts/unified-progress/review.json
+          if-no-files-found: warn
+          retention-days: 7

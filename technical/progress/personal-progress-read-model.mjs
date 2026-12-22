@@ -1,0 +1,121 @@
+// Extension of the existing dashboard projection. No storage, writes, inferred
+// targets, user identity creation or cross-domain fitness score.
+import {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../shared/workout-import/personal-records.mjs";
+import {localNutritionOwner} from "../nutrition/local-device-namespace.mjs";
+import {projectNutrition} from "../nutrition/nutrition-authority-bridge.mjs";
+import {history,periodOverview} from "../nutrition/diary-history.mjs";
+import {review as habitReview} from "../nutrition/habit-core.mjs";
+const PROGRAMS="bfit-personal-programs-v1",HISTORY="bfit-personal-session-history-v1";
+const key=s=>typeof s==="string"?s.normalize("NFC").trim().toLowerCase().replace(/\s+/g," "):"";
+export function exerciseIndex(catalog){
+ if(catalog===null)return null;
+ if(!catalog||!Array.isArray(catalog.entries)||catalog.entries.length!==264)throw Error("Catalog revision unavailable");
+ const index=new Map(),ids=new Set();
+ for(const e of catalog.entries){
+  if(!/^BFIT-\d{5}$/.test(e.id)||ids.has(e.id)||!key(e.name)||!Array.isArray(e.aliases)||!Array.isArray(e.muscles_primary)||!Array.isArray(e.muscles_secondary)||typeof e.domain!=="string")throw Error("Invalid exercise metadata");
+  ids.add(e.id);
+  for(const n of new Set([e.name,...e.aliases].map(key).filter(Boolean))){
+   const entries=index.get(n)??[];entries.push(e);index.set(n,entries);
+  }
+ }
+ return index;
+}
+export function classifyExercise(index,name,{changed=false}={}){
+ if(changed)return {status:"changed-identity"};
+ if(!index)return {status:"catalog-unavailable"};
+ const hits=index.get(key(name))??[];
+ if(hits.length!==1)return {status:hits.length?"ambiguous":"unmatched"};
+ const e=hits[0];
+ if(e.id==="BFIT-00265"||/^withheld\b/i.test(e.readiness??""))return {status:"withheld"};
+ return {status:"matched",id:e.id,name:e.name,domain:e.domain,primary:[...new Set(e.muscles_primary)]};
+}
+const localDate=value=>{const d=new Date(value);if(!Number.isFinite(+d))return null;return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
+const begin=(end,days)=>new Date(Date.parse(end+"T00:00:00Z")-(days-1)*86400000).toISOString().slice(0,10);
+const inPeriod=(d,start,end)=>typeof d==="string"&&d>=start&&d<=end;
+const qty=value=>value&&typeof value==="object"&&Number.isFinite(value.value)&&typeof value.unit==="string"?{value:value.value,unit:value.unit}:null;
+const unavailable=status=>({status});
+function personalRows(observed,index,start,end){
+ const rows=new Map(observed.snapshot.rows);
+ if(!rows.has(PROGRAMS)&&!rows.has(HISTORY))return unavailable("missing");
+ if(!rows.has(PROGRAMS))throw Error("Missing programs");
+ const programs=validatePersonalProgramsRow(PROGRAMS,rows.get(PROGRAMS));
+ const history=rows.has(HISTORY)?validatePersonalHistoryRow(HISTORY,rows.get(HISTORY),programs):{attempts:[]};
+ const result={status:"ready",completed:0,partial:0,active:0,dates:[],nativeSets:0,typedResults:0,skipped:0,unmeasured:0,coverage:{},muscles:[],exercises:[],typed:[],programs:[]};
+ const dates=new Set(),groups=new Map(),muscles=new Map(),programCounts=new Map();
+ const pById=new Map(programs.programs.map(p=>[p.id,p]));
+ for(const a of history.attempts){
+  const p=pById.get(a.programId),s=p.sessions.find(s=>s.id===a.sessionId);
+  const completion=localDate(a.completedAt??a.startedAt);
+  if(inPeriod(completion,start,end)){
+   const k=a.status==="completed"?"completed":a.status==="completed-with-skips"?"partial":"active";result[k]++;
+   const counts=programCounts.get(p.id)??{id:p.id,name:p.name,completed:0,partial:0,active:0};counts[k]++;programCounts.set(p.id,counts);
+   if(k!=="active")dates.add(completion);
+  }
+  const movementById=new Map(s.movements.map(m=>[m.id,m]));
+  for(const e of a.entries){
+   const d=localDate(e.recordedAt);if(!inPeriod(d,start,end))continue;
+   dates.add(d);result.nativeSets++;
+   const m=movementById.get(e.movementId);
+   // Older native rows refer to the movement, not an immutable exercise ID.
+   // A later substitution can change the movement's label: never assign those
+   // older sets to the replacement muscle groups.
+   const changed=!!(m.substitution||m.sourceDetails?.additionalFields?.bfitSubstitution);
+   const match=classifyExercise(index,m.name,{changed});
+   result.coverage[match.status]=(result.coverage[match.status]??0)+1;
+   if(match.status==="matched"&&match.domain==="Strength & resistance"){
+    for(const primary of match.primary)muscles.set(primary,(muscles.get(primary)??0)+1);
+   }
+   // Unlinked names stay separated by source program/session/movement.
+   const identity=match.status==="matched"?match.id:[p.id,s.id,m.id].join(":");
+   const g=groups.get(identity)??{name:match.status==="matched"?match.name:m.name,reference:match.status==="matched"?match.id:null,match:match.status,sets:0,reps:0,last:null,loads:new Map()};
+   g.sets++;g.reps+=e.reps;
+   if(g.last===null||e.recordedAt>g.last.recordedAt)g.last={recordedAt:e.recordedAt,reps:e.reps,load:e.load,unit:e.loadUnit,basis:e.loadBasis,side:e.sideBasis};
+   if(Number.isFinite(e.load)&&["kg","lb"].includes(e.loadUnit)&&e.loadBasis&&e.sideBasis&&!changed){
+    const k=[e.loadUnit,e.loadBasis,e.sideBasis].join("|"),load=g.loads.get(k)??{unit:e.loadUnit,basis:e.loadBasis,side:e.sideBasis,sets:0,highest:null,volume:0};
+    load.sets++;load.highest=load.highest===null?e.load:Math.max(load.highest,e.load);load.volume+=e.load*e.reps;g.loads.set(k,load);
+   }
+   groups.set(identity,g);
+  }
+  result.skipped+=a.skipped.filter(e=>inPeriod(localDate(e.recordedAt),start,end)).length;
+  for(const e of a.engineEntries??[]){
+   const d=localDate(e.recordedAt);if(!inPeriod(d,start,end))continue;
+   if(e.status==="skipped"){result.skipped++;continue;}
+   dates.add(d);result.typedResults++;
+   const plan=p.source?.enginePlan?.sessions?.[s.order]?.movements?.[e.movementIndex];
+   const name=e.context?.substitution?.selectedExercise??e.context?.movementName??plan?.name??"Movement";
+   const values=typeof e.actual==="number"&&Number.isFinite(e.actual)?[{label:"actual",value:e.actual,unit:""}]:Object.entries(e.actual??{}).flatMap(([label,v])=>{const q=qty(v);return q?[{label,...q}]:[];});
+   if(!values.length)result.unmeasured++;
+   result.typed.push({name,date:d,recordedAt:e.recordedAt,measure:e.measure,values,source:{attempt:a.id,workIndex:e.workIndex}});
+  }
+ }
+ result.dates=[...dates].sort();
+ result.programs=[...programCounts.values()].sort((a,b)=>a.name.localeCompare(b.name));
+ result.exercises=[...groups.values()].map(g=>({...g,loads:[...g.loads.values()]})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
+ result.muscles=[...muscles].map(([name,sets])=>({name,sets})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
+ result.typed.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt));
+ // Keep all counted totals, with only a bounded recent display list.
+ result.typed=result.typed.slice(0,100);
+ return result;
+}
+function nutritionRows(observed,end,days){
+ const identity=localNutritionOwner(observed);
+ if(!identity)return unavailable("missing");
+ const owner=identity.owner,projection=projectNutrition(observed.snapshot,{owner,actor:owner,nutritionEnabled:true,namespaceAdmitted:true,verified:true,fresh:true,deletionPending:false,favoriteSchemaAdmitted:true});
+ if(!projection.bundle)return unavailable("missing");
+ const bundle=projection.bundle,report=history(bundle.nutrition.diary,end,end,days),overview=periodOverview(report);
+ return {status:"ready",overview,days:report.rows.map(r=>({date:r.date,entries:r.entryCount,summary:r.summary})),habits:habitReview(bundle.habits,report.start,end,end)};
+}
+export function derivePersonalProgress(observed,catalog,end,days=7){
+ if(![7,30].includes(days)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||new Date(end+"T00:00:00Z").toISOString().slice(0,10)!==end)throw Error("Invalid progress range");
+ const start=begin(end,days);
+ if(observed?.status!=="ready"||observed.snapshot?.quarantined!==false)return {start,end,days,training:unavailable(observed?.status==="missing"?"missing":"review-required"),nutrition:unavailable(observed?.status==="missing"?"missing":"review-required"),catalog:"unavailable"};
+ let index=null;try{index=exerciseIndex(catalog);}catch{}
+ let training,nutrition;
+ try{training=personalRows(observed,index,start,end);}catch{training=unavailable("review-required");}
+ try{nutrition=nutritionRows(observed,end,days);}catch{nutrition=unavailable("review-required");}
+ return {start,end,days,revision:observed.snapshot.revision,training,nutrition,catalog:index?"ready":"unavailable"};
+}
+export async function readPersonalProgress(observed,today){
+ let catalog=null;try{const r=await fetch("../exercise-library/catalog.json");if(r.ok)catalog=await r.json();}catch{}
+ return {7:derivePersonalProgress(observed,catalog,today,7),30:derivePersonalProgress(observed,catalog,today,30)};
+}
