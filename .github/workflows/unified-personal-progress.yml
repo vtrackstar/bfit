@@ -11,7 +11,7 @@ permissions:
 jobs:
   private-progress:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +53,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
       - run: node technical/progress/personal-progress-browser.test.mjs
+      - run: node technical/progress/personal-progress-upgrade.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
