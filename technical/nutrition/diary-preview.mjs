@@ -1,5 +1,5 @@
 import {empty,apply,day} from './diary-core.mjs';
-import {history} from './diary-history.mjs';
+import {history,periodOverview} from './diary-history.mjs';
 import {connectPreview} from './full-preview-bridge.mjs';
 import {searchPage,describeFood,recentFoods} from './food-search.mjs';
 import {scaleFood,scaleServing,note,recipe,recheck,summarize} from './nutrition-core.mjs';
@@ -114,6 +114,7 @@ $("log-form").addEventListener("submit",ev=>{ev.preventDefault();safe(async()=>{
 $("mode").addEventListener("change",()=>{setMode();search();recipeEstimate();});$("query").addEventListener("input",()=>{searchLimit=30;search();});$("clear-food-search").addEventListener("click",()=>{$("query").value="";searchLimit=30;search();$("query").focus();});$("more-foods").addEventListener("click",()=>{searchLimit=Math.min(100,searchLimit+30);search();});
 for(const [id,kind] of [["recent","recent"],["favorites","favorite"],["all-foods","all"]])$(id).addEventListener("click",()=>{filter=kind;searchLimit=30;search();});
 $("show-numbers").addEventListener("change",()=>safe(async()=>await act({type:"show-numbers",value:$("show-numbers").checked})));
+$("history-range").addEventListener("change",()=>{$("food-history-section").querySelector("summary").textContent=$("history-range").value==="30"?"My last 30 days":"My last seven days";renderFoodHistory();});
 function hasDraft(){
  return editing!==null||selected!==null||["note-name","note-portion","custom-name","kcal","protein","carbs","fat"].some(id=>$(id).value.trim()!=="")||$("keep-custom").checked||recipeDraftExists();
 }
@@ -191,9 +192,22 @@ function renderFoodHistory(){
  const end=$("date").value;
  if(!end||end>today){root.append(create("p","Choose today or an earlier date to see your history.","muted"));return;}
  try{
-  const result=history(state,end,today);
-  root.append(create("p",result.start+" to "+result.end),create("p","Days with food entries: "+result.daysWithEntries));
-  for(const row of result.rows){const section=create("div",undefined,"entry");section.append(create("h3",row.date),create("p",row.entryCount?row.entryCount+" food "+(row.entryCount===1?"entry":"entries"):"No entries","muted"));if(row.summary)section.append(showTotals(row.summary));root.append(section);}
+  const days=Number($("history-range").value),result=history(state,end,today,days),overview=periodOverview(result);
+  root.append(create("p",result.start+" to "+result.end),create("p","Days with food entries: "+overview.loggedDays+" of "+overview.days),create("p","Food entries: "+overview.entryCount));
+  if(!overview.loggedDays){root.append(create("p","No food entries in this period. Log a meal whenever you're ready.","muted"));return;}
+  if(overview.metrics){
+   const overviewBox=create("div",undefined,"entry");
+   overviewBox.append(create("h3","Average logged amounts"),create("p","Includes only days with all logged values available for that nutrient. Not an estimate of your entire food intake.","muted"));
+   for(const [key,label,unit] of fields){
+    const m=overview.metrics[key];
+    overviewBox.append(create("p",label+": "+(m.average===null?"Not available":Number(m.average.toFixed(1))+" "+unit)+" ("+m.days+" of "+overview.loggedDays+" logged days with known values)"));
+   }
+   root.append(overviewBox);
+  }
+  const detail=create("details");detail.id="history-day-details";detail.open=days===7;
+  detail.append(create("summary","Daily details"));
+  for(const row of result.rows){const section=create("div",undefined,"entry");section.append(create("h3",row.date),create("p",row.entryCount?row.entryCount+" food "+(row.entryCount===1?"entry":"entries"):"No entries","muted"));if(row.summary)section.append(showTotals(row.summary));detail.append(section);}
+  root.append(detail);
  }catch{root.append(create("p","Couldn't show this history. Choose another date and try again.","muted"));}
 }
 function recipeEstimate(){

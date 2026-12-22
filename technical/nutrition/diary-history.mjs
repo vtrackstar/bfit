@@ -18,3 +18,15 @@ export function history(raw,end,today,days=7){
  }
  return {start:rows[0].date,end,daysWithEntries:rows.filter(r=>r.entryCount>0).length,rows};
 }
+
+ // Known values for logged foods do not establish complete daily intake.
+export function periodOverview(report){
+ const logged=report.rows.filter(r=>r.entryCount>0);
+ const visible=logged.filter(r=>r.summary!==null);
+ const metrics=visible.length?Object.fromEntries(Object.keys(visible[0].summary.nutrients).map(key=>{
+  const complete=visible.filter(r=>r.summary.nutrients[key].total!==null);
+  const days=complete.length;
+  return [key,{days,average:days?complete.reduce((sum,r)=>sum+r.summary.nutrients[key].total,0)/days:null}];
+ })):null;
+ return {days:report.rows.length,loggedDays:logged.length,entryCount:logged.reduce((sum,r)=>sum+r.entryCount,0),metrics};
+}

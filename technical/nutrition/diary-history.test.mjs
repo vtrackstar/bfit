@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {empty,apply} from "./diary-core.mjs";
 import {note,scaleServing} from "./nutrition-core.mjs";
-import {history} from "./diary-history.mjs";
+import {history,periodOverview} from "./diary-history.mjs";
 const day="2026-12-11";
 let s=empty();
 const f={id:"sample",version:"1",name:"Sample food",state:"unknown",source:{kind:"fixture",record:"sample",revision:"1"},basis:{amount:1,unit:"serving",label:"1 serving"},nutrients:{kcal:100,protein_g:5}};
@@ -51,3 +51,9 @@ console.log("13 nutrition history assertions passed");
  }
  console.log("120-day synthetic nutrition history passed");
 }
+
+const overview=periodOverview(h);
+assert.equal(overview.loggedDays,2);assert.equal(overview.entryCount,3);assert.deepEqual(overview.metrics.kcal,{days:1,average:100});assert.deepEqual(overview.metrics.carbs_g,{days:0,average:null});
+assert.equal(periodOverview(history({...s,showNumbers:false},day,day)).metrics,null);
+assert.deepEqual(periodOverview(history(empty(),day,day,30)),{days:30,loggedDays:0,entryCount:0,metrics:null});
+console.log("Period coverage and hidden numeric preference passed");
