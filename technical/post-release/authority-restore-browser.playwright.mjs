@@ -31,8 +31,8 @@ const serveReview=async route=>{
  const testPrefix=u.pathname.startsWith("/bfit/app/technical/personal-migration/")?"/bfit/app/technical/personal-migration/":"/bfit/app/__restore-review/";
  if(u.pathname.startsWith(testPrefix)){
   const file=u.pathname.slice(testPrefix.length);
-  if(!["authority-restore-review.mjs","portable-migration.mjs","encrypted-portable-migration.mjs"].includes(file))return route.abort();
-  return route.fulfill({status:200,contentType:"text/javascript",body:readFileSync(resolve("technical/personal-migration",file))});
+  if(!["authority-restore-review.mjs","portable-migration.mjs","encrypted-portable-migration.mjs","restore-review.html","restore-review-page.mjs"].includes(file))return route.abort();
+  return route.fulfill({status:200,contentType:file.endsWith(".html")?"text/html":"text/javascript",body:readFileSync(resolve("technical/personal-migration",file))});
  }
  const path=resolve(reviewRoot,decodeURIComponent(u.pathname.slice("/bfit/app/".length)));
  if(!path.startsWith(reviewRoot+sep))return route.abort();
@@ -247,6 +247,26 @@ try{
    console.log("BFIT_PRIVATE_ATOMIC_RESTORE_PASS",JSON.stringify(outcome));
   }finally{await destContext.close();}
  }
+ report.stage="read-only-review-ui";
+ await goto("technical/personal-migration/restore-review.html");
+ const reviewButton=page.getByRole("button",{name:"Review backup"});
+ assert.equal(await reviewButton.isDisabled(),true);
+ await page.locator("#restore-file").setInputFiles({name:"synthetic-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(envelope))});
+ await page.locator("#restore-passphrase").fill("incorrect synthetic passphrase");
+ await reviewButton.click();
+ await page.waitForFunction(()=>document.querySelector("#restore-status")?.textContent.includes("could not be reviewed"));
+ assert.equal(await page.locator("#review-summary").isVisible(),false);
+ await page.locator("#restore-passphrase").fill(phrase);
+ await reviewButton.click();
+ await page.locator("#review-summary").waitFor({state:"visible"});
+ assert.equal(await page.locator("#same-count").innerText(),String(before.rows.length));
+ assert.equal(await page.locator("#new-count").innerText(),"0");
+ assert.match(await page.locator("#review-next").innerText(),/No restoration is needed/);
+ assert.equal(await page.locator("#restore-passphrase").inputValue(),"");
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+ assert.deepEqual(await snapshot(),before);
+ report.reviewUI={wrongPassphraseRejected:true,noOpExplained:true,passphraseCleared:true,mobileWidth:true,sourceUnchanged:true};
+ console.log("BFIT_RESTORE_REVIEW_UI_PASS",JSON.stringify(report.reviewUI));
  report.stage="complete";
  report.passed=true;
 }finally{
