@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'technical/personal-migration/**'
+      - 'runtime/guest-record-authority.mjs'
       - 'technical/post-release/authority-restore-browser.playwright.mjs'
       - '.github/workflows/bfit-authority-restore-review.yml'
 permissions:
@@ -54,10 +55,11 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps ${{ matrix.browser }}
-      - name: Review actual mixed-record backup using production snapshot validator
+      - name: Review and privately restore actual mixed-record backup in disposable profiles
         env:
           BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
           BFIT_BACKUP_REVIEW_ROOT: qualified-backup/review-candidate
+          BFIT_RESTORE_TRANSACTION: '1'
         run: node technical/post-release/authority-restore-browser.playwright.mjs
       - uses: actions/upload-artifact@v4
         if: always()
