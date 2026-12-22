@@ -198,3 +198,30 @@ const clearedWithholding=structuredClone(cleanCatalog);clearedWithholding.entrie
 assert.throws(()=>catalogFeed.assertCatalogSuccessor(clearedWithholding,cleanCatalog),/Unapproved withheld status change/);
 assert.equal(catalogFeed.assertCatalogSuccessor(cleanCatalog,cleanCatalog),cleanCatalog);
 console.log('PASS refresh preserves stable IDs and withheld restrictions');
+
+
+ // Execute actual discovery predicates without a DOM. The catalog and HTML remain byte-parity checked above.
+ const facetSource=fs.readFileSync(base+'app.js','utf8');
+ const facetStart=facetSource.indexOf('const muscleRules=');
+ const facetEnd=facetSource.indexOf('let all=data.entries;');
+ assert.ok(facetStart>=0&&facetEnd>facetStart);
+ const facets=vm.runInNewContext(facetSource.slice(facetStart,facetEnd)+'\n({matchesMuscle,matchesPattern,matchesEquipment,isWithheld,matchesSearch})');
+ const optionsFor=id=>[...html.match(new RegExp('<select id="'+id+'">([\\s\\S]*?)</select>'))[1].matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);
+ const visible=snapshot.entries.filter(e=>!facets.isWithheld(e));
+ for(const [id,predicate] of [['muscle-filter','matchesMuscle'],['pattern-filter','matchesPattern'],['equipment-filter','matchesEquipment']]){
+   for(const key of optionsFor(id)){
+     assert.ok(visible.some(e=>facets[predicate](e,key)), 'Empty discovery facet '+id+' '+key);
+     assert.ok(visible.every(e=>typeof facets[predicate](e,key)==='boolean'));
+   }
+ }
+ const example={muscles_primary:['Anterior deltoid','Rectus abdominis'],muscles_secondary:['Gluteus medius'],movement_pattern:'Horizontal push; anti-extension',category:'Strength',equipment_required:['Barbell'],equipment_optional:[]};
+ assert.ok(facets.matchesMuscle(example,'frontdelts'));
+ assert.ok(!facets.matchesMuscle(example,'reardelts'));
+ assert.ok(facets.matchesMuscle(example,'hipabductors'));
+ assert.ok(facets.matchesPattern(example,'horizontalpush'));
+ assert.ok(!facets.matchesPattern(example,'verticalpush'));
+ assert.ok(facets.matchesEquipment(example,'barbell'));
+ assert.ok(!facets.matchesEquipment(example,'pullupbar'));
+ assert.ok(!facets.matchesMuscle({...example,muscles_primary:['Deltoids'],muscles_secondary:[]},'frontdelts'),'Generic anatomy must not imply a specific head');
+ assert.ok(visible.some(e=>facets.matchesMuscle(e,'frontdelts')&&facets.matchesPattern(e,'horizontalpush')&&facets.matchesEquipment(e,'barbell')),'Combined discovery should have a valid result');
+ console.log('PASS specific discovery facets, explicit anatomy and combined filtering');
