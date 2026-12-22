@@ -23,31 +23,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/vtrackstar/bfit/actions/artifacts/17589082080 | jq -e '.name=="routing-monitoring-local-review-only" and .digest=="sha256:3dcccd0670a1856e95be940649f052596689b1ae6d38a4002ee7cd2ae3c26a90" and .expired==false and .workflow_run.id==51155996305' >/dev/null
-          for run in 51155358946 51155996305; do
+          gh api repos/vtrackstar/bfit/actions/artifacts/17592656108 | jq -e '.name=="routing-monitoring-local-review-only" and .digest=="sha256:39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc" and .expired==false and .workflow_run.id==51164341025' >/dev/null
+          for run in 51164284865 51164341025; do
             gh api "repos/vtrackstar/bfit/actions/runs/$run" | jq -e '.status=="completed" and .conclusion=="success"' >/dev/null
           done
           node technical/post-release/routing-only-release-review.mjs
-      - uses: actions/download-artifact@v4
-        with:
-          name: authority-restore-review-chromium
-          run-id: 51138084816
-          github-token: ${{ github.token }}
-          path: qualified-chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: authority-restore-review-webkit
-          run-id: 51138084816
-          github-token: ${{ github.token }}
-          path: qualified-webkit
+      - name: Authenticate exact library release archive and stage local-only configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51159773357 | jq -e '.conclusion=="success" and .head_sha=="73ff79f6a48d678c771ce8a49de468937f963421"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098 | jq -e '.expired==false and .workflow_run.id==51159773357 and .digest=="sha256:963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+          cp -R exact-packages/normal local-beta-host
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          c=json.loads(p.read_text())
+          assert c["name"]=="bfit-app"
+          c.pop("account_id")
+          c["name"]="bfit-integrated-local-review"
+          p.write_text(json.dumps(c,indent=2)+"\n")
+          PY
       - uses: actions/download-artifact@v4
         with:
           name: routing-monitoring-local-review-only
-          run-id: 51155996305
+          run-id: 51164341025
           github-token: ${{ github.token }}
           path: combined-routing-evidence
-      - name: Recreate exact release assets
-        run: python3 technical/post-release/prepare_integrated_restore_host.py normal
       - name: Verify candidate and exact combined configuration without admission
         run: node technical/post-release/routing-only-release-review.mjs --review local-beta-host combined-routing-evidence
       - uses: actions/upload-artifact@v4
