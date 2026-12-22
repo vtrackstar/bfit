@@ -71,6 +71,11 @@ try {
     assert.equal(new URL(page.url()).hash,hash);assert.equal(await page.locator('[data-book-chapter]:visible').count(),1,'only selected chapter visible');
     assert.equal(await page.locator('#guide-contents').isVisible(),false);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' chapter overflow '+width+' '+hash);
+    if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
+     assert.equal(await page.locator('[data-book-toolbar] a[href="https://vtrackstar.github.io/bfit/"]:visible').count(),0,'no duplicate Hub route in reading toolbar');
+     assert.equal(await page.locator('[data-book-toolbar] a[href="#safety"]:visible').count(),1,'persistent safety navigation');
+     await page.screenshot({path:'qa-screenshots/free-guides/foundation-'+hash.slice(1)+'-'+width+'.png',fullPage:true});
+    }
     const choice=page.locator(hash+' .book-choice a');
     const options=await choice.evaluateAll(as=>as.map(a=>a.hash));
     for(const option of options){
@@ -79,6 +84,7 @@ try {
      if(await page.locator(option).getAttribute('data-book-option')!==null)assert.equal(await page.locator(hash+' [data-book-option]:visible').count(),1,'only selected example article');
      assert.ok(await page.locator(hash+' .book-choice a[href="'+option+'"]').getAttribute('aria-current'));
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' option overflow '+width);
+     if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count())await page.screenshot({path:'qa-screenshots/free-guides/foundation-example-'+option.slice(1)+'-'+width+'.png',fullPage:true});
     }
     if(width===390&&hash===links[0])await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-chapter.png',fullPage:false});
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
