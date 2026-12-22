@@ -50,5 +50,6 @@ jobs:
       - name: Compare loopback Worker and exact-origin browser journeys
         env:
           BFIT_ROUTING_BROWSER: '1'
+          BFIT_ROUTING_RECOVERY: '1'
           BFIT_ROUTING_ENGINE: ${{ matrix.engine }}
         run: node technical/post-release/qualify-selective-static-routing.mjs local-beta-host
