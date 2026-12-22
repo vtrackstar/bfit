@@ -1,17 +1,24 @@
 name: BFit current guest source readback
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/post-release/**'
+      - 'technical/workout-import/fetch-current-guest-source.py'
+      - '.github/workflows/bfit-current-guest-source-readback.yml'
   push:
     branches: [main]
     paths:
-      - technical/workout-import/fetch-current-guest-source.py
-      - technical/workout-import/capture-current-guest-source.py
-      - .github/workflows/bfit-current-guest-source-readback.yml
+      - 'technical/post-release/**'
+      - 'technical/workout-import/fetch-current-guest-source.py'
+      - '.github/workflows/bfit-current-guest-source-readback.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   capture-current-public-source:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,14 +26,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify exact current public guest source
-        run: |
-          python -m py_compile technical/workout-import/fetch-current-guest-source.py technical/workout-import/capture-current-guest-source.py
-          python technical/workout-import/capture-current-guest-source.py
-      - name: Retain selected source for private reconciliation
+      - name: Test current combined guest inventory guard
+        run: python -m unittest discover -s technical/post-release -p 'test_*.py' -v
+      - name: Verify exact current combined guest source and guest route boundaries
+        run: python technical/post-release/verify_current_guest.py
+      - name: Retain verified current source for private development
         uses: actions/upload-artifact@v4
         with:
-          name: bfit-current-guest-source-readback
-          path: bfit-current-guest-source.zip
+          name: bfit-current-combined-guest-readback
+          path: |
+            bfit-current-combined-guest-source.zip
+            bfit-current-combined-guest-readback.json
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
