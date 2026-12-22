@@ -1,0 +1,166 @@
+// Real hosted guest backup regression: disposable synthetic records, no account,
+// no provider credentials, no restore, no mutation outside this browser profile.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { chromium, webkit } from "playwright";
+import { resolve, sep } from "node:path";
+import { decryptPortableMigrationBundle } from "../personal-migration/encrypted-portable-migration.mjs";
+import { inspectPortableMigrationBundle } from "../personal-migration/portable-migration.mjs";
+
+const origin="https://bfit-app.trainwithbfit.workers.dev";
+const base=origin+"/bfit/app/";
+const parentSeal="74b33d2cd38e3f9ee36b6285a5384969090dcb1a90053131a7ea3b51b0553e0b";
+const reviewRoot=process.env.BFIT_BACKUP_REVIEW_ROOT?resolve(process.env.BFIT_BACKUP_REVIEW_ROOT):null;
+const expectedSeal=reviewRoot?process.env.BFIT_BACKUP_REVIEW_SEAL:parentSeal;
+assert.match(expectedSeal,/^[a-f0-9]{64}$/);
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const browserName=process.env.BFIT_IMPORT_BROWSER==="webkit"?"webkit":"chromium";
+const report={browser:browserName,mode:reviewRoot?"isolated-package-review":"live-host",expectedSeal,stage:"initial",passed:false,restoreTested:false};
+const out="artifacts/hosted-mixed-backup";
+mkdirSync(out,{recursive:true});
+const browser=await (browserName==="webkit"?webkit:chromium).launch({headless:true,timeout:20000});
+const context=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},serviceWorkers:reviewRoot?"block":"allow"});
+// Serve only exact packaged bytes in a disposable browser context. No request
+// escapes to the production host or another origin during candidate review.
+if(reviewRoot)await context.route("**/*",async route=>{
+ const u=new URL(route.request().url());
+ if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
+ const path=resolve(reviewRoot,decodeURIComponent(u.pathname.slice("/bfit/app/".length)));
+ if(!path.startsWith(reviewRoot+sep))return route.abort();
+ const ext=path.split(".").pop();
+ const type=({html:"text/html",js:"text/javascript",mjs:"text/javascript",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp"})[ext]??"application/octet-stream";
+ try{await route.fulfill({status:200,contentType:type,body:readFileSync(path)});}catch{await route.fulfill({status:404,body:"Not found"});}
+});
+const page=await context.newPage();
+page.setDefaultTimeout(20000);
+const goto=async path=>{
+ const response=await page.goto(base+path,{waitUntil:"domcontentloaded"});
+ assert.equal(response?.status(),200);
+ assert.equal(new URL(page.url()).origin,origin);
+};
+const seal=async()=>{
+ if(reviewRoot)return hash(readFileSync(resolve(reviewRoot,"app/package-inventory.json")));
+ const response=await context.request.get(base+"app/package-inventory.json",{headers:{"Cache-Control":"no-cache"}});
+ assert.equal(response.status(),200);
+ return hash(await response.body());
+};
+const snapshot=()=>page.evaluate(async()=>{
+ const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+ const result=await runtime.inspectAuthority(indexedDB);
+ if(result.status!=="ready")throw Error("Guest authority not ready");
+ return result.snapshot;
+});
+const names=()=>page.evaluate(async()=>{
+ const databases=await indexedDB.databases();
+ const result=[];
+ for(const entry of databases){
+  if(!entry.name)continue;
+  const db=await new Promise((resolve,reject)=>{
+   const request=indexedDB.open(entry.name);
+   request.onupgradeneeded=()=>request.transaction.abort();
+   request.onerror=()=>reject(request.error);
+   request.onsuccess=()=>resolve(request.result);
+  });
+  try{result.push({name:db.name,stores:Array.from(db.objectStoreNames).sort()});}
+  finally{db.close();}
+ }
+ return {localStorageKeys:Object.keys(localStorage).sort(),databases:result.sort((a,b)=>a.name.localeCompare(b.name))};
+});
+try{
+ report.stage="verify-release";
+ assert.equal(await seal(),expectedSeal);
+ report.stage="admit-and-record-workout";
+ await goto("app/programs.html");
+ const admitted=await page.evaluate(async()=>{
+  const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  return runtime.admitFreshFixture(indexedDB);
+ });
+ assert.equal(admitted.status,"fresh-guest-ready");
+ await page.reload({waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("0 saved workout(s) available on this device."));
+ await page.locator("#manual-workout-name").fill("Synthetic backup workout");
+ const inputs=page.locator("#manual-movements .manual-movement input");
+ await inputs.nth(0).fill("Goblet squat");
+ await inputs.nth(1).fill("1");
+ await inputs.nth(2).fill("5");
+ await inputs.nth(4).fill("5");
+ await page.locator("#save-manual-workout").click();
+ await page.getByText("One workout saved to your Personal library on this device.").waitFor();
+ await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+ await page.locator("#actual-reps").fill("5");
+ await page.locator("#runner button").filter({hasText:"Save set"}).click();
+ await page.locator("#runner").getByText("Session completed and saved.",{exact:true}).last().waitFor();
+ report.stage="record-nutrition";
+ await goto("nutrition/full-session-preview.html");
+ const diary=page.frameLocator("#diary-frame");
+ await diary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
+ await diary.locator("#start-log").click();
+ await diary.locator("#mode").selectOption("custom");
+ await diary.locator("#custom-name").fill("Synthetic backup food");
+ await diary.locator("#basis").fill("1");
+ await diary.locator("#basis-unit").selectOption("serving");
+ await diary.locator("#kcal").fill("150");
+ await diary.locator("#protein").fill("5");
+ await diary.locator("#carbs").fill("25");
+ await diary.locator("#fat").fill("3");
+ await diary.locator("#custom-amount").fill("1");
+ await diary.locator("#save-entry").click();
+ await diary.getByText("Synthetic backup food",{exact:false}).waitFor();
+ await page.locator("#summary-tab").click();
+ await page.getByText("Food entries today: 1").waitFor();
+ report.stage="progress-and-preferences";
+ await goto("app/index.html");
+ await page.locator('nav.navigation button[data-tab="Progress"]').click();
+ await page.locator('[data-progress-view="Basics"][aria-pressed="true"]').waitFor();
+ await page.locator("#unified-progress-range").selectOption("30");
+ await page.locator('[data-progress-view="Training"]').click();
+ await page.locator("#progress-date-filter").waitFor();
+ await page.locator('[data-progress-view="Nutrition"]').click();
+ await page.locator("#unified-progress-panel").getByText("1 of 30 days with food entries",{exact:true}).waitFor();
+ await goto("exercise-library/index.html");
+ await page.getByRole("searchbox").first().fill("push-up");
+ report.stage="backup-inventory";
+ await goto("app/data-transfer.html");
+ const before=await snapshot();
+ report.storageNames=await names();
+ await page.waitForFunction(()=>/read successfully|compatibility check/i.test(document.querySelector("#status")?.textContent??""));
+ report.backupStatus=(await page.locator("#status").innerText()).slice(0,500);
+ if(await page.locator("#held").isVisible()){
+  report.hold=(await page.locator("#held").innerText()).slice(0,1500);
+  assert.deepEqual(await snapshot(),before,"Blocked backup must preserve the authority");
+  assert.equal(await page.locator("#export").isDisabled(),true);
+  throw Error("Mixed-record backup held: inspect synthetic storage inventory");
+ }
+ report.stage="encrypted-export";
+ const phrase="BFit synthetic hosted regression phrase 2026";
+ await page.locator("#passphrase").fill(phrase);
+ await page.locator("#passphrase-confirm").fill(phrase);
+ await page.locator("#export").click();
+ await page.locator("#download-ready a").waitFor({state:"visible"});
+ const waiting=page.waitForEvent("download");
+ await page.locator("#download-ready a").click();
+ const file=await (await waiting).path();
+ const envelope=JSON.parse(readFileSync(file,"utf8"));
+ assert.equal(envelope.cipher,"AES-256-GCM");
+ const bundle=await decryptPortableMigrationBundle(envelope,phrase);
+ assert.equal((await inspectPortableMigrationBundle(bundle,{targetOrigin:origin})).valid,true);
+ assert.equal(bundle.source.origin,origin);
+ assert.ok(bundle.records.some(r=>r.collection==="legacy.indexeddb.bfit-guest-records-v1.authority"&&r.id==="s:snapshot"),"Missing authoritative training snapshot");
+ report.stage="verify-and-preserve";
+ await page.locator("#backup-file").setInputFiles(file);
+ await page.locator("#unlock-passphrase").fill("incorrect synthetic passphrase");
+ await page.locator("#verify").click();
+ await page.waitForFunction(()=>document.querySelector("#verify-result")?.textContent.includes("could not be verified"));
+ await page.locator("#unlock-passphrase").fill(phrase);
+ await page.locator("#verify").click();
+ await page.waitForFunction(()=>document.querySelector("#verify-result")?.textContent.includes("Backup verified"));
+ assert.deepEqual(await snapshot(),before,"Export/verification must not write authority");
+ assert.equal(await seal(),expectedSeal,"Production changed during test");
+ report.stage="complete";
+ report.passed=true;
+}finally{
+ writeFileSync(out+"/"+browserName+".json",JSON.stringify(report,null,2)+"\n");
+ await context.close();
+ await browser.close();
+}

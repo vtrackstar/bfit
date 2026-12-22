@@ -1,0 +1,113 @@
+name: BFIT hosted mixed guest backup qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/post-release/**'
+      - 'technical/personal-migration/**'
+      - '.github/workflows/bfit-hosted-mixed-backup.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked browser QA dependencies
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+      - name: Install browser
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Test exact hosted mixed guest records (synthetic browser profile only)
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+        run: node technical/post-release/hosted-mixed-backup.playwright.mjs
+      - name: Retain synthetic diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-mixed-backup-${{ matrix.browser }}
+          path: artifacts/hosted-mixed-backup/*.json
+          if-no-files-found: warn
+          retention-days: 7
+  review-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-qualified-package
+          repository: vtrackstar/bfit
+          run-id: 50957984298
+          github-token: ${{ github.token }}
+          path: exact-parent
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-compatible-recovery
+          repository: vtrackstar/bfit
+          run-id: 50957984298
+          github-token: ${{ github.token }}
+          path: exact-recovery-parent
+      - name: Build and verify exact review package
+        run: |
+          node technical/personal-migration/browser-legacy-export.test.mjs
+          python technical/post-release/build_backup_fix.py exact-parent/candidate technical/personal-migration/browser-legacy-export.mjs review-candidate | tee backup-review-receipt.txt
+          python technical/post-release/build_backup_fix.py exact-recovery-parent/candidate technical/personal-migration/browser-legacy-export.mjs review-recovery --recovery | tee backup-recovery-receipt.txt
+          echo "BFIT_BACKUP_REVIEW_SEAL=$(sha256sum review-candidate/app/package-inventory.json | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Install locked browser QA dependencies
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+      - name: Install browser
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Run corrected mixed-record backup regression with isolated package bytes
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_REVIEW_ROOT: review-candidate
+        run: node technical/post-release/hosted-mixed-backup.playwright.mjs
+      - name: Test interrupted upgrade and offline encrypted backup
+        env:
+          BFIT_PROGRESS_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_UPGRADE: '1'
+        run: node technical/progress/personal-progress-upgrade.test.mjs
+      - name: Retain private review package and synthetic diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-fix-review-${{ matrix.browser }}
+          path: |
+            review-candidate/
+            backup-review-receipt.txt
+            backup-recovery-receipt.txt
+            review-recovery/
+            artifacts/unified-progress/browser/
+            artifacts/hosted-mixed-backup/*.json
+          if-no-files-found: warn
+          retention-days: 7

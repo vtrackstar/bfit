@@ -6,6 +6,11 @@ const EXACT_LOCAL_KEYS = new Set([
   "bfit-first-pistol-squat-v1", "bfit-first-pushup-v1", "bfit-first-pullup-v1",
   "bfit-first-5k-dev-v1", "bfit-reference-visible-v1", "bfit-library-filters-v1"
 ]);
+// Public, regenerable reference content written by the deployed exercise catalog.
+// Exact key only: no wildcard cache exclusion and no localStorage mutation.
+const PUBLIC_REFERENCE_CACHE_KEYS = new Set([
+  "bfit-approved-feed-v1.1:https://bfit-app.trainwithbfit.workers.dev/bfit/app/exercise-library/catalog.json"
+]);
 const LOCAL_PREFIXES = ["bfit-safety-v1:", "bfit-nutrition-v1:"];
 const DATABASES = Object.freeze({
   "bfit-guest-records-v1": ["authority"],
@@ -114,7 +119,7 @@ export async function inspectLegacyBrowserStorage({
     held.push({ type: "localstorage-enumeration-failed", reason: String(error?.message || error).slice(0, 240) });
   }
   for (const key of observedLocalKeys) {
-    if (!allowedLocalKey(key)) held.push({ type: "unmapped-localstorage-key", key });
+    if (!allowedLocalKey(key) && !PUBLIC_REFERENCE_CACHE_KEYS.has(key)) held.push({ type: "unmapped-localstorage-key", key });
   }
 
   let databases = [];
@@ -130,6 +135,7 @@ export async function inspectLegacyBrowserStorage({
   }
   const summary = {
     localStorageKeys: observedLocalKeys.sort(),
+    excludedPublicReferenceCaches: observedLocalKeys.filter(key => PUBLIC_REFERENCE_CACHE_KEYS.has(key)),
     knownDatabases: [...observedNames].filter(name => Object.hasOwn(DATABASES, name)).sort(),
     recordCount: records.length,
     recordCountsByCollection: Object.fromEntries([...new Set(records.map(record => record.collection))].sort().map(collection => [collection, records.filter(record => record.collection === collection).length])),
