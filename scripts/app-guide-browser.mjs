@@ -72,4 +72,32 @@ try{for(const scenario of cases)for(const width of [320,390,768,1366]){
  const axeCtx=await browser.newContext({viewport:{width,height:844}});await axeCtx.route('**/*',r=>r.request().url()===base+'app-guide/'?r.fulfill({contentType:'text/html',body:scenario.html}):r.abort());await serveMedia(axeCtx);const q=await axeCtx.newPage();await q.goto(base+'app-guide/');for(const d of await q.locator('details summary').all())if(await d.locator('..').getAttribute('open')===null)await d.click();const result=await new AxeBuilder({page:q}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.deepEqual(result.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[]);await axeCtx.close();count++;console.log('PASS app guide '+scenario.name+' '+width+'px, no-JS, navigation, keyboard, text reflow and automated accessibility');
 }
 if(cfg.release.status==="available"&&cfg.release.accessMode==="browser-offline-beta")for(const [label,userAgent,device] of [["iPhone Chrome","Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 CriOS/145.0 Mobile/15E148 Safari/604.1","ios"],["Android Chrome","Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/145.0 Mobile Safari/537.36","android"]]){const ctx=await browser.newContext({viewport:{width:390,height:844},userAgent});await ctx.route("**/*",r=>r.request().url()===base+"app-guide/"?r.fulfill({contentType:"text/html",body:read("app-guide/index.html")}):r.abort());const p=await ctx.newPage();await p.goto(base+"app-guide/");assert.equal(await p.locator("#install details[data-suggested]").count(),1);assert.equal(await p.locator('[data-device="'+device+'"]').getAttribute("open"),"");const other=p.locator('[data-device="desktop"] summary');await other.click();assert.equal(await other.locator("..").getAttribute("open"),"");await ctx.close();console.log("PASS simulated "+label+" suggested install instructions and manual override");}
+if(cfg.release.accessMode==="browser-offline-beta")for(const width of [320,390,1366]){
+ const page=await browser.newPage({viewport:{width,height:700}});
+ await page.route('**/*',r=>r.request().url()===base+'app-guide/'?r.fulfill({contentType:'text/html',body:read('app-guide/index.html')}):r.abort());
+ await serveMedia(page);
+ await page.goto(base+'app-guide/');
+ const origin=page.locator('nav a[href="#first-visit"]'), install=page.locator('#first-visit a[href="#install"]');
+ const back=page.getByRole('button',{name:'Back to my spot'});
+ await origin.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const y=await page.evaluate(()=>scrollY);
+ await origin.click();
+ await install.focus();
+ const y2=await page.evaluate(()=>scrollY);
+ await page.keyboard.press('Enter');
+ await page.locator('[data-device=ios] summary').click();
+ await page.evaluate(()=>scrollBy({top:540,behavior:'instant'}));
+ for(const [link,position] of [[install,y2],[origin,y]]){
+   await back.click({timeout:3000});
+   await page.waitForFunction(([selector,y])=>document.activeElement===document.querySelector(selector)&&Math.abs(scrollY-y)<2,
+     [link===origin?'nav a[href="#first-visit"]':'#first-visit a[href="#install"]',position],{timeout:3000});
+ }
+ assert.equal(page.url(),base+'app-guide/');
+ assert.ok(await back.isHidden());
+ await origin.click();
+ await page.getByRole('button',{name:'Dismiss return button'}).click();
+ assert.ok(await back.isHidden());
+ await page.close();
+ console.log('PASS nested return, keyboard focus, scrolling and dismissal',width);
+}
 console.log('APP GUIDE BEGINNER '+JSON.stringify({configurations:count,states:cases.map(c=>c.name),syntheticLaunch:true,physicalDevice:false,humanParticipant:false}));}finally{await browser.close();}
