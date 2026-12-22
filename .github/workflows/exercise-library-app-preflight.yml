@@ -40,6 +40,15 @@ jobs:
         env:
           BFIT_LIBRARY_BROWSER: webkit
         run: node scripts/exercise-library-app-browser-test.mjs
+      - name: Chromium existing-download update journey
+        env:
+          BFIT_LIBRARY_UPGRADE: '1'
+        run: node scripts/exercise-library-app-browser-test.mjs
+      - name: WebKit existing-download update journey
+        env:
+          BFIT_LIBRARY_UPGRADE: '1'
+          BFIT_LIBRARY_BROWSER: webkit
+        run: node scripts/exercise-library-app-browser-test.mjs
       - name: Prepare existing Worker layout for local library rehearsal
         env:
           BFIT_HOST_TARGET: rehearsal

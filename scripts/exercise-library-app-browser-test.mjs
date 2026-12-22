@@ -13,16 +13,34 @@ const dir=join(process.env.RUNNER_TEMP,"bfit-library-private-candidate");
 const meta=JSON.parse(read(join(dir,"review.json"))),raw=read(join(dir,"app/package-inventory.json"));
 const hash=b=>createHash("sha256").update(b).digest("hex");
 assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.deploy,false);assert.equal(meta.releaseAdmission,false);
-const files=new Map(JSON.parse(raw).entries.map(e=>{const b=read(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
+let files=new Map(JSON.parse(raw).entries.map(e=>{const b=read(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
 const base=meta.basePath;let disconnected=false;const served=[];
 const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":"application/octet-stream";
 const server=createServer((req,res)=>{if(disconnected){req.socket.destroy();return;}const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(base.length);const b=req.method==="GET"&&u.pathname.startsWith(base)&&!u.search?files.get(p):null;served.push(p);res.writeHead(b?200:404,{"Content-Type":mime(p),"Cache-Control":"no-store"});res.end(b||"Not found");});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port;
-for(const [p,b] of files)if(/\.m?js$/.test(p)&&!["install-worker.js","install/download.mjs"].includes(p)){const s=b.toString(),t=s.replaceAll(meta.origin,origin);if(t!==s)files.set(p,Buffer.from(t));}
-const entries=meta.cohort.entries.map(e=>{const b=files.get(e.path);return {path:e.path,bytes:b.length,sha256:hash(b)};});
-const cohort={entries,id:hash(JSON.stringify(entries)),bytes:entries.reduce((a,e)=>a+e.bytes,0),releaseAdmission:false};
-assert(cohort.bytes<=5000000);
-for(const [p,b] of mobileManager({origin,cohort,loopback:true}))files.set(p,b);
+function adapt(map,sourceCohort){
+ for(const [p,b] of map)if(/\.m?js$/.test(p)&&!["install-worker.js","install/download.mjs"].includes(p)){const s=b.toString(),t=s.replaceAll(meta.origin,origin);if(t!==s)map.set(p,Buffer.from(t));}
+ const entries=sourceCohort.entries.map(e=>{const b=map.get(e.path);assert(b,"Missing cohort asset "+e.path);return {path:e.path,bytes:b.length,sha256:hash(b)};});
+ const cohort={entries,id:hash(JSON.stringify(entries)),bytes:entries.reduce((a,e)=>a+e.bytes,0),releaseAdmission:false};
+ assert(cohort.bytes<=5000000);
+ for(const [p,b] of mobileManager({origin,cohort,loopback:true}))map.set(p,b);
+ return cohort;
+}
+const cohort=adapt(files,meta.cohort),candidateFiles=files;
+const upgrade=process.env.BFIT_LIBRARY_UPGRADE==="1";
+let parentCohort=null;
+if(upgrade){
+ const parent=join(process.env.RUNNER_TEMP,"bfit-library-verified-parent"),parentRaw=read(join(parent,"app/package-inventory.json"));
+ assert.equal(hash(parentRaw),meta.parentSeal);
+ files=new Map(JSON.parse(parentRaw).entries.map(e=>{const b=read(join(parent,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
+ const first=files.get("install-worker.js").toString().split("\n")[0];
+ assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
+ const prior=JSON.parse(first.slice("const COHORT=".length,-1));
+ assert.equal(prior.id,meta.parentCohort);assert.equal(hash(JSON.stringify(prior.entries)),prior.id);
+ assert.equal(prior.entries.length,173);assert(!prior.entries.some(e=>e.path==="exercise-library/catalog.json"));
+ parentCohort=adapt(files,prior);
+ assert.notEqual(parentCohort.id,cohort.id);
+}
 const out="artifacts/exercise-library-app-preflight",checks=[],errors=[];
 mkdirSync(out,{recursive:true});
 const ck=(v,name)=>{assert(v,name);checks.push(name);console.log("BFIT_LIBRARY_APP_PASS "+name);};
@@ -105,10 +123,43 @@ try{
  assert.equal(seeded.ok,true,"Fictional Personal program transaction: "+JSON.stringify(seeded));
  const saved=(await readSnapshot()).snapshot;
  ck(saved.rows.some(([k,v])=>k==="bfit-personal-programs-v1"&&v.includes("Fictional library review workout")),"validated nonempty fictional workout before lookup");
- await libraryJourney(320,false);await libraryJourney(390,false);
- await goto("app/index.html#more");await btn("More").click();await follow("Manage training downloads");
- await btn("Download training").click();await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
- await follow("Open BFit training");await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ if(upgrade){
+  // Install the verified old production cohort, then switch the loopback
+  // server to the exact candidate. Never clear browser data or force activation.
+  await goto("app/index.html#more");await btn("More").click();await follow("Manage training downloads");
+  await btn("Download training").click();await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
+  const cacheName=id=>"bfit-mobile-training-v1-"+id;
+  const oldCache=cacheName(parentCohort.id),newCache=cacheName(cohort.id);
+  ck(await p.evaluate(async n=>await caches.has(n),oldCache),"existing downloaded cohort retained before update");
+  await follow("Open BFit training");await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  ck(JSON.stringify((await readSnapshot()).snapshot)===JSON.stringify(saved),"old downloaded app retains saved records");
+  const oldTraining=p;
+  files=candidateFiles;
+  p=await context.newPage();p.setDefaultTimeout(20000);
+  await goto("install/download.html");
+  await btn("Check for an update").click();
+  await p.getByRole("status").filter({hasText:"Update downloaded."}).waitFor({timeout:90000});
+  ck(await p.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration("/bfit/app/")).waiting),"new download waits while old training remains open");
+  ck(await p.evaluate(async names=>(await Promise.all(names.map(n=>caches.has(n)))).every(Boolean),[oldCache,newCache]),"both versions retained during update");
+  ck(JSON.stringify((await oldTraining.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return (await a.inspectGuestAuthority(indexedDB)).snapshot;})))===JSON.stringify(saved),"waiting update preserves active training records");
+  await oldTraining.close();await p.close();
+  // Wait for the normal browser activation lifecycle, not skipWaiting.
+  p=await context.newPage();p.setDefaultTimeout(20000);
+  await goto("install/download.html");
+  await p.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r?.active?.state==="activated"&&!r.waiting&&!r.installing;},{},{timeout:90000});
+  await p.reload();
+  await btn("Check saved download").click();
+  await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
+  ck((await p.locator("#details").innerText()).includes("174 saved files"),"updated cohort verified by existing download manager");
+  ck(await p.evaluate(async names=>(await Promise.all(names.map(n=>caches.has(n)))).every(Boolean),[oldCache,newCache]),"normal activation preserves earlier cache");
+  await follow("Open BFit training");await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  ck(JSON.stringify((await readSnapshot()).snapshot)===JSON.stringify(saved),"updated app retains original records");
+ }else{
+  await libraryJourney(320,false);await libraryJourney(390,false);
+  await goto("app/index.html#more");await btn("More").click();await follow("Manage training downloads");
+  await btn("Download training").click();await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
+  await follow("Open BFit training");await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ }
  ck(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL===location.origin+"/bfit/app/install-worker.js"),"existing worker controls app");
  disconnected=true;await context.setOffline(true);const mark=served.length;
  await libraryJourney(390,true);
@@ -121,5 +172,5 @@ try{
 }catch(error){
  console.error("BFIT_LIBRARY_APP_FAILURE "+JSON.stringify({checks,errors,served:served.slice(-40)}));
  throw error;
-}finally{disconnected=false;await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));writeFileSync(out+"/private-app-browser-"+engine+"-report.json",JSON.stringify({checks,errors,candidateSeal:meta.candidateSeal,loopbackCohort:cohort.id,browser:engine,scope:"ephemeral private browser loopback; not physical-device or production admission",releaseAdmission:false},null,2));}
-console.log("BFIT_LIBRARY_APP_DONE "+JSON.stringify({browser:engine,checks:checks.length,releaseAdmission:false}));
+}finally{disconnected=false;await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));writeFileSync(out+"/private-app-browser-"+engine+(upgrade?"-upgrade":"")+"-report.json",JSON.stringify({checks,errors,candidateSeal:meta.candidateSeal,loopbackCohort:cohort.id,browser:engine,upgrade,scope:"ephemeral private browser loopback; not physical-device or production admission",releaseAdmission:false},null,2));}
+console.log("BFIT_LIBRARY_APP_DONE "+JSON.stringify({browser:engine,upgrade,checks:checks.length,releaseAdmission:false}));
