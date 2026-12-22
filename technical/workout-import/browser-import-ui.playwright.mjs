@@ -584,6 +584,11 @@ try{
   await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach(input=>{input.checked=true;input.dispatchEvent(new Event("change",{bubbles:true}));}));
   await eighth.locator("#review-content button").filter({hasText:"Keep selected unclassified rows"}).click();
   assert.match(await eighth.locator('[data-training-plan-mapping-status="7-unclassified"]').textContent(),/Confirmed to keep unclassified/);
+  // Revisit two explicitly selected source days; the other 54 remain source-only.
+  await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach((input,index)=>{input.checked=index<2;input.dispatchEvent(new Event("change",{bubbles:true}));}));
+  await eighth.locator("#review-content button").filter({hasText:"Use selected days as manual workout blocks"}).click();
+  assert.match(await eighth.locator('[data-training-plan-mapping-status="7-unclassified"]').textContent(),/Manual workout block approved/);
+  assert.match(await eighth.locator('[data-training-plan-mapping-status="9-unclassified"]').textContent(),/Confirmed to keep unclassified/);
   await eighth.locator("#review-content button").filter({hasText:"Confirm mapping review"}).click();
   const dailyPersonalPreview=eighth.locator(".training-plan-personal-program-preview");
   await dailyPersonalPreview.waitFor({state:"visible"});
@@ -591,6 +596,7 @@ try{
   assert.match(dailyPreviewText,/56 schedule days/);
   assert.match(dailyPreviewText,/56 retained source rows/);
   assert.match(dailyPreviewText,/0 mapped workout movements/);
+  assert.match(dailyPreviewText,/2 manually tracked daily blocks/);
   assert.match(dailyPreviewText,/56 source-only rows/);
   assert.match(dailyPreviewText,/56 unclassified/);
   assert.equal(await eighth.locator("#prepare-program").isDisabled(),false);
@@ -604,7 +610,47 @@ try{
   assert.match(dailySaved,/planned-prescription-only/);
   assert.match(dailySaved,/preserved-unclassified-source/);
   assert.match(await eighth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
-  console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
+  const readDaily=()=>eighth.evaluate(async()=>{
+    const m=await import("/runtime/common-transaction.fixture.mjs");
+    const rows=new Map(m.mockSnapshot().rows);
+    return {programs:JSON.parse(rows.get("bfit-personal-programs-v1")).programs,
+      attempts:JSON.parse(rows.get("bfit-personal-session-history-v1")??'{"attempts":[]}').attempts};
+  });
+  const initial=await readDaily(),dailyProgram=initial.programs.find(p=>p.name==="College Jumper 56-Day Foundation");
+  assert.ok(dailyProgram);
+  assert.equal(dailyProgram.sessions.length,56);
+  assert.equal(dailyProgram.source.enginePlan.sessions.filter(s=>s.movements.length>0).length,2);
+  assert.equal(initial.attempts.filter(a=>a.programId===dailyProgram.id).length,0,"saved prescriptions are not completed training");
+  await eighth.goto(base+"/app/programs.html");
+  const starts=eighth.locator("#library button").filter({hasText:"Start typed workout"});
+  await starts.first().waitFor({state:"visible"});
+  assert.equal(await starts.count(),2);
+  await starts.first().click();
+  await eighth.locator("#runner button").filter({hasText:"Mark completed as written"}).waitFor({state:"visible"});
+  assert.match(await eighth.locator("#runner").textContent(),/Optional standing jumps/);
+  await eighth.reload();
+  await eighth.locator("#library button").filter({hasText:"Resume typed workout"}).click();
+  await eighth.locator("#runner button").filter({hasText:"Mark completed as written"}).click();
+  await eighth.waitForFunction(()=>/Workout completed and saved to Personal history/.test(document.querySelector("#status")?.textContent??""));
+  await eighth.reload();
+  await eighth.locator("#library button").filter({hasText:"Start typed workout"}).last().click();
+  await eighth.locator("#runner button").filter({hasText:"Skip this work item"}).click();
+  await eighth.waitForFunction(()=>/Workout finished with skipped work/.test(document.querySelector("#status")?.textContent??""));
+  await eighth.reload();
+  await eighth.locator("#library button").filter({hasText:"Start typed workout"}).first().waitFor({state:"visible"});
+  const observed=(await readDaily()).attempts.filter(a=>a.programId===dailyProgram.id);
+  assert.equal(observed.length,2);
+  const completed=observed.find(a=>a.status==="completed"),skipped=observed.find(a=>a.status==="completed-with-skips");
+  assert.ok(completed&&skipped);
+  assert.notEqual(completed.sessionId,skipped.sessionId);
+  for(const [attempt,status] of [[completed,"completed"],[skipped,"skipped"]]){
+    assert.equal(attempt.engineEntries.length,1);
+    assert.equal(attempt.engineEntries[0].status,status);
+    assert.equal(attempt.engineEntries[0].target,null);
+    assert.equal(attempt.engineEntries[0].actual,null,"manual and skipped work must not create measured progress");
+    assert.ok(Number.isFinite(Date.parse(attempt.engineEntries[0].recordedAt)));
+  }
+  console.log("PASS daily-column College Jumper browser UI: source-only days, manual block approval, explicit save, reload/resume, completed and skipped history without fabricated performance");
   const builder=await browser.newPage();
   await builder.goto(base+"/app/programs.html");
   await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("saved workout(s) available on this device"),{timeout:10000});
