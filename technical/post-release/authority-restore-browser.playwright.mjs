@@ -322,6 +322,58 @@ try{
    console.log("BFIT_RESTORE_APPROVAL_UI_PASS",JSON.stringify(report.approvalUI));
   }finally{await uiContext.close();}
  }
+ if(integratedMode){
+  report.stage="first-use-device-restore";
+  const freshContext=await browser.newContext({serviceWorkers:"block",acceptDownloads:true,viewport:{width:390,height:844}});
+  try{
+   await freshContext.route("**/*",serveReview);
+   const fresh=await freshContext.newPage();fresh.setDefaultTimeout(30000);
+   await fresh.goto(base+"app/index.html",{waitUntil:"domcontentloaded"});
+   const start=fresh.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+   await start.waitFor({state:"visible"});
+   await start.click();
+   await fresh.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+   const state=()=>fresh.evaluate(async()=> (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectAdmissionFixture(indexedDB));
+   const initial=await state();
+   assert.equal(initial.snapshot.revision,0,"First-use UI must initialize a fresh destination");
+   const incoming=new Map(before.rows),existing=new Map(initial.snapshot.rows);
+   assert.ok([...existing].every(([key,value])=>!incoming.has(key)||incoming.get(key)===value),"Fresh starting rows must not conflict with the synthetic source");
+   const expected=new Map([...existing,...incoming]);
+   await fresh.goto(base+"app/index.html#more",{waitUntil:"domcontentloaded"});
+   await fresh.getByText("Backup and records",{exact:true}).waitFor();
+   // Follow the existing More screen link to the backup tool.
+   await fresh.locator('#screen a[href="./data-transfer.html"],#screen a[href="data-transfer.html"],#screen a[href="../app/data-transfer.html"],#screen a[href$="/data-transfer.html"]').first().click();
+   await fresh.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("read successfully"));
+   await fresh.locator("#passphrase").fill(phrase);
+   await fresh.locator("#passphrase-confirm").fill(phrase);
+   await fresh.locator("#export").click();
+   await fresh.locator("#download-ready a").waitFor({state:"visible"});
+   const pending=fresh.waitForEvent("download");await fresh.locator("#download-ready a").click();
+   const checkpoint=JSON.parse(readFileSync(await (await pending).path(),"utf8"));
+   assert.deepEqual(await state(),initial);
+   await fresh.getByRole("link",{name:"Review a backup for restoration"}).click();
+   const upload=(name,value)=>({name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify(value))});
+   await fresh.locator("#restore-file").setInputFiles(upload("old-device.json",envelope));
+   await fresh.locator("#restore-passphrase").fill(phrase);
+   await fresh.locator("#review-button").click();
+   await fresh.locator("#restore-approval").waitFor({state:"visible"});
+   assert.equal(Number(await fresh.locator("#new-count").innerText()),[...incoming.keys()].filter(k=>!existing.has(k)).length);
+   await fresh.locator("#checkpoint-file").setInputFiles(upload("new-device.json",checkpoint));
+   await fresh.locator("#checkpoint-passphrase").fill(phrase);
+   await fresh.locator("#incoming-passphrase").fill(phrase);
+   await fresh.locator("#restore-confirm").check();
+   await fresh.locator("#apply-restore").click();
+   await fresh.waitForFunction(()=>document.querySelector("#restore-status")?.textContent.includes("Restoration complete."));
+   const restored=await state();
+   assert.deepEqual(new Map(restored.snapshot.rows),expected);
+   assert.deepEqual(restored.admission,initial.admission);
+   await fresh.goto(base+"app/programs.html",{waitUntil:"domcontentloaded"});
+   await fresh.locator("#library").getByText("Synthetic backup workout",{exact:true}).waitFor();
+   await fresh.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
+   report.firstUseRestore={actualOnboarding:true,downloadedCheckpoint:true,restoredRows:restored.snapshot.rows.length,existingRows:existing.size,workoutVisible:true,admissionPreserved:true};
+   console.log("BFIT_FIRST_USE_RESTORE_PASS",JSON.stringify(report.firstUseRestore));
+  }finally{await freshContext.close();}
+ }
  report.stage="complete";
  report.passed=true;
 }finally{
