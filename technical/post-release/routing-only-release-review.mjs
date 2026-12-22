@@ -7,14 +7,14 @@ import {pathToFileURL} from "node:url";
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const read=p=>JSON.parse(readFileSync(p,"utf8"));
 export const pins=Object.freeze({
- version:"b019ee97-33d7-449f-b55a-db23403d2f7e",
- seal:"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6",
- cohort:"7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b",
+ version:"b6501c87-2b2b-49d1-b778-f4aff288ab9c",
+ seal:"192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca",
+ cohort:"33f85a2b2fdb3c84a327eb6a25f5e3736d65ee2a05fb10cddc16c38e2518b9b0",
  worker:"ee7d9e8f0c7a34f6f3d68019610bd20fb1b156cc9593c7a6c5781332203b332b",
  headers:"d715446a1f37507d7216239ac8d8403b5e14bad0c3fb0a068473f3f9af18e744",
  config:"d086bb7f624c8d53b99efbf89ac738ff2179420618fa6e67d5c49ce08fea4c71",
- artifact:17589082080,artifactDigest:"sha256:3dcccd0670a1856e95be940649f052596689b1ae6d38a4002ee7cd2ae3c26a90",
- qualificationRun:51155358946,combinedRun:51155996305
+ artifact:17592656108,artifactDigest:"sha256:39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc",
+ qualificationRun:51164284865,combinedRun:51164341025
 });
 const broad=["/bfit/api/*","/bfit/app/*"];
 const selective=["/bfit/api","/bfit/api/*","/bfit/app/nutrition","/bfit/app/nutrition/*"];
