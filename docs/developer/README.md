@@ -29,3 +29,6 @@ Latest explicit owner decision governs scope, safety, business commitments and r
 
 ## Documentation verification boundary
 File reads and historical workflow instructions inform this packet; the full clone, production credentials, private originals, actual device and clean-room contractor exercise are not available in this documentation session. Use the source-discovery commands and verification checklist before doing live work. Branch-specific paths are explicitly marked. Avoid interpreting a missing path as proof a feature is absent: generated packages and external private sources may not live on main.
+
+## Connected growth roadmap — December 22, 2026
+Read connected growth requirements before changing sync, entitlement, report or scalability contracts. See [connected growth roadmap](../BFIT-CONNECTED-GROWTH-ROADMAP.md).
