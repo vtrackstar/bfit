@@ -72,6 +72,7 @@ The current-state document is the authoritative place to reconcile which candida
 ### App, PWA and mobile engineering
 - Start: [App and data recipes](APP-AND-DATA.md), [unified app architecture decisions](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md), [guest data-boundary operational addendum](../BFIT-GUEST-APP-DATA-BOUNDARY-2026-12-15.md), [unified integration handoff](../BFIT-UNIFIED-GUEST-APP-INTEGRATION-2026-12-15.md).
 - Important: `app-guide/index.html` is public explanatory/guide content, not the complete deployed app runtime. The Cloudflare Worker serves an assembled package. The current accepted source/build inputs, seals, package inventory, workflow and provider version must be located from current state and exact candidate evidence.
+- App guide product screenshots and installation help are maintained in [the publication checkpoint](../BFIT-APP-GUIDE-PUBLICATION.md). Keep app-guide/media with the generator and regenerate the guide and Start entry together. Installation evidence belongs in the reviewed release record.
 - Do not assume the runtime is under `app/` on main, copy an old assembly, rename diagnostic code and call it production, or alter origin/service-worker/storage behavior casually.
 - Preserve local guest records, origin semantics, offline behavior, safety and existing program history. Test install/update/offline/reload/restore/low-storage/interrupted writes and real device acceptance separately.
 

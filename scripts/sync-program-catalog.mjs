@@ -14,10 +14,159 @@ function renderCatalog(catalog,hub,source){
  if(!all.every(p=>Array.isArray(p.related)&&p.related.length>0&&new Set(p.related).size===p.related.length&&p.related.every(k=>k!==p.id&&byId.has(k))))throw Error("Invalid related programs.");
  const minimum=price(catalog.groups.reduce((a,b)=>a.priceCents<=b.priceCents?a:b));
  const newHub=`<div class="legacy-service-anchors" hidden><span class="legacy-service-anchor" id="guides"></span><span class="legacy-service-anchor" id="your-first"></span><span class="legacy-service-anchor" id="exercise-library"></span><span class="legacy-service-anchor" id="video-reviews"></span><span class="legacy-service-anchor" id="individual-coaching"></span>${catalog.groups.map(g=>'<span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'"></span><span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'-title"></span>').join("")}</div>`;
- // Preserve the current reviewed Services editorial layout and commercial copy.
- // Only the program minimum is derived here; keep coaching and video-review terms
- // aligned with their approved storefront sources through separate commerce review.
- const servicesPage="<!doctype html>\n<html lang=\"en\" data-bfit-resource=\"hub\" data-bfit-surface=\"dark\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Personalized Services | BFit Training Hub</title>\n<meta name=\"description\" content=\"Choose personalized training programs, video reviews or individual coaching with Coach Bryan at BFit Training.\">\n<link rel=\"canonical\" href=\"https://vtrackstar.github.io/bfit/services/\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:title\" content=\"Personalized Services | BFit Training\">\n<meta property=\"og:description\" content=\"Choose the level of training support that fits your goals.\">\n<meta property=\"og:url\" content=\"https://vtrackstar.github.io/bfit/services/\">\n<meta property=\"og:image\" content=\"https://vtrackstar.github.io/bfit/social.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"BFit Training personalized services\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n<meta name=\"twitter:title\" content=\"Personalized Services | BFit Training\">\n<meta name=\"twitter:description\" content=\"Choose the level of training support that fits your goals.\">\n<meta name=\"twitter:image\" content=\"https://vtrackstar.github.io/bfit/social.png\">\n<meta name=\"twitter:image:alt\" content=\"BFit Training personalized services\">\n<style>\n*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#101820;color:#f7f7f4;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",Arial,sans-serif}main{max-width:1000px;margin:0 auto;padding:24px 18px 48px}h1,h2,h3{color:#b8ddf2;line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0}h2{font-size:1.5rem;margin:0 0 10px}h3{font-size:1.15rem;margin:0 0 8px}p{margin:8px 0;color:#cbd4d8}a{color:#b8ddf2}a:focus-visible,summary:focus-visible{outline:3px solid #b8ddf2;outline-offset:3px}.skip{position:absolute;left:8px;top:-100px;padding:8px;background:#101820}.skip:focus{top:8px}.nav,.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.bubble{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 15px;border:1px solid #75938b;border-radius:10px;background:#1b2832;color:#b8ddf2;text-decoration:none;font-weight:650;max-width:100%;overflow-wrap:anywhere}.bubble:hover{background:#253745;text-decoration:underline}.primary{background:#a7e3aa;color:#14251a;border-color:#a7e3aa}.primary:hover{background:#c6f4c8}.eyebrow{font-weight:750;color:#a7e3aa;letter-spacing:.08em;text-transform:uppercase;font-size:.82rem}header{text-align:center;margin:28px auto 26px;max-width:790px}header p{max-width:720px;margin:10px auto}.lead{font-size:1.12rem;color:#f0f3f1}.subtle{font-size:.94rem;color:#bdc9ce}.chooser{margin:28px 0}.chooser-grid,.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.choice,.service{min-width:0;border:1px solid #526b6a;border-radius:14px;background:#1b2832;padding:18px;display:flex;flex-direction:column;gap:9px}.choice p,.service p{margin:0}.choice .bubble,.service .bubble{margin-top:auto}.choice h3{color:#f7f7f4}.service{padding:21px}.service h2{font-size:1.35rem;color:#f7f7f4}.price{font-size:1.35rem;color:#a7e3aa;font-weight:800;margin:4px 0}.meta{font-size:.9rem;color:#c0cbd0}.section{margin:42px 0}.section-intro{max-width:760px}.detail-box{border:1px solid #526b6a;border-radius:14px;background:#182630;padding:20px;margin-top:16px}.detail-box ul{padding-left:21px;color:#d3dcdf}.detail-box li{margin:7px 0}.compare{width:100%;border-collapse:collapse;margin-top:14px;font-size:.94rem}.compare th,.compare td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #43565e}.compare th{color:#f7f7f4}.compare td{color:#d3dcdf}.compare-wrap{overflow-x:auto;border:1px solid #526b6a;border-radius:10px}.compare{min-width:600px}.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:step}.step{padding:17px;border-left:3px solid #a7e3aa;background:#182630;border-radius:0 10px 10px 0}.step strong{display:block;color:#f7f7f4;margin-bottom:5px}.coach-note{margin-top:18px;padding:18px;border:1px solid #75938b;border-radius:12px;background:#20332f}.coach-note p{margin-bottom:12px}.faq details{padding:15px 0;border-bottom:1px solid #43565e}.faq summary{cursor:pointer;color:#f7f7f4;font-weight:700;min-height:44px;display:flex;align-items:center}.faq details p{margin:8px 0 0}.footer{text-align:center;border-top:1px solid #43565e;padding-top:22px;margin-top:42px}.muted{color:#bdc9ce}\n@media(max-width:760px){.chooser-grid,.service-grid,.steps{grid-template-columns:1fr}main{padding:16px 14px 36px}header{margin:22px auto}.choice,.service{padding:17px}.section{margin:34px 0}.nav{justify-content:flex-start}}\n@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}\n</style>\n</head>\n<body>\n<a class=\"skip\" href=\"#main-content\">Skip to main content</a>\n<main id=\"main-content\" tabindex=\"-1\">\n<nav class=\"nav\" aria-label=\"Personalized services navigation\">\n<a class=\"bubble\" href=\"../\">← Training Hub</a>\n<a class=\"bubble\" href=\"../learn/\">Free training guides</a>\n<a class=\"bubble\" href=\"../learn/#your-first\">Your First milestones</a>\n</nav>\n\n<header>\n<p class=\"eyebrow\">Train with Coach Bryan</p>\n<h1>Personalized Training Support</h1>\n<p class=\"lead\">You bring the goal. I’ll help you choose the right level of support and make a plan for what comes next.</p>\n<p>You can keep using the free training guides, get a plan built around you, ask for feedback on your technique, or work with me regularly.</p>\n</header>\n\n<section class=\"chooser\" aria-labelledby=\"choose-title\">\n<h2 id=\"choose-title\">What kind of help are you looking for?</h2>\n<div class=\"chooser-grid\">\n<article class=\"choice\">\n<h3>I want a plan to follow on my own.</h3>\n<p>A personalized training program built around your goals, experience, schedule and equipment.</p>\n<a class=\"bubble\" href=\"#training-programs\">See training programs ↓</a>\n</article>\n<article class=\"choice\">\n<h3>I want feedback on how I move.</h3>\n<p>Send in a movement you already practice and get feedback to help you improve your technique.</p>\n<a class=\"bubble\" href=\"#video-reviews\">See video reviews ↓</a>\n</article>\n<article class=\"choice\">\n<h3>I want ongoing help and adjustments.</h3>\n<p>Work with me over time. I review your training, help you work through setbacks and adjust your plan as you go.</p>\n<a class=\"bubble\" href=\"#individual-coaching\">See individual coaching ↓</a>\n</article>\n</div>\n</section>\n\n<section class=\"section\" aria-labelledby=\"services-title\">\n<h2 id=\"services-title\">Choose your level of support</h2>\n<p class=\"section-intro\">Each option gives you a different kind of help. Choose the one that matches how involved you want me to be.</p>\n<div class=\"service-grid\">\n<article class=\"service\" id=\"training-programs\">\n<p class=\"eyebrow\">A plan you can follow yourself</p>\n<h2>Personalized Training Programs</h2>\n<p>I build a training plan around your goals, experience, weekly schedule and available equipment. You follow the plan independently.</p>\n<p class=\"price\">From __BFIT_MINIMUM_PROGRAM_PRICE__</p>\n<p class=\"meta\">One-time purchase · 4, 8 or 12 weeks</p>\n<a class=\"bubble primary\" href=\"https://bfittraining.tiiny.site/#programs\">View personalized programs</a>\n</article>\n<article class=\"service\" id=\"video-reviews\">\n<p class=\"eyebrow\">Feedback on your technique</p>\n<h2>Video Reviews</h2>\n<p>Share a video of a movement you’re working on and get feedback from me. This is a way to get help with your technique without signing up for ongoing coaching.</p>\n<p class=\"price\">From $30</p>\n<p class=\"meta\">Individual reviews and review packages</p>\n<a class=\"bubble primary\" href=\"https://bfittraining.tiiny.site/#video-reviews\">View video review options</a>\n</article>\n<article class=\"service\" id=\"individual-coaching\">\n<p class=\"eyebrow\">Ongoing support from Coach Bryan</p>\n<h2>Individual Coaching</h2>\n<p>I build your plan, review your training and help you decide what to keep or change. We also work on practical eating habits alongside your training.</p>\n<p class=\"price\">From $199 every 30 days</p>\n<p class=\"meta\">Premium $199 · Elite $499 · each every 30 days</p>\n<a class=\"bubble primary\" href=\"https://bfittraining.tiiny.site/#coaching\">Explore individual coaching</a>\n<a class=\"bubble\" href=\"../coaching/\">See how coaching works</a>\n</article>\n</div>\n</section>\n\n<section class=\"section\" aria-labelledby=\"program-detail-title\">\n<h2 id=\"program-detail-title\">What happens with individual coaching?</h2>\n<p class=\"section-intro\">I work directly with you. Your plan starts with your goals, experience, schedule and equipment. We review how training is going and make changes when they’re needed.</p>\n<div class=\"detail-box\">\n<ul>\n<li>I build your workouts around your starting point and what you have available.</li>\n<li>You record your workouts and send a weekly written update.</li>\n<li>I review your training records and the exercise clips included in your plan.</li>\n<li>We decide what to keep, what needs changing and what to work toward next.</li>\n</ul>\n<p>Both coaching plans include weekly reviews. Elite adds a midweek review and more opportunities for technique feedback.</p>\n<div class=\"compare-wrap\" role=\"region\" aria-label=\"Premium and Elite coaching comparison. Scroll horizontally on a narrow screen.\" tabindex=\"0\">\n<table class=\"compare\">\n<thead><tr><th scope=\"col\">Support included</th><th scope=\"col\">Premium · $199 / 30 days</th><th scope=\"col\">Elite · $499 / 30 days</th></tr></thead>\n<tbody>\n<tr><th scope=\"row\">Training reviews</th><td>Weekly review</td><td>Weekly review plus a midweek review</td></tr>\n<tr><th scope=\"row\">Exercise video feedback</th><td>Up to 2 short clips each week</td><td>Up to 4 short clips each week, including follow-up attempts</td></tr>\n<tr><th scope=\"row\">Written check-ins</th><td>Weekly check-in and next-week adjustments</td><td>Weekly check-in plus a midweek follow-up</td></tr>\n<tr><th scope=\"row\">Eating habits</th><td>Review the habit you are working on during your weekly check-in</td><td>Review weekly plus midweek food and workout notes</td></tr>\n<tr><th scope=\"row\">Progress summary</th><td>Written summary every 30 days</td><td>Recorded walkthrough every 30 days</td></tr>\n<tr><th scope=\"row\">Message replies</th><td>Within 2 business days</td><td>Within 1 business day</td></tr>\n<tr><th scope=\"row\">Optional calls</th><td>One 20-minute call every 30 days</td><td>Two 20-minute calls every 30 days</td></tr>\n</tbody>\n</table>\n</div>\n<p class=\"subtle\">Message response times apply Monday to Friday. Coaching is paid in advance every 30 days and renews automatically unless canceled. I’ll confirm availability and terms before you pay.</p>\n<p><a href=\"../coaching/#coaching-options\">Read the full coaching comparison and see examples of the coaching process.</a></p>\n</div>\n</section>\n\n<section class=\"section\" aria-labelledby=\"getting-started-title\">\n<h2 id=\"getting-started-title\">How to get started</h2>\n<div class=\"steps\">\n<div class=\"step\"><strong>Personalized programs</strong>Choose the program you want in the storefront, complete your purchase, then fill out the questionnaire so I can build your plan.</div>\n<div class=\"step\"><strong>Video reviews</strong>Choose the review option in the storefront, complete your purchase, then follow the instructions to send the information needed for your review.</div>\n<div class=\"step\"><strong>Individual coaching</strong>Start with the inquiry form. I’ll review your goals and availability, then follow up with the next steps before you pay.</div>\n</div>\n</section>\n\n<section class=\"section faq\" aria-labelledby=\"questions-title\">\n<h2 id=\"questions-title\">A few things you might be wondering</h2>\n<details><summary>Do I need to buy coaching to use the free guides?</summary><p>No. The free training guides and milestones are available to use on their own. Personalized services are there when you want help built around your situation.</p></details>\n<details><summary>Which option should I choose if I’m not sure?</summary><p>If you want a plan to follow independently, start with a personalized program. If you mainly want feedback on a movement, choose a video review. If you want regular check-ins and adjustments, send an individual coaching inquiry.</p></details>\n<details><summary>Can I ask about coaching before paying?</summary><p>Yes. Start with the inquiry form. I’ll review your goals and availability and discuss the next steps with you before payment.</p></details>\n</section>\n\n<footer class=\"footer\">\n<p>Want to keep learning on your own? The BFit Training Hub and its free guides are here for you.</p>\n<div class=\"actions\">\n<a class=\"bubble\" href=\"../\">Return to the Training Hub</a>\n<a class=\"bubble\" href=\"../learn/\">Browse free training guides</a>\n<a class=\"bubble\" href=\"#main-content\">↑ Back to top</a>\n</div>\n</footer>\n</main>\n</body>\n</html>".replace("__BFIT_MINIMUM_PROGRAM_PRICE__",minimum);
+ const servicesPage=`<!doctype html>
+<html lang="en" data-bfit-resource="hub" data-bfit-surface="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personalized Services | BFit Training Hub</title>
+<meta name="description" content="Choose personalized training programs, video reviews or individual coaching with Coach Bryan at BFit Training.">
+<link rel="canonical" href="${root}services/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Personalized Services | BFit Training">
+<meta property="og:description" content="Choose the level of training support that fits your goals.">
+<meta property="og:url" content="https://vtrackstar.github.io/bfit/services/">
+<meta property="og:image" content="https://vtrackstar.github.io/bfit/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BFit Training personalized services">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Personalized Services | BFit Training">
+<meta name="twitter:description" content="Choose the level of training support that fits your goals.">
+<meta name="twitter:image" content="https://vtrackstar.github.io/bfit/social.png">
+<meta name="twitter:image:alt" content="BFit Training personalized services">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#101820;color:#f7f7f4;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}main{max-width:1000px;margin:0 auto;padding:24px 18px 48px}h1,h2,h3{color:#b8ddf2;line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0}h2{font-size:1.5rem;margin:0 0 10px}h3{font-size:1.15rem;margin:0 0 8px}p{margin:8px 0;color:#cbd4d8}a{color:#b8ddf2}a:focus-visible,summary:focus-visible{outline:3px solid #b8ddf2;outline-offset:3px}.skip{position:absolute;left:8px;top:-100px;padding:8px;background:#101820}.skip:focus{top:8px}.nav,.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.bubble{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 15px;border:1px solid #75938b;border-radius:10px;background:#1b2832;color:#b8ddf2;text-decoration:none;font-weight:650;max-width:100%;overflow-wrap:anywhere}.bubble:hover{background:#253745;text-decoration:underline}.primary{background:#a7e3aa;color:#14251a;border-color:#a7e3aa}.primary:hover{background:#c6f4c8}.eyebrow{font-weight:750;color:#a7e3aa;letter-spacing:.08em;text-transform:uppercase;font-size:.82rem}header{text-align:center;margin:28px auto 26px;max-width:790px}header p{max-width:720px;margin:10px auto}.lead{font-size:1.12rem;color:#f0f3f1}.subtle{font-size:.94rem;color:#bdc9ce}.chooser{margin:28px 0}.chooser-grid,.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.choice,.service{min-width:0;border:1px solid #526b6a;border-radius:14px;background:#1b2832;padding:18px;display:flex;flex-direction:column;gap:9px}.choice p,.service p{margin:0}.choice .bubble,.service .bubble{margin-top:auto}.choice h3{color:#f7f7f4}.service{padding:21px}.service h2{font-size:1.35rem;color:#f7f7f4}.price{font-size:1.35rem;color:#a7e3aa;font-weight:800;margin:4px 0}.meta{font-size:.9rem;color:#c0cbd0}.section{margin:42px 0}.section-intro{max-width:760px}.detail-box{border:1px solid #526b6a;border-radius:14px;background:#182630;padding:20px;margin-top:16px}.detail-box ul{padding-left:21px;color:#d3dcdf}.detail-box li{margin:7px 0}.compare{width:100%;border-collapse:collapse;margin-top:14px;font-size:.94rem}.compare th,.compare td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #43565e}.compare th{color:#f7f7f4}.compare td{color:#d3dcdf}.compare-wrap{overflow-x:auto;border:1px solid #526b6a;border-radius:10px}.compare{min-width:600px}.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:step}.step{padding:17px;border-left:3px solid #a7e3aa;background:#182630;border-radius:0 10px 10px 0}.step strong{display:block;color:#f7f7f4;margin-bottom:5px}.coach-note{margin-top:18px;padding:18px;border:1px solid #75938b;border-radius:12px;background:#20332f}.coach-note p{margin-bottom:12px}.faq details{padding:15px 0;border-bottom:1px solid #43565e}.faq summary{cursor:pointer;color:#f7f7f4;font-weight:700;min-height:44px;display:flex;align-items:center}.faq details p{margin:8px 0 0}.footer{text-align:center;border-top:1px solid #43565e;padding-top:22px;margin-top:42px}.muted{color:#bdc9ce}
+@media(max-width:760px){.chooser-grid,.service-grid,.steps{grid-template-columns:1fr}main{padding:16px 14px 36px}header{margin:22px auto}.choice,.service{padding:17px}.section{margin:34px 0}.nav{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-content">Skip to main content</a>
+<main id="main-content" tabindex="-1">
+<nav class="nav" aria-label="Personalized services navigation">
+<a class="bubble" href="../">← Training Hub</a>
+<a class="bubble" href="../learn/">Free training guides</a>
+<a class="bubble" href="../learn/#your-first">Your First milestones</a>
+</nav>
+
+<header>
+<p class="eyebrow">Train with Coach Bryan</p>
+<h1>Personalized Training Support</h1>
+<p class="lead">You bring the goal. I’ll help you choose the right level of support and make a plan for what comes next.</p>
+<p>You can keep using the free training guides, get a plan built around you, ask for feedback on your technique, or work with me regularly.</p>
+</header>
+
+<section class="chooser" aria-labelledby="choose-title">
+<h2 id="choose-title">What kind of help are you looking for?</h2>
+<div class="chooser-grid">
+<article class="choice">
+<h3>I want a plan to follow on my own.</h3>
+<p>A personalized training program built around your goals, experience, schedule and equipment.</p>
+<a class="bubble" href="#training-programs">See training programs ↓</a>
+</article>
+<article class="choice">
+<h3>I want feedback on how I move.</h3>
+<p>Send in a movement you already practice and get feedback to help you improve your technique.</p>
+<a class="bubble" href="#video-reviews">See video reviews ↓</a>
+</article>
+<article class="choice">
+<h3>I want ongoing help and adjustments.</h3>
+<p>Work with me over time. I review your training, help you work through setbacks and adjust your plan as you go.</p>
+<a class="bubble" href="#individual-coaching">See individual coaching ↓</a>
+</article>
+</div>
+</section>
+
+<section class="section" aria-labelledby="services-title">
+<h2 id="services-title">Choose your level of support</h2>
+<p class="section-intro">Each option gives you a different kind of help. Choose the one that matches how involved you want me to be.</p>
+<div class="service-grid">
+<article class="service" id="training-programs">
+<p class="eyebrow">A plan you can follow yourself</p>
+<h2>Personalized Training Programs</h2>
+<p>I build a training plan around your goals, experience, weekly schedule and available equipment. You follow the plan independently.</p>
+<p class="price">From ${minimum}</p>
+<p class="meta">One-time purchase · 4, 8 or 12 weeks</p>
+<a class="bubble primary" href="${shop}#programs">View personalized programs</a>
+</article>
+<article class="service" id="video-reviews">
+<p class="eyebrow">Feedback on your technique</p>
+<h2>Video Reviews</h2>
+<p>Share a video of a movement you’re working on and get feedback from me. This is a way to get help with your technique without signing up for ongoing coaching.</p>
+<p class="price">From $30</p>
+<p class="meta">Individual reviews and review packages</p>
+<a class="bubble primary" href="${shop}#video-reviews">View video review options</a>
+</article>
+<article class="service" id="individual-coaching">
+<p class="eyebrow">Ongoing support from Coach Bryan</p>
+<h2>Individual Coaching</h2>
+<p>I build your plan, review your training and help you decide what to keep or change. We also work on practical eating habits alongside your training.</p>
+<p class="price">From $199 every 30 days</p>
+<p class="meta">Premium $199 · Elite $499 · each every 30 days</p>
+<a class="bubble primary" href="${shop}#coaching">Explore individual coaching</a>
+<a class="bubble" href="../coaching/">See how coaching works</a>
+</article>
+</div>
+</section>
+
+<section class="section" aria-labelledby="program-detail-title">
+<h2 id="program-detail-title">What happens with individual coaching?</h2>
+<p class="section-intro">I work directly with you. Your plan starts with your goals, experience, schedule and equipment. We review how training is going and make changes when they’re needed.</p>
+<div class="detail-box">
+<ul>
+<li>I build your workouts around your starting point and what you have available.</li>
+<li>You record your workouts and send a weekly written update.</li>
+<li>I review your training records and the exercise clips included in your plan.</li>
+<li>We decide what to keep, what needs changing and what to work toward next.</li>
+</ul>
+<p>Both coaching plans include weekly reviews. Elite adds a midweek review and more opportunities for technique feedback.</p>
+<div class="compare-wrap" role="region" aria-label="Premium and Elite coaching comparison. Scroll horizontally on a narrow screen." tabindex="0">
+<table class="compare">
+<thead><tr><th scope="col">Support included</th><th scope="col">Premium · $199 / 30 days</th><th scope="col">Elite · $499 / 30 days</th></tr></thead>
+<tbody>
+<tr><th scope="row">Training reviews</th><td>Weekly review</td><td>Weekly review plus a midweek review</td></tr>
+<tr><th scope="row">Exercise video feedback</th><td>Up to 2 short clips each week</td><td>Up to 4 short clips each week, including follow-up attempts</td></tr>
+<tr><th scope="row">Written check-ins</th><td>Weekly check-in and next-week adjustments</td><td>Weekly check-in plus a midweek follow-up</td></tr>
+<tr><th scope="row">Eating habits</th><td>Review the habit you are working on during your weekly check-in</td><td>Review weekly plus midweek food and workout notes</td></tr>
+<tr><th scope="row">Progress summary</th><td>Written summary every 30 days</td><td>Recorded walkthrough every 30 days</td></tr>
+<tr><th scope="row">Message replies</th><td>Within 2 business days</td><td>Within 1 business day</td></tr>
+<tr><th scope="row">Optional calls</th><td>One 20-minute call every 30 days</td><td>Two 20-minute calls every 30 days</td></tr>
+</tbody>
+</table>
+</div>
+<p class="subtle">Message response times apply Monday to Friday. Coaching is paid in advance every 30 days and renews automatically unless canceled. I’ll confirm availability and terms before you pay.</p>
+<p><a href="../coaching/#coaching-options">Read the full coaching comparison and see examples of the coaching process.</a></p>
+</div>
+</section>
+
+<section class="section" aria-labelledby="getting-started-title">
+<h2 id="getting-started-title">How to get started</h2>
+<div class="steps">
+<div class="step"><strong>Personalized programs</strong>Choose the program you want in the storefront, complete your purchase, then fill out the questionnaire so I can build your plan.</div>
+<div class="step"><strong>Video reviews</strong>Choose the review option in the storefront, complete your purchase, then follow the instructions to send the information needed for your review.</div>
+<div class="step"><strong>Individual coaching</strong>Start with the inquiry form. I’ll review your goals and availability, then follow up with the next steps before you pay.</div>
+</div>
+</section>
+
+<section class="section faq" aria-labelledby="questions-title">
+<h2 id="questions-title">A few things you might be wondering</h2>
+<details><summary>Do I need to buy coaching to use the free guides?</summary><p>No. The free training guides and milestones are available to use on their own. Personalized services are there when you want help built around your situation.</p></details>
+<details><summary>Which option should I choose if I’m not sure?</summary><p>If you want a plan to follow independently, start with a personalized program. If you mainly want feedback on a movement, choose a video review. If you want regular check-ins and adjustments, send an individual coaching inquiry.</p></details>
+<details><summary>Can I ask about coaching before paying?</summary><p>Yes. Start with the inquiry form. I’ll review your goals and availability and discuss the next steps with you before payment.</p></details>
+</section>
+
+<footer class="footer">
+<p>Want to keep learning on your own? The BFit Training Hub and its free guides are here for you.</p>
+<div class="actions">
+<a class="bubble" href="../">Return to the Training Hub</a>
+<a class="bubble" href="../learn/">Browse free training guides</a>
+<a class="bubble" href="#main-content">↑ Back to top</a>
+</div>
+</footer>
+</main>
+</body>
+</html>`;
  const homeCards=`<section id="programs" aria-labelledby="program-title"><h2 id="program-title">What would you like to improve?</h2><p class="section-intro">Choose the goal that matters most to you. Each program is a separate one-time plan; you do not need to buy a whole category.</p><div class="grid">${catalog.groups.map(g=>`<a class="card" style="--accent:#a7e3aa" href="#group-${g.slug}"><p class="eyebrow">${g.weeks} weeks</p><h3>${esc(g.name)}</h3><p class="price">${price(g)} <small class="muted">one-time per program</small></p><p class="description">${esc(g.summary)}</p><span class="card-action">Explore programs</span></a>`).join("")}</div></section>`;
  const details=catalog.groups.map(g=>`<!--program-group:${g.slug}--><div class="program-group" id="group-${g.slug}" aria-labelledby="group-${g.slug}-title"><h2 id="group-${g.slug}-title">${esc(g.name)}</h2><p>${esc(g.audience)} ${esc(g.summary)} ${label(g)}.</p><nav class="program-directory" id="choices-${g.slug}" aria-label="${esc(g.name)} program choices"><p>Jump straight to a program:</p><div class="actions">${g.items.map(p=>`<a class="action" data-program-choice="${p.id}" href="#${p.id}">${esc(p.name)}</a>`).join("")}</div></nav>${g.items.map(p=>`<section class="detail" id="${p.id}"><p class="eyebrow">${g.weeks}-week plan · ${price(g)} one-time${p.state==="scope-review"?" · proposed":""}</p><h2>${esc(p.name)}</h2><h3>Who it's for</h3><p>${esc(p.details)}</p><h3>What you'll work on</h3><p>${esc(p.focus)}</p><h3>When to choose this program</h3><p>${esc(p.choice)}</p><h3>What you'll receive</h3><p>A ${g.weeks}-week private workout workbook written around your goals, experience, time and equipment. It includes your schedule, exercise instructions, how much to do, how hard to work, alternatives and guidance for adjustments. You follow the plan on your own; ongoing check-ins are separate.</p><p class="related-programs">Compare: ${p.related.map(k=>`<a href="#${k}">${esc(byId.get(k).name)}</a>`).join(" · ")}</p><div class="actions"><a class="action" href="${root+p.free}">Explore free resources</a><a class="action" href="#how">How the program works</a><a class="action" href="#choices-${g.slug}">↑ Back to ${esc(g.name)} choices</a></div><p class="muted">${p.state==="launch-candidate"?"Requests will open after the service and payment process is ready.":"Proposed program — scope and fulfillment still under review. Not accepting requests."}</p></section>`).join("")}</div><!--/program-group:${g.slug}-->`).join("\n");
  function replaceRegion(s,key,body){const re=new RegExp('<!-- BFit:'+key+':start -->[\\s\\S]*?<!-- BFit:'+key+':end -->');const wrapped=`<!-- BFit:${key}:start -->\n${body}\n<!-- BFit:${key}:end -->`;if(!re.test(s))throw Error("Missing catalog region "+key);return s.replace(re,()=>wrapped)}
