@@ -10,9 +10,10 @@ const name=document.querySelector('h1')?.textContent.trim()||document.title,orig
 const header=main.querySelector('header#top'),directoryCards=directory.querySelector('nav[aria-label="Contents"]');
 const genericNote=[...header.querySelectorAll(':scope > p')].find(p=>p.textContent.trim().startsWith('One example week is a starting point.'));
 const printUtility=header.querySelector('[data-book-print]');
-const glossaryPreference=main.querySelector('[data-bfit-reference-ui]');if(glossaryPreference)directory.append(glossaryPreference);
+const utilityHost=directory.querySelector('[data-book-utility-disclosure]')||directory;
+const glossaryPreference=main.querySelector('[data-bfit-reference-ui]');if(glossaryPreference)utilityHost.append(glossaryPreference);
 const movable=[genericNote,printUtility].filter(Boolean).map(element=>{const marker=document.createComment('original reading utility location');element.before(marker);return {element,marker};});
-function placeUtilities(mode){for(const {element,marker} of movable){if(mode==='contents'&&directoryCards){element.classList.toggle('book-directory-note',element===genericNote);directory.append(element);}else{element.classList.remove('book-directory-note');marker.after(element);}}}
+function placeUtilities(mode){for(const {element,marker} of movable){if(mode==='contents'&&directoryCards){element.classList.toggle('book-directory-note',element===genericNote);(element===printUtility?utilityHost:directory).append(element);}else{element.classList.remove('book-directory-note');marker.after(element);}}}
 
 const hide=(element,yes)=>element.toggleAttribute('data-book-hide',Boolean(yes));
 const focus=el=>{if(!el)return;if(!el.matches('summary,button,input,select,textarea,a[href]'))el.tabIndex=-1;el.focus({preventScroll:true});};
