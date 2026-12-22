@@ -139,3 +139,19 @@ assert.match(snapshot.entries.find(e=>e.id==='BFIT-00158').equipment,/no anchor 
 assert.match(snapshot.entries.find(e=>e.id==='BFIT-00177').harder,/do not increase pace/i);
 assert.match(snapshot.entries.find(e=>e.id==='BFIT-00184').harder,/do not automatically shorten recovery/i);
 console.log('PASS expanded editorial metadata BFIT-00147–00186');
+
+// Expanded metadata batch (40 existing IDs, excluding the reserved ID gaps).
+for(const id of ["BFIT-00193","BFIT-00195","BFIT-00196","BFIT-00197","BFIT-00198","BFIT-00199","BFIT-00200","BFIT-00201","BFIT-00203","BFIT-00204","BFIT-00205","BFIT-00206","BFIT-00207","BFIT-00208","BFIT-00209","BFIT-00210","BFIT-00211","BFIT-00212","BFIT-00213","BFIT-00214","BFIT-00215","BFIT-00216","BFIT-00217","BFIT-00218","BFIT-00219","BFIT-00220","BFIT-00221","BFIT-00222","BFIT-00223","BFIT-00224","BFIT-00225","BFIT-00226","BFIT-00227","BFIT-00228","BFIT-00187","BFIT-00188","BFIT-00189","BFIT-00190","BFIT-00191","BFIT-00192"]){
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(Number(id.slice(5))>=187&&Number(id.slice(5))<=192) assert.equal(e.muscles_primary.length+e.muscles_secondary.length,0,'Running session should not claim a fixed muscle target '+id);
+ else assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(e.safety&&!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.ok(!snapshot.entries.some(e=>e.safety.startsWith('Use the setup and amount of exercise specified in your guide.')),'Generic safety template remains');
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00218').safety,/live opponent/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00224').safety,/No jump is required/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00225').safety,/No jump is required/i);
+console.log('PASS expanded editorial metadata BFIT-00187–00228');
