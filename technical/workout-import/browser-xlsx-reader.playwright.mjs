@@ -483,6 +483,54 @@ try {
   assert.equal(dailyPlanResult.executionAuthorized,false);
   console.log("PASS browser XLSX reader → 11-sheet All-in-One workbook: explicit Training Plan selection, 4 Week-0 re-entry days + 56 numbered days, 8-column source provenance, composite sessions review-only");
 
+  // Synthetic stacked microcycles. Exercise headers are repeated horizontally
+  // and vertically, including a section after the ordinary 25-row header scan.
+  const stacked=await page.evaluate(async()=>{
+    const {normalizeBrowserXlsxSheet}=await import("/technical/workout-import/browser-xlsx-review-bridge.mjs");
+    const {assembleXlsxReviewDraft}=await import("/technical/workout-import/assemble-xlsx-review-draft.mjs");
+    const {prepareApprovedPersonalReviewDraft,prepareReviewedPersonalProgramCandidate}=await import("/technical/workout-import/browser-personal-import.mjs");
+    const {createProgramContractCandidate}=await import("/technical/workout-import/program-contract-candidate.mjs");
+    const rows=[],put=(row,column,value)=>{
+      let item=rows.find(r=>r.row===row);if(!item)rows.push(item={row,hidden:false,cells:[]});
+      item.cells.push({row,column,address:String.fromCharCode(64+column)+row,value,rawType:"inlineStr",formula:null});
+    };
+    put(4,2,"Workout timing: follow the written circuit");
+    for(const [index,header] of [8,31].entries()){
+      put(header-1,1,"Phase - 1\nMicrocycle - "+(index+1)+"\nWeeks "+(index*3+1)+"-"+(index*3+3));
+      for(const [col,title] of [[4,"Workout A - Strength"],[12,"Workout B - Circuit"]]){
+        put(header-1,col-1,title);put(header,col-2,"Group");put(header,col,"Exercise");
+        if(col===4){put(header,col+1,"Sets");put(header,col+2,"Reps (Total)");}
+        put(header+1,col-3,"A1");put(header+1,col,"Movement "+index+"-"+col);
+        if(col===4){put(header+1,col+1,"3");put(header+1,col+2,"8 per side");}
+      }
+    }
+    rows.sort((a,b)=>a.row-b.row);
+    const sheet={name:"Synthetic training",hidden:false,rows,mergedRanges:["B8:C8","J8:K8","L8:N8","L9:N9","B31:C31","J31:K31","L31:N31","L32:N32"]};
+    const n=normalizeBrowserXlsxSheet(sheet),a=assembleXlsxReviewDraft(n);
+    const items=a.draft?.sessions.flatMap(s=>s.movements)??[],manual=items.filter(m=>m.reviewIssues?.some(i=>i.code==="SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW")).map(m=>m.sourceRow);
+    const review=prepareApprovedPersonalReviewDraft(a.draft,{approvedSourceRows:items.map(m=>m.sourceRow),manualBlockAcceptedSourceRows:manual});
+    let counter=0;
+    const candidate=review.status==="REVIEW_REQUIRED"?createProgramContractCandidate(review.reviewDraft,{name:"Stacked microcycles"}):review;
+    const prepared=prepareReviewedPersonalProgramCandidate(candidate,{name:"Stacked microcycles",idFactory:()=>"stacked-test-"+String(++counter).padStart(6,"0"),executionMetricBySourceRow:Object.fromEntries(items.map(m=>[m.sourceRow,"repetitions"]))});
+    return {normalized:n.disposition,assembly:a.status,sessions:a.draft?.sessions.map(s=>({week:s.sourceContext.week,date:s.sourceContext.date,movements:s.movements.length})),
+      manual:manual.length,prepared:prepared.status,reason:prepared.reason,engine:prepared.program?.source.enginePlan.sessions.map(s=>s.movements.map(m=>m.prescription)),
+      heldMerge:normalizeBrowserXlsxSheet({...sheet,mergedRanges:[...sheet.mergedRanges,"D9:L9"]}).disposition,
+      heldHidden:normalizeBrowserXlsxSheet({...sheet,hiddenColumns:[{min:4,max:4}]}).disposition};
+  });
+  assert.equal(stacked.normalized,"REVIEW_REQUIRED",JSON.stringify(stacked));
+  assert.equal(stacked.assembly,"REVIEW_REQUIRED");
+  assert.equal(stacked.prepared,"READY_FOR_EXPLICIT_SAVE",JSON.stringify(stacked));
+  assert.equal(stacked.sessions.length,4);
+  assert.deepEqual(stacked.sessions.map(s=>s.week),["1–3","1–3","4–6","4–6"]);
+  assert.ok(stacked.sessions.every(s=>s.date===null&&s.movements===1));
+  assert.equal(stacked.manual,2);
+  assert.equal(stacked.engine[0][0].sets,3);
+  assert.equal(stacked.engine[0][0].reps,8);
+  assert.equal(stacked.engine[0][0].sideBasis,"per-side");
+  assert.match(stacked.engine[1][0].protocol,/follow the written circuit/i);
+  assert.equal(stacked.heldMerge,"HOLD");
+  assert.equal(stacked.heldHidden,"HOLD");
+  console.log("PASS stacked microcycles: independent workouts, explicit week ranges, no inferred calendar dates, reviewed manual blocks and safe holds");
   const capstoneNames=["Client Dashboard","Weekly Summary","Daily Data","Training Plan","Benchmarks","Settings","Read Me"];
   const capstoneRows=[];
   capstoneRows.push('<row r="1">'+inlineCell("A",1,"56-DAY TRAINING PLAN | FICTIONAL EXAMPLE")+'</row>');
