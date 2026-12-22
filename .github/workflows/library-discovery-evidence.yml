@@ -1,0 +1,125 @@
+name: BFIT library discovery evidence contract
+on:
+  pull_request:
+    paths:
+      - 'technical/library-release/**'
+      - '.github/workflows/library-discovery-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: node --test technical/library-release/*.test.mjs
+      - name: Verify retained exact release and recovery package bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+      - name: Download pinned artifact and validate real reports (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/extracted
+          gh api repos/vtrackstar/bfit/actions/runs/51156586136 > evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/artifacts/17589527198 > evidence/artifact.json
+          jq -n --slurpfile run evidence/run.json --slurpfile artifact evidence/artifact.json '{run:$run[0],artifact:$artifact[0]}' > evidence/metadata.json
+          gh api repos/vtrackstar/bfit/actions/artifacts/17589527198/zip > evidence/archive.zip
+          echo 'd6a22063d36479aa7f6ed2f1d3b6b1d5e2b266c0cf1b882391c711fd6e554352  evidence/archive.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, zipfile, stat
+          root=pathlib.Path('evidence/extracted')
+          with zipfile.ZipFile('evidence/archive.zip') as z:
+              entries=z.infolist()
+              assert len(entries)<=100
+              assert sum(e.file_size for e in entries)<=20000000
+              assert len({e.filename for e in entries})==len(entries)
+              for e in entries:
+                  p=pathlib.PurePosixPath(e.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in e.filename
+                  assert not stat.S_ISLNK(e.external_attr>>16)
+              z.extractall(root)
+          PY
+          node technical/library-release/verify-authentic-library-evidence.mjs evidence/archive.zip evidence/metadata.json evidence/extracted
+      - name: Rebuild exact qualified library source in isolated worktree
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin fc6db47d0a70238bb6f7d1d90beb47fbb19da2a7
+          git worktree add --detach "$RUNNER_TEMP/library-qualified-source" fc6db47d0a70238bb6f7d1d90beb47fbb19da2a7
+          cd "$RUNNER_TEMP/library-qualified-source"
+          python3 scripts/check-exercise-library-app-package.py --stage-private-candidate
+          node scripts/build-exercise-library-app-candidate.mjs
+          mkdir -p athlete-first-package
+          cp -R "$RUNNER_TEMP/bfit-library-private-candidate" athlete-first-package/candidate
+          mv athlete-first-package/candidate/review.json athlete-first-package/review.json
+          BFIT_HOST_TARGET=rehearsal python3 technical/combined-qualification/prepare-exercise-library-host.py
+          cd "$GITHUB_WORKSPACE"
+          cp -R "$RUNNER_TEMP/library-qualified-source/local-beta-host" .
+          python3 technical/library-release/prepare-library-production-layout.py
+          WRANGLER_SEND_METRICS=false npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir library-production-dry-run
+      - name: Retain production-shaped review only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-production-layout-review
+          path: |
+            local-beta-host/production-layout-review.json
+            local-beta-host/wrangler.jsonc
+          if-no-files-found: error
+          retention-days: 14
+      - name: Reconstruct exact previous package for recovery review
+        run: |
+          set -euo pipefail
+          python3 technical/library-release/prepare-library-recovery-layout.py
+          WRANGLER_SEND_METRICS=false npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config library-recovery-host/wrangler.jsonc --outdir library-recovery-dry-run
+      - name: Retain recovery layout review only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-recovery-layout-review
+          path: |
+            library-recovery-host/recovery-layout-review.json
+            library-recovery-host/wrangler.jsonc
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify reverse update on Chromium and WebKit with saved records
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/library-qualified-source"
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium webkit
+          cp "$GITHUB_WORKSPACE/technical/library-release/recovery-browser.mjs" scripts/library-recovery-browser.mjs
+          BFIT_LIBRARY_BROWSER=chromium node scripts/library-recovery-browser.mjs
+          BFIT_LIBRARY_BROWSER=webkit node scripts/library-recovery-browser.mjs
+          cp -R artifacts/library-recovery-browser "$GITHUB_WORKSPACE/"
+      - name: Retain reverse-update browser evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-recovery-browser-review
+          path: library-recovery-browser/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain exact normal and recovery deployable bytes for future owner review
+        run: |
+          set -euo pipefail
+          mkdir -p sealed-library-release/normal sealed-library-release/recovery
+          for pair in normal:local-beta-host recovery:library-recovery-host; do
+            mode="${pair%%:*}"; src="${pair#*:}"
+            cp -R "$src/assets" "$src/worker.mjs" "$src/wrangler.jsonc" "sealed-library-release/$mode/"
+          done
+          cp local-beta-host/production-layout-review.json sealed-library-release/normal/
+          cp library-recovery-host/recovery-layout-review.json sealed-library-release/recovery/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-exact-normal-and-recovery-packages
+          path: sealed-library-release/
+          if-no-files-found: error
+          retention-days: 30
