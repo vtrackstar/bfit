@@ -12,7 +12,7 @@ import {chromium,webkit} from "playwright";
 import {decryptPortableMigrationBundle} from "../personal-migration/encrypted-portable-migration.mjs";
 const engine=process.env.BFIT_ROUTING_ENGINE??"chromium";assert(["chromium","webkit"].includes(engine));
 const host="bfit-app.trainwithbfit.workers.dev",origin="https://"+host,base=origin+"/bfit/app/";
-const cohortId="7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b";
+
 const listen=s=>new Promise((ok,fail)=>{s.once("error",fail);s.listen(0,"127.0.0.1",ok);});
 export async function runBrowser(port,label,cohort,recovery=null){
  const scratch=mkdtempSync(join(tmpdir(),"bfit-local-tls-"));
@@ -70,7 +70,7 @@ export async function runBrowser(port,label,cohort,recovery=null){
   const installWorker=got.filter(x=>x.worker).length;
   assert.equal(installWorker,label==="baseline"?got.length:got.filter(x=>x.path.startsWith("/bfit/app/nutrition/")).length);
   phase="repair";await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const cacheName="bfit-mobile-training-v1-"+cohortId;
+  const cacheName="bfit-mobile-training-v1-"+cohort.id;
   const cacheCheck=()=>page.evaluate(async({cacheName,entries})=>{
    const c=await caches.open(cacheName),keys=await c.keys();if(keys.length!==entries.length)return false;
    for(const e of entries){const r=await c.match("/bfit/app/"+e.path);if(!r)return false;const b=await r.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");if(b.byteLength!==e.bytes||hash!==e.sha256)return false;}return true;
