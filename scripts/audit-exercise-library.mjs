@@ -106,3 +106,19 @@ assert.match(snapshot.entries.find(e=>e.id==='BFIT-00105').equipment,/Bodyweight
 assert.doesNotMatch(snapshot.entries.find(e=>e.id==='BFIT-00105').equipment,/dumbbell/i);
 assert.match(snapshot.entries.find(e=>e.id==='BFIT-00077').safety,/catches|designated rest position/i);
 console.log('PASS expanded editorial metadata BFIT-00067–00106');
+
+// Expanded metadata batch BFIT-00107 through BFIT-00146.
+for(let n=107;n<=146;n++){
+ const id='BFIT-'+String(n).padStart(5,'0');
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(id!=='BFIT-00115') assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(e.safety&&!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00119').safety,/Never use an ordinary table/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00120').safety,/Do not improvise/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00123').harder,/do not add external weight/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00142').safety,/stop fully before dismounting/i);
+console.log('PASS expanded editorial metadata BFIT-00107–00146');
