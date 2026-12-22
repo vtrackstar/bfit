@@ -12,6 +12,9 @@ permissions:
   actions: read
 jobs:
   backup:
+    # Live-host acceptance is a strict manual post-publication check. PRs
+    # must qualify their own isolated package, not the previous deployment.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
