@@ -15,7 +15,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -79,6 +79,12 @@ jobs:
         env:
           BFIT_PROGRESS_BROWSER: ${{ matrix.browser }}
         run: node technical/post-release/integrated-restore-offline.playwright.mjs
+      - name: Reaudit the exact corrected sealed candidate
+        env:
+          BFIT_UX_BROWSER: ${{ matrix.browser }}
+          BFIT_UX_ROOT: integrated-normal
+          BFIT_UX_REQUIRE_CLEAN: '1'
+        run: node technical/post-release/integrated-personal-ux-audit.playwright.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,6 +93,8 @@ jobs:
             artifacts/authority-restore-browser/
             artifacts/integrated-restore-browser/
             artifacts/integrated-restore-offline/
+            artifacts/integrated-ux/
+            
             integrated-normal/
             integrated-recovery/
             integrated-normal-receipt.txt
