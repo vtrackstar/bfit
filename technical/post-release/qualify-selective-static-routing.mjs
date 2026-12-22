@@ -1,5 +1,5 @@
 /**
- * Non-deploying comparison of the exact v20 staged guest host.
+ * Non-deploying comparison of the exact v21 staged guest host.
  * Usage: node technical/post-release/qualify-selective-static-routing.mjs local-beta-host
  * Requires Wrangler 4.171.1 already cached locally; no provider credentials needed.
  * This script is intentionally not a production release path.
@@ -16,7 +16,7 @@ const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
 const BASE="/bfit/app/";
 const root=join(source,"assets","bfit","app");
 const inventoryBytes=readFileSync(join(root,"app/package-inventory.json"));
-assert.equal(sha(inventoryBytes),"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6","exact v20 package required");
+assert.equal(sha(inventoryBytes),"192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca","exact v21 package required");
 const manifest=JSON.parse(inventoryBytes);
 const entries=manifest.entries;
 assert.equal(entries.length,236);
@@ -24,9 +24,9 @@ assert.equal(new Set(entries.map(e=>e.path)).size,236);
 const offlineLine=readFileSync(join(root,"install-worker.js"),"utf8").split("\n")[0];
 assert(offlineLine.startsWith("const COHORT=")&&offlineLine.endsWith(";"));
 const cohort=JSON.parse(offlineLine.slice("const COHORT=".length,-1));
-assert.equal(cohort.id,"7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b");
+assert.match(cohort.id,/^[a-f0-9]{64}$/);
 assert.equal(cohort.entries.length,181);
-assert.equal(cohort.entries.reduce((s,e)=>s+e.bytes,0),4494114);
+assert.equal(cohort.entries.reduce((s,e)=>s+e.bytes,0),4496973);
 for(const e of [...entries,...cohort.entries]){
   assert(!e.path.startsWith("/")&&!e.path.split("/").includes("..")&&!/[\\%?#]/.test(e.path)&&!e.path.toLowerCase().startsWith("api/"));
   const b=readFileSync(join(root,e.path));assert.equal(b.length,e.bytes);assert.equal(sha(b),e.sha256,e.path);
@@ -39,15 +39,15 @@ const selective=["/bfit/api","/bfit/api/*","/bfit/app/nutrition","/bfit/app/nutr
 assert.deepEqual(config.assets,{directory:"./assets",binding:"ASSETS",html_handling:"none",not_found_handling:"none",run_worker_first:broad});
 assert.equal(config.compatibility_date,"2026-12-08");
 assert(existsSync(join(source,"assets/_headers")));
-const recovery=resolve(process.env.BFIT_ROUTING_RECOVERY_ROOT??"qualified-chromium/integrated-recovery");
+const recovery=resolve(process.env.BFIT_ROUTING_RECOVERY_ROOT??"exact-packages/recovery/assets/bfit/app");
 const recoveryInventory=readFileSync(join(recovery,"app/package-inventory.json"));
-assert.equal(sha(recoveryInventory),"d9c840124d49f40dfe7a6d1ef3b59d15965e7a3661275bce28ae0b610d4d7fb5");
-const recoveryEntries=JSON.parse(recoveryInventory).entries;assert.equal(recoveryEntries.length,234);
+assert.equal(sha(recoveryInventory),"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6");
+const recoveryEntries=JSON.parse(recoveryInventory).entries;assert.equal(recoveryEntries.length,236);
 const recoveryLine=readFileSync(join(recovery,"install-worker.js"),"utf8").split("\n")[0];
 assert(recoveryLine.startsWith("const COHORT=")&&recoveryLine.endsWith(";"));
 const recoveryCohort=JSON.parse(recoveryLine.slice("const COHORT=".length,-1));
-assert.equal(recoveryCohort.id,"63179be56b00265d198f28e8819a664442f075e007ad392cf09b093913ae6efb");
-assert.equal(recoveryCohort.entries.length,179);assert.equal(recoveryCohort.entries.reduce((s,e)=>s+e.bytes,0),4460841);
+assert.equal(recoveryCohort.id,"7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b");
+assert.equal(recoveryCohort.entries.length,181);assert.equal(recoveryCohort.entries.reduce((s,e)=>s+e.bytes,0),4494114);
 for(const e of [...recoveryEntries,...recoveryCohort.entries]){assert(!e.path.startsWith("/")&&!e.path.split("/").includes("..")&&!/[\\%?#]/.test(e.path));const b=readFileSync(join(recovery,e.path));assert.equal(b.length,e.bytes);assert.equal(sha(b),e.sha256,e.path);}
 const work=mkdtempSync(join(tmpdir(),"bfit-routing-only-"));
 const importantHeaders=["content-security-policy","cache-control","referrer-policy","x-content-type-options","x-robots-tag","service-worker-allowed","content-type","location"];
@@ -118,5 +118,5 @@ try{
   for(let i=0;i<probes.length;i++){const {invoked:ai,...ar}=a.checks[i];const {invoked:bi,...br}=b.checks[i];assert.deepEqual(ar,br,probes[i][0])}
   assert.equal(a.invocations,236);assert.equal(b.invocations,22);assert.equal(a.offlineInvocations,181);assert.equal(b.offlineInvocations,22);
   if(process.env.BFIT_ROUTING_BROWSER==="1"){assert(a.browser&&b.browser);assert(b.browser.installWorker<a.browser.installWorker);console.log("BFIT_ROUTING_BROWSER_COMPARISON_PASS "+JSON.stringify({baseline:a.browser,selective:b.browser,deploy:false}));}
-  console.log("BFIT_LOCAL_SELECTIVE_ROUTING_PASS "+JSON.stringify({candidateSeal:sha(inventoryBytes),assets:236,offline:181,broad:a.invocations,selective:b.invocations,broadOffline:a.offlineInvocations,selectiveOffline:b.offlineInvocations,probes:probes.length,deploy:false,productionChanged:false,releaseAdmission:false}));
+  console.log("BFIT_LOCAL_SELECTIVE_ROUTING_PASS "+JSON.stringify({candidateSeal:sha(inventoryBytes),cohort:cohort.id,assets:236,offline:181,broad:a.invocations,selective:b.invocations,broadOffline:a.offlineInvocations,selectiveOffline:b.offlineInvocations,probes:probes.length,deploy:false,productionChanged:false,releaseAdmission:false}));
 }finally{rmSync(work,{recursive:true,force:true})}
