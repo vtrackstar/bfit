@@ -312,10 +312,30 @@ function savedEngineMovements(program,session){
   return program.source?.enginePlan?.sessions?.[session.order]?.movements??[];
 }
 function usesCompleteEnginePlan(program,session){
-  return savedEngineMovements(program,session).length>session.movements.length;
+  const movements=savedEngineMovements(program,session);
+  // Equal movement counts do not imply equal prescriptions. Native targets
+  // cannot represent set-specific loads, reps, protocols or circuit stations.
+  return movements.length>session.movements.length||movements.some(m=>{
+    const p=m.prescription??{};
+    return ["setDetails","setEntries","protocolSegments","stations"].some(key=>Array.isArray(p[key])&&p[key].length>0);
+  });
 }
 function savedDisplayMovements(program,session){
   return usesCompleteEnginePlan(program,session)?savedEngineMovements(program,session):session.movements;
+}
+function formatSavedSetDetails(prescription){
+  const details=prescription?.setDetails??prescription?.setEntries??[];
+  if(!Array.isArray(details))return [];
+  return details.map((detail,index)=>{
+    const p={...(detail.prescription??{}),...detail};
+    const reps=p.repsValue??p.reps??p.repsRaw??p.rawReps;
+    const load=p.loadValue??p.load??p.loadRaw;
+    const unit=p.load?.unit??p.loadUnit??prescription.loadUnit;
+    const loadText=load==null?null:typeof load==="object"?formatEngineQuantity(load):String(load)+(unit?" "+unit:Number.isFinite(load)?" (unit unspecified)":"");
+    const parts=[reps==null?null:"Reps "+formatEngineQuantity(reps),loadText==null?null:"Load "+loadText,
+      p.rest==null?null:"Rest "+formatEngineQuantity(p.rest),p.tempo==null?null:"Tempo "+formatEngineQuantity(p.tempo),p.notes??null].filter(Boolean);
+    return (details.length===1?"Shared set target":"Set "+(p.setNumber??index+1))+": "+(parts.join(" · ")||"See source");
+  });
 }
 function createSessionPreview(program,session){
   const movements=savedDisplayMovements(program,session);
@@ -347,6 +367,8 @@ function createSessionPreview(program,session){
     if(context)item.append(el("p",context,"preview-context"));
     if(movement.cues)item.append(el("p","Coaching cue: "+movement.cues,"preview-coaching-note"));
     if(movement.purpose)item.append(el("p","Purpose: "+movement.purpose,"preview-coaching-note"));
+    const setDetails=formatSavedSetDetails(movement.prescription);
+    if(setDetails.length){const setList=el("ul");for(const detail of setDetails)setList.append(el("li",detail));item.append(setList);}
     const stations=movement.prescription?.stations??[];
     if(stations.length){
       const stationList=el("ul");
@@ -388,6 +410,7 @@ function weekTablePrescription(movement){
   const fields=["sets","reps","load","loadRange","loadUnit","distance","time","duration","pace","intensity","tempo","rest","hold","height","implement","contacts","work","recovery","effort","equipment","surface","sideBasis","protocol","rounds","intervals"];
   const parts=fields.filter(key=>target[key]!==undefined&&target[key]!==null&&target[key]!=="")
     .map(key=>key[0].toUpperCase()+key.slice(1)+" "+formatEngineQuantity(target[key]));
+  parts.push(...formatSavedSetDetails(movement.prescription));
   const stations=movement.prescription?.stations??[];
   for(const station of stations){
     const name=typeof station==="string"?station:String(station?.name??station?.movementName??"Station");
