@@ -44,6 +44,14 @@ try{
   await beginner.getByRole('link',{name:'Back to exercise search',exact:true}).click();
   await page.waitForFunction(()=>location.hash==='#search');
   await page.locator('#reset').click();
+  await page.locator('#level').selectOption('Beginner');
+  assert.ok(await page.locator('#BFIT-00150').isVisible(),'Sit-to-stand is a beginner option');
+  assert.equal(await page.locator('#BFIT-00132').count(),0,'Staff-dependent machine must not appear as a beginner choice');
+  await page.locator('#level').selectOption('conditional');
+  assert.ok(await page.locator('#BFIT-00132').isVisible(),'Conditional machine remains discoverable with readiness notes');
+  await page.locator('#level').selectOption('Intermediate');
+  assert.ok(await page.locator('#BFIT-00131').isVisible(),'Mixed levels are included in Intermediate');
+  await page.locator('#reset').click();
   await page.locator('#level').selectOption('Advanced');
   assert.ok(await page.locator('#BFIT-00240').isVisible(),'Advanced filter must find pistol squat');
   await page.locator('#reset').click();
