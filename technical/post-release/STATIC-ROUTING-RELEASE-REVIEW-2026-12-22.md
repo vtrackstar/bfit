@@ -10,7 +10,7 @@ Tracks [#255](https://github.com/vtrackstar/bfit/issues/255). Scope: preserve th
 - [51153724078](https://github.com/vtrackstar/bfit/actions/runs/51153724078): Chromium and WebKit exact-origin local HTTPS, repair and encrypted export/first-use restoration, 205 vs 28 cohort-asset invocations (86.34% less), zero upstream/blocked offline attempts.
 - [51155358946](https://github.com/vtrackstar/bfit/actions/runs/51155358946), exact head `0f4bbc652e468edd13793f7ea03eac2fb856f52e`: both engines and both routing configs pass interrupted transition, retention, waiting activation, compatible recovery (234 sealed files, 179 offline), encrypted backup and restoration. Seven blocked install-worker.js update checks in Chromium in each configuration, zero in WebKit. No offline upstream requests; records unchanged. Synthetic data only.
 - [51154309592](https://github.com/vtrackstar/bfit/actions/runs/51154309592): all desired observability fields supported by pinned schema and dry-run accepted.
-- Combined routing + observability review [51155996305](https://github.com/vtrackstar/bfit/actions/runs/51155996305): require completed successful status and direct BFIT_ROUTING_MONITORING_COMBINED_REVIEW_PASS receipt before admission. This document is not a claim that this run passed.
+- Combined routing + observability review [51155996305](https://github.com/vtrackstar/bfit/actions/runs/51155996305): success, job 157988594440 directly emitted BFIT_ROUTING_MONITORING_COMBINED_REVIEW_PASS. Artifact 17589082080, sha256:3dcccd0670a1856e95be940649f052596689b1ae6d38a4002ee7cd2ae3c26a90; expires 2026-12-29T20:01:04Z. Local config SHA-256 d086bb7f624c8d53b99efbf89ac738ff2179420618fa6e67d5c49ce08fea4c71; Worker SHA-256 ee7d9e8f0c7a34f6f3d68019610bd20fb1b156cc9593c7a6c5781332203b332b; headers SHA-256 d715446a1f37507d7216239ac8d8403b5e14bad0c3fb0a068473f3f9af18e744. Review only; releaseAdmission:false.
 
 ## Exact proposed configuration delta
 
@@ -47,4 +47,4 @@ This is a fragment, not a standalone deploy config. Keep all other production se
 
 ## Status
 
-Local functional qualification passed; combined dry-run evidence must be confirmed. Production not changed by this branch. No claim of live savings, physical-device acceptance or release approval.
+Local functional qualification and combined dry-run passed. Production not changed by this branch. No claim of live savings, physical-device acceptance or release approval.
