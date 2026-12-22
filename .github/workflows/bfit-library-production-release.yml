@@ -1,0 +1,157 @@
+name: BFIT Exercise Library release (owner protected)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/library-release/**'
+      - '.github/workflows/bfit-library-production-release.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [normal, recovery]
+        required: true
+      release_confirmation:
+        description: DEPLOY-BFIT-LIBRARY-BETA or RECOVER-BFIT-LIBRARY-BETA
+        type: string
+        required: true
+      candidate_seal:
+        type: string
+        required: true
+      expected_main_sha:
+        type: string
+        required: true
+      expected_current_version:
+        type: string
+        required: true
+      device_decision:
+        type: choice
+        options: [not-reviewed, physical-device-accepted, owner-approved-closed-beta-device-checks-after-release]
+        default: not-reviewed
+        required: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'bfit-personal-import-production-release' || format('bfit-library-release-contract-{0}', github.run_id) }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: node --test technical/library-release/*.test.mjs
+      - run: node --check technical/library-release/admit-library-production.mjs
+  production:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'vtrackstar' && github.triggering_actor == 'vtrackstar'
+    needs: contract
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BFIT_MODE: ${{ inputs.mode }}
+      BFIT_CONFIRMATION: ${{ inputs.release_confirmation }}
+      BFIT_CANDIDATE_SEAL: ${{ inputs.candidate_seal }}
+      BFIT_EXPECTED_MAIN: ${{ inputs.expected_main_sha }}
+      BFIT_EXPECTED_VERSION: ${{ inputs.expected_current_version }}
+      BFIT_DEVICE_DECISION: ${{ inputs.device_decision }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Exact merged source and protected environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$BFIT_EXPECTED_MAIN" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          for id in 258 260; do
+            pr="$(gh api repos/vtrackstar/bfit/pulls/$id)"
+            test "$(jq -r .merged <<<"$pr")" = true
+            test "$(jq -r .base.ref <<<"$pr")" = main
+            git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
+          done
+          git diff --quiet fc6db47d0a70238bb6f7d1d90beb47fbb19da2a7 HEAD -- exercise-library
+          git diff --quiet f4474a6295d8d5fd5d7ff145d952c6c7e2bb36c4 HEAD -- technical/progress-release/verify-production-host.mjs
+          gh api repos/vtrackstar/bfit/environments/production > library-environment.json
+          jq -e '.name=="production" and any(.protection_rules[]?; .type=="required_reviewers" and (.reviewers|length)>0)' library-environment.json >/dev/null
+          echo "BFIT_SOURCE_PARITY=true" >> "$GITHUB_ENV"
+      - name: Authenticate retained qualification evidence and both packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51159773357 > library-run.json
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098 > library-artifact.json
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590836630 > library-browser-artifact.json
+          jq -e '.expired==false and .digest=="sha256:29c09260c5fab8d49e2c45415b02d146ed5b4f9f801c5e0443b0e0f372be27ec" and .workflow_run.id==51159773357' library-browser-artifact.json >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590836630/zip > recovery-browser.zip
+          echo '29c09260c5fab8d49e2c45415b02d146ed5b4f9f801c5e0443b0e0f372be27ec  recovery-browser.zip' | sha256sum -c
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+          cp -R "exact-packages/$BFIT_MODE" local-beta-host
+          if [ "$BFIT_MODE" = recovery ]; then cp local-beta-host/recovery-layout-review.json local-beta-host/production-layout-review.json; fi
+          jq --arg mode "$BFIT_MODE" '.+{mode:$mode}' local-beta-host/production-layout-review.json > review.tmp
+          mv review.tmp local-beta-host/production-layout-review.json
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir library-dry-run
+      - name: Fresh provider and baseline admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments" | jq '{result:{deployments:[.result.deployments[0]|{versions}]}}' > library-provider-deployment.json
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/settings" | jq '{result:{compatibility_date:.result.compatibility_date,bindings:[.result.bindings[]|{name,type}]}}' > library-provider-settings.json
+          export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
+          node technical/library-release/admit-library-production.mjs
+      - name: Publish only admitted exact package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          jq -e --arg seal "$BFIT_CANDIDATE_SEAL" '.admitted==true and .candidateSeal==$seal' library-admission.json >/dev/null
+          test "$(sha256sum local-beta-host/assets/bfit/app/app/package-inventory.json | cut -d' ' -f1)" = "$BFIT_CANDIDATE_SEAL"
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments" | jq -e --arg v "$BFIT_EXPECTED_VERSION" '.result.deployments[0].versions as $x|($x|length)==1 and $x[0].version_id==$v and $x[0].percentage==100' >/dev/null
+          printf '%s\n' 'Publish attempted; inspect provider state before separately authorized recovery.' > library-incident.txt
+          npm exec --yes --offline --package=wrangler@4.171.1 -- wrangler deploy --keep-vars --config local-beta-host/wrangler.jsonc
+      - name: Verify live bytes and bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BFIT_VERIFY_ORIGIN: https://bfit-app.trainwithbfit.workers.dev
+        run: |
+          set -euo pipefail
+          node technical/progress-release/verify-production-host.mjs
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          version="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments" | jq -er '.result.deployments[0].versions|select(length==1 and .[0].percentage==100)|.[0].version_id')"
+          test "$version" != "$BFIT_EXPECTED_VERSION"
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/settings" | jq -e '([.result.bindings[]|{name,type}]|sort_by(.name))==([{"name":"ASSETS","type":"assets"},{"name":"BFIT_CUSTOMER_PUBLISHABLE_KEY","type":"secret_text"},{"name":"BFIT_PROXY_SECRET","type":"secret_text"}]|sort_by(.name))' >/dev/null
+          jq --arg version "$version" '.+{productionChanged:true,liveReadbackPassed:true,deployedProviderVersion:$version}' library-admission.json > library-release-receipt.json
+          printf '%s\n' 'Exact live readback passed.' > library-incident.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: library-production-release-evidence
+          path: |
+            library-admission.json
+            library-release-receipt.json
+            library-incident.txt
+            local-beta-host/production-host-readback.json
+          if-no-files-found: warn
+          retention-days: 30
