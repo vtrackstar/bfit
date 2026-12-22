@@ -408,7 +408,7 @@ try {
   const dailyPlanNames=["Today","Workout Plan","Diet Plan","Summary","Training Plan","Food Database","Nutrition Log","Meal Planner","Madden Study","Mobile","Movement Benchmarks"];
   const escapeXml=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const inlineCell=(column,row,value)=>'<c r="'+column+row+'" t="inlineStr"><is><t xml:space="preserve">'+escapeXml(value)+'</t></is></c>';
-  const dateCell=(column,row,serial)=>'<c r="'+column+row+'" s="1"><v>'+serial+'</v></c>';
+  const dateCell=(column,row,serial)=>'<c r="'+column+row+'" s="'+(column==="A"&&row%2===0?2:1)+'"><v>'+serial+'</v></c>';
   const dailyPlanHeaders=["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"];
   const dailyPlanRows=[];
   dailyPlanRows.push('<row r="1">'+inlineCell("A",1,"Current Training Plan — Re-entry, DB Build & Tryout Prep")+'</row>');
@@ -438,7 +438,7 @@ try {
   const dailyPlanFiles={
     "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+dailyPlanSheets+'</sheets></workbook>',
     "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+dailyPlanRels+'</Relationships>',
-    "xl/styles.xml":'<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font/></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'
+    "xl/styles.xml":'<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="m/d/yyyy"/></numFmts><fonts count="1"><font/></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'
   };
   for(let index=0;index<dailyPlanNames.length;index++){
     const sheetRows=index===4?dailyPlanRows.join(""):"";
@@ -504,7 +504,7 @@ try {
   const capstoneFiles={
     "xl/workbook.xml":'<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+capstoneSheets+'</sheets></workbook>',
     "xl/_rels/workbook.xml.rels":'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+capstoneRels+'</Relationships>',
-    "xl/styles.xml":'<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font/></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>',
+    "xl/styles.xml":'<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="mmm d, yyyy"/></numFmts><fonts count="1"><font/></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>',
     "xl/worksheets/sheet4.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+capstoneRows.join("")+'</sheetData></worksheet>',
     "xl/worksheets/sheet6.xml":'<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="5">'+inlineCell("A",5,"Program start")+dateCell("B",5,Math.round(Date.parse("2026-07-06T00:00:00Z")/86400000+25569))+'</row><row r="6">'+inlineCell("A",6,"Program days")+'<c r="B6"><v>56</v></c></row><row r="11">'+inlineCell("A",11,"Client data policy")+inlineCell("B",11,"Sample / fictional only")+'</row><row r="12">'+inlineCell("A",12,"Marketing disclosure")+inlineCell("B",12,"Illustrative example. Not actual client results.")+'</row></sheetData></worksheet>'
   };
