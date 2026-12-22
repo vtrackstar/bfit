@@ -10,9 +10,10 @@ const name=document.querySelector('h1')?.textContent.trim()||document.title,orig
 const header=main.querySelector('header#top'),directoryCards=directory.querySelector('nav[aria-label="Contents"]');
 const genericNote=[...header.querySelectorAll(':scope > p')].find(p=>p.textContent.trim().startsWith('One example week is a starting point.'));
 const printUtility=header.querySelector('[data-book-print]');
-const glossaryPreference=main.querySelector('[data-bfit-reference-ui]');if(glossaryPreference)directory.append(glossaryPreference);
+const utilityHost=directory.querySelector('[data-book-utility-disclosure]')||directory;
+const glossaryPreference=main.querySelector('[data-bfit-reference-ui]');if(glossaryPreference)utilityHost.append(glossaryPreference);
 const movable=[genericNote,printUtility].filter(Boolean).map(element=>{const marker=document.createComment('original reading utility location');element.before(marker);return {element,marker};});
-function placeUtilities(mode){for(const {element,marker} of movable){if(mode==='contents'&&directoryCards){element.classList.toggle('book-directory-note',element===genericNote);directory.append(element);}else{element.classList.remove('book-directory-note');marker.after(element);}}}
+function placeUtilities(mode){for(const {element,marker} of movable){if(mode==='contents'&&directoryCards){element.classList.toggle('book-directory-note',element===genericNote);(element===printUtility?utilityHost:directory).append(element);}else{element.classList.remove('book-directory-note');marker.after(element);}}}
 
 const hide=(element,yes)=>element.toggleAttribute('data-book-hide',Boolean(yes));
 const focus=el=>{if(!el)return;if(!el.matches('summary,button,input,select,textarea,a[href]'))el.tabIndex=-1;el.focus({preventScroll:true});};
@@ -23,6 +24,9 @@ function render(moveFocus=false){
  const mode=all?'full':selected?'chapter':'contents';
  root.dataset.bookReady='true';root.dataset.bookMode=mode;
  placeUtilities(mode);
+ // Opt-in native contents disclosure: explicit Contents navigation opens it; a fresh unfragmented entry does not.
+ const contentsDisclosure=directory.querySelector('details[data-book-contents-disclosure]');
+ if(mode==='contents'&&dest===directory&&contentsDisclosure)contentsDisclosure.open=true;
  hide(directory,mode!=='contents');hide(full,mode==='contents');for(const extra of extras)hide(extra,mode==='chapter');
  for(const group of groups){
   hide(group,!all&&group!==selected);
@@ -41,7 +45,7 @@ function render(moveFocus=false){
  // A bookmarked optional lesson must expose its actual disclosure, not just its chapter.
  if(selected&&dest){for(let node=dest;node&&node!==selected;node=node.parentElement)if(node.matches('details.value-depth'))node.open=true;}
  document.title=selected?selected.dataset.bookTitle+' | '+name:originalTitle;
- const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):directory.querySelector('h2'));
+ const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):contentsDisclosure?.querySelector('summary')||directory.querySelector('h2'));
  // For an example selected inside a shared section, begin with its common
  // safety and preparation instructions rather than jumping past them.
  const entry=dest?.hasAttribute('data-book-option')?dest.closest('section'):dest;
