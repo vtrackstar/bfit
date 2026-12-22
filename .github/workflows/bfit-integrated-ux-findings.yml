@@ -1,0 +1,30 @@
+name: BFIT integrated usability findings review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/bfit-integrated-ux-findings.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  findings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: integrated-personal-ux-chromium
+          repository: vtrackstar/bfit
+          run-id: 51135730098
+          github-token: ${{ github.token }}
+          path: ux-evidence
+      - name: Print precise findings for disposition, not screenshots or user records
+        run: |
+          set -euo pipefail
+          report=ux-evidence/chromium/report.json
+          test -f "$report"
+          jq -e '.seal=="0e31164d824c3ec4ef60f3fe09f091675c676558b1b85a93468cf453249fbddd" and (.checks|length)==52 and (.errors|length)==0' "$report"
+          jq -c '.findings[]' "$report" | while IFS= read -r line; do printf 'BFIT_UX_FINDING %s\n' "$line"; done
+          jq -c '[.findings[]|{screen,kind}]|group_by(.screen,.kind)|map({screen:.[0].screen,kind:.[0].kind,count:length})' "$report"
