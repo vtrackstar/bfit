@@ -76,6 +76,23 @@ assert.equal(inspection.records.filter(r => r.collection === "legacy.localStorag
 assert.equal(inspection.records.filter(r => r.collection.includes("bfit-guest-records-v1")).length, 1);
 assert.equal(inspection.records.find(r => r.id === "bfit-nutrition-v1:owner-1").payload.value, storageEntries[2][1]);
 
+const cacheKey = "bfit-approved-feed-v1.1:https://bfit-app.trainwithbfit.workers.dev/bfit/app/exercise-library/catalog.json";
+const cacheValue = JSON.stringify({checked: 1797958800000, data:{schema_version:"1.1", entries:[]}});
+const cacheStorage = makeStorage([...storageEntries, [cacheKey, cacheValue]]);
+const withCache = await createLegacyBrowserExport({
+  localStorageRef: cacheStorage, indexedDBRef: makeIndexedDB(dbs),
+  sourceOrigin: "https://bfit-app.trainwithbfit.workers.dev", exportedAt
+});
+assert.deepEqual(withCache.inventory.excludedPublicReferenceCaches,[cacheKey]);
+assert.equal(withCache.bundle.records.length,6);
+assert.equal(withCache.bundle.records.some(r=>r.id===cacheKey),false);
+assert.equal(cacheStorage.getItem(cacheKey),cacheValue);
+for(const unknown of [cacheKey+"?unknown",cacheKey.replace("bfit-app.","other-app."),"bfit-approved-feed-v1.1:private-records"]){
+ const result=await inspectLegacyBrowserStorage({localStorageRef:makeStorage([...storageEntries,[cacheKey,cacheValue],[unknown,"preserve"]]),indexedDBRef:makeIndexedDB(dbs),exportedAt});
+ assert.equal(result.ready,false);
+ assert.deepEqual(result.held,[{type:"unmapped-localstorage-key",key:unknown}]);
+}
+
 const held = await inspectLegacyBrowserStorage({
   localStorageRef: makeStorage([...storageEntries, ["bfit-new-unknown-v1", "do not drop"]]),
   indexedDBRef: makeIndexedDB(dbs), exportedAt
