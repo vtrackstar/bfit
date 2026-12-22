@@ -69,3 +69,17 @@ jobs:
             local-beta-host/wrangler.jsonc
           if-no-files-found: error
           retention-days: 14
+      - name: Reconstruct exact previous package for recovery review
+        run: |
+          set -euo pipefail
+          python3 technical/library-release/prepare-library-recovery-layout.py
+          WRANGLER_SEND_METRICS=false npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config library-recovery-host/wrangler.jsonc --outdir library-recovery-dry-run
+      - name: Retain recovery layout review only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-recovery-layout-review
+          path: |
+            library-recovery-host/recovery-layout-review.json
+            library-recovery-host/wrangler.jsonc
+          if-no-files-found: error
+          retention-days: 14
