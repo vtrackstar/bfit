@@ -1,7 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const expectedLibraryCount=JSON.parse(fs.readFileSync(new URL('../exercise-library/catalog.json',import.meta.url),'utf8')).entries.length;
+const libraryEntries=JSON.parse(fs.readFileSync(new URL('../exercise-library/catalog.json',import.meta.url),'utf8')).entries;
+const expectedLibraryCount=libraryEntries.filter(e=>!/^WITHHELD from self-guided beta/i.test(e.readiness)).length;
 const browser=await chromium.launch({headless:true});
 try {
 const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -118,7 +119,10 @@ assert.match(await integrated.locator('#route-status').innerText(),/ask Coach Br
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount,'Unavailable deep link must not substitute another exercise');
 await integrated.evaluate(()=>location.hash='BFIT-00229');
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld reference excluded from normal browsing');
+await integrated.evaluate(()=>location.hash='BFIT-00265');
 const withheldCard=integrated.locator('#BFIT-00265');
+await withheldCard.waitFor();
 assert.equal(await withheldCard.getAttribute('data-publication-status'),'withheld');
 assert.equal(await withheldCard.locator('span.badge').filter({hasText:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
 assert.match(await withheldCard.innerText(),/displayed for review only\. Do not use it as a self-guided workout/i);
@@ -127,7 +131,7 @@ assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld swimmin
 await integrated.locator('#level').selectOption('Intermediate');
 assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld swimming must not appear in intermediate exercise results');
 await integrated.locator('#reset').click();
-assert.equal(await integrated.locator('#BFIT-00265').getAttribute('data-publication-status'),'withheld');
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Clearing filters must not expose a withheld workout');
 // Multiword search and equipment-free filter must not mistake a floor or bench for absence of required weights.
 await integrated.locator('#search').fill('goblet chest');
 assert.ok(await integrated.locator('#BFIT-00001').isVisible());
@@ -140,7 +144,7 @@ await integrated.locator('#reset').click();
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 
 // Retain every filter on deep links, reload and Back.
-const selectors=['#domain','#equipment-filter','#area-filter','#level'];
+const selectors=['#domain','#equipment-filter','#area-filter','#level','#muscle-filter','#pattern-filter'];
 for(const selector of selectors){
  const select=integrated.locator(selector);
  const option=await select.locator('option').evaluateAll(opts=>opts.find(o=>o.value&&!o.disabled)?.value);

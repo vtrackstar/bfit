@@ -13,3 +13,7 @@ For release checks, verify searching, category and difficulty filters, reset, co
 
 ## Pistol squat reference release
 11 distinct written records BFIT-00234–BFIT-00244, existing supported split squat BFIT-00130 reused for the guide-specific depth cue, six optional movements deferred. Owner authorized public release with independent human usability review deferred. The repository JSON and embedded offline snapshot match; no new vetted demonstration videos. Living Master and private approved-only copy are synchronized separately at release. See the technical reference and public release records in the milestone folder.
+
+## Expanded catalog discovery and release qualification
+
+All 264 stable records contain expanded discovery metadata; 263 are listed for browsing and BFIT-00265 remains withheld from self-guided use, accessible only by direct reference link with a warning. Muscle filtering uses the authored primary and secondary lists; movement and equipment filters use their structured fields, not incidental words in instructions. Required versus optional equipment is distinguished. The embedded snapshot is the fallback; incomplete discovery data must not replace a complete release. The current CSV parser supports structured list fields, but the website continues using same-origin JSON. No new demonstrations or physical safety approvals are implied. Living Master reconciliation and approved companion synchronization are pending until the candidate is qualified; the public release is not changed by these branch edits.

@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {createRequire} from 'node:module';
 
 const base='exercise-library/';
 const html=fs.readFileSync(base+'index.html','utf8');
@@ -174,3 +175,19 @@ for(const id of ['BFIT-00251','BFIT-00254','BFIT-00255','BFIT-00261','BFIT-00263
 for(const id of ['BFIT-00234','BFIT-00235','BFIT-00236','BFIT-00237','BFIT-00238','BFIT-00239','BFIT-00240','BFIT-00241','BFIT-00242','BFIT-00243','BFIT-00244']) assert.match(snapshot.entries.find(e=>e.id===id).safety,/Safe exit:/i);
 assert.match(snapshot.entries.find(e=>e.id==='BFIT-00265').readiness,/^WITHHELD from self-guided beta/i);
 console.log('PASS full-catalog expanded metadata structure (264 stable entries)');
+
+// Current schema CSV must round-trip every structured list field.
+// Keep legacy parsing available, but never accept legacy/incomplete discovery
+// metadata as a replacement for a fully enriched release catalog.
+const requireFeed=createRequire(import.meta.url);
+const catalogFeed=requireFeed('../exercise-library/catalog-feed.js');
+const cleanCatalog=catalogFeed.assertCompleteDiscovery(catalogFeed.validate(snapshot));
+const csvCell=v=>'"'+String(Array.isArray(v)?JSON.stringify(v):v??'').replaceAll('"','""')+'"';
+const csvHeader=['schema_version','published_at',...catalogFeed.fields,...catalogFeed.metadataFields];
+const csvText=[csvHeader.map(csvCell).join(','),...cleanCatalog.entries.map(e=>[cleanCatalog.schema_version,cleanCatalog.published_at,...catalogFeed.fields.map(k=>e[k]),...catalogFeed.metadataFields.map(k=>e[k])].map(csvCell).join(','))].join('\r\n');
+assert.deepEqual(catalogFeed.parse(csvText),cleanCatalog,'Expanded catalog CSV round-trip must preserve all structured fields');
+const incomplete=structuredClone(cleanCatalog);incomplete.entries[0].movement_pattern='';
+assert.throws(()=>catalogFeed.assertCompleteDiscovery(incomplete),/Incomplete discovery metadata/);
+assert.throws(()=>catalogFeed.assertCompleteDiscovery({...cleanCatalog,entries:[]}),/Empty catalog/);
+assert.ok(fs.readFileSync(base+'app.js','utf8').includes('BFitCatalog.assertCompleteDiscovery(next)'),'Refresh must reject incomplete metadata');
+console.log('PASS expanded CSV round-trip and complete discovery refresh guard');
