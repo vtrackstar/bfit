@@ -2,40 +2,116 @@
 (()=>{'use strict';const data=BFitCatalog.validate(JSON.parse(document.getElementById('catalog').textContent));const cards=document.getElementById('cards');const search=document.getElementById('search');const domain=document.getElementById('domain');const count=document.getElementById('count');const empty=document.getElementById('empty');
 function elt(tag,attrs={},txt){const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')n.className=v;else n.setAttribute(k,v)}if(txt!==undefined)n.textContent=txt;return n}
 function sec(parent,title,val){if(!val||Array.isArray(val)&&!val.length)return;const d=elt('div',{class:'section'});d.append(elt('strong',{},title),elt('p',{},Array.isArray(val)?val.join(', '):val));parent.append(d)}
-function card(e){const a=elt('article',{class:'movement',id:e.id,tabindex:'-1'}),head=elt('div',{class:'row'}),lead=elt('div');lead.append((()=>{const h=elt('h2');h.append(elt('a',{href:'#'+e.id},e.name));return h})());head.append(lead,elt('span',{class:'badge'},e.domain));a.append(head);sec(a,'What it helps with',e.purpose);sec(a,'What you need',e.equipment);sec(a,'How to do it',e.steps);sec(a,'What to look for',e.cues);sec(a,'Make it easier',e.easier);const more=elt('details',{class:'more'});more.append(elt('summary',{},'More options, exercise details and safety'));const inner=elt('div');sec(inner,'Starting level',e.readiness);sec(inner,'Common mistakes',e.mistakes);sec(inner,'Make it harder',e.harder);sec(inner,'How the movement is counted',e.units);sec(inner,'Other names',e.aliases);inner.append(elt('span',{class:'id'},e.id));if(e.demo_url && e.demo_status==='Verified'){const p=elt('p');const link=elt('a',{href:e.demo_url,target:'_blank',rel:'noopener noreferrer'},'Watch the reviewed exercise demonstration');p.append(link);inner.append(p)}sec(a,'Safety',e.safety);if(e.search_url){const p=elt('p',{},'Optional external search. Results vary and are not BFit-reviewed demonstrations. ');p.append(elt('a',{href:e.search_url,target:'_blank',rel:'noopener noreferrer'},'Find exercise demonstrations on YouTube'));inner.append(p);}if(e.source_urls?.length){const p=elt('p',{},'Exercise reference sources: ');for(const [i,url] of e.source_urls.entries()){if(i)p.append(document.createTextNode(' · '));p.append(elt('a',{href:url,target:'_blank',rel:'noopener noreferrer'},'Source '+(i+1)));}inner.append(p);}more.append(inner);a.append(more);const b=elt('button',{type:'button',class:'copy'},'Copy link to this exercise');b.onclick=()=>{const url=location.href.split('#')[0]+'#'+e.id;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy link to this exercise',1800)}).catch(()=>{b.textContent=url});else b.textContent=url};a.append(b);const terms=elt('a',{href:'?term=all',target:'_blank',rel:'noopener',class:'bfit-nav-chip'},'Look up fitness terms (opens new tab)');const p=elt('p',{class:'detail'});p.append(terms);a.append(p);return a}
+function card(e){const withheld=/^WITHHELD from self-guided beta/i.test(e.readiness);const a=elt('article',{class:withheld?'movement withheld':'movement',id:e.id,tabindex:'-1','data-publication-status':withheld?'withheld':'listed'}),head=elt('div',{class:'row'}),lead=elt('div');if(withheld)lead.append(elt('span',{class:'badge',role:'status',style:'background:#fff0dc;color:#7b3d10;display:inline-block;margin-bottom:8px'},'WITHHELD · NOT FOR SELF-GUIDED USE'));lead.append((()=>{const h=elt('h2');h.append(elt('a',{href:'#'+e.id},e.name));return h})());head.append(lead,elt('span',{class:'badge'},e.domain));a.append(head);if(withheld)a.append(elt('p',{class:'alert',role:'note',style:'border-left-color:#a45b18;background:#fff6e9;color:#663b16'},'This entry is displayed for review only. Do not use it as a self-guided workout. Choose a familiar land-based conditioning activity instead.'));sec(a,'What it helps with',e.purpose);sec(a,'Starting level',e.readiness);sec(a,'What you need',e.equipment);sec(a,'Required equipment',e.equipment_required);sec(a,'Optional equipment',e.equipment_optional);sec(a,'Before you start',e.prerequisites);sec(a,'Safety',e.safety);sec(a,'How to do it',e.steps);sec(a,'What to look for',e.cues);sec(a,'Make it easier',e.easier);const more=elt('details',{class:'more'});more.append(elt('summary',{},'More details and progression options'));const inner=elt('div');sec(inner,'Primary muscles',e.muscles_primary);sec(inner,'Secondary muscles',e.muscles_secondary);sec(inner,'Movement pattern',e.movement_pattern);sec(inner,'Exercise classification', [e.category,e.subtype,e.laterality].filter(Boolean));sec(inner,'Equipment alternatives',e.equipment_alternatives);sec(inner,'Starting position',e.starting_position);sec(inner,'Setup',e.setup);sec(inner,'Breathing',e.breathing);sec(inner,'What correct execution should feel like',e.execution_feel);sec(inner,'Common mistakes and corrections',e.mistakes);sec(inner,'Make it harder',e.harder);sec(inner,'How the movement is counted',e.units);sec(inner,'Other names',e.aliases);inner.append(elt('span',{class:'id'},e.id));if(e.demo_url && e.demo_status==='Verified'){const p=elt('p');const link=elt('a',{href:e.demo_url,target:'_blank',rel:'noopener noreferrer'},'Watch the reviewed exercise demonstration');p.append(link);inner.append(p)}if(e.search_url){const p=elt('p',{},'Optional external search. Results vary and are not BFit-reviewed demonstrations. ');p.append(elt('a',{href:e.search_url,target:'_blank',rel:'noopener noreferrer'},'Find exercise demonstrations on YouTube'));inner.append(p);}if(e.source_urls?.length){const p=elt('p',{},'Exercise reference sources: ');for(const [i,url] of e.source_urls.entries()){if(i)p.append(document.createTextNode(' · '));p.append(elt('a',{href:url,target:'_blank',rel:'noopener noreferrer'},'Source '+(i+1)));}inner.append(p);}more.append(inner);a.append(more);const b=elt('button',{type:'button',class:'copy'},'Copy link to this exercise');b.onclick=()=>{const url=location.href.split('#')[0]+'#'+e.id;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy link to this exercise',1800)}).catch(()=>{b.textContent=url});else b.textContent=url};a.append(b);const terms=elt('a',{href:'?term=all',target:'_blank',rel:'noopener',class:'bfit-nav-chip'},'Look up fitness terms (opens new tab)');const p=elt('p',{class:'detail'});p.append(terms);a.append(p);a.append(elt('a',{href:'#search',class:'bfit-nav-chip'},'Back to exercise search'));return a}
 const equipment=document.getElementById('equipment-filter'),area=document.getElementById('area-filter');
-const equipmentPatterns={home:/bodyweight|body weight|no equipment|wall|floor|chair|counter|no external|open space|clear space/i,chair:/chair|bench|seat|counter/i,dumbbell:/dumbbell|kettlebell/i,machine:/machine|cable|treadmill|ergometer|elliptical|stationary bike/i,band:/band/i};
-const areaPatterns={legs:/leg|hip|thigh|knee|calf|ankle|glute|squat|hamstring|foot/i,upper:/shoulder|chest|arm|elbow|wrist|hand|push.up|press/i,back:/back|row|pull.up|pull.down|shoulder.blade/i,core:/trunk|core|abdomen|abdominal|anti.rotation|anti.extension/i,mobility:/mobility|flexibility|range of motion|joint control/i,cardio:/conditioning|running|walking|endurance|cycling|cardio/i,sport:/jump|sprint|agility|acceleration|deceleration|landing|sport/i};
-function matchesEquipment(e,filter){
- if(filter!=='home')return equipmentPatterns[filter].test(e.equipment);
- // A floor or bench mentioned alongside required equipment does not make an exercise equipment-free.
- const required=e.equipment.split(/;\s*optional\b/i)[0];
- if(/dumbbell|kettlebell|barbell|trap bar|plates|machine|cable|band|pull.up bar|roller|rope|medicine ball|landmine|restraint|\banchor\b|two manageable weights|appropriate load/i.test(required))return false;
- if(/see setup instructions|table or towel|bench or stable surface|partner|cones|gates|track|turf|court|outdoor|running route|sprint|run.out|approach lane/i.test(required))return false;
- if(/slider|towel/i.test(required))return false;
- return equipmentPatterns.home.test(required)||/stable chair|nonslip surface|level ground|level stable|stable seat|hands and feet/i.test(required);
+const muscle=document.getElementById('muscle-filter'),pattern=document.getElementById('pattern-filter');
+// Discovery is based on authored metadata, not names, aliases or incidental cues.
+const muscleRules={
+ chest:/\bpectoralis\b/i,
+ back:/\blatissimus dorsi\b|\brhomboids?\b|\btrapezius\b|\berector spinae\b|\bmultifidus\b|\bteres major\b|\bthoracic spinal rotators\b/i,
+ shoulders:/\bdeltoids?\b|\bshoulder (?:muscles|stabilizers|and arm muscles)\b|\brotator cuff\b|\bscapular stabilizers\b|\bserratus anterior\b|\binfraspinatus\b|\bsupraspinatus\b|\bteres minor\b/i,
+ biceps:/\bbiceps brachii\b|\bbrachialis\b|\bbrachioradialis\b/i,
+ triceps:/\btriceps brachii\b/i,
+ core:/\babdom\w*|\bobliques\b|\bquadratus lumborum\b|\btrunk stabilizers\b|\bmultifidus\b/i,
+ glutes:/\bglute\w*/i,
+ quadriceps:/\bquadriceps\b|\brectus femoris\b/i,
+ hamstrings:/\bhamstrings\b/i,
+ calves:/\bcalf\b|\bcalves\b|\bgastrocnemius\b|\bsoleus\b/i,
+ hips:/\bhip (?:adductor|flexor|rotator|internal|external|stabilizer)\w*|\badductor (?:brevis|longus|magnus)\b|\biliopsoas\b|\bpectineus\b|\bgracilis\b|\btensor fasciae latae\b|\bsartorius\b|\bdeep hip\b/i,
+ ankles:/\bfoot\b|\bankle\b|\btibialis\b|\bperoneal\b|\btoe (?:flexor|extensor)\w*/i
+};
+const patternRules={
+ squat:/\bsquat\b|\bsit.to.stand\b|\bleg press\b/i,
+ hinge:/\bhinge\b/i,
+ lunge:/\blunge\b|\bsplit squat\b|\bstep.up\b|\bstep.down\b/i,
+ push:/\b(?:horizontal|vertical|inclined horizontal)\s+(?:push|press)\b|\boverhead press\b|\bpush transition\b/i,
+ pull:/\b(?:horizontal|vertical)\s+pull\b|\bbodyweight row\b/i,
+ carry:/\bcarry\b|\bloaded walk\b/i,
+ rotation:/\brotation\b|\brotational\b/i,
+ locomotion:/\blocomotion\b|\bwalk(?:ing)?\b|\brun(?:ning)?\b|\bsprint\b|\bmarch\b|\bskip\b|\bcrawl\b|\bgallop\b|\bstepping\b|\bfootwork\b/i,
+ jump:/\bjump(?:ing)?\b|\bhop(?:s|ping)?\b|\bbound(?:s|ing)?\b|\blanding\b|\bplyometric\b/i,
+ mobility:/\bmobility\b|\bstretch\b|\bcircumduction\b/i,
+ conditioning:/\bconditioning\b|\bendurance\b|\baerobic\b|\bcycling\b|\binterval\b/i
+};
+function matchesMuscle(e,key){
+ const rule=muscleRules[key];
+ return !!rule&&[...e.muscles_primary,...e.muscles_secondary].some(m=>rule.test(m));
 }
-function searchText(e){return [e.id,e.name,...e.aliases,e.domain,e.family,e.equipment,e.purpose,e.steps,e.cues].join(' ').toLocaleLowerCase()}
+function matchesPattern(e,key){
+ const rule=patternRules[key];
+ if(!rule)return false;
+ const value=e.movement_pattern;
+ if(key==='squat'&&/\bsplit squat\b/i.test(value)&&!/\b(?:bilateral squat|squat and|squat;)/i.test(value))return false;
+ if(key==='jump'&&/\bwithout jump\b|\bnonjump\b|\bno jump\b/i.test(value))return false;
+ return rule.test(value)||((key==='mobility'||key==='conditioning')&&rule.test(e.category));
+}
+const equipmentPatterns={
+ chair:/\bchair\b|\bbench\b|\bnonrolling seat\b|\bseat or purpose-built box\b/i,
+ dumbbell:/\bdumbbells?\b|\bkettlebells?\b/i,
+ machine:/\bmachine\b|\bcable (?:station|row station|pulley)\b|\b(?:high|low) cable pulley\b|\belliptical\b|\bstationary bike\b|\bergometer\b/i,
+ band:/\bresistance band\b|\blight (?:loop )?band\b|\bband\b/i
+};
+// Household support is allowed; unknown requirements fail closed.
+// Optional loads do not prevent an unloaded variation from appearing here.
+function householdRequirement(s){
+ return /^(?:bodyweight|appropriate footwear|suitable footwear|mat|mat or comfortable floor|floor or mat|knee pad or mat|knee padding|foot support|foot clearance|overhead clearance|comfortable (?:firm )?(?:nonslip )?floor(?: or mat| or stable wall)?|stable (?:nonrolling )?(?:chair|seat)(?: or (?:fixed support|fixed counter))?|stable chair or bench|fixed (?:hand |stable hand )?support(?: nearby(?: for emergency recovery)?)?|fixed (?:counter|rail|wall)(?: or (?:rail|counter|hand support|stable hand support|sturdy support|support))?|fixed counter or firmly secured raised support|fixed wall, counter or securely anchored bench|fixed stable rail, rack or wall|sturdy (?:fixed )?wall|(?:clear )?(?:level )?(?:stable )?(?:nonslip )?floor(?: space| and arm space| and overhead space)?|nonslip level floor|clear (?:arm |overhead )?space|clear overhead and floor space|clear floor and overhead space|level nonslip surface|level open surface|level stable nonslip floor|stable nonslip floor|stable floor|clear nonslip space|clear level nonslip landing area|clear level nonslip takeoff and landing area|level clear nonslip floor)$/i.test(s.trim());
+}
+function matchesEquipment(e,filter){
+ if(filter==='home')return e.equipment_required.every(householdRequirement);
+ const rule=equipmentPatterns[filter];
+ return !!rule&&[...e.equipment_required,...e.equipment_optional].some(v=>rule.test(v));
+}
+function matchesArea(e,key){
+ const anyMuscle=(keys)=>keys.some(k=>matchesMuscle(e,k));
+ switch(key){
+  case 'legs':return anyMuscle(['glutes','quadriceps','hamstrings','calves','hips','ankles']);
+  case 'upper':return anyMuscle(['chest','shoulders','biceps','triceps'])||[...e.muscles_primary,...e.muscles_secondary].some(m=>/\b(?:forearm|wrist|finger|hand)\b/i.test(m));
+  case 'back':return matchesMuscle(e,'back')||matchesPattern(e,'pull');
+  case 'core':return matchesMuscle(e,'core')||/\banti-(?:extension|rotation|lateral flexion)\b/i.test(e.movement_pattern);
+  case 'mobility':return matchesPattern(e,'mobility');
+  case 'cardio':return matchesPattern(e,'conditioning')||/\b(?:walking|running|marching|cycling)\b/i.test(e.movement_pattern);
+  case 'sport':return /\b(?:plyometrics|power|agility|speed|skill)\b/i.test(e.category)||/\b(?:sprint|deceleration|cut|jump|landing)\b/i.test(e.movement_pattern);
+  default:return false;
+ }
+}
+function isWithheld(e){return /^WITHHELD from self-guided beta/i.test(e.readiness);}
+function matchesLevel(e,key){
+ if(!key)return true;
+ if(isWithheld(e))return false;
+ const readiness=e.readiness.toLowerCase();
+ const levels=[];
+ if(/^beginner\b/.test(readiness)){
+  levels.push("Beginner");
+  if(/^beginner(?:\s*(?:-|\/|to)\s*)(?:to-?)?intermediate\b/.test(readiness)||/^beginner-to-intermediate\b/.test(readiness))levels.push("Intermediate");
+ }else if(/^intermediate\b/.test(readiness)){
+  levels.push("Intermediate");
+  if(/^intermediate(?:\s*(?:-|\/|to)\s*)advanced\b/.test(readiness))levels.push("Advanced");
+ }else if(/^advanced\b/.test(readiness))levels.push("Advanced");
+ return key==="conditional"?levels.length===0:levels.includes(key);
+}
+function searchText(e){return [e.id,e.name,...e.aliases,e.domain,e.family,e.equipment,...(e.muscles_primary||[]),...(e.muscles_secondary||[]),...(e.equipment_required||[]),...(e.equipment_optional||[]),e.movement_pattern,e.category,e.subtype,e.laterality,e.purpose,e.steps,e.cues].join(' ').toLocaleLowerCase()}
 function matchesSearch(e,q){if(!q)return true;const synonyms={butt:'glute',buttocks:'glute',stomach:'abdomen',abs:'abdominal',thighs:'thigh',shoulders:'shoulder',weights:'weight',dumbbells:'dumbbell',stretching:'stretch',toes:'toe'};const words=q.split(/\s+/).map(w=>synonyms[w]||w);const text=searchText(e);return words.every(w=>text.includes(w));}
 let all=data.entries;function categories(){const selected=domain.value;domain.replaceChildren(elt('option',{value:''},'All categories'));for(const d of [...new Set(all.map(x=>x.domain))].sort())domain.append(elt('option',{value:d},d));domain.value=selected;}categories();
-const filters=[search,domain,equipment,area,document.getElementById('level')];
+const filters=[search,domain,equipment,area,muscle,pattern,document.getElementById('level')];
 const filterKey='bfit-library-filters-v1';
 try{const saved=JSON.parse(sessionStorage.getItem(filterKey)||'null');if(saved&&typeof saved==='object'){for(const field of filters){const value=saved[field.id];if(typeof value==='string'&&(field.tagName!=='SELECT'||[...field.options].some(o=>o.value===value)))field.value=value;}}}catch{}
 function saveFilters(){try{sessionStorage.setItem(filterKey,JSON.stringify(Object.fromEntries(filters.map(f=>[f.id,f.value]))));}catch{}}
-function update(event){if(event&&['input','change','click'].includes(event.type)&&location.hash)history.replaceState(null,'',location.pathname+location.search);saveFilters();if(!location.hash){const notice=document.getElementById('route-status');notice.textContent='';notice.hidden=true;}document.getElementById('total').textContent=all.length+' exercises and movements.';const q=search.value.toLocaleLowerCase().trim();const cat=domain.value;const level=document.getElementById('level').value;const hits=all.filter(e=>(!cat||e.domain===cat)&&(!level||e.readiness.startsWith(level))&&matchesSearch(e,q)&&(!equipment.value||matchesEquipment(e,equipment.value))&&(!area.value||areaPatterns[area.value].test([e.name,e.domain,e.family,e.purpose].join(' '))));const target=all.find(e=>location.hash==='#'+e.id);const outside=target&&!hits.some(e=>e.id===target.id);cards.replaceChildren(...(outside?[target,...hits]:hits).map(card));if(outside){const notice=elt('p',{role:'status'},'The exercise you opened is shown above your search results. Your filters haven’t changed.');cards.prepend(notice);}count.textContent=hits.length+' of '+all.length+' exercises and movements shown';empty.style.display=hits.length||outside?'none':'block';}
-equipment.addEventListener('change',update);area.addEventListener('change',update);search.addEventListener('input',update);domain.addEventListener('change',update);document.getElementById('level').addEventListener('change',update);document.getElementById('reset').addEventListener('click',()=>{search.value='';domain.value='';equipment.value='';area.value='';document.getElementById('level').value='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);update();search.focus()});update();function route(){const notice=document.getElementById('route-status');notice.textContent='';notice.hidden=true;if(location.hash){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const node=document.getElementById(id);if(!node&&/^BFIT-/.test(id)){notice.hidden=false;notice.textContent='We couldn’t find this exercise in the current list. Search the library to find another movement.';}if(node){node.scrollIntoView({block:'start'});node.focus({preventScroll:true})}}
+function update(event){if(event&&['input','change','click'].includes(event.type)&&location.hash)history.replaceState(null,'',location.pathname+location.search);saveFilters();if(!location.hash){const notice=document.getElementById('route-status');notice.textContent='';notice.hidden=true;}document.getElementById('total').textContent=all.filter(e=>!isWithheld(e)).length+' available exercises and movements; '+all.filter(isWithheld).length+' withheld.';const q=search.value.toLocaleLowerCase().trim();const cat=domain.value;const level=document.getElementById('level').value;const hits=all.filter(e=>!isWithheld(e)&&(!cat||e.domain===cat)&&matchesLevel(e,level)&&matchesSearch(e,q)&&(!equipment.value||matchesEquipment(e,equipment.value))&&(!area.value||matchesArea(e,area.value))&&(!muscle.value||matchesMuscle(e,muscle.value))&&(!pattern.value||matchesPattern(e,pattern.value)));const target=all.find(e=>location.hash==='#'+e.id);const outside=target&&!hits.some(e=>e.id===target.id);cards.replaceChildren(...(outside?[target,...hits]:hits).map(card));if(outside){const notice=elt('p',{role:'status'},isWithheld(target)?'This exercise is withheld from self-guided use. It is shown here only because you opened its direct link.':'The exercise you opened is shown above your search results. Your filters haven’t changed.');cards.prepend(notice);}count.textContent=hits.length+' of '+all.filter(e=>!isWithheld(e)).length+' available exercises and movements shown';empty.style.display=hits.length||outside?'none':'block';}
+equipment.addEventListener('change',update);area.addEventListener('change',update);muscle.addEventListener('change',update);pattern.addEventListener('change',update);search.addEventListener('input',update);domain.addEventListener('change',update);document.getElementById('level').addEventListener('change',update);document.getElementById('reset').addEventListener('click',()=>{search.value='';domain.value='';equipment.value='';area.value='';muscle.value='';pattern.value='';document.getElementById('level').value='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);update();search.focus()});update();function route(){const notice=document.getElementById('route-status');notice.textContent='';notice.hidden=true;if(location.hash){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const node=document.getElementById(id);if(!node&&/^BFIT-/.test(id)){notice.hidden=false;notice.textContent='This exercise is not available in the current catalog. Check your training guide or ask Coach Bryan before choosing a replacement.';}if(node){node.scrollIntoView({block:'start'});node.focus({preventScroll:true})}}
 }window.addEventListener('hashchange',()=>{update();route()});route();
 const status=document.getElementById('feed-status'),retry=document.getElementById('retry');
 const cacheKey='bfit-approved-feed-v1.1:'+window.BFIT_FEED_URL;
-let current=data,busy=false,source='saved catalog',verifiedAt=null;
+let current=BFitCatalog.assertCompleteDiscovery(data),busy=false,source='saved catalog',verifiedAt=null;
 function accept(next,label,checked){
+ // A newer timestamp must not replace a complete catalog with an incomplete feed.
+ BFitCatalog.assertCatalogSuccessor(next,current);
  const changed=JSON.stringify(next.entries)!==JSON.stringify(current.entries);
  const nextDate=Date.parse(next.published_at),currentDate=Date.parse(current.published_at);
  if(nextDate<currentDate)throw Error('Older catalog publication');
  if(nextDate===currentDate&&changed)throw Error('Conflicting catalog publication');
  current=next;source=label;verifiedAt=checked;all=next.entries;
  if(changed){categories();update();route();}
- document.getElementById('total').textContent=all.length+' exercises and movements.';
+ document.getElementById('total').textContent=all.filter(e=>!isWithheld(e)).length+' available exercises and movements; '+all.filter(isWithheld).length+' withheld.';
  document.getElementById('catalog-date').textContent='Catalog published '+new Date(next.published_at).toLocaleString();
 }
 try{const cached=JSON.parse(localStorage.getItem(cacheKey));if(cached&&cached.checked<=Date.now()&&Date.now()-cached.checked<86400000)accept(BFitCatalog.validate(cached.data),'last checked catalog',cached.checked);}catch{}

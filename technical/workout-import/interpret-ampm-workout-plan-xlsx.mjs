@@ -21,6 +21,8 @@ export function interpretAmPmWorkoutPlanWorkbookSheet(sheet){
   if(/^Week\s*\d+/i.test(first)){weekHeading=first;continue;}
   if(first==="Date")continue;
   if(first==="Training Rules"||first==="Reference")break;
+  const extraCell=row.cells.find(cell=>cell.column>6&&(text(cell.value)!==""||cell.formula!=null));
+  if(extraCell)return hold("unrecognized AM/PM source column "+extraCell.address+" requires explicit mapping");
   const am=text(get(row.row,3)?.value),pm=text(get(row.row,4)?.value);
   const date=dateValue(get(row.row,1)?.value);
   if(!date){if(am||pm)return hold("AM/PM workout row "+row.row+" has content but no safely readable literal date");continue;}
@@ -66,5 +68,6 @@ export function ampmWorkoutPlanTests(){
  check("imports 56-day AM and PM as separate dated sessions",()=>result.status==="REVIEW_REQUIRED"&&result.draft.sessions.length===112&&result.draft.sessions[0].sourceSessionLabel.endsWith("AM")&&result.draft.sessions[1].sourceSessionLabel.endsWith("PM"));
  check("preserves weekly phase, guardrails and typed mobility",()=>result.draft.sessions.some(s=>s.movements.some(m=>m.kind==="mobility"&&m.sourceDetails.purpose==="Strength and mobility")));
  check("holds archived Workout Plan tabs",()=>interpretAmPmWorkoutPlanWorkbookSheet({name:"Workout Plan",rows:[{row:1,cells:[{column:1,value:"ARCHIVED Workout Plan"}]}]}).status==="HOLD");
+ check("holds populated columns outside the recognized AM/PM schema",()=>{const extra=structuredClone(rows);extra.find(row=>row.row===6).cells.push({address:"G6",row:6,column:7,value:"Unmapped note"});return interpretAmPmWorkoutPlanWorkbookSheet({name:"Workout Plan",hidden:false,rows:extra}).status==="HOLD";});
  return tests;
 }

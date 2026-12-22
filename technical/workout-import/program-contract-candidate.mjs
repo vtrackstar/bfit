@@ -118,10 +118,12 @@ export function createProgramContractCandidate(reviewDraft, options = {}) {
       Number.isSafeInteger(note.sourceBlock) && note.sourceBlock >= 0 ||
       Number.isSafeInteger(note.sourceRow) && note.sourceRow >= 1
     ) &&
-      Object.keys(note).every(k=>["sourceBlock","sourceRow","worksheet","address","column","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
+      Object.keys(note).every(k=>["sourceBlock","sourceRow","worksheet","address","column","day","lineIndex","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
       (note.worksheet === undefined || label(note.worksheet)) &&
       (note.address === undefined || note.address === null || label(note.address,32)) &&
       (note.column === undefined || note.column === null || Number.isSafeInteger(note.column) && note.column >= 1 && note.column <= 256) &&
+      (note.day === undefined || label(note.day)) &&
+      (note.lineIndex === undefined || note.lineIndex === null || Number.isSafeInteger(note.lineIndex) && note.lineIndex >= 0 && note.lineIndex <= 10000) &&
       (note.style === null || note.style === undefined || label(note.style)) && typeof note.text === "string" && note.text.trim().length > 0 &&
       note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
       (note.paragraphIndex === undefined || note.paragraphIndex === null || Number.isSafeInteger(note.paragraphIndex) && note.paragraphIndex >= 0 && note.paragraphIndex <= 10000) &&
@@ -257,6 +259,7 @@ function runTests() {
     draft.sessions[0].movements[0].source=draft.sessions[0].sourceRows[0].source;
     return create(draft).status==="REVIEW_REQUIRED";
   });
+  test("accepts DOCX table-cell notes with paragraph and line provenance",()=>{const draft=clone(base);draft.sourceNotes=[{sourceBlock:3,sourceRow:3,column:2,paragraphIndex:1,lineIndex:2,style:"Workout table section",text:"Isometrics"}];const result=create(draft);return result.status==="REVIEW_REQUIRED"&&result.candidate.source.notes[0].lineIndex===2&&result.candidate.source.notes[0].column===2;});
   test("accepts XLSX worksheet context notes with source row provenance", () => {
     const draft=clone(base);
     draft.sourceKind="xlsx";

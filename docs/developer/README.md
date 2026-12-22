@@ -1,5 +1,7 @@
 # BFit developer handoff packet
 
+**Post-deployment entrypoint:** Combined Personal app is now deployed; consult the [canonical current state](../BFIT-CURRENT-STATE.md) and [post-deployment audit](../archive/2026-12-21-POST-DEPLOYMENT-AUDIT.md). Older active-candidate status references are historical. Use [unified Progress handoff](UNIFIED-PERSONAL-PROGRESS-HANDOFF.md) for the shared source/package and recovery method.
+
 **Archive and retirement:** [repository archive index and post-deployment audit](../archive/README.md) — historical PR references, retirement rules, dependency checks and recovery boundaries.
 
 **December 21 handoff review:** The latest [current-state entry](../BFIT-CURRENT-STATE.md) supersedes historical candidate references in this packet. Start with [continuity and contractor acceptance](HANDOFF-AND-MAINTENANCE.md) for the first-day checklist. Use [importer handoff](../../technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) and [Exercise Library handoff](../../exercise-library/README.md) for the active workstreams; [graphic designer brief](../BFIT-GRAPHIC-DESIGNER-BRIEF.md) for brand-only work. This is a repository/provider-evidence reconciliation, not a completed fresh-clone or real-device contractor rehearsal.

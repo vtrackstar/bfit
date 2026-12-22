@@ -1,0 +1,272 @@
+name: BFIT combined guest production release (owner protected)
+on:
+  pull_request:
+    paths:
+      - 'technical/progress-release/protected-release-*.mjs'
+      - 'technical/progress-release/check-fresh-live-baseline.mjs'
+      - '.github/workflows/unified-progress-production.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Publish combined app, or separately authorize compatible recovery
+        type: choice
+        options: [normal, recovery]
+        required: true
+      release_confirmation:
+        description: DEPLOY-BFIT-GUEST-BETA or RECOVER-BFIT-GUEST-BETA
+        type: string
+        required: true
+      candidate_seal:
+        description: Exact reviewed selected package SHA-256 seal
+        type: string
+        required: true
+      expected_main_sha:
+        description: Owner-reviewed exact merged main commit
+        type: string
+        required: true
+      expected_current_version:
+        description: Freshly reviewed active Cloudflare Worker version UUID
+        type: string
+        required: true
+      device_decision:
+        description: Explicit physical-device acceptance or owner-approved closed-beta timing
+        type: choice
+        options: [not-reviewed, physical-device-accepted, owner-approved-closed-beta-device-checks-after-release]
+        default: not-reviewed
+        required: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: bfit-personal-import-production-release
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/progress-release/protected-release-gate.test.mjs
+      - run: node --check technical/progress-release/check-fresh-live-baseline.mjs
+  admission:
+    if: github.event_name == 'workflow_dispatch'
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      mode: ${{ steps.gate.outputs.mode }}
+      artifact: ${{ steps.gate.outputs.artifact }}
+      artifactId: ${{ steps.gate.outputs.artifactId }}
+      digest: ${{ steps.gate.outputs.digest }}
+      layoutArtifact: ${{ steps.gate.outputs.layoutArtifact }}
+      layoutId: ${{ steps.gate.outputs.layoutId }}
+      layoutDigest: ${{ steps.gate.outputs.layoutDigest }}
+      candidateSeal: ${{ steps.gate.outputs.candidateSeal }}
+      expectedLiveSeal: ${{ steps.gate.outputs.expectedLiveSeal }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate exact manual owner release inputs
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BFIT_MODE: ${{ inputs.mode }}
+          BFIT_CONFIRMATION: ${{ inputs.release_confirmation }}
+          BFIT_CANDIDATE_SEAL: ${{ inputs.candidate_seal }}
+          BFIT_EXPECTED_MAIN: ${{ inputs.expected_main_sha }}
+          BFIT_EXPECTED_VERSION: ${{ inputs.expected_current_version }}
+          BFIT_DEVICE_DECISION: ${{ inputs.device_decision }}
+        run: |
+          set -euo pipefail
+          export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node technical/progress-release/protected-release-gate.mjs
+      - name: Verify consolidated PR merged and exact reviewed source histories retained
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # PR 246 incorporates the three exact component histories. Require
+          # an actual merge of 246 and ancestry of its reviewed integration
+          # commit; component PR metadata need not report three separate merges.
+          pr="$(gh api repos/vtrackstar/bfit/pulls/246)"
+          test "$(jq -r .merged <<<"$pr")" = true
+          test "$(jq -r .base.ref <<<"$pr")" = main
+          git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
+          git merge-base --is-ancestor 5eed31934399450098518a2affaa00fbeb050e57 HEAD
+          test "$(git rev-parse 5eed31934399450098518a2affaa00fbeb050e57^{tree})" = ef896cbf8b80a1522c9ac1fb5c68bc1ce0b57e98
+          for pair in "139:9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e" "238:aba2e6c9508f3a29e6b9a3cb65e79d9c30b85532" "243:06da5254eacea7701d1b8325780926bcc27af8b0"; do
+            id="${pair%%:*}"; sha="${pair#*:}"
+            source="$(gh api repos/vtrackstar/bfit/pulls/$id)"
+            test "$(jq -r .base.ref <<<"$source")" = main
+            test "$(jq -r .head.sha <<<"$source")" = "$sha"
+            git merge-base --is-ancestor "$sha" HEAD
+          done
+          git merge-base --is-ancestor 9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e HEAD
+          git merge-base --is-ancestor aba2e6c9508f3a29e6b9a3cb65e79d9c30b85532 HEAD
+          git merge-base --is-ancestor 06da5254eacea7701d1b8325780926bcc27af8b0 HEAD
+          git merge-base --is-ancestor 25588219437c14065f852bb3da44f2273baa2b35 HEAD
+          git diff --quiet 9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e HEAD -- technical/nutrition
+          git diff --quiet aba2e6c9508f3a29e6b9a3cb65e79d9c30b85532 HEAD -- technical/workout-import
+          git diff --quiet 06da5254eacea7701d1b8325780926bcc27af8b0 HEAD -- exercise-library technical/combined-qualification/prepare-personal-import-host.py
+          test "$(git rev-parse HEAD:technical/combined-qualification/prepare-personal-import-host.py)" = 05adf5ff5bfb7e131a7f6eeae977a1bf07be58bf
+          git diff --quiet 25588219437c14065f852bb3da44f2273baa2b35 HEAD -- technical/progress/build-private-progress.mjs technical/progress/personal-progress-read-model.mjs technical/progress/personal-progress-view.mjs technical/mobile-offline technical/progress-release/prepare-production-layout.py technical/progress-release/verify-production-host.mjs
+      - name: Require actual protected production environment reviewers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          env_json="$(gh api repos/vtrackstar/bfit/environments/production)"
+          jq -e '.name=="production" and any(.protection_rules[]?; .type=="required_reviewers" and ((.reviewers|length)>0))' <<<"$env_json" >/dev/null
+      - name: Verify exact successful retained source, host and layout evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.gate.outputs.artifactId }}
+          ARTIFACT_NAME: ${{ steps.gate.outputs.artifact }}
+          ARTIFACT_DIGEST: ${{ steps.gate.outputs.digest }}
+          LAYOUT_ID: ${{ steps.gate.outputs.layoutId }}
+          LAYOUT_NAME: ${{ steps.gate.outputs.layoutArtifact }}
+          LAYOUT_DIGEST: ${{ steps.gate.outputs.layoutDigest }}
+        run: |
+          set -euo pipefail
+          for id in 50957984298 50958566379 50959256493 50959806672; do
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .conclusion)" = success
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .head_repository.full_name)" = vtrackstar/bfit
+          done
+          check_artifact() {
+            local id="$1" name="$2" digest="$3"
+            local a
+            a="$(gh api repos/vtrackstar/bfit/actions/artifacts/$id)"
+            test "$(jq -r .name <<<"$a")" = "$name"
+            test "$(jq -r .expired <<<"$a")" = false
+            test "$(jq -r .digest <<<"$a")" = "$digest"
+          }
+          check_artifact "$ARTIFACT_ID" "$ARTIFACT_NAME" "$ARTIFACT_DIGEST"
+          check_artifact "$LAYOUT_ID" "$LAYOUT_NAME" "$LAYOUT_DIGEST"
+          check_artifact 17505477138 bfit-combined-release-preflight-review sha256:12777785eeb719d389168b0953b304e458dbaabb2273f754dcc98ecb56dcc86c
+  production:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.admission.result == 'success'
+    needs: admission
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Repeat exact owner admission after protected environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BFIT_MODE: ${{ inputs.mode }}
+          BFIT_CONFIRMATION: ${{ inputs.release_confirmation }}
+          BFIT_CANDIDATE_SEAL: ${{ inputs.candidate_seal }}
+          BFIT_EXPECTED_MAIN: ${{ inputs.expected_main_sha }}
+          BFIT_EXPECTED_VERSION: ${{ inputs.expected_current_version }}
+          BFIT_DEVICE_DECISION: ${{ inputs.device_decision }}
+        run: |
+          set -euo pipefail
+          export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node technical/progress-release/protected-release-gate.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.admission.outputs.artifact }}
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: qualified-archive
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.admission.outputs.layoutArtifact }}
+          run-id: 50959806672
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: layout-evidence
+      - name: Prepare and compare exact qualified production layout
+        env:
+          MODE: ${{ needs.admission.outputs.mode }}
+        run: |
+          set -euo pipefail
+          python3 technical/progress-release/prepare-production-layout.py "$MODE"
+          cmp local-beta-host/wrangler.jsonc layout-evidence/wrangler.jsonc
+          cmp local-beta-host/production-layout-review.json layout-evidence/production-layout-review.json
+          test "$(jq -r .candidateSeal local-beta-host/production-layout-review.json)" = "$(jq -r .candidateSeal protected-release-admission.json)"
+          jq -e '.inventoryVerified and .securityHeaders and .apiDenied and .encodedApiDenied and .missingRoute404 and (.deploy==false)' layout-evidence/production-host-readback.json >/dev/null
+      - name: Validate configuration and install pinned Wrangler without secrets
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Fresh read-only live baseline and provider binding preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          node technical/progress-release/check-fresh-live-baseline.mjs
+          test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          d="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments")"
+          expected="$(jq -r .expectedCurrentVersion protected-release-admission.json)"
+          jq -e --arg v "$expected" '.result.deployments[0].versions as $x | ($x|length)==1 and $x[0].version_id==$v and $x[0].percentage==100' <<<"$d" >/dev/null
+          s="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/settings")"
+          jq -e '.result.compatibility_date=="2026-12-08" and ([.result.bindings[]|{name,type}]|sort_by(.name))==([{"name":"ASSETS","type":"assets"},{"name":"BFIT_CUSTOMER_PUBLISHABLE_KEY","type":"secret_text"},{"name":"BFIT_PROXY_SECRET","type":"secret_text"}]|sort_by(.name))' <<<"$s" >/dev/null
+      - name: Publish only the explicitly authorized exact package
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(jq -r .name local-beta-host/wrangler.jsonc)" = bfit-app
+          expected="$(jq -r .expectedCurrentVersion protected-release-admission.json)"
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          d="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments")"
+          jq -e --arg v "$expected" '.result.deployments[0].versions as $x | ($x|length)==1 and $x[0].version_id==$v and $x[0].percentage==100' <<<"$d" >/dev/null
+          printf '%s\n' "Production publish attempted; verify provider state before any recovery." > production-incident-status.txt
+          npm exec --yes --offline --package=wrangler@4.171.1 -- wrangler deploy --keep-vars --config local-beta-host/wrangler.jsonc
+      - name: Verify exact HTTPS bytes, active version and preserved bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BFIT_VERIFY_ORIGIN: https://bfit-app.trainwithbfit.workers.dev
+        run: |
+          set -euo pipefail
+          node technical/progress-release/verify-production-host.mjs
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          d="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments")"
+          previous="$(jq -r .expectedCurrentVersion protected-release-admission.json)"
+          version="$(jq -er '.result.deployments[0].versions | select(length==1 and .[0].percentage==100) | .[0].version_id' <<<"$d")"
+          test "$version" != "$previous"
+          s="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/settings")"
+          jq -e '([.result.bindings[]|{name,type}]|sort_by(.name))==([{"name":"ASSETS","type":"assets"},{"name":"BFIT_CUSTOMER_PUBLISHABLE_KEY","type":"secret_text"},{"name":"BFIT_PROXY_SECRET","type":"secret_text"}]|sort_by(.name))' <<<"$s" >/dev/null
+          jq --arg version "$version" --arg previous "$previous" --arg run "$GITHUB_RUN_ID" --arg actor "$GITHUB_ACTOR" '. + {productionChanged:true,liveReadbackPassed:true,previousProviderVersion:$previous,deployedProviderVersion:$version,workflowRun:$run,actor:$actor,automaticLegacyRollback:false}' protected-release-admission.json > production-release-receipt.json
+          printf '%s\n' "Exact live readback passed. Update release documentation only after receipt review." > production-incident-status.txt
+      - name: Retain release or incident evidence; never automatically downgrade
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-combined-production-release-evidence
+          path: |
+            protected-release-admission.json
+            local-beta-host/production-layout-review.json
+            local-beta-host/production-host-readback.json
+            production-release-receipt.json
+            production-incident-status.txt
+          if-no-files-found: warn
+          retention-days: 30

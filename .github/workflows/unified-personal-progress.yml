@@ -1,0 +1,98 @@
+name: BFIT unified Personal Progress qualification
+on:
+  pull_request:
+    paths:
+      - 'technical/progress/**'
+      - '.github/workflows/unified-personal-progress.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  private-progress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-core-ui-package
+          run-id: 50942757519
+          github-token: ${{ github.token }}
+          path: parent-package
+      - uses: actions/checkout@v4
+        with:
+          ref: 06da5254eacea7701d1b8325780926bcc27af8b0
+          path: .progress-library
+          sparse-checkout: exercise-library
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e
+          path: .progress-nutrition
+          sparse-checkout: |
+            technical/nutrition/diary-history.mjs
+            technical/nutrition/diary-core.mjs
+            technical/nutrition/nutrition-local-adapter.mjs
+            technical/nutrition/food-search.mjs
+            technical/nutrition/sealed-diary-ui-patches.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: node technical/progress/build-private-progress.mjs
+      - run: node technical/progress/build-private-progress.mjs --recovery
+      - run: node technical/progress/personal-progress.test.mjs
+      - run: node technical/progress/personal-progress-workout-stress.test.mjs
+      - run: node technical/progress/personal-progress-legacy-writer.test.mjs
+      - name: Use existing locked browser qualification tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium webkit
+      - run: node technical/progress/personal-progress-browser.test.mjs
+      - run: node technical/progress/personal-progress-upgrade.test.mjs
+      - name: WebKit combined browser qualification
+        env:
+          BFIT_PROGRESS_BROWSER: webkit
+        run: node technical/progress/personal-progress-browser.test.mjs
+      - name: WebKit upgrade and compatible recovery qualification
+        env:
+          BFIT_PROGRESS_BROWSER: webkit
+        run: node technical/progress/personal-progress-upgrade.test.mjs
+      - name: Verify exact qualified packages and assemble review manifest
+        run: node technical/progress/verify-qualified-progress-packages.mjs
+      - name: Retain qualified application bytes for review (not deploy)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-unified-progress-qualified-package
+          path: |
+            artifacts/unified-progress/candidate/
+            artifacts/unified-progress/review.json
+            artifacts/unified-progress/qualification.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain matching confirmation-compatible recovery bytes
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-unified-progress-compatible-recovery
+          path: |
+            artifacts/progress-compatible-recovery/candidate/
+            artifacts/progress-compatible-recovery/review.json
+            artifacts/progress-compatible-recovery/qualification.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-progress-private-evidence
+          path: |
+            artifacts/unified-progress/review.json
+            artifacts/progress-compatible-recovery/review.json
+            artifacts/unified-progress/browser/
+          if-no-files-found: warn
+          retention-days: 7

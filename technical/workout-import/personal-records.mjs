@@ -36,6 +36,16 @@ const docxParagraphOK = p => obj(p) &&
     p.breaks.every(v=>["page","column","line","rendered-page"].includes(v)));
 const sourceCellOK = c => {
   if (!sourceCellBaseOK(c)) return false;
+  // Weekly schedule cells preserve the original text and merged-cell origin.
+  if (Object.hasOwn(c,"originalRaw") && Object.hasOwn(c,"merged")) {
+    const addressOK = value => value === null || typeof value === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(value);
+    const rawOK = value => value === null || typeof value === "string" && value.length <= 8192 || typeof value === "number" && Number.isFinite(value) || typeof value === "boolean";
+    return keys(c,["column","header","raw","originalRaw","segmentLabel","address","rawType","sourceBlock","sourceTableRow","merged","mergedFrom"]) &&
+      rawOK(c.originalRaw) && (c.segmentLabel === null || text(c.segmentLabel,120)) && addressOK(c.address) &&
+      (c.rawType === null || text(c.rawType,32)) && (c.sourceBlock === null || integer(c.sourceBlock,0,5000)) &&
+      (c.sourceTableRow === null || integer(c.sourceTableRow,1,5000)) && typeof c.merged === "boolean" &&
+      addressOK(c.mergedFrom) && (c.merged ? c.mergedFrom !== null : c.mergedFrom === null);
+  }
   if (Object.hasOwn(c,"address") && !Object.hasOwn(c,"cellType") && !Object.hasOwn(c,"rawValue")) {
     return keys(c,["address","column","raw","formula","kind"]) &&
       (c.address === null || typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address)) &&
@@ -55,7 +65,13 @@ const sourceCellOK = c => {
       (c.formula === null || typeof c.formula === "string" && c.formula.length <= 8192);
   }
   if (Object.hasOwn(c,"sourceBlock") || Object.hasOwn(c,"sourceTableRow")) {
-    return keys(c,["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable","field"]) &&
+    const required=["column","header","raw","sourceBlock","sourceTableRow","cellParagraphs","span","verticalMerge","nestedTable"];
+    const indices=["sourceParagraphIndex","sourceLineIndex","sourceSegmentIndex","sourceListIndex"];
+    const strings=["paragraphText","paragraphLine","sourceListItem","categoryCue"];
+    return required.every(key=>Object.hasOwn(c,key)) &&
+      Object.keys(c).every(key=>required.includes(key)||key==="field"||indices.includes(key)||strings.includes(key)) &&
+      indices.every(key=>c[key]===undefined||c[key]===null||integer(c[key],0,10000)) &&
+      strings.every(key=>c[key]===undefined||c[key]===null||typeof c[key]==="string"&&c[key].length<=8192) &&
       (c.field===undefined||c.field===null||text(c.field,120)) && integer(c.sourceBlock,0,5000) && integer(c.sourceTableRow,0,5000) &&
       Array.isArray(c.cellParagraphs) && c.cellParagraphs.length <= 100 &&
       c.cellParagraphs.every(docxParagraphOK) &&
@@ -82,9 +98,17 @@ const movementOK = m => obj(m) &&
   (m.sourceDetails===undefined||m.sourceDetails===null||sourceDetailsOK(m.sourceDetails)) &&
   ["repetitions","loaded-repetitions"].includes(m.executionMetric) && targetOK(m.target);
 const sourceNoteOK = note => obj(note) &&
-  ["sourceBlock","style","text"].every(k=>Object.hasOwn(note,k)) &&
-  Object.keys(note).every(k=>["sourceBlock","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
-  integer(note.sourceBlock,0,100000) && (note.style === null || text(note.style,120)) &&
+  ["style","text"].every(k=>Object.hasOwn(note,k)) &&
+  Object.keys(note).every(k=>["sourceBlock","sourceRow","worksheet","address","column","day","lineIndex","style","text","paragraphIndex","numbering","breaks"].includes(k)) &&
+  (integer(note.sourceBlock,0,100000)||integer(note.sourceRow,1,100000)) &&
+  (note.sourceBlock===undefined||integer(note.sourceBlock,0,100000)) &&
+  (note.sourceRow===undefined||integer(note.sourceRow,1,100000)) &&
+  (note.worksheet===undefined||text(note.worksheet,120)) &&
+  (note.address===undefined||note.address===null||text(note.address,32)) &&
+  (note.column===undefined||note.column===null||integer(note.column,1,256)) &&
+  (note.day===undefined||text(note.day,120)) &&
+  (note.lineIndex===undefined||note.lineIndex===null||integer(note.lineIndex,0,10000)) &&
+  (note.style === null || text(note.style,120)) &&
   typeof note.text === "string" && note.text.trim().length > 0 && note.text.length <= 8192 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note.text) &&
   (note.paragraphIndex === undefined || note.paragraphIndex === null || integer(note.paragraphIndex,0,10000)) &&
   (note.numbering === undefined || note.numbering === null || keys(note.numbering,["id","level"]) &&
@@ -92,6 +116,9 @@ const sourceNoteOK = note => obj(note) &&
   (note.breaks === undefined || Array.isArray(note.breaks) && note.breaks.length<=100 &&
     note.breaks.every(b=>keys(b,["type"])&&["page","column","line"].includes(b.type)));
 const nullableText = (value, max=500) => value === null || value === undefined || text(value,max);
+// Preserve ordinary multiline source text under the same bound as the XLSX reader.
+const nullableSourceText = (value, max=8192) => value === null || value === undefined ||
+  typeof value === "string" && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const dateOnlyOK = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
 const trainingPlanContextErrors = value => {
@@ -118,7 +145,7 @@ const trainingPlanContextErrors = value => {
     }
     if (!integer(day.sourceRow,1,100000) || !dateOnlyOK(day.date) || dates.has(day.date)) errors.push("schedule["+index+"] has invalid source row or date");
     dates.add(day.date);
-    if (!["day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail"].every(key=>nullableText(day[key],500))) errors.push("schedule["+index+"] has invalid text metadata");
+    if (!["day","trainingWeek","phase","plannedMainSession","plannedMobility","footballStudy","guardrail"].every(key=>nullableSourceText(day[key]))) errors.push("schedule["+index+"] has invalid text metadata");
     if (!Array.isArray(day.source) || day.source.length > 64 || !day.source.every(sourceCellOK)) errors.push("schedule["+index+"] has invalid source-cell provenance");
   });
   const rows = new Set();
@@ -130,7 +157,7 @@ const trainingPlanContextErrors = value => {
         !integer(row.order,1,10000) ||
         !["exercise-candidate","mobility-candidate","session-focus","session-guardrail","coaching-instruction","hip-pm-instruction","session-instruction","unclassified-session-content"].includes(row.kind) ||
         !["preserved-mobility-source","preserved-unmapped-source","preserved-unclassified-source","preserved-coaching-source"].includes(row.disposition) ||
-        !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
+        !["section","label","prescriptionText","keyCue","purpose"].every(key=>nullableSourceText(row[key],8192))) errors.push("nonExecutableRows["+index+"] has invalid source metadata");
     rows.add(row.sourceRow);
   });
   return errors.slice(0,12);
@@ -150,8 +177,8 @@ const enginePlanProblem = value => {
     if(!(session.id===null||text(session.id,120)))return "enginePlan session "+index+" id";
     if(!text(session.label,120))return "enginePlan session "+index+" label";
     if(!["phase","week","day","date"].every(key=>session[key]===null||text(session[key],120)))return "enginePlan session "+index+" context";
-    if(!(session.date===null||session.date===undefined||/^\\d{4}-\\d{2}-\\d{2}$/.test(session.date)))return "enginePlan session "+index+" date";
-    if(!text(session.sessionType,60)||!integer(session.order,0,499)||session.order!==index)return "enginePlan session "+index+" order/type";
+    if(!(session.date===null||session.date===undefined||/^\d{4}-\d{2}-\d{2}$/.test(session.date)))return "enginePlan session "+index+" date";
+    if(!text(session.sessionType,120)||!integer(session.order,0,499)||session.order!==index)return "enginePlan session "+index+" order/type";
     if(!Array.isArray(session.movements)||session.movements.length>100)return "enginePlan session "+index+" movements";
     for(let movementIndex=0;movementIndex<session.movements.length;movementIndex++){
       const movement=session.movements[movementIndex];

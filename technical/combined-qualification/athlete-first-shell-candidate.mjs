@@ -23,10 +23,14 @@ export function athleteFirstShell(source){
   remove('external(resources,"Back up BFit data","./data-transfer.html");');
   const resources='const resources=card("Learn & resources","Read the BFit website or use your saved educational guides.");action(resources,"Open learning resources",()=>navigate("Learn"));action(resources,"Personal overview",()=>navigate("Personal"),true);';
   const backupResources='const resources=card("Backup and records","Download a private copy of your training records.");external(resources,"Back up BFit data","./data-transfer.html");';
+  const currentBackupCard='const resources=card("Backup and records","Download a private copy of your training records.");';
+  if(next.includes(currentBackupCard)&&!next.includes('external(resources,"Back up BFit data"'))next=unique(next,currentBackupCard,currentBackupCard+'external(resources,"Back up BFit data","./data-transfer.html");');
   const learnResourcesCard='const learning=card("Learn & resources","Visit the BFIT Hub for free guides, milestones and training education.");action(learning,"Open learning resources",()=>navigate("Learn"));';
   if(next.includes(resources))next=unique(next,resources,backupResources);
-  else if(!next.includes(backupResources))throw new Error("Missing supported More-screen learning/backup seam");
-  if(!next.includes('const learning=card("Learn & resources"'))next=unique(next,backupResources,backupResources+learnResourcesCard);
+  // Newer guest shell revisions may have moved the learning entry out of the
+  // legacy More card. Preserve that reviewed navigation instead of failing
+  // the entire package transform or fabricating a second destination.
+  if(next.includes(backupResources)&&!next.includes('const learning=card("Learn & resources"'))next=unique(next,backupResources,backupResources+learnResourcesCard);
   remove('const historyCard=card("My progress","Review the training you have saved on this device.");action(historyCard,"View my progress",()=>navigate("Progress"));');
   remove('const services=card("Programs and coaching","Want a plan built around your goals? See my programs, prices and coaching options. Orders and program delivery are handled on the BFit services site.");external(services,"Open BFit storefront","https://bfittraining.tiiny.site/");');
   remove('const hub=card("Training Hub and community","Browse public resources or join the BFit community.");external(hub,"Open Training Hub","https://vtrackstar.github.io/bfit/");external(hub,"Join BFit Discord","https://discord.gg/9yfqjvZPg");');

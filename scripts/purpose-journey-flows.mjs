@@ -62,11 +62,11 @@ try {
      assert.equal(await page.evaluate(()=>sessionStorage.getItem('bfit-library-filters-v1')),savedFilters);
      await page.goto(host+'/exercise-library/#BFIT-99999',{waitUntil:'load'});
      const missing=page.locator('#route-status');
-     await missing.filter({hasText:/couldn.t find this exercise/i}).waitFor({state:'visible'});
+     await missing.filter({hasText:/not available in the current catalog/i}).waitFor({state:'visible'});
      await page.locator('#retry:enabled').waitFor();
      await page.locator('#retry').click();
      await page.locator('#retry:enabled').waitFor();
-     assert.match(await missing.innerText(),/couldn.t find this exercise/i,'Catalog refresh erased reference recovery');
+     assert.match(await missing.innerText(),/not available in the current catalog/i,'Catalog refresh erased reference recovery');
      await query.fill('chair');
      assert.equal(await missing.isVisible(),false,'Recovery message persisted after new search');
      assert.deepEqual(errors,[]);

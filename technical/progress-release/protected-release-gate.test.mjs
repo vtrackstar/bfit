@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {admit,BASELINE,PINS} from "./protected-release-gate.mjs";
+const main="a".repeat(40);
+const good={event:"workflow_dispatch",repo:"vtrackstar/bfit",ref:"refs/heads/main",actor:"vtrackstar",triggeringActor:"vtrackstar",expectedMain:main,checkoutSha:main,remoteMain:main,mode:"normal",confirmation:"DEPLOY-BFIT-GUEST-BETA",seal:PINS.normal.seal,deviceDecision:"physical-device-accepted",currentVersion:BASELINE.version};
+assert.equal(admit(good).artifactId,17504859233);
+assert.equal(admit(good).expectedLiveSeal,BASELINE.seal);
+assert.equal(admit({...good,deviceDecision:"owner-approved-closed-beta-device-checks-after-release"}).automaticLegacyRollback,false);
+const recovery={...good,mode:"recovery",confirmation:"RECOVER-BFIT-GUEST-BETA",seal:PINS.recovery.seal,currentVersion:"11111111-2222-4333-8444-555555555555"};
+assert.equal(admit(recovery).artifactId,17503959978);assert.equal(admit(recovery).expectedLiveSeal,PINS.normal.seal);
+for(const [k,v] of Object.entries({event:"pull_request",repo:"fork/bfit",ref:"refs/heads/feature",actor:"other",triggeringActor:"other",expectedMain:"b".repeat(40),checkoutSha:"c".repeat(40),remoteMain:"d".repeat(40),mode:"legacy",confirmation:"yes",seal:PINS.recovery.seal,deviceDecision:"not-reviewed",currentVersion:"bad"}))assert.throws(()=>admit({...good,[k]:v}),undefined,k);
+for(const change of [{currentVersion:BASELINE.version},{confirmation:good.confirmation},{seal:PINS.normal.seal},{deviceDecision:"not-reviewed"}])assert.throws(()=>admit({...recovery,...change}));
+assert.throws(()=>admit({...good,currentVersion:recovery.currentVersion}));
+console.log("PASS protected owner release and separate recovery; rejects PR, fork, branch, other actor, stale main, wrong seal, unapproved device gate and incompatible baseline");

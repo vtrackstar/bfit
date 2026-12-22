@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {createRequire} from 'node:module';
 
 const base='exercise-library/';
 const html=fs.readFileSync(base+'index.html','utf8');
@@ -18,9 +19,30 @@ for(const record of variationStaging.records){
  const entry=snapshot.entries.find(e=>e.id===record.id);
  assert.ok(entry,'Missing staged variation '+record.id);
  assert.equal(entry.name,record.name,'Variation name mismatch '+record.id);
- assert.equal(entry.steps,record.entry.steps,'Variation instruction mismatch '+record.id);
- assert.equal(entry.safety,record.entry.safety,'Variation safety mismatch '+record.id);
+ // The dated register preserves the original draft. Revised beta copy must be distinct,
+ // complete and no longer rely on generic guide placeholders.
+ assert.notEqual(entry.steps,record.entry.steps,'Staged variation instructions were not revised '+record.id);
+ assert.notEqual(entry.safety,record.entry.safety,'Staged variation safety text was not revised '+record.id);
+ for(const field of ['readiness','purpose','steps','cues','mistakes','easier','harder','safety'])
+  assert.ok(typeof entry[field]==='string'&&entry[field].trim().length>0,'Missing revised beta copy '+field+' on '+record.id);
+ assert.ok(!entry.readiness.includes("Use the guide's readiness requirements"),'Generic readiness placeholder remains '+record.id);
+ assert.ok(!entry.purpose.includes('Practice comfortable controlled movement.')&&!entry.purpose.includes('Practice the strength movement assigned by your guide.'),'Generic purpose placeholder remains '+record.id);
 }
+const withheldSwimming=snapshot.entries.find(entry=>entry.id==='BFIT-00265');
+assert.match(withheldSwimming.readiness,/WITHHELD from self-guided beta/);
+assert.match(withheldSwimming.steps,/withheld from self-guided use/i);
+assert.equal(snapshot.entries.filter(entry=>/^WITHHELD from self-guided beta/i.test(entry.readiness)).length,1,'Only the swimming entry may be withheld in this beta catalog');
+assert.equal(withheldSwimming.id,'BFIT-00265');
+const withheldUiSource=fs.readFileSync(base+'app.js','utf8');
+assert.ok(withheldUiSource.includes("'WITHHELD · NOT FOR SELF-GUIDED USE'"),'Withheld entry needs a visible status label');
+assert.ok(withheldUiSource.includes("'data-publication-status':withheld?'withheld':'listed'"),'Withheld state must be exposed to browser tests and assistive technology');
+assert.ok(withheldUiSource.includes('This entry is displayed for review only. Do not use it as a self-guided workout.'),'Withheld entry needs an explicit usage warning');
+const tailoredSafetyIds=['BFIT-00014','BFIT-00015','BFIT-00016','BFIT-00022','BFIT-00023','BFIT-00024','BFIT-00026','BFIT-00027','BFIT-00030','BFIT-00031','BFIT-00032','BFIT-00033','BFIT-00034','BFIT-00035','BFIT-00037','BFIT-00039','BFIT-00042','BFIT-00044','BFIT-00045','BFIT-00047','BFIT-00048'];
+for(const id of tailoredSafetyIds){const entry=snapshot.entries.find(item=>item.id===id);assert.ok(entry,'Missing targeted safety revision '+id);assert.notEqual(entry.safety,'Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.','Generic safety copy remains on '+id);}
+const tailoredSafetyRevisions={'BFIT-00005':/manufacturer-approved|approved by its manufacturer/i,'BFIT-00006':/clear the walking path|set the weight down/i,'BFIT-00011':/without swinging|set them down/i};
+for(const [id,pattern] of Object.entries(tailoredSafetyRevisions)){const entry=snapshot.entries.find(item=>item.id===id);assert.ok(entry&&pattern.test(entry.safety),'Missing movement-specific safety guidance on '+id);}
+const progressionRevisions={'BFIT-00016':/heel stays down/i,'BFIT-00024':/trunk begins to sway/i,'BFIT-00032':/one component at a time/i,'BFIT-00053':/contacts become heavy/i,'BFIT-00070':/thigh stays still/i,'BFIT-00079':/hips steady/i,'BFIT-00090':/landings become loud/i,'BFIT-00125':/step, turn and return/i,'BFIT-00203':/opposite-arm timing/i};
+for(const [id,pattern] of Object.entries(progressionRevisions)){const entry=snapshot.entries.find(item=>item.id===id);assert.ok(entry&&pattern.test(entry.harder),'Missing clearer progression cue on '+id);}
 const knownIds=new Set(snapshot.entries.map(e=>e.id));
 for(const file of ['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html']){
  for(const match of fs.readFileSync(file,'utf8').matchAll(/BFIT-\d{5}/g))assert.ok(knownIds.has(match[0]),'Unknown exercise reference '+match[0]+' in '+file);
@@ -47,6 +69,132 @@ assert.ok(!snapshot.entries.some(e=>['BFIT-00194','BFIT-00202'].includes(e.id)),
 assert.ok(fs.readFileSync(base+'feed-config.js','utf8').includes('new URL("catalog.json", document.baseURI)'),'Public refresh must use reviewed repository JSON');
 console.log('PASS all 18 Mobility Workout reference mappings and repository feed configuration');
 
+const libraryApp=fs.readFileSync(base+'app.js','utf8');
 for(const id of ['equipment-filter','area-filter'])assert.ok(html.includes('id="'+id+'"'),'Missing beginner discovery filter '+id);
-const libraryApp=fs.readFileSync(base+'app.js','utf8');for(const label of ['What it helps with','What you need','How to do it','What to look for','Make it easier'])assert.ok(libraryApp.includes(label),'Missing essential exercise-card label '+label);
+for(const id of ['muscle-filter','pattern-filter'])assert.ok(html.includes('id="'+id+'"'),'Missing exercise discovery filter '+id);
+for(const fragment of ["getElementById('muscle-filter')","getElementById('pattern-filter')","matchesMuscle(e,muscle.value)","matchesPattern(e,pattern.value)"])assert.ok(libraryApp.includes(fragment),'Missing filter behavior '+fragment);
+for(const label of ['What it helps with','What you need','How to do it','What to look for','Make it easier'])assert.ok(libraryApp.includes(label),'Missing essential exercise-card label '+label);
 console.log('PASS beginner exercise discovery controls and core card labels');
+
+// Expanded metadata batch BFIT-00031 through BFIT-00066.
+// Region-dependent recovery/mobility flows deliberately have no fixed muscle group.
+for(let n=31;n<=66;n++){
+ const id='BFIT-'+String(n).padStart(5,'0');
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(!['BFIT-00056','BFIT-00057'].includes(id)) assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.ok(!snapshot.entries.find(e=>e.id==='BFIT-00032').muscles_primary.concat(snapshot.entries.find(e=>e.id==='BFIT-00032').muscles_secondary).some(m=>/pector|chest/i.test(m)),'Optional push-up must not assign chest to canonical burpees');
+assert.ok(!snapshot.entries.find(e=>e.id==='BFIT-00063').muscles_primary.concat(snapshot.entries.find(e=>e.id==='BFIT-00063').muscles_secondary).some(m=>/biceps/i.test(m)),'Hanging knee raise must not be assigned biceps');
+console.log('PASS expanded editorial metadata BFIT-00031–00066');
+
+// Expanded metadata batch BFIT-00067 through BFIT-00106.
+// A session format (repeated sprints) intentionally does not assign a fixed muscle group.
+for(let n=67;n<=106;n++){
+ const id='BFIT-'+String(n).padStart(5,'0');
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(id!=='BFIT-00097') assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(e.safety&&!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00097').harder,/preserve full recovery/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00105').equipment,/Bodyweight/);
+assert.doesNotMatch(snapshot.entries.find(e=>e.id==='BFIT-00105').equipment,/dumbbell/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00077').safety,/catches|designated rest position/i);
+console.log('PASS expanded editorial metadata BFIT-00067–00106');
+
+// Expanded metadata batch BFIT-00107 through BFIT-00146.
+for(let n=107;n<=146;n++){
+ const id='BFIT-'+String(n).padStart(5,'0');
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(id!=='BFIT-00115') assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(e.safety&&!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00119').safety,/Never use an ordinary table/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00120').safety,/Do not improvise/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00123').harder,/do not add external weight/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00142').safety,/stop fully before dismounting/i);
+console.log('PASS expanded editorial metadata BFIT-00107–00146');
+
+// Expanded metadata batch BFIT-00147 through BFIT-00186.
+const sessionFormats=new Set(['BFIT-00166',...Array.from({length:11},(_,i)=>'BFIT-'+String(176+i).padStart(5,'0'))]);
+for(let n=147;n<=186;n++){
+ const id='BFIT-'+String(n).padStart(5,'0');
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(sessionFormats.has(id)) assert.equal(e.muscles_primary.length+e.muscles_secondary.length,0,'Session format should not claim a fixed muscle target '+id);
+ else assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(e.safety&&!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00158').equipment,/no anchor required/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00177').harder,/do not increase pace/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00184').harder,/do not automatically shorten recovery/i);
+console.log('PASS expanded editorial metadata BFIT-00147–00186');
+
+// Expanded metadata batch (40 existing IDs, excluding the reserved ID gaps).
+for(const id of ["BFIT-00193","BFIT-00195","BFIT-00196","BFIT-00197","BFIT-00198","BFIT-00199","BFIT-00200","BFIT-00201","BFIT-00203","BFIT-00204","BFIT-00205","BFIT-00206","BFIT-00207","BFIT-00208","BFIT-00209","BFIT-00210","BFIT-00211","BFIT-00212","BFIT-00213","BFIT-00214","BFIT-00215","BFIT-00216","BFIT-00217","BFIT-00218","BFIT-00219","BFIT-00220","BFIT-00221","BFIT-00222","BFIT-00223","BFIT-00224","BFIT-00225","BFIT-00226","BFIT-00227","BFIT-00228","BFIT-00187","BFIT-00188","BFIT-00189","BFIT-00190","BFIT-00191","BFIT-00192"]){
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ for(const field of ['movement_pattern','laterality','category','subtype','starting_position','setup','breathing','execution_feel']) assert.ok(e[field]?.trim(),'Missing '+field+' on '+id);
+ for(const field of ['muscles_primary','muscles_secondary','equipment_required','equipment_optional','equipment_alternatives','prerequisites']) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+id);
+ if(Number(id.slice(5))>=187&&Number(id.slice(5))<=192) assert.equal(e.muscles_primary.length+e.muscles_secondary.length,0,'Running session should not claim a fixed muscle target '+id);
+ else assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+ assert.ok(e.safety&&!e.safety.startsWith('Use the setup and amount of exercise specified in your guide.'),'Generic safety remains '+id);
+}
+assert.ok(!snapshot.entries.some(e=>e.safety.startsWith('Use the setup and amount of exercise specified in your guide.')),'Generic safety template remains');
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00218').safety,/live opponent/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00224').safety,/No jump is required/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00225').safety,/No jump is required/i);
+console.log('PASS expanded editorial metadata BFIT-00187–00228');
+
+// Final metadata batch and full-catalog structural gate.
+for(const id of ["BFIT-00229","BFIT-00230","BFIT-00231","BFIT-00232","BFIT-00233","BFIT-00234","BFIT-00235","BFIT-00236","BFIT-00237","BFIT-00238","BFIT-00239","BFIT-00240","BFIT-00241","BFIT-00242","BFIT-00243","BFIT-00244","BFIT-00245","BFIT-00246","BFIT-00247","BFIT-00248","BFIT-00249","BFIT-00250","BFIT-00251","BFIT-00252","BFIT-00253","BFIT-00254","BFIT-00255","BFIT-00256","BFIT-00257","BFIT-00258","BFIT-00259","BFIT-00260","BFIT-00261","BFIT-00262","BFIT-00263","BFIT-00264","BFIT-00265","BFIT-00266"]){
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ if(['BFIT-00232','BFIT-00265'].includes(id)) assert.equal(e.muscles_primary.length+e.muscles_secondary.length,0,'Non-targeted reference should not claim a fixed muscle target '+id);
+ else assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+}
+for(const e of snapshot.entries){
+ for(const field of ["movement_pattern","laterality","category","subtype","starting_position","setup","breathing","execution_feel"]) assert.ok(e[field]?.trim(),'Missing '+field+' on '+e.id);
+ for(const field of ["muscles_primary","muscles_secondary","equipment_required","equipment_optional","equipment_alternatives","prerequisites"]) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+e.id);
+}
+for(const id of ['BFIT-00251','BFIT-00254','BFIT-00255','BFIT-00261','BFIT-00263','BFIT-00264']){
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.match(e.setup+' '+e.prerequisites.join(' '),/in-person|staff-confirmed/i,'Machine setup restriction '+id);
+}
+for(const id of ['BFIT-00234','BFIT-00235','BFIT-00236','BFIT-00237','BFIT-00238','BFIT-00239','BFIT-00240','BFIT-00241','BFIT-00242','BFIT-00243','BFIT-00244']) assert.match(snapshot.entries.find(e=>e.id===id).safety,/Safe exit:/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00265').readiness,/^WITHHELD from self-guided beta/i);
+console.log('PASS full-catalog expanded metadata structure (264 stable entries)');
+
+// Current schema CSV must round-trip every structured list field.
+// Keep legacy parsing available, but never accept legacy/incomplete discovery
+// metadata as a replacement for a fully enriched release catalog.
+const requireFeed=createRequire(import.meta.url);
+const catalogFeed=requireFeed('../exercise-library/catalog-feed.js');
+const cleanCatalog=catalogFeed.assertCompleteDiscovery(catalogFeed.validate(snapshot));
+const csvCell=v=>'"'+String(Array.isArray(v)?JSON.stringify(v):v??'').replaceAll('"','""')+'"';
+const csvHeader=['schema_version','published_at',...catalogFeed.fields,...catalogFeed.metadataFields];
+const csvText=[csvHeader.map(csvCell).join(','),...cleanCatalog.entries.map(e=>[cleanCatalog.schema_version,cleanCatalog.published_at,...catalogFeed.fields.map(k=>e[k]),...catalogFeed.metadataFields.map(k=>e[k])].map(csvCell).join(','))].join('\r\n');
+assert.deepEqual(catalogFeed.parse(csvText),cleanCatalog,'Expanded catalog CSV round-trip must preserve all structured fields');
+const incomplete=structuredClone(cleanCatalog);incomplete.entries[0].movement_pattern='';
+assert.throws(()=>catalogFeed.assertCompleteDiscovery(incomplete),/Incomplete discovery metadata/);
+assert.throws(()=>catalogFeed.assertCompleteDiscovery({...cleanCatalog,entries:[]}),/Empty catalog/);
+assert.ok(fs.readFileSync(base+'app.js','utf8').includes('BFitCatalog.assertCatalogSuccessor(next,current)'),'Refresh must reject incomplete metadata');
+console.log('PASS expanded CSV round-trip and complete discovery refresh guard');
+
+const missingId=structuredClone(cleanCatalog);missingId.entries.pop();
+assert.throws(()=>catalogFeed.assertCatalogSuccessor(missingId,cleanCatalog),/Missing existing catalog ID/);
+const clearedWithholding=structuredClone(cleanCatalog);clearedWithholding.entries.find(e=>e.id==='BFIT-00265').readiness='Beginner';
+assert.throws(()=>catalogFeed.assertCatalogSuccessor(clearedWithholding,cleanCatalog),/Unapproved withheld status change/);
+assert.equal(catalogFeed.assertCatalogSuccessor(cleanCatalog,cleanCatalog),cleanCatalog);
+console.log('PASS refresh preserves stable IDs and withheld restrictions');

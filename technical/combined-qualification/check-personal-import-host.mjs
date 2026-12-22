@@ -34,7 +34,15 @@ const get = async path => {
   return redirected;
 };
 
-assert.equal(review.kind, "private-personal-import-candidate");
+const libraryRehearsal=review.kind==="private-exercise-library-candidate";
+assert(review.kind==="private-personal-import-candidate"||libraryRehearsal);
+if(libraryRehearsal){
+ assert.equal(target,"rehearsal");
+ assert.equal(review.parentSeal,"5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1");
+ assert.equal(review.candidateSeal,"6b8501c3380188ccd982c3ccc505df468fb2e84dfc3dd0e501e0e5df1d796a17");
+ assert.equal(review.baselineReviewRequired,true);
+ assert.equal(hash(readFileSync(candidate+"/app/package-inventory.json")),review.candidateSeal);
+}
 assert.equal(review.stagingOrigin, "https://bfit-host-rehearsal.trainwithbfit.workers.dev");
 assert.deepEqual(review.allowedOrigins, ["https://bfit-app.trainwithbfit.workers.dev", "https://bfit-host-rehearsal.trainwithbfit.workers.dev"]);
 if (target === "rehearsal") {
@@ -93,6 +101,21 @@ assert.equal(cohort.id, review.cohort.id);
 assert(cohort.entries.some(entry => entry.path === "runtime/guest-record-authority.mjs"));
 assert(cohort.entries.some(entry => entry.path === "shared/workout-import/guest-authority-snapshot-validator.mjs"));
 assert(cohort.entries.some(entry => entry.path === "shared/workout-import/personal-records.mjs"));
+if(libraryRehearsal){
+ const paths=["index.html","catalog.json","app.js","catalog-feed.js","feed-config.js","glossary.js"].map(n=>"exercise-library/"+n);
+ assert(paths.every(path=>cohort.entries.some(entry=>entry.path===path)));
+ assert.equal(cohort.entries.length,174);
+ const shell=await get("app/shell.mjs");assert.equal(shell.status,200);
+ assert.equal((await shell.text()).split('"Find an exercise","../exercise-library/index.html"').length,3);
+ const page=await get("exercise-library/index.html");assert.equal(page.status,200);
+ const html=await page.text();assert(html.includes("Back to BFit App"));
+ const response=await get("exercise-library/catalog.json");assert.equal(response.status,200);
+ const catalog=await response.json();
+ assert.equal(catalog.entries.length,264);
+ assert.equal(catalog.entries.filter(e=>!/^WITHHELD/.test(e.readiness)).length,263);
+ const embedded=html.match(/<script type="application\/json" id="catalog">([\s\S]*?)<\/script>/);
+ assert(embedded);assert.deepEqual(JSON.parse(embedded[1]),catalog);
+}
 
 let verified = 0;
 for (let i = 0; i < inventory.entries.length; i += 12) {

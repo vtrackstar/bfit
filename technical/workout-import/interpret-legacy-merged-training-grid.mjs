@@ -82,7 +82,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
         const sectionStart=sectionStarts.filter(start=>start<=group.start).sort((a,b)=>b-a)[0]??group.start;
         const titleCell=cells.get((weekRow-2)+":"+sectionStart);
         const sectionTitle=text(titleCell?.value)||null;
-        const setDetails=[],sourceCells=[];
+        const setDetails=[],summaryDetails=[],sourceCells=[];
         const addSource=(cell,field)=> {
           if(!cell)return;
           used.add(cell.address);
@@ -98,6 +98,12 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
           const loadCell=cells.get(dataRow+":"+slot.column)??null;
           const repsCell=cells.get(dataRow+":"+(slot.column+1))??null;
           if(!loadCell&&!repsCell)continue;
+          const rawLoad=loadCell?.value??null,rawReps=repsCell?.value??null;
+          if(/^total$/i.test(text(rawLoad))||/^total$/i.test(text(rawReps))){
+            summaryDetails.push({sourceWorksheetRow:dataRow,loadRaw:rawLoad,repsRaw:rawReps,sourceCells:[loadCell?.address??null,repsCell?.address??null].filter(Boolean)});
+            addSource(loadCell,"summaryLoad");addSource(repsCell,"summaryReps");
+            continue;
+          }
           const formulaInSet=!!loadCell&&cellKind(loadCell)!=="literal" || !!repsCell&&cellKind(repsCell)!=="literal";
           const loadRaw=formulaInSet?null:(loadCell?.value??null);
           let repsRaw=formulaInSet?null:(repsCell?.value??null);
@@ -138,6 +144,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
         const sourceRow=nextSourceRow++;
         const noteParts=[];
         if(sectionTitle)noteParts.push("Section: "+sectionTitle);
+        if(summaryDetails.length)noteParts.push("Source Total summary row retained separately; it is not counted as a set.");
         if(setDetails.some(item=>item.each))noteParts.push("Source uses E/each notation; confirm whether this means per side or another basis.");
         if(setDetails.some(item=>item.loadValue!==null))noteParts.push("Numeric load values are present, but the workbook does not state a load unit.");
         if(setDetails.some(item=>item.loadRaw!==null&&item.loadRaw!==""&&item.loadValue===null))noteParts.push("Text load notation is preserved as written and needs coach interpretation.");
@@ -159,7 +166,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
           reps:sameReps?repsValues[0]:null,
           repsRange:allRepsKnown&&!sameReps?[Math.min(...repsValues),Math.max(...repsValues)]:null,
           kind,
-          setDetails,
+          setDetails,summaryDetails,
           notes:noteParts.join(" | "),
           purpose:sectionTitle??null
         };
@@ -174,7 +181,7 @@ export function interpretLegacyMergedTrainingGrid(sheet) {
             kindInferred:kind!=="other",
             loadUnitRequired:setDetails.some(item=>item.loadValue!==null),
             eachNotationNeedsReview:setDetails.some(item=>item.each),
-            setDetails
+            setDetails,summaryDetails
           }
         });
       }

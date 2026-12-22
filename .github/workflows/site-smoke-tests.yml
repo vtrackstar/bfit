@@ -51,7 +51,7 @@ jobs:
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install chromium
       - name: Check shared design across all public pages
         run: node scripts/bfit-design-browser.mjs
       - name: Check desktop and mobile page loads
@@ -106,7 +106,7 @@ jobs:
           test ! -e package.json && test ! -e package-lock.json
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install chromium
       - name: Verify independent public user journeys
         run: node scripts/purpose-journey-flows.mjs
       - name: Measure contextual visual priorities
@@ -147,7 +147,7 @@ jobs:
           test ! -e package.json && test ! -e package-lock.json
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install chromium
       - name: Test 5K in Chromium
         run: node scripts/first-5k-flows.mjs
       - name: Save 5K browser evidence

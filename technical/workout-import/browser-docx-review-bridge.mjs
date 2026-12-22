@@ -1,6 +1,7 @@
 import { assembleParagraphWorkoutDocxReviewDraft } from "./interpret-paragraph-workout-docx.mjs";
 import { readBrowserDocxFile } from "./browser-docx-reader.mjs";
 import { assembleDocxReviewDraft } from "./assemble-docx-review-draft.mjs";
+import { interpretWeeklyMatrixWorkbookSheet, assembleWeeklyMatrixReviewDraft } from "./interpret-weekly-matrix-xlsx.mjs";
 
 const ALIASES = Object.freeze({
   id:"sourceId", "source id":"sourceId", date:"date", day:"day", week:"week", phase:"phase",
@@ -121,12 +122,87 @@ export function normalizeBrowserDocxReviewBlocks(document, options = {}) {
   return {disposition:output.some(block=>block.disposition==="HOLD")?"HOLD":"REVIEW_REQUIRED",blocks:output,issues,authority:"none"};
 }
 
-export async function assembleBrowserDocxReviewDraft(file, options = {}) {
-  const document = await readBrowserDocxFile(file);
-  if (document.status !== "REVIEW_REQUIRED") return {
-    status:"HOLD",reason:document.reason??"DOCX extraction failed",document,normalized:null,draft:null,
+const DOCX_WEEKDAY_HEADERS=new Set(["monday","mon","tuesday","tue","tues","wednesday","wed","wednesday/saturday","wednesday / saturday","thursday","thu","thur","friday","fri","saturday","sat","sunday","sun"]);
+const isDocxWeekLabel=value=>/^(?:week\s*)?\d+(?:\s*\([^)]*\))?$/i.test(String(value??"").trim());
+const hasDocxAmPmDayOverview=(rows,headerIndex,dayColumns)=>{
+  const overview=rows[headerIndex+1],week=rows[headerIndex+2];
+  const weekLabel=String(week?.cells?.[0]?.text??"").trim();
+  if(!overview||!/^week\s*\d+/i.test(weekLabel))return false;
+  const values=dayColumns.map(item=>String(overview.cells?.[item.column-1]?.text??"").trim()).filter(Boolean);
+  const explicit=values.filter(value=>/^\s*(?:AM|PM)(?:\s*\(\d+\))?\s*:/i.test(value));
+  return values.length>=4&&explicit.length>=4;
+};
+
+
+export function assembleDocxWeeklyMatrixReviewFromDocument(document,options={}){
+  if(!document||document.sourceKind!=="docx"||!Array.isArray(document.blocks))return null;
+  for(const block of document.blocks){
+    if(block.kind!=="table")continue;
+    const rows=block.table?.rows??[];
+    const headerCandidates=[];
+    for(let rowIndex=0;rowIndex<Math.min(10,rows.length);rowIndex++){
+      const dayColumns=[];
+      for(const [column,cell] of (rows[rowIndex].cells??[]).entries()){
+        const label=String(cell.text??"").trim().toLowerCase().replace(/\s+/g," ");
+        if(DOCX_WEEKDAY_HEADERS.has(label))dayColumns.push({column:column+1,label});
+      }
+      if(dayColumns.length>=4&&dayColumns.length<=7)headerCandidates.push({rowIndex,dayColumns});
+    }
+    if(headerCandidates.length!==1)continue;
+    const {rowIndex:headerIndex}=headerCandidates[0];
+    if(hasDocxAmPmDayOverview(rows,headerIndex,headerCandidates[0].dayColumns))continue;
+    const dataRows=rows.slice(headerIndex+1);
+    const hasExplicitWeek=dataRows.some(row=>isDocxWeekLabel(row.cells?.[0]?.text));
+    const paragraphsBefore=document.blocks.filter(item=>item.kind==="paragraph"&&item.order<block.order&&item.paragraph?.text?.trim());
+    const gppPreamble=paragraphsBefore.some(item=>/^GPP\s*[-–]/i.test(item.paragraph.text.trim()));
+    const firstHeader=String(rows[headerIndex].cells?.[0]?.text??"").trim();
+    const contextLabel=String(rows[headerIndex+1]?.cells?.[0]?.text??"").trim();
+    if(gppPreamble&&/^d$/i.test(firstHeader)&&/^w$/i.test(contextLabel))continue;
+    const paragraphLabel=paragraphsBefore.find(item=>/^GPP\s*[-–]/i.test(item.paragraph.text.trim()))?.paragraph?.text?.trim()
+      ??paragraphsBefore[0]?.paragraph?.text?.trim()??"";
+    const defaultPeriodLabel=hasExplicitWeek?"":String(options.defaultPeriodLabel??paragraphLabel).trim();
+    if(!hasExplicitWeek&&!defaultPeriodLabel)continue;
+    const sheet={
+      name:"DOCX table "+(block.order+1),hidden:false,hiddenColumns:[],mergedRanges:[],
+      rows:rows.map((row,rowIndex)=>({
+        row:rowIndex+1,hidden:false,
+        cells:(row.cells??[]).map((cell,columnIndex)=>({
+          address:null,row:rowIndex+1,column:columnIndex+1,
+          value:String(cell.text??""),rawType:"inlineStr",formula:null,
+          sourceBlock:block.order,sourceTableRow:rowIndex+1
+        }))
+      }))
+    };
+    const review=interpretWeeklyMatrixWorkbookSheet(sheet,{
+      sourceKind:"docx",defaultPeriodLabel:defaultPeriodLabel||undefined,sourceBlock:block.order
+    });
+    if(review.status!=="REVIEW_REQUIRED")continue;
+    review.sourceNotes=[
+      ...document.blocks.filter(item=>item.kind==="paragraph"&&item.paragraph?.text?.trim()).map(item=>({
+        sourceBlock:item.order,style:item.paragraph.style??"Paragraph",text:item.paragraph.text
+      })),
+      ...(review.sourceNotes??[])
+    ];
+    const assembly=assembleWeeklyMatrixReviewDraft(review,{
+      ...options,sourceKind:"docx",sourceLayout:"docx-weekly-matrix",sourceBlock:block.order
+    });
+    if(assembly.status!=="REVIEW_REQUIRED")continue;
+    return {
+      status:"REVIEW_REQUIRED",reason:null,document,normalized:null,
+      workoutProfileReview:review,assembly,draft:assembly.draft,
+      authority:"none",saveAuthorized:false,executionAuthorized:false
+    };
+  }
+  return null;
+}
+
+export function assembleDocxReviewFromDocument(document, options = {}) {
+  if (document?.status !== "REVIEW_REQUIRED") return {
+    status:"HOLD",reason:document?.reason??"DOCX extraction failed",document,normalized:null,draft:null,
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
+  const weeklyMatrix=assembleDocxWeeklyMatrixReviewFromDocument(document,options);
+  if(weeklyMatrix)return weeklyMatrix;
   const weekdayNames=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
   const hasWideWeekdayTable=document.blocks.some(block=>{
     if(block.kind!=="table")return false;
@@ -134,9 +210,31 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
     const tableText=String(typeof block.table.text==="string"&&block.table.text.trim()?block.table.text:rows.map(row=>(row.cells??[]).map(cell=>String(cell.text??"")).join("\t")).join("\n")).toLowerCase();
     return rows.some(row=>(row.cells??[]).length>=5)&&weekdayNames.filter(day=>tableText.includes(day)).length>=3;
   });
-  const paragraphDraft=hasWideWeekdayTable?{status:"HOLD"}:assembleParagraphWorkoutDocxReviewDraft(document);
+  const hasAmPmDayOverview=document.blocks.some(block=>{
+    if(block.kind!=="table")return false;
+    const rows=block.table?.rows??[];
+    for(let rowIndex=0;rowIndex<Math.min(10,rows.length);rowIndex++){
+      const dayColumns=[];
+      for(const [column,cell] of (rows[rowIndex].cells??[]).entries()){
+        const label=String(cell.text??"").trim().toLowerCase().replace(/\s+/g," ");
+        if(DOCX_WEEKDAY_HEADERS.has(label))dayColumns.push({column:column+1,label});
+      }
+      if(dayColumns.length>=4&&dayColumns.length<=7&&hasDocxAmPmDayOverview(rows,rowIndex,dayColumns))return true;
+    }
+    return false;
+  });
+  const hasGppWeekdayTable=document.blocks.some(block=>{
+    if(block.kind!=="table")return false;
+    const rows=block.table?.rows??[];
+    const header=String(rows[0]?.cells?.[0]?.text??"").trim();
+    const context=String(rows[1]?.cells?.[0]?.text??"").trim();
+    const hasGppPreamble=document.blocks.some(item=>item.kind==="paragraph"&&item.order<block.order&&/^GPP\s*[-–]/i.test(item.paragraph?.text?.trim()??""));
+    return hasGppPreamble&&/^d$/i.test(header)&&/^w$/i.test(context);
+  });
+  const paragraphDraft=(!hasWideWeekdayTable||hasGppWeekdayTable||hasAmPmDayOverview)?assembleParagraphWorkoutDocxReviewDraft(document):{status:"HOLD"};
   if(paragraphDraft.status==="REVIEW_REQUIRED")return {
     status:paragraphDraft.status,reason:null,document,normalized:null,assembly:paragraphDraft,
+    sourceLayout:hasAmPmDayOverview?"docx-day-overview-weekly-table":"docx-paragraph-weekly-table",
     draft:paragraphDraft.draft,workoutProfileReview:{profile:"paragraph-and-weekly-table-workout"},
     authority:"none",saveAuthorized:false,executionAuthorized:false
   };
@@ -150,4 +248,9 @@ export async function assembleBrowserDocxReviewDraft(file, options = {}) {
     status:assembly.status,reason:assembly.reason??null,document,normalized,assembly,
     draft:assembly.draft??null,authority:"none",saveAuthorized:false,executionAuthorized:false
   };
+}
+
+export async function assembleBrowserDocxReviewDraft(file, options = {}) {
+  const document = await readBrowserDocxFile(file);
+  return assembleDocxReviewFromDocument(document,options);
 }

@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const root="../../artifacts/unified-progress/candidate/";
+const {exerciseIndex,classifyExercise,derivePersonalProgress,nutrientSeries}=await import(root+"app/personal-progress-read-model.mjs");
+const catalog=JSON.parse(readFileSync(new URL(root+"exercise-library/catalog.json",import.meta.url)));
+const index=exerciseIndex(catalog);
+assert.equal(classifyExercise(index,"Goblet Squat").id,"BFIT-00001");
+assert.equal(classifyExercise(index,"Wall Push-Up").status,"ambiguous");
+assert.equal(classifyExercise(index,"Easy recreational swimming").status,"withheld");
+assert.equal(classifyExercise(index,"Goblet Squat",{changed:true}).status,"changed-identity");
+assert.equal(classifyExercise(index,"Not in library").status,"unmatched");
+assert.equal(classifyExercise(null,"Goblet Squat").status,"catalog-unavailable");
+const missing=derivePersonalProgress({status:"missing"},catalog,"2026-12-21",7);
+assert.equal(missing.training.status,"missing");assert.equal(missing.nutrition.status,"missing");
+const empty=derivePersonalProgress({status:"ready",snapshot:{schema:1,revision:0,quarantined:false,rows:[]}},catalog,"2026-12-21",30);
+assert.equal(empty.training.status,"missing");assert.equal(empty.nutrition.status,"missing");
+const held=derivePersonalProgress({status:"ready",snapshot:{schema:1,revision:0,quarantined:true,rows:[]}},catalog,"2026-12-21",7);
+assert.equal(held.training.status,"review-required");
+const owner="device-12345678-1234-4123-8123-123456789abc";
+const {emptyBundle,encodeBundle}=await import(root+"nutrition/nutrition-local-adapter.mjs");
+const {scaleServing,note}=await import(root+"nutrition/nutrition-core.mjs");
+const b=emptyBundle(owner);
+const f={id:"fixture",version:"v1",name:"Fixture",state:"prepared",source:{kind:"fixture",record:"fixture",revision:"1"},basis:{amount:1,unit:"serving",label:"1 serving"},nutrients:{kcal:100,protein_g:5,carbs_g:10,fat_g:4}};
+b.nutrition.diary.showNumbers=true;
+b.nutrition.diary.entries=[{id:"a",date:"2026-12-21",meal:"Lunch",item:scaleServing(f,1,"serving")},{id:"b",date:"2026-12-20",meal:"Dinner",item:note("Unknown")}];
+const observed={status:"ready",snapshot:{schema:1,revision:4,quarantined:false,rows:[["bfit-nutrition-v1:"+owner,encodeBundle(b,owner)]]}};
+const before=JSON.stringify(observed),v=derivePersonalProgress(observed,catalog,"2026-12-21",7);
+assert.equal(v.nutrition.overview.loggedDays,2);assert.equal(v.nutrition.overview.metrics.kcal.days,1);assert.equal(v.nutrition.overview.metrics.kcal.average,100);assert.equal(v.training.status,"missing");
+assert.equal(JSON.stringify(observed),before);
+b.nutrition.diary.showNumbers=false;observed.snapshot.rows[0][1]=encodeBundle(b,owner);
+assert.equal(derivePersonalProgress(observed,catalog,"2026-12-21",30).nutrition.overview.metrics,null);
+observed.snapshot.rows.push(["bfit-personal-programs-v1","invalid"]);
+const isolated=derivePersonalProgress(observed,catalog,"2026-12-21",7);assert.equal(isolated.training.status,"review-required");assert.equal(isolated.nutrition.status,"ready");
+console.log("PASS unified progress metadata, ambiguity, missing/quarantined, nutrient coverage, privacy preference and domain isolation");
+
+const plotted=nutrientSeries(v.nutrition.days,"kcal","2026-12-21");
+assert.equal(plotted.length,7);assert.deepEqual(plotted.at(-1),{date:"2026-12-21",today:true,confirmed:false,status:"known",value:100,subtotal:null});assert.equal(plotted.at(-2).status,"unavailable");assert.equal(plotted.at(-2).value,null);assert.equal(plotted[0].status,"unlogged");assert.equal(plotted[0].value,null);
+assert.equal(nutrientSeries([{date:"2026-12-21",entries:2,summary:{nutrients:{kcal:{total:null,knownSubtotal:100,missingItems:1}}}}],"kcal","2026-12-21")[0].subtotal,100);
+assert.equal(nutrientSeries([{date:"2026-12-21",entries:1,summary:{nutrients:{kcal:{total:0,knownSubtotal:0,missingItems:0}}}}],"kcal","2026-12-21")[0].value,0);
+console.log("PASS chart series distinguishes zero, unknown, unlogged and current day");
+
+const {transition}=await import(root+"nutrition/nutrition-local-adapter.mjs");
+let completed=transition({...b,nutrition:{...b.nutrition,diary:{...b.nutrition.diary,showNumbers:true}}},owner,b.revision,{type:"diary",action:{type:"confirm-day",date:"2026-12-21",value:true}},{today:"2026-12-21"});
+completed=transition(completed,owner,completed.revision,{type:"diary",action:{type:"confirm-day",date:"2026-12-20",value:true}},{today:"2026-12-21"});
+const progressInput={status:"ready",snapshot:{schema:1,revision:5,quarantined:false,rows:[["bfit-nutrition-v1:"+owner,encodeBundle(completed,owner)]]}};
+const completedProgress=derivePersonalProgress(progressInput,catalog,"2026-12-21",7).nutrition;
+assert.equal(completedProgress.overview.confirmedDays,2);assert.deepEqual(completedProgress.overview.confirmedMetrics.kcal,{days:1,average:100});assert.equal(nutrientSeries(completedProgress.days,"kcal","2026-12-21").at(-2).confirmed,true);assert.equal(nutrientSeries(completedProgress.days,"kcal","2026-12-21").at(-2).value,null);
+completed=transition(completed,owner,completed.revision,{type:"diary",action:{type:"show-numbers",value:false}},{today:"2026-12-21"});progressInput.snapshot.rows[0][1]=encodeBundle(completed,owner);
+const hidden=derivePersonalProgress(progressInput,catalog,"2026-12-21",30).nutrition;assert.equal(hidden.overview.confirmedDays,2);assert.equal(hidden.overview.confirmedMetrics,null);assert.equal(hidden.overview.metrics,null);assert.ok(hidden.days.every(d=>d.summary===null));
+console.log("PASS confirmed-only Progress metrics with unknown nutrient coverage and numbers hidden");
+
+const quarter=derivePersonalProgress(progressInput,catalog,"2026-12-21",90).nutrition;
+assert.equal(quarter.overview.days,90);assert.equal(quarter.days.length,90);assert.equal(new Set(quarter.days.map(d=>d.date)).size,90);assert.equal(quarter.overview.loggedDays,2);assert.equal(quarter.overview.confirmedDays,2);assert.equal(quarter.overview.metrics,null);
+console.log("PASS 90-day nutrition disjoint range, confirmed coverage and privacy");
+
+const lifetime=derivePersonalProgress(progressInput,catalog,"2026-12-21","all");assert.equal(lifetime.nutrition.status,"training-only");assert.equal(lifetime.training.status,"missing");
+console.log("PASS all-time training range does not expose lifetime nutrition metrics");

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
+import { prepareBrowserPersonalImport, prepareReviewedPersonalProgramCandidate, prepareApprovedPersonalReviewDraft, savePreparedBrowserPersonalImport } from "./browser-personal-import.mjs";
 
 const bytes = new TextEncoder().encode(
   "id,day,session,exercise,sets,reps\n" +
@@ -54,12 +54,17 @@ assert.equal(noImplicitSave.status, "SAVED");
 assert.equal(noImplicitSave.readback.programs.length, 1);
 assert.equal(noImplicitSave.readback.attempts.length, 0);
 
-const stale = await savePreparedBrowserPersonalImport(prepared, {
+const rebasedPrepared = {
+  ...prepared,
+  program: { ...prepared.program, id: "bfit-import-rebased", name: "Rebased after review" }
+};
+const rebased = await savePreparedBrowserPersonalImport(rebasedPrepared, {
   idb: {}, expectedRevision: 0, inspectAuthority, mutateAuthority
 });
-assert.equal(stale.ok, false);
-assert.equal(stale.status, "REVIEW_REQUIRED");
-assert.match(stale.error, /changed/i);
+assert.equal(rebased.ok, true);
+assert.equal(rebased.status, "SAVED");
+assert.equal(rebased.revision, 2);
+assert.equal(rebased.readback.programs.length, 2);
 
 const noMetric = await prepareBrowserPersonalImport(file, {
   name: "No Metric",
@@ -166,8 +171,81 @@ const trainingPlanSaved=await savePreparedBrowserPersonalImport(trainingPlanPrep
   idb:{},expectedRevision:1,inspectAuthority,mutateAuthority
 });
 assert.equal(trainingPlanSaved.ok,true);
-assert.equal(trainingPlanSaved.readback.programs.length,2);
-assert.equal(trainingPlanSaved.readback.programs[1].source.trainingPlan.schedule.length,56);
-assert.equal(trainingPlanSaved.readback.programs[1].source.trainingPlan.nonExecutableRows[0].sourceRow,101);
+assert.equal(trainingPlanSaved.readback.programs.length,3);
+assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.schedule.length,56);
+assert.equal(trainingPlanSaved.readback.programs[2].source.trainingPlan.nonExecutableRows[0].sourceRow,101);
 
-console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction and incomplete-row recovery");
+// A successful write response and matching program ID are insufficient if the
+// subsequent local read returns a truncated or altered imported record.
+let readbackInspection=0;
+const alteredProgram={...prepared.program,name:"Truncated readback"};
+const mismatchedReadback=await savePreparedBrowserPersonalImport(prepared,{
+  idb:{},expectedRevision:0,
+  inspectAuthority:async()=>{
+    readbackInspection++;
+    return {status:"ready",snapshot:readbackInspection===1
+      ?{schema:1,revision:0,quarantined:false,rows:[]}
+      :{schema:1,revision:1,quarantined:false,rows:[
+        ["bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[alteredProgram]})],
+        ["bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[]})]
+      ]}};
+  },
+  mutateAuthority:async()=>({ok:true,revision:1,programId:prepared.program.id})
+});
+assert.equal(mismatchedReadback.ok,false);
+assert.equal(mismatchedReadback.status,"REVIEW_REQUIRED");
+assert.match(mismatchedReadback.error,/complete reviewed program/);
+
+// JSON object key order is not meaningful. A valid authority readback with the
+// same full record in a different key order must still confirm the save.
+const reverseKeys=value=>{
+  if(Array.isArray(value))return value.map(reverseKeys);
+  if(value&&typeof value==="object"){
+    return Object.fromEntries(Object.keys(value).reverse().map(key=>[key,reverseKeys(value[key])]));
+  }
+  return value;
+};
+let reorderedInspection=0;
+const reorderedReadback=await savePreparedBrowserPersonalImport(prepared,{
+  idb:{},expectedRevision:0,
+  inspectAuthority:async()=>{
+    reorderedInspection++;
+    const rows=reorderedInspection===1?[]:[
+      ["bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[reverseKeys(prepared.program)]})],
+      ["bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[]})]
+    ];
+    return {status:"ready",snapshot:{schema:1,revision:reorderedInspection===1?0:1,quarantined:false,rows}};
+  },
+  mutateAuthority:async(_idb,{decide})=>{
+    const map=new Map();
+    const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,String(value)),removeItem:key=>map.delete(key)};
+    const result=decide(storage);
+    return {...result,revision:1};
+  }
+});
+assert.equal(reorderedReadback.ok,true);
+assert.equal(reorderedReadback.status,"SAVED");
+
+const compositeRow={
+  sourceRow:2,exercise:"Monday combined workout block",kind:"other",metric:null,
+  prescription:{protocol:"AM: strength block / PM: conditioning block"},
+  reviewIssues:[{code:"SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW",severity:"hold"}],
+  sourceDetails:{additionalFields:{sourceKind:"docx-weekly-matrix"}}
+};
+const compositeDraft={sessions:[{sourceSessionLabel:"Week 1 / Monday",sourceRows:[compositeRow],movements:[compositeRow]}],unassignedRows:[]};
+const compositeBlocked=prepareApprovedPersonalReviewDraft(compositeDraft,{approvedSourceRows:[2]});
+assert.equal(compositeBlocked.status,"HOLD");
+const compositeAccepted=prepareApprovedPersonalReviewDraft(compositeDraft,{approvedSourceRows:[2],manualBlockAcceptedSourceRows:[2]});
+assert.equal(compositeAccepted.status,"REVIEW_REQUIRED");
+assert.equal(compositeAccepted.reviewDraft.sessions[0].sourceRows[0].reviewIssues.length,0);
+assert.equal(compositeAccepted.reviewDraft.sessions[0].movements[0].reviewIssues.length,0);
+assert.equal(compositeAccepted.reviewDraft.sessions[0].movements[0].sourceDetails.additionalFields.manualBlockAcceptedAsWorkoutBlock,true);
+const compositeOtherIssue=prepareApprovedPersonalReviewDraft({
+  sessions:[{sourceRows:[{...compositeRow,reviewIssues:[...compositeRow.reviewIssues,{code:"MISSING_EXERCISE",severity:"hold"}]}],movements:[{...compositeRow,reviewIssues:[...compositeRow.reviewIssues,{code:"MISSING_EXERCISE",severity:"hold"}]}]}],
+  unassignedRows:[]
+},{approvedSourceRows:[2],manualBlockAcceptedSourceRows:[2]});
+assert.equal(compositeOtherIssue.status,"HOLD");
+const compositeWrongRow=prepareApprovedPersonalReviewDraft(compositeDraft,{approvedSourceRows:[2],manualBlockAcceptedSourceRows:[3]});
+assert.equal(compositeWrongRow.status,"HOLD");
+
+console.log("PASS browser Personal import preparation, explicit save, readback, stale revision, session correction, incomplete-row recovery and explicit composite-block acceptance");

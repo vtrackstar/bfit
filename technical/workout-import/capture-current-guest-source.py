@@ -15,8 +15,8 @@ _fetch = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_fetch)
 get, sha256 = _fetch.get, _fetch.sha256
 
-SEAL = "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
-COHORT = "06ae6288ca56bcbc296832da1e10e4a89af1ee06e93ef6010c73a9c2e483f2bc"
+SEAL = "5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1"
+COHORT = "df533d84abea509a6a0e6903193144772f16c67cc4e384daf86801b916303380"
 INVENTORY = "app/package-inventory.json"
 SELECTED = (
     "app/index.html",
@@ -57,7 +57,7 @@ def run():
     entries = json.loads(raw)["entries"]
     print("Observed live guest inventory entry count:", len(entries), flush=True)
     print("Observed live guest inventory paths:", json.dumps([entry.get("path") for entry in entries]), flush=True)
-    assert len(entries) == 218 and len({entry["path"] for entry in entries}) == 218
+    assert len(entries) == 228 and len({entry["path"] for entry in entries}) == 228
     by_path = {entry["path"]: entry for entry in entries}
     assert set(SELECTED) <= set(by_path)
     for entry in entries:
@@ -100,12 +100,24 @@ def run():
     assert first.startswith("const COHORT=") and first.endswith(";")
     cohort = json.loads(first[len("const COHORT="):-1])
     print("Observed live offline cohort:", cohort["id"], "entries:", len(cohort["entries"]), flush=True)
-    assert cohort["id"] == COHORT and len(cohort["entries"]) == 163
     cohort_paths = [entry["path"] for entry in cohort["entries"]]
-    assert len(set(cohort_paths)) == 163
+    print("Observed live offline cohort paths:", json.dumps(cohort_paths), flush=True)
+    print("Observed download metadata:", json.dumps(json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))), flush=True)
+    assert cohort["id"] == COHORT and len(cohort_paths) == 173
+    assert len(set(cohort_paths)) == 173
+    # These two screens are local-only backup/verification tools. They do not
+    # activate accounts, cloud sync, or cross-device restore.
+    assert "app/data-transfer.html" in cohort_paths
+    assert "app/data-transfer.mjs" in cohort_paths
+    assert "app/combined-local-archive.html" in cohort_paths
     assert "app/account.html" not in cohort_paths
+    assert not any(
+        path.startswith(("account/", "auth/", "provider/"))
+        or path.startswith("app/account")
+        for path in cohort_paths
+    )
     download_info = json.loads((output / "install/download-info.json").read_text(encoding="utf-8"))
-    assert download_info["files"] == 163
+    assert download_info["files"] == 173 and download_info["releaseAdmission"] is False
 
     archive = pathlib.Path("bfit-current-guest-source.zip")
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as z:

@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "status": "diagnostic-only",
+  "releaseAdmission": false,
+  "entries": [
+    "technical/nutrition/diary-preview.html",
+    "technical/nutrition/habit-preview.html",
+    "technical/nutrition/nutrition-preview.html"
+  ],
+  "assets": [
+    "assets/bfit-design.css",
+    "technical/nutrition/diary-preview.html",
+    "technical/nutrition/diary-preview.mjs",
+    "technical/nutrition/diary-core.mjs",
+    "technical/nutrition/diary-history.mjs",
+    "technical/nutrition/nutrition-core.mjs",
+    "technical/nutrition/habit-preview.html",
+    "technical/nutrition/habit-preview.mjs",
+    "technical/nutrition/habit-core.mjs",
+    "technical/nutrition/nutrition-habits.json",
+    "technical/nutrition/food-search.mjs",
+    "technical/nutrition/nutrition-preview.html",
+    "technical/nutrition/full-preview-bridge.mjs"
+  ],
+  "optionalExistingNavigation": [
+    "./",
+    "guides/understanding-macros/",
+    "technical/nutrition/reminder-settings-preview.html",
+    "technical/nutrition/coach-share-preview.html"
+  ],
+  "exclude": [
+    "supporting-habits.draft.json",
+    "nutrition-local-adapter.mjs",
+    "nutrition-backup-review.mjs",
+    "diary-storage-contract.mjs",
+    "private records",
+    "test files",
+    "source workbooks",
+    "credentials",
+    "source-reviewed-foods.draft.json",
+    "full-session-preview.html",
+    "full-session-preview.mjs",
+    "shared-session.fixture.mjs"
+  ],
+  "notes": "Candidate preview asset closure only. Existing app packager/worker and explicit approved content required before activation. No new cache or worker. Optional settings and coach pages are online-only diagnostics, excluded from offline runtime closure; final offline UI must suppress unavailable links or provide clear fallback. Loopback-only bridge returns null outside explicit full rehearsal; no production authority."
+}

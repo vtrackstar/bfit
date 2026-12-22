@@ -5,13 +5,12 @@ export function legacyMergedGridTests(){
 const tests=[];
 const test=(name,fn)=>{try{if(!fn())throw Error("assertion");tests.push({name,pass:true});}catch(error){tests.push({name,pass:false,error:String(error)});}};
 const col=n=>{let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
-const makeSheet=()=>{
+const makeSheet=(weekRows=[11,24,37])=>{
  const rows=new Map(),merges=[];
  const put=(row,column,value,rawType=typeof value==="number"?"n":"inlineStr")=>{
   if(!rows.has(row))rows.set(row,{row,hidden:false,cells:[]});
   rows.get(row).cells.push({address:col(column)+row,row,column,value,rawType,formula:null});
  };
- const weekRows=[11,24,37];
  for(let block=0;block<weekRows.length;block++){
   const wr=weekRows[block],titleRow=wr-2,exerciseRow=wr+2,dataRow=wr+4;
   put(titleRow,1,"Explosive / power block "+(block+1));
@@ -53,6 +52,13 @@ test("recognizes a multi-block merged athlete training grid",()=>{
   result.summary.weekBlocks===3&&result.rows.length>=24;
 });
 
+test("recognizes the four-section merged-grid variant with 80 movement rows and 16 sessions",()=>{
+ const result=interpretLegacyMergedTrainingGrid(makeSheet([11,24,37,50]));
+ const assembled=assembleXlsxReviewDraft(result);
+ return result?.disposition==="REVIEW_REQUIRED"&&result.summary.weekBlocks===4&&result.rows.length===80&&
+  assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length===16&&
+  assembled.draft.sessions.every(session=>session.movements.length===5);
+});
 test("preserves per-set load and reps without guessing load units",()=>{
   const result=interpretLegacyMergedTrainingGrid(makeSheet());
   const matches=result.rows.filter(row=>row.fields.exercise==="Hang Clean");
@@ -63,6 +69,15 @@ test("preserves per-set load and reps without guessing load units",()=>{
   return true;
 });
 
+test("keeps Total summary rows as source evidence instead of counting them as sets",()=>{
+ const sheet=makeSheet();let row=sheet.rows.find(item=>item.row===16);if(!row)sheet.rows.push(row={row:16,hidden:false,cells:[]});
+ row.cells.push({address:"L16",row:16,column:12,value:"total",rawType:"inlineStr",formula:null});sheet.rows.sort((a,b)=>a.row-b.row);
+ const result=interpretLegacyMergedTrainingGrid(sheet);
+ const source=result.rows.find(item=>item.fields.exercise==="KB Swing"&&item.fields.week==="1"&&item.sourceDetails.workoutBlock===1);
+ const assembled=assembleXlsxReviewDraft(result);
+ const saved=assembled.draft?.sessions.flatMap(session=>session.movements).find(movement=>movement.exercise==="KB Swing"&&movement.sourceDetails?.additionalFields?.summaryDetails?.length);
+ return source?.setDetails.length===1&&source.sourceDetails.summaryDetails.length===1&&source.sourceDetails.summaryDetails[0].repsRaw==="total"&&source.sourceCells.some(cell=>cell.address==="L16"&&cell.raw==="total")&&source.fields.sets==="1"&&source.fields.notes.includes("Total summary row")&&assembled.status==="REVIEW_REQUIRED"&&saved?.prescription.sets===1&&saved.sourceDetails.additionalFields.summaryDetails[0].repsRaw==="total"&&saved.source.some(cell=>cell.address==="L16"&&cell.raw==="total");
+});
 test("preserves each-side notation as a review issue",()=>{
  const result=interpretLegacyMergedTrainingGrid(makeSheet());
  const movement=result.rows.find(row=>row.fields.exercise==="Med Ball Throw");

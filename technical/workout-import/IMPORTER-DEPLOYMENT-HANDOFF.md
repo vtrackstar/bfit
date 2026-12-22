@@ -1,10 +1,71 @@
-# December 21, 2026 — current importer handoff
+# Current combined release handoff
 
-Start with [canonical current state](../../docs/BFIT-CURRENT-STATE.md). PRs #225, #230 and #231 have merged; older instructions below to keep them open or resume their exact-head tests are historical. The active importer candidate is [PR #238](https://github.com/vtrackstar/bfit/pull/238). Re-fetch its head and exact-head workflows. At this review the latest head has six successful workflows and two in progress; see current state for IDs. Use the actual importer output and persisted program (not a manually transcribed input) to check representative weeks, days, exercises, sets/reps/time/units, AM/PM, notes and source provenance. Check explicit review and save, shared runner, history, offline/reload, export/backup and applicable physical iPhone acceptance; preserve the existing engine, exercise IDs and safety behavior. Unsupported or ambiguous source structures must be held for review rather than silently dropped. Read [source-workbook coverage](SOURCE-WORKBOOK-COVERAGE.md), keep real/private coach files outside public GitHub, and distinguish parser fixture success from exact source-to-saved-record verification. No new formats or features implied, no merge/deploy approval. Use existing release process.
+Importer PR #238 is incorporated into merged combined [#246](https://github.com/vtrackstar/bfit/pull/246), main `27b33530e3b49e5424a6193cc2919883029bbd05`. [Protected release](https://github.com/vtrackstar/bfit/actions/runs/50971413131) passed actual deployment and hosted byte verification. Retain source fidelity, representative-coverage decision, explicit review/save and existing record contracts. Older candidate notes below are historical; physical-device and exact real-original limitations remain distinct. No new feature or release mutation by maintenance.
+
+# Combined importer and human handoff — December 21 ET / December 22 UTC
+
+Use [canonical current state](../../docs/BFIT-CURRENT-STATE.md), [importer #238](https://github.com/vtrackstar/bfit/pull/238), and [combined #246](https://github.com/vtrackstar/bfit/pull/246) at their exact accepted revisions. PRs #225/#230/#231 merged; older checkpoints below are historical. Use actual importer output and persisted programs, not manually transcribed inputs, to verify representative weeks, days, exercises, sets/reps/time/units, AM/PM, notes and provenance. Verify explicit review/save, shared runner/history, offline reload, export/backup and applicable device acceptance. Retain safe HOLD for unsupported/ambiguous structures. Preserve owner-approved representative coverage and the actual local-vs-browser evidence distinction below; do not reinstate four optional originals as blockers. Keep private originals outside public GitHub. See [source-workbook coverage](SOURCE-WORKBOOK-COVERAGE.md) and [unified Progress handoff](../../docs/developer/UNIFIED-PERSONAL-PROGRESS-HANDOFF.md). No new format, feature, merge or deployment authority.
+
+## Historical importer checkpoints and representative coverage
+
+**December 21 ET / December 22 UTC — owner-approved representative coverage.** The owner authorized proceeding without recovering the four remaining unavailable originals (2020–2021 Rick, Washed Update, MedStar and Sean) if the accessible corpus provides sufficient variety. Treat those four as optional future coverage, not release prerequisites; do not mark them as tested. The accessible corpus has eleven of the fifteen catalogued source-file cases (Ethan is a recovered Drive copy), plus the additional Tennessee Orthopaedic Alliance workbook. It exercises paragraph/table DOCX schedules, merged weekly matrices, multi-sheet legacy paired-set grids (37 Arkansas worksheets), formula-linked training plans, re-entry days, composite daily blocks, sequential shared-formula calendars and stacked microcycles. This is sufficient representative source diversity for the current guest importer scope; it is not universal spreadsheet compatibility. Unsupported or ambiguous input remains safely held, with explicit approval for manual blocks and no inferred loads, dates or repetitions. Local original-file evidence is separate from browser fixture qualification; no private data is committed.
+
+Current exact application-code head `27f5e9dcfdd563092e3f5a5376b43e4cfbd022d4`: package artifact 17497822499 independently rerun locally; storage-adapter assertions passed, 20 real prepared programs retained, the next import refused without quarantine or revision change. Six PR workflows passed at observation; responsive Personal UI audit, bounded parser and core package jobs also passed in [50942257901](https://github.com/vtrackstar/bfit/actions/runs/50942257901), with remaining full browser qualification and [site smoke](https://github.com/vtrackstar/bfit/actions/runs/50942257912) in progress. Branch comparison at observation: zero commits behind main, mergeable, draft. This documentation-only checkpoint does not alter the tested application code. The four optional originals no longer block release; final automated gates, representative browser/offline and physical-device acceptance, actual-host checks, explicit merge approval and separate `DEPLOY-BFIT-GUEST-BETA` publication confirmation remain. The future combined Progress interface is a separate integration; use the existing validated history contract and preserve guide/nutrition records. No production deployment or account/Coach/Team activation.
 
 ---
 
-## Historical importer checkpoints
+## December 21 ET / December 22 UTC — current importer qualification and Progress handoff
+
+PR [#238](https://github.com/vtrackstar/bfit/pull/238) is still draft/open/unmerged. Exact head `1a8251a508ab9ad7c75f0b896456465a543641cf` passed all eight PR workflows, including browser importer foundation [50940751262](https://github.com/vtrackstar/bfit/actions/runs/50940751262), coaching [50940751239](https://github.com/vtrackstar/bfit/actions/runs/50940751239), sealed guest/offline and site smoke. The subsequent storage-capacity head `65124a2e08e21bea576125d861d755c6c88621be` has six successful workflows at observation; importer foundation [50941671434](https://github.com/vtrackstar/bfit/actions/runs/50941671434) and site smoke [50941671484](https://github.com/vtrackstar/bfit/actions/runs/50941671484) are not yet final. Exact package artifact 17498670676 reproduced the local combined-library stress test: 20 saved programs, 6,938,150 stored characters; refusal of the next 342,252-character program left revision 20, all previous rows and readable authority unchanged, without quarantine. This used simulated local authority transactions with real validators and prepared original-file records, not physical device storage. The latest change also refuses invalid proposed history and edits that orphan existing workout records before staging writes; three new focused local regression assertions pass. Existing invalid authority data still requires review. Verify fresh exact-head CI before release.
+
+Original-file evidence: L.P. XC, M.C. T&F, Rickards (four worksheets), College Jumper, Washed warmup/contact and PLYO variants, Fall 2012 Arkansas (37 sheets), Capstone demo, both All-in-One revisions, and recovered Ethan calendar Drive copy have local importer/save/readback/queue evidence from continuation testing. The Tennessee Orthopaedic Alliance workbook is additional coverage, not a substitute for an exact original. Ethan's recovered copy has 78 weeks, 90 scheduled days, 67 manual blocks and 23 recovery days. Four catalogued originals (2020–2021 Rick, Washed Update, MedStar, Sean) remain unavailable for exact-original testing; do not claim coverage. Local real-file tests use simulated approvals and memory-backed authority, not full original-file browser/physical-device acceptance. Synthetic browser tests passed explicit College Jumper manual review, save, reload/resume, completion and skip without invented performance.
+
+Progress integration contract: use the existing validated Personal program and session-history rows, `bfit-personal-programs-v1` and `bfit-personal-session-history-v1`, read from the same revisioned local authority. Join attempts by program/session IDs; preserve native entry movement IDs and typed work-item identity, actual measurements and units, timestamps, substitution context, skips and incomplete status. Never treat saved prescriptions as completed workouts, convert manual completion to numeric performance, infer missing units, or conflate unlike measures. The existing guide Progress model is separate; the combined Progress UI has not been implemented or qualified by this branch. Preserve current guide and nutrition histories and beginner-first navigation. Do not create another writer or database.
+
+Still required: final exact-head qualification, representative browser acceptance, physical iPhone/PWA and actual-host release gates. The owner-approved optional coverage exception above supersedes the old exhaustive-original requirement. Guest Personal only; no account sync or Coach/Team activation. No production mutation performed here. Merge requires owner approval and production publication requires `DEPLOY-BFIT-GUEST-BETA` after final main validation.
+
+---
+
+## December 21, 2026 — current importer release checkpoint (PR #238)
+
+PR [#238](https://github.com/vtrackstar/bfit/pull/238) remains draft/open/unmerged on `fix/import-save-engine-plan-date`. Latest tested head: `5e09563877e5db2f3526ac016d0757ae91fa75ca`; latest application-code change: `48bda0fe8e07891e504508266c4e038cf37c44b5`. The tip commit adds diagnostic assertions only. No production Worker mutation or deployment was performed. Current Cloudflare readback shows `bfit-app` Worker version 18 (`df3320fd-0607-4939-add2-b6ba125b378b`) receiving 100% of traffic under deployment `2a514ec0-67f5-462b-9c06-b2a53a04d886`, created December 20 at 16:00:09 UTC. That deployment predates PR #238's creation at 20:52 UTC, so the importer candidate is not live.
+
+### Verified CI evidence
+
+- Latest importer regression: **389/389 checks passed across 23 suites** on exact tested head `5e09563877e5db2f3526ac016d0757ae91fa75ca` (run [50829846399](https://github.com/vtrackstar/bfit/actions/runs/50829846399)).
+- Personal importer foundation passed on the same head, including bounded XLSX/DOCX parser checks, Personal core package/UI audit, Chromium and WebKit browser qualification, local save/readback, reload/offline reopen, encrypted browser backup export, and accessibility/responsive checks (run [50829846317](https://github.com/vtrackstar/bfit/actions/runs/50829846317)).
+- Site smoke passed all three jobs: full audit, purpose journeys, and first-5K browser checks (run [50829846379](https://github.com/vtrackstar/bfit/actions/runs/50829846379)).
+- Sealed guest/offline rebuild passed (run [50829846355](https://github.com/vtrackstar/bfit/actions/runs/50829846355)); technical foundation passed (run [50829846444](https://github.com/vtrackstar/bfit/actions/runs/50829846444)); synthetic PostgreSQL backend passed (run [50829846413](https://github.com/vtrackstar/bfit/actions/runs/50829846413)); coaching regression passed (run [50829846397](https://github.com/vtrackstar/bfit/actions/runs/50829846397)); unified guest source checks passed (run [50829846349](https://github.com/vtrackstar/bfit/actions/runs/50829846349)).
+- The latest importer code change improves the undated weekly-template path: when the source has no explicit week/date anchor, the review bridge now returns the specific safe-HOLD reason and preserves the profile review detail instead of falling through to a generic normalization fallback. The latest regression/browser workflows passed with this behavior.
+- These CI results qualify implementation and generated representative fixtures. They do **not** establish exact-private-original end-to-end acceptance or physical-device acceptance.
+
+
+### Exact-source acceptance
+
+**Do not confuse CI fixture coverage with exact private-original acceptance.** Fifteen exact private originals are catalogued with byte fingerprints and structural facts in [SOURCE-WORKBOOK-COVERAGE.md](./SOURCE-WORKBOOK-COVERAGE.md). They include both DOCX schedules, the four-tab Rickards workbook, College Jumper, both Washed variants, the 37-tab Fall 2012 workbook, Capstone, two All-in-One revisions, Rick, Ethan's Road to 50 Feet, Washed Update, MedStar and Sean. All require the full BFIT browser sequence where supported: exact file selection → correct sheet/profile → review every source day and row → explicit save → persisted-record readback → reload/offline reopen → Week 1 comparison. The undated Sean AM/PM template is intentionally held pending an explicit scheduling/start-date workflow; do not invent dates.
+
+The newer `Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx` contains 1,240 Training Plan formulas matching the interpreter's narrow, non-executing grammar: 56 master dates and 592 detail dates resolve from the literal S2 date anchor, while 592 lookup formulas are retained as inert provenance. Do not generalize this support to arbitrary formulas or execute workbook macros.
+
+The FAU S&C Planner's exact raw bytes were not found in the accessible Library/current conversation files. Its previously inspected description is not source-byte qualification. Do not reconstruct it, execute macros, or claim compatibility. A bounded non-executing extraction path would be required before it can be accepted.
+
+The six primary originals are all below the 2 MB browser file-size ceiling. Fall 2012 has 37 sheets (below the 50-sheet ceiling); Rickards has 4 and the audited Washed workbook has 17. This confirms intake limits only, not successful parsing or semantic fidelity. XLSM and PDF remain unsupported in the current browser picker.
+
+### Next qualification order
+
+1. Complete exact-original browser roundtrips for both DOCX files, checking all paragraphs and table cells.
+2. Check all four Rickards tabs individually.
+3. Check College Jumper's explicit Training Plan selection, including R1/R2 plus Day 1–56.
+4. Check both Washed workbook versions; the updated version must exercise the exact bounded formula grammar and preserve lookup formulas as provenance.
+5. Check all 37 Fall 2012 tabs, or document tab-by-tab proof that every tab follows the same supported profile with no held exceptions. Verify each paired load/repetition value separately.
+6. Compare the persisted Week 1 view against every source date/session/detail, including rest/recovery and non-lifting sessions.
+7. Complete physical iPhone/PWA acceptance.
+
+If a source cannot be represented without losing meaning, keep it in review/HOLD and record the exact gap. Do not weaken guards or guess.
+
+### Release boundary
+
+Guest Personal beta only. Accounts/cloud sync, Client/Athlete/Coach/Team activation and paid entitlements remain disabled. PR #231 was merged into `main` on December 20 (merge commit `5480f2cee2faa5e7ede34dc2cd483f3277ff015a`), integrating the Personal UI; this did not authorize production deployment. PR #238 remains draft/open/unmerged. Merge requires explicit owner approval. Production publication separately requires exact owner confirmation `DEPLOY-BFIT-GUEST-BETA` after final main validation. Physical iPhone/PWA acceptance remains outstanding.
+---
 
 ## December 20 follow-up — runner keyboard focus restoration
 
@@ -175,3 +236,36 @@ Until the gates above pass, describe this as a private importer/workout-engine c
 - Cloudflare build configuration for both relevant Workers confirms non-release branches use the explicit no-deploy preview command. No new live Worker deployment was observed from these branch builds.
 
 Next gate: exact-head PR #191 private package build, then its packaged browser qualification; in parallel, PR #225 packaged browser qualification. After automated browser qualification, complete WebKit/accessibility/offline cross-browser checks and physical-device acceptance. Only then reconcile the final importer presentation with the main UI and request explicit merge/deployment approval.
+
+
+## Nutrition workbook data audit — December 21, 2026
+
+A read-only audit was performed against three user-provided originals, with separate LibreOffice recalculation copies written under the local working directory (the originals were not modified). This is data/dashboard evidence, not yet BFIT app nutrition-dashboard browser acceptance.
+
+- **`Nutrition_Tracker_with_Instructions.xlsx`** contains 241 populated food-entry rows, 86 distinct food names, and 22 distinct dates spanning 2025-03-03 through 2025-08-25. Its `Totals` sheet contains two charts and date-based calorie/fat/carbohydrate/protein totals. After recalculation, all 22 logged-day totals matched independent sums of the row-level calculated macros within 0.1 units, and the workbook had no cached formula error values in the inspected nutrition sheets. The four `Diet Estimation` charts also have populated sample meal data. **Important defect:** 16 food rows have unresolved database lookups (including nine Sweet Potatoes rows and several restaurant/side items); VLOOKUP errors are converted to a dash, and the daily SUMIF totals silently omit those foods. The dashboard therefore calculates consistently from resolved rows but can under-report actual intake. Its BMR formula also embeds fixed sex-coded/height/age constants, so it must not be treated as a reusable client profile without replacing those assumptions with explicit per-user inputs.
+- **`Sample Workout Programs + Client Macro Tracker For Tennessee Orthopaedic Alliance - Bryan Louissaint.xlsx`** contains 127 populated food-entry rows, 37 distinct foods and eight logged dates (2025-03-03 through 2025-03-10). `Nutrition Totals` has two charts and its daily totals reconciled with independent row sums on all eight dates; no unresolved food lookups were found in the populated entries. `Goal Diet` has a populated planned-day meal breakdown and four charts. Compatibility caveat: `Tableau Totals` generates its 3,500-row date axis using Excel dynamic-array `SEQUENCE`/ `QUOTIENT`; LibreOffice recalculation returns `#NAME?` for that array spill. `Nutrition Totals` also uses Excel `FILTER` via a compatibility placeholder in the selected-date macro comparison cells. Treat those selected-date visuals and the Tableau export sheet as requiring a real Excel 365 verification; cached values alone do not prove that they recalculate correctly after changing the selected date.
+- **`Washed_to_Worldclass_WARMUP_CONTACTS_UPDATED.xlsx`** has a populated food database and fast-food bank plus a substantial planned `Diet Plan`, but its `Nutrition Log` has no actual food entries. The log's date and macro-summary formulas are present (1005 formulas) but are not a completed intake history. This is useful for exercising food selection and planned-meal presentation, not for validating actual daily totals against logged meals.
+
+Recommended BFIT nutrition test fixtures: use the first workbook's resolved entries for a multi-week actual-intake history, preserve its unresolved food rows as explicit review/unknown states (never silently drop them), use the Tennessee workbook for its clean eight-day dataset plus meal-planning view, and use the Washed workbook to test a populated food database/plan with an intentionally empty actual log. In the app, separately verify date filtering, per-meal grouping, calorie and macro totals, zero-entry days versus missing data, target comparison, units/serving quantities, food lookup failures, and persistence after reload/offline. Do not import these nutrition sheets through the workout-program path or convert meal rows into workouts.
+
+The local audit recalculated copies only; source workbooks and production were not changed. No claim is made that BFIT's in-app nutrition dashboard has passed these data-backed browser checks yet.
+
+
+## Exact-head qualification update — December 21, 2026
+
+- Current PR #238 head: `4f42d38043c81675ebfe9609900b4766f8f00a05`.
+- Fresh pull-request-event CI on this exact head completed successfully across all eight workflows:
+  - Personal importer foundation: run `50859395841` — success.
+  - Workout importer regression: run `50859395987` — success.
+  - Site smoke: run `50859395768` — success.
+  - Technical foundation (synthetic): run `50859403170` — success.
+  - Synthetic PostgreSQL backend: run `50859395832` — success.
+  - Coaching regression: run `50859396006` — success.
+  - Unified guest integration source checks: run `50859395957` — success.
+  - Unified guest sealed rebuild/offline qualification: run `50859395953` — success.
+- The current-head saved weekly table now renders structured `sourceDetails.contactCounts` and other structured source-prescription fields as labeled values rather than JavaScript's `[object Object]`. This is a presentation/readback correction; it does not alter stored records or source values.
+- The exact-source gate is unchanged: the catalogued private originals have not all completed original-byte browser upload → source review → explicit save → persisted readback → reload/offline reopen → Week 1 comparison. The Fall 2012 workbook still requires per-tab or proven-profile-equivalence review. The separate Tennessee workbook remains outside the initial 15-source acceptance set.
+- Physical iPhone/PWA acceptance remains outstanding. CI success is not device acceptance.
+- PR #238 remains draft/open/unmerged. No Worker deployment was performed. Production remains the prior Worker deployment; do not merge or deploy without owner approval and the exact release confirmation `DEPLOY-BFIT-GUEST-BETA`.
+
+Next work: complete exact-original browser qualification for the highest-value supported workbook profiles, verify saved schedule display and offline reopen on the packaged candidate, reconcile importer presentation with the main UI candidate, then request device acceptance. Keep unsupported formats and ambiguous source structures on explicit hold.

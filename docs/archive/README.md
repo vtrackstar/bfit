@@ -1,5 +1,7 @@
 # BFIT archive index and post-release disposition procedure
 
+**Post-deployment checkpoint:** The combined guest app is deployed and the [initial audit report](2026-12-21-POST-DEPLOYMENT-AUDIT.md) records actual release evidence, complete branch listing, open-PR screening and recovery retrieval. Four feature review lanes (#246, #238, #243, #139) are merged and retained as adopted history, not obsolete code. Further disposition is pending semantic dependency and durable recovery verification. No file/ref deletion.
+
 **Execution framework:** [research trio, evidence ladder, preliminary baseline and audit runbook](AUDIT-FRAMEWORK.md). Use this detailed framework for phase 2; preparation is not completed disposition.
 
 Owner direction, December 21, 2026 ET: begin archiving retired work now; conduct a comprehensive ecosystem archival audit after the updated combined Personal app is actually deployed. This is an index of retired review lanes and historical source, not a second living product-status index. Start at [current state](../BFIT-CURRENT-STATE.md), [human handoff](../developer/HANDOFF-AND-MAINTENANCE.md), [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md) and [release and QA](../developer/RELEASE-AND-QA.md).

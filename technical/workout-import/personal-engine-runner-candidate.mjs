@@ -211,8 +211,11 @@ function replayPersonalEngineAttempt(program,session,attempt) {
         fromWorkIndex:entry.workIndex
       });
     }
-    state=entry.status==="skipped"
-      ?completeWorkoutWorkItem(queue,state,{status:"skipped",notes:entry.notes??"Skipped",recordedAt:entry.recordedAt})
+    // An explicitly completed manual block has no numeric target or actual.
+    // Replay that observation as completion, not as a measured repetition.
+    const manualCompletion=entry.status==="completed"&&entry.actual===null&&item.target==null;
+    state=entry.status==="skipped"||manualCompletion
+      ?completeWorkoutWorkItem(queue,state,{status:entry.status,notes:entry.notes??(entry.status==="skipped"?"Skipped":null),recordedAt:entry.recordedAt})
       :recordWorkoutResult(queue,state,{
         ...(entry.actual&&typeof entry.actual==="object"?entry.actual:{value:entry.actual}),
         effort:entry.effort,notes:entry.notes,substitution:savedSubstitution??undefined
@@ -385,6 +388,25 @@ export function runPersonalEngineRunnerTests() {
       restored.state.entries[1].movementName==="Goblet squat"&&
       restored.queue.items[2].movementName==="Split squat"&&
       restored.queue.items[2].substitution.reason==="Goblet setup unavailable";
+  });
+  test("replays manual completion and skips before numeric results without inventing data",()=>{
+    const saved={schema:1,source:{enginePlan:{schema:"bfit-workout-engine-plan-v1",authority:"review-only",persistenceAuthorized:false,executionAuthorized:false,sessions:[{label:"Mixed",movements:[
+      {name:"Manual circuit",kind:"other",prescription:{protocol:"Follow coach instructions"}},
+      {name:"Optional drill",kind:"other",prescription:{protocol:"Optional"}},
+      {name:"Squat",kind:"strength",prescription:{sets:2,reps:5}}
+    ]}]} }};
+    const session={order:0,sourceSessionLabel:"Mixed"};
+    const queue=buildPersonalEngineSessionQueue(saved,session);
+    let state=startWorkoutExecution(queue,"2026-12-18T12:00:00Z");
+    state=completeWorkoutWorkItem(queue,state,{status:"completed",notes:"As written",recordedAt:"2026-12-18T12:01:00Z"});
+    state=completeWorkoutWorkItem(queue,state,{status:"skipped",notes:"Optional skip",recordedAt:"2026-12-18T12:02:00Z"});
+    state=recordWorkoutResult(queue,state,{value:4},{recordedAt:"2026-12-18T12:03:00Z"});
+    const engineEntries=engineEntriesFromState(state);
+    const restored=replayPersonalEngineAttempt(saved,session,{startedAt:state.startedAt,engineEntries});
+    const actual=engineEntriesFromState(restored.state);
+    if(restored.state.activeIndex!==3||JSON.stringify(actual)!==JSON.stringify(engineEntries)||actual[0].actual!==null||actual[0].status!=="completed"||actual[1].status!=="skipped"||actual[2].actual.value!==4)return false;
+    const corrupt=clone(engineEntries);corrupt[2].actual=null;
+    try{replayPersonalEngineAttempt(saved,session,{startedAt:state.startedAt,engineEntries:corrupt});return false;}catch{return true;}
   });
   test("replays skipped items before later completed results", () => {
     const queue=buildPersonalEngineSessionQueue(program,session);
