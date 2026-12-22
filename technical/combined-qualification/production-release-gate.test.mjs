@@ -1,33 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const workflow = readFileSync(".github/workflows/bfit-personal-import-production.yml", "utf8");
+// Exercise current protected admission and the actual retired entrypoint shell.
+import "../progress-release/protected-release-gate.test.mjs";
 const prepare = readFileSync("technical/combined-qualification/prepare-personal-import-host.py", "utf8");
 const hostCheck = readFileSync("technical/combined-qualification/check-personal-import-host.mjs", "utf8");
 
-assert(workflow.includes("workflow_dispatch:"), "production must be manually dispatched");
-assert(workflow.includes("qualification_run_id:"), "production must consume an exact qualification run");
-assert(workflow.includes("release_confirmation:"), "production requires explicit release approval");
-assert(!workflow.includes("      device_acceptance_confirmation:"), "physical-device acceptance must not block initial deployment");
-assert(workflow.includes("DEPLOY-BFIT-GUEST-BETA"), "release confirmation must be explicit");
-assert(!workflow.includes("IPHONE-BETA-ACCEPTED"), "physical-device acceptance belongs to post-deploy CBT");
-assert(!workflow.includes("inputs.device_acceptance_confirmation"));
-assert(workflow.includes("inputs.release_confirmation == 'DEPLOY-BFIT-GUEST-BETA'"));
-assert(workflow.includes("pulls/216"), "release must verify the intended merged PR");
-assert(workflow.includes("Exact successful BFit workout import foundation run ID for the merged main commit"), "release input must identify the merged-main qualification run");
-assert(workflow.includes("source_event=\"$(jq -r '.event' <<<\"$run_json\")\""), "qualification must be a push run");
-assert(workflow.includes('test "$source_branch" = "main"'), "qualification must come from main");
-assert(workflow.includes('test "$source_sha" = "$main_sha"'), "qualification must match the exact current main commit");
-assert(workflow.includes('git merge-base --is-ancestor "$merge_sha" "$source_sha"'), "qualification commit must contain the approved merged PR");
-assert(!workflow.includes("test \"$(jq -r '.head.sha' <<<\"$pr_json\")\" = \"$source_sha\""), "main qualification must not be compared to the pre-merge PR head SHA");
-assert(workflow.includes("bfit-personal-import-private-package"), "deploy must use the sealed qualified package");
-assert(workflow.includes("EXPECTED_VERSION_ID"), "production baseline must be guarded");
-assert(workflow.includes("wrangler deploy --keep-vars"), "production deployment must preserve existing Worker variables");
-assert(workflow.includes("Roll back to previous production version"), "failed post-deploy verification must trigger rollback");
-assert(workflow.includes("steps.preflight.outcome == 'success'"), "rollback must use the captured production baseline");
-assert(workflow.indexOf("Stage exact candidate for release admission") < workflow.indexOf("Admit exact candidate after explicit release authorization"));
-assert(workflow.indexOf("Admit exact candidate after explicit release authorization") < workflow.indexOf("Prepare production Worker host layout"));
-assert(workflow.includes('path = Path("athlete-first-package/review.json")'), "release admission must update the staged review consumed by the production host builder");
+// Preserve legacy host-layout assertions for nondeploying historical rehearsals.
+// The retired workflow's original executable-contract assertions remain in the
+// accepted main history; they must not require reintroducing legacy deployment.
 assert(prepare.includes('if target == "rehearsal":'));
 assert(prepare.includes('assert review["releaseAdmission"] is False'));
 assert(prepare.includes('assert review["deploy"] is False'));
@@ -44,4 +25,4 @@ assert(hostCheck.includes('assert.equal(review.deploy, true)'));
 assert(hostCheck.includes('review.productionApproval?.acceptanceStage, "closed-beta-cbt-after-deployment"'), "runtime verifier must preserve post-deployment CBT stage");
 assert(!hostCheck.includes("deviceAcceptance"), "physical-device acceptance must not gate deployment");
 assert(readFileSync("docs/BFIT-PERSONAL-IMPORT-IPHONE-ACCEPTANCE.md", "utf8").includes("post-deployment CBT"), "physical-device acceptance must be documented as post-deployment CBT");
-console.log("PASS production release gate: manual dispatch, merged exact candidate, explicit release approval, post-deploy device CBT, release admission, baseline guard and rollback");
+console.log("PASS historical importer host-layout admission and device-stage checks; current protected release and retired entrypoint contract");
