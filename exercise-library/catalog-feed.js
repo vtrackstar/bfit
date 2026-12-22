@@ -65,6 +65,16 @@ function assertCompleteDiscovery(data){
  }
  return data;
 }
-const api={fields,metadataFields,validate,parse,csvRows,fetchCatalog,assertCompleteDiscovery};
+function assertCatalogSuccessor(next,baseline){
+ assertCompleteDiscovery(next);
+ const byId=new Map(next.entries.map(e=>[e.id,e]));
+ for(const prior of baseline.entries){
+  const entry=byId.get(prior.id);
+  if(!entry)throw Error('Missing existing catalog ID: '+prior.id);
+  if(/^WITHHELD from self-guided beta/i.test(prior.readiness)&&!/^WITHHELD from self-guided beta/i.test(entry.readiness))throw Error('Unapproved withheld status change: '+prior.id);
+ }
+ return next;
+}
+const api={fields,metadataFields,validate,parse,csvRows,fetchCatalog,assertCompleteDiscovery,assertCatalogSuccessor};
 if(typeof module!=='undefined')module.exports=api;else root.BFitCatalog=api;
 })(typeof window==='undefined'?globalThis:window);

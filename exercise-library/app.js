@@ -90,7 +90,7 @@ const cacheKey='bfit-approved-feed-v1.1:'+window.BFIT_FEED_URL;
 let current=BFitCatalog.assertCompleteDiscovery(data),busy=false,source='saved catalog',verifiedAt=null;
 function accept(next,label,checked){
  // A newer timestamp must not replace a complete catalog with an incomplete feed.
- BFitCatalog.assertCompleteDiscovery(next);
+ BFitCatalog.assertCatalogSuccessor(next,current);
  const changed=JSON.stringify(next.entries)!==JSON.stringify(current.entries);
  const nextDate=Date.parse(next.published_at),currentDate=Date.parse(current.published_at);
  if(nextDate<currentDate)throw Error('Older catalog publication');

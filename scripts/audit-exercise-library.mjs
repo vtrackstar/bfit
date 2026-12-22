@@ -189,5 +189,12 @@ assert.deepEqual(catalogFeed.parse(csvText),cleanCatalog,'Expanded catalog CSV r
 const incomplete=structuredClone(cleanCatalog);incomplete.entries[0].movement_pattern='';
 assert.throws(()=>catalogFeed.assertCompleteDiscovery(incomplete),/Incomplete discovery metadata/);
 assert.throws(()=>catalogFeed.assertCompleteDiscovery({...cleanCatalog,entries:[]}),/Empty catalog/);
-assert.ok(fs.readFileSync(base+'app.js','utf8').includes('BFitCatalog.assertCompleteDiscovery(next)'),'Refresh must reject incomplete metadata');
+assert.ok(fs.readFileSync(base+'app.js','utf8').includes('BFitCatalog.assertCatalogSuccessor(next,current)'),'Refresh must reject incomplete metadata');
 console.log('PASS expanded CSV round-trip and complete discovery refresh guard');
+
+const missingId=structuredClone(cleanCatalog);missingId.entries.pop();
+assert.throws(()=>catalogFeed.assertCatalogSuccessor(missingId,cleanCatalog),/Missing existing catalog ID/);
+const clearedWithholding=structuredClone(cleanCatalog);clearedWithholding.entries.find(e=>e.id==='BFIT-00265').readiness='Beginner';
+assert.throws(()=>catalogFeed.assertCatalogSuccessor(clearedWithholding,cleanCatalog),/Unapproved withheld status change/);
+assert.equal(catalogFeed.assertCatalogSuccessor(cleanCatalog,cleanCatalog),cleanCatalog);
+console.log('PASS refresh preserves stable IDs and withheld restrictions');
