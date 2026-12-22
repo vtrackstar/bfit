@@ -34,9 +34,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 10f0b3b325a9caa8c11124cc2446f94337b4536c
+          ref: 9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e
           path: .progress-nutrition
-          sparse-checkout: technical/nutrition/diary-history.mjs
+          sparse-checkout: |
+            technical/nutrition/diary-history.mjs
+            technical/nutrition/diary-core.mjs
+            technical/nutrition/nutrition-local-adapter.mjs
+            technical/nutrition/food-search.mjs
+            technical/nutrition/sealed-diary-ui-patches.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - run: node technical/progress/build-private-progress.mjs

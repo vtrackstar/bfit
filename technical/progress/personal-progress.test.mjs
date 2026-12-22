@@ -34,7 +34,17 @@ const isolated=derivePersonalProgress(observed,catalog,"2026-12-21",7);assert.eq
 console.log("PASS unified progress metadata, ambiguity, missing/quarantined, nutrient coverage, privacy preference and domain isolation");
 
 const plotted=nutrientSeries(v.nutrition.days,"kcal","2026-12-21");
-assert.equal(plotted.length,7);assert.deepEqual(plotted.at(-1),{date:"2026-12-21",today:true,status:"known",value:100,subtotal:null});assert.equal(plotted.at(-2).status,"unavailable");assert.equal(plotted.at(-2).value,null);assert.equal(plotted[0].status,"unlogged");assert.equal(plotted[0].value,null);
+assert.equal(plotted.length,7);assert.deepEqual(plotted.at(-1),{date:"2026-12-21",today:true,confirmed:false,status:"known",value:100,subtotal:null});assert.equal(plotted.at(-2).status,"unavailable");assert.equal(plotted.at(-2).value,null);assert.equal(plotted[0].status,"unlogged");assert.equal(plotted[0].value,null);
 assert.equal(nutrientSeries([{date:"2026-12-21",entries:2,summary:{nutrients:{kcal:{total:null,knownSubtotal:100,missingItems:1}}}}],"kcal","2026-12-21")[0].subtotal,100);
 assert.equal(nutrientSeries([{date:"2026-12-21",entries:1,summary:{nutrients:{kcal:{total:0,knownSubtotal:0,missingItems:0}}}}],"kcal","2026-12-21")[0].value,0);
 console.log("PASS chart series distinguishes zero, unknown, unlogged and current day");
+
+const {transition}=await import(root+"nutrition/nutrition-local-adapter.mjs");
+let completed=transition({...b,nutrition:{...b.nutrition,diary:{...b.nutrition.diary,showNumbers:true}}},owner,b.revision,{type:"diary",action:{type:"confirm-day",date:"2026-12-21",value:true}},{today:"2026-12-21"});
+completed=transition(completed,owner,completed.revision,{type:"diary",action:{type:"confirm-day",date:"2026-12-20",value:true}},{today:"2026-12-21"});
+const progressInput={status:"ready",snapshot:{schema:1,revision:5,quarantined:false,rows:[["bfit-nutrition-v1:"+owner,encodeBundle(completed,owner)]]}};
+const completedProgress=derivePersonalProgress(progressInput,catalog,"2026-12-21",7).nutrition;
+assert.equal(completedProgress.overview.confirmedDays,2);assert.deepEqual(completedProgress.overview.confirmedMetrics.kcal,{days:1,average:100});assert.equal(nutrientSeries(completedProgress.days,"kcal","2026-12-21").at(-2).confirmed,true);assert.equal(nutrientSeries(completedProgress.days,"kcal","2026-12-21").at(-2).value,null);
+completed=transition(completed,owner,completed.revision,{type:"diary",action:{type:"show-numbers",value:false}},{today:"2026-12-21"});progressInput.snapshot.rows[0][1]=encodeBundle(completed,owner);
+const hidden=derivePersonalProgress(progressInput,catalog,"2026-12-21",30).nutrition;assert.equal(hidden.overview.confirmedDays,2);assert.equal(hidden.overview.confirmedMetrics,null);assert.equal(hidden.overview.metrics,null);assert.ok(hidden.days.every(d=>d.summary===null));
+console.log("PASS confirmed-only Progress metrics with unknown nutrient coverage and numbers hidden");

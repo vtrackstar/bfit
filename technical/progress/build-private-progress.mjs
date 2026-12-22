@@ -17,8 +17,15 @@ const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,"Reviewed anchor missin
 const put=(p,b)=>files.set(p,Buffer.from(b));const patch=(p,a,b)=>put(p,replace(files.get(p).toString(),a,b));
 assert.equal(blob(files.get("app/training-dashboard.mjs")),"5f14200c21dd03667b2f9adbc282c92a9d7bdbd0");
 assert.equal(blob(files.get("app/shell.mjs")),"400493ca7d188523eb72bb59abf4752f1d6b0f76");
-// Keep actual Nutrition history calculation as the sole nutrient-period source.
-const history=read(".progress-nutrition/technical/nutrition/diary-history.mjs");assert.equal(blob(files.get("nutrition/diary-history.mjs")),"355a2bf0717b8445916356943f72db4efb9d84a2");assert(history.toString().includes("export function periodOverview("));put("nutrition/diary-history.mjs",history);
+// Converge exact Nutrition source and UI patches into the SAME qualified Personal package.
+const nutritionSource=".progress-nutrition/technical/nutrition/";
+const nutritionPaths=["nutrition/diary-history.mjs","nutrition/diary-core.mjs","nutrition/nutrition-local-adapter.mjs","nutrition/food-search.mjs","nutrition/diary-preview.mjs","nutrition/diary-preview.html"];
+for(const [name,prior] of [["diary-history.mjs","355a2bf0717b8445916356943f72db4efb9d84a2"],["diary-core.mjs","ae44c3e7a9d0354deaec1946be021462dd3ca5ff"],["nutrition-local-adapter.mjs","c1f61c19558788632f2abf9c8248ffd89b3cfa5a"],["food-search.mjs","cd4313f5177694db05bf35485bcf7e3259183895"]]){
+ assert.equal(blob(files.get("nutrition/"+name)),prior,"Exact parent module");put("nutrition/"+name,read(nutritionSource+name));
+}
+for(const [name,prior] of [["diary-preview.mjs","4d0ae3be4f13f44dc0be3b81add6962b8f607aa6"],["diary-preview.html","5f17d2beb5afee004520a415e09b2edf585c1ee9"]])assert.equal(blob(files.get("nutrition/"+name)),prior);
+const nutritionPatches=JSON.parse(read(nutritionSource+"sealed-diary-ui-patches.json","utf8"));
+for(const [name,before,after] of nutritionPatches){assert(["diary-preview.mjs","diary-preview.html"].includes(name));patch("nutrition/"+name,before,after);}
 // Use the exact existing library catalog path, not an independently maintained lookup.
 const catalog=read(".progress-library/exercise-library/catalog.json");assert.equal(blob(catalog),"4ac54481977a8b3c6e5089bf75e179d5f7cb82d6");assert.equal(JSON.parse(catalog).entries.length,264);
 assert(!files.has("exercise-library/catalog.json"));put("exercise-library/catalog.json",catalog);
@@ -40,7 +47,7 @@ const cohort=buildMobileCohort({inventory:pre,inventorySha256:seal,review:{inven
 assert.equal(cohort.entries.length,176);assert(cohort.bytes<=5_000_000);
 put("install-worker.js","const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length));
 put("install/download-info.json",JSON.stringify({...JSON.parse(files.get("install/download-info.json")),files:cohort.entries.length,bytes:cohort.bytes,releaseAdmission:false}));
-const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(x=>x.path===e.path)?.sha256);const allow=new Set([...added,"app/index.html","app/shell.mjs","app/training-dashboard.mjs","nutrition/diary-history.mjs","install-worker.js","install/download-info.json"]);assert(changed.every(e=>allow.has(e.path)));assert.equal(changed.length,allow.size);
+const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(x=>x.path===e.path)?.sha256);const allow=new Set([...added,"app/index.html","app/shell.mjs","app/training-dashboard.mjs",...nutritionPaths,"install-worker.js","install/download-info.json"]);assert(changed.every(e=>allow.has(e.path)));assert.equal(changed.length,allow.size);
 assert(!existsSync(dest));for(const [p,b] of files){const path=join(dest,p);mkdirSync(dirname(path),{recursive:true});write(path,b);}
 const stats={files:final.length,bytes:final.reduce((n,e)=>n+e.bytes,0)},next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));write(join(dest,inv),next);
 for(const p of allow)if(p.endsWith(".mjs")||p.endsWith(".js"))execFileSync(process.execPath,["--check",join(dest,p)],{stdio:"inherit"});

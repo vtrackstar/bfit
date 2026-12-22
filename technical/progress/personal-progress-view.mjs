@@ -28,7 +28,7 @@ function trainingBasics(host,t){
 function nutritionBasics(host,n){
  const s=section(host,"Nutrition","Optional food and habit tracking.");
  if(n.status!=="ready"){problem(s,"Nutrition",n.status);link(s,"Open nutrition","../nutrition/full-session-preview.html");return;}
- if(n.overview.loggedDays)p(s,n.overview.loggedDays+" of "+n.overview.days+" days with food entries");
+ if(n.overview.loggedDays){p(s,n.overview.loggedDays+" of "+n.overview.days+" days with food entries");p(s,n.overview.confirmedDays?n.overview.confirmedDays+" of "+n.overview.loggedDays+" logged days marked done":"No days marked done yet.");}
  if(n.habits.done)p(s,n.habits.done+" habit check-in"+(n.habits.done===1?"":"s")+" marked done");
  if(!n.overview.loggedDays&&!n.habits.done)p(s,"No food or completed habit check-ins in this period.");
  link(s,"Open nutrition","../nutrition/full-session-preview.html");
@@ -77,18 +77,25 @@ function renderNutrition(host,n,end){
  nutritionBasics(host,n);if(n.status!=="ready")return;
  if(n.overview.metrics){const s=section(host,"Average logged amounts","Each average uses only logged days with all values available for that nutrient. Today is included if logged and may still be in progress. This is not total daily intake.");
   for(const [key,label,unit] of [["kcal","Calories","kcal"],["protein_g","Protein","g"],["carbs_g","Carbs","g"],["fat_g","Fat","g"]]){const m=n.overview.metrics[key];p(s,label+": "+(m.average===null?"Not available":number(m.average)+" "+unit)+" ("+m.days+" of "+n.overview.loggedDays+" logged days with known values)");}
+  if(n.overview.confirmedMetrics){
+   const confirmed=details(s,"Averages for days marked done");
+   p(confirmed,"Only days you marked done with known values for the nutrient. Marking a day done does not verify nutritional adequacy.");
+   for(const [key,label,unit] of [["kcal","Calories","kcal"],["protein_g","Protein","g"],["carbs_g","Carbs","g"],["fat_g","Fat","g"]]){
+    const m=n.overview.confirmedMetrics[key];p(confirmed,label+": "+(m.average===null?"Not available":number(m.average)+" "+unit)+" ("+m.days+" of "+n.overview.confirmedDays+" days marked done with known values)");
+   }
+  }
   const trend=details(s,"View daily nutrient amounts");
-  p(trend,"Today may still be in progress. Unlogged days and unknown totals have no bar. A known subtotal is not the day's total.");
+  p(trend,"A logged day may still be in progress unless you mark it done. Unlogged days and unknown totals have no bar. A known subtotal is not the day's total.");
   const label=el("label","Nutrient"),choice=el("select");choice.id="progress-nutrient-choice";label.htmlFor=choice.id;
   const fields=[["kcal","Calories","kcal"],["protein_g","Protein","g"],["carbs_g","Carbs","g"],["fat_g","Fat","g"]];
   for(const [key,name] of fields){const o=el("option",name);o.value=key;choice.append(o);}trend.append(label,choice);
   const chart=el("div");chart.id="progress-nutrient-bars";trend.append(chart);
   const draw=()=>{chart.replaceChildren();const [,name,unit]=fields.find(f=>f[0]===choice.value);
    chart.append(el("h3",name+" by recorded day"));
-   bars(chart,nutrientSeries(n.days,choice.value,end).map(r=>({label:r.date+(r.today?" (today)":""),value:r.value,text:r.status==="unlogged"?"No entries":r.status==="known"?number(r.value)+" "+unit:r.status==="partial"?number(r.subtotal)+" "+unit+" known; total unknown":"Not available"})));
+   bars(chart,nutrientSeries(n.days,choice.value,end).map(r=>({label:r.date+(r.today?" (today)":"")+(r.status==="unlogged"?"":r.confirmed?" · marked done":" · not marked done"),value:r.value,text:r.status==="unlogged"?"No entries":r.status==="known"?number(r.value)+" "+unit:r.status==="partial"?number(r.subtotal)+" "+unit+" known; total unknown":"Not available"})));
   };choice.onchange=draw;draw();
  }else if(n.overview.loggedDays)p(host,"Calorie and macro tracking is off. You can change this in the food diary.");
- if(n.overview.loggedDays){const s=section(host,"Food history","A day without entries is not a day without food.");const d=details(s,"View daily food entries");for(const row of n.days){const line=el("div");line.append(el("h3",row.date));p(line,row.entries?row.entries+" food entries":"No entries");
+ if(n.overview.loggedDays){const s=section(host,"Food history","A day without entries is not a day without food.");const d=details(s,"View daily food entries");for(const row of n.days){const line=el("div");line.append(el("h3",row.date));p(line,row.entries?row.entries+" food entries":"No entries");if(row.entries)p(line,row.confirmed?"Day marked done":"Day not marked done");
   if(row.summary){const v=row.summary.nutrients.kcal;p(line,v.total!==null?number(v.total)+" kcal":v.missingItems===row.summary.entryCount?"Calories not available":number(v.knownSubtotal)+" kcal from known entries; total unknown");}d.append(line);}}
  if(n.habits.done||n.habits.skip||n.habits["not-recorded"]){const s=section(host,"Nutrition habits","Check-ins are not food totals or a measure of adherence.");if(n.habits.done)p(s,n.habits.done+" marked done");if(n.habits.skip)p(s,n.habits.skip+" marked skipped");if(n.habits["not-recorded"])p(s,n.habits["not-recorded"]+" scheduled check-ins without a record");}
 }

@@ -213,7 +213,11 @@ try{
  await diary.locator("#date").fill(yesterday);
  await diary.locator("#mode").selectOption("note");await diary.locator("#note-name").fill("Fictional unmeasured meal");await diary.locator("#save-entry").click();
  await diary.locator("#history").getByText("Fictional unmeasured meal",{exact:true}).waitFor();
+ await diary.locator("#confirm-day").click();
+ await diary.locator("#day-confirmation-state").getByText("Day marked done by you.",{exact:true}).waitFor();
  await diary.locator("#date").fill(today);
+ await diary.locator("#confirm-day").click();
+ await diary.locator("#day-confirmation-state").getByText("Day marked done by you.",{exact:true}).waitFor();
  await page.locator("#summary-tab").click();
  await page.getByText("Food entries today: 1").waitFor();
  await page.reload({waitUntil:"domcontentloaded"});
@@ -301,6 +305,7 @@ try{
  assert.equal(await page.locator('[data-progress-view="Basics"]').getAttribute("aria-pressed"),"true");
  await page.locator("#unified-progress-range").selectOption("30");
  await panel.getByText("2 of 30 days with food entries",{exact:true}).waitFor();
+ await panel.getByText("2 of 2 logged days marked done",{exact:true}).waitFor();
  await page.screenshot({path:resolve(evidenceDir,"basics-390.png"),fullPage:true});
  await page.locator('[data-progress-view="Training"]').click();
  await panel.getByText("2 recorded repetition sets",{exact:true}).waitFor();
@@ -310,13 +315,15 @@ try{
  await page.screenshot({path:resolve(evidenceDir,"training-390.png"),fullPage:true});
  await page.locator('[data-progress-view="Nutrition"]').click();
  await panel.getByText("Calories: 150 kcal (1 of 2 logged days with known values)",{exact:true}).waitFor();
+ await panel.getByText("Averages for days marked done",{exact:true}).click();
+ await panel.getByText("Calories: 150 kcal (1 of 2 days marked done with known values)",{exact:true}).waitFor();
  await panel.getByText("View daily nutrient amounts",{exact:true}).click();
  const chart=panel.locator("#progress-nutrient-bars");
- await chart.getByText(today+" (today) — 150 kcal",{exact:true}).waitFor();
- await chart.getByText(yesterday+" — Not available",{exact:true}).waitFor();
+ await chart.getByText(today+" (today) · marked done — 150 kcal",{exact:true}).waitFor();
+ await chart.getByText(yesterday+" · marked done — Not available",{exact:true}).waitFor();
  assert.equal(await chart.locator("meter").count(),1,"No bar for unknown or unlogged values");
  await panel.locator("#progress-nutrient-choice").selectOption("protein_g");
- await chart.getByText(today+" (today) — 5 g",{exact:true}).waitFor();
+ await chart.getByText(today+" (today) · marked done — 5 g",{exact:true}).waitFor();
  await panel.getByText("View daily food entries",{exact:true}).click();
  await panel.getByText("Calories not available",{exact:true}).waitFor();
  await page.screenshot({path:resolve(evidenceDir,"nutrition-390.png"),fullPage:true});

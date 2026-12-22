@@ -105,7 +105,7 @@ function nutritionRows(observed,end,days){
  const owner=identity.owner,projection=projectNutrition(observed.snapshot,{owner,actor:owner,nutritionEnabled:true,namespaceAdmitted:true,verified:true,fresh:true,deletionPending:false,favoriteSchemaAdmitted:true});
  if(!projection.bundle)return unavailable("missing");
  const bundle=projection.bundle,report=history(bundle.nutrition.diary,end,end,days),overview=periodOverview(report);
- return {status:"ready",overview,days:report.rows.map(r=>({date:r.date,entries:r.entryCount,summary:r.summary})),habits:habitReview(bundle.habits,report.start,end,end)};
+ return {status:"ready",overview,days:report.rows.map(r=>({date:r.date,entries:r.entryCount,confirmed:r.confirmed===true,summary:r.summary})),habits:habitReview(bundle.habits,report.start,end,end)};
 }
 export function derivePersonalProgress(observed,catalog,end,days=7){
  if(![7,30].includes(days)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||new Date(end+"T00:00:00Z").toISOString().slice(0,10)!==end)throw Error("Invalid progress range");
@@ -123,4 +123,4 @@ export async function readPersonalProgress(observed,today){
 }
 
 // Display-only values: absent days and partial nutrient values are never numeric zero.
-export function nutrientSeries(days,key,end){return days.map(row=>{const n=row.summary?.nutrients?.[key];return {date:row.date,today:row.date===end,status:!row.entries?"unlogged":!n?"hidden":n.total!==null?"known":n.missingItems===row.entries?"unavailable":"partial",value:n?.total??null,subtotal:n&&n.total===null&&n.missingItems<row.entries?n.knownSubtotal:null};});}
+export function nutrientSeries(days,key,end){return days.map(row=>{const n=row.summary?.nutrients?.[key];return {date:row.date,today:row.date===end,confirmed:row.confirmed===true,status:!row.entries?"unlogged":!n?"hidden":n.total!==null?"known":n.missingItems===row.entries?"unavailable":"partial",value:n?.total??null,subtotal:n&&n.total===null&&n.missingItems<row.entries?n.knownSubtotal:null};});}
