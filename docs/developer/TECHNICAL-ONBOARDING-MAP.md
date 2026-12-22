@@ -1,5 +1,7 @@
 # BFit technical onboarding and change map
 
+**Archive / technical debt:** [archive index and post-deployment disposition audit](../archive/README.md). Use for retired branches and historical documents; follow the dependency, source-fingerprint, old-reader and rollback checks before moving or removing files.
+
 **December 21 review:** Use the latest [canonical current-state entry](../BFIT-CURRENT-STATE.md) for release state and exact active PRs, not Dec 16 snapshots. [Handoff procedure](HANDOFF-AND-MAINTENANCE.md) explains the independent human first assignment. The merged Personal UI baseline is distinct from pending importer and library work; connected-service activation remains gated. Competitive scope considerations are in the [unified architecture decision](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md#competitive-review-and-scope-guardrails--december-21-2026); this consolidated documentation candidate remains pending main adoption. The older dated routes below remain historical where they conflict.
 
 **Reviewed:** December 21, 2026 (status/navigation reconciliation)  
