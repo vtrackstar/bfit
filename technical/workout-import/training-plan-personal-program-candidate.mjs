@@ -84,8 +84,16 @@ const buildEnginePrescription = (row, kind) => {
   if(row.plyometricPrescription)prescription.landingNotes=asText(row.plyometricPrescription);
     return prescription;
 };
+// Keep compound daily instructions together only after a separate explicit decision.
+function dailyBlockProtocol(row){
+  const fields=["Primary Session","Ankle / Lower Leg","Sprint Work","Jump / Plyo","Optional Dunk","Recovery","Contacts","Guardrail"];
+  return fields.map((field,index)=>{
+    const value=row.source.find(cell=>cell.column===index+5)?.raw;
+    return value===null||value===undefined||value===""?null:field+": "+String(value);
+  }).filter(Boolean).join("\n");
+}
 function createTrainingPlanEngineProgramCandidate(program, {
-  name, sourceReviewByRow = {}, categoryReviewBySourceRow = {}, movementMappingBySourceRow = {}
+  name, sourceReviewByRow = {}, categoryReviewBySourceRow = {}, movementMappingBySourceRow = {}, manualBlockAcceptedSourceRows = []
 } = {}) {
   const sessions=[];
   for(const day of program.candidate.days){
@@ -96,6 +104,14 @@ function createTrainingPlanEngineProgramCandidate(program, {
     for(const row of rows){
       const isExercise=row.kind==="exercise-candidate";
       const isMobility=row.kind==="mobility-candidate";
+      const manualBlock=program.candidate.source?.profile==="daily-column-training-plan-v1"&&row.kind==="unclassified-session-content"&&manualBlockAcceptedSourceRows.includes(row.sourceRow);
+      if(manualBlock&&categoryReviewBySourceRow[String(row.sourceRow)]==="approved"){
+        const protocol=dailyBlockProtocol(row);
+        movements.push({sourceRow:row.sourceRow,exercise:"Reviewed daily workout block",metric:null,role:null,kind:"other",group:null,dayType:"training",
+          prescription:{protocol,notes:"Follow the original instructions and guardrail; optional work remains optional. Record completion or skip; no numeric targets inferred."},
+          sourceDetails:{sourceRow:row.sourceRow,manualBlockAcceptedAsWorkoutBlock:true}});
+        continue;
+      }
       if(!isExercise&&!isMobility)continue;
       if(categoryReviewBySourceRow[String(row.sourceRow)]!=="approved")continue;
       const mapping=movementMappingBySourceRow[String(row.sourceRow)];
@@ -140,7 +156,8 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
   name,
   sourceReviewByRow = {},
   categoryReviewBySourceRow = {},
-  movementMappingBySourceRow = {}
+  movementMappingBySourceRow = {},
+  manualBlockAcceptedSourceRows = []
 } = {}) {
   if (!program || program.status !== "REVIEW_REQUIRED" ||
       program.authority !== "none" || program.saveAuthorized !== false ||
@@ -149,6 +166,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       !Array.isArray(program.candidate.days) || program.candidate.days.length !== 56 ||
       !plainObject(sourceReviewByRow) || !plainObject(categoryReviewBySourceRow) ||
       !plainObject(movementMappingBySourceRow) ||
+      !Array.isArray(manualBlockAcceptedSourceRows) || manualBlockAcceptedSourceRows.some(row=>!Number.isSafeInteger(row)||row<1) ||
       typeof name !== "string" || !name.trim() || name.trim().length > 100 ||
       /[\u0000-\u001f\u007f]/.test(name)) {
     return blocked("A valid 56-day review-only Training Plan, program name and review maps are required.");
@@ -226,6 +244,11 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
     }
   }
 
+  const manualBlockRows=new Set(manualBlockAcceptedSourceRows);
+  if(manualBlockRows.size&&(program.candidate.source?.profile!=="daily-column-training-plan-v1"||
+      [...manualBlockRows].some(id=>!allDetailRows.some(({row})=>row.sourceRow===id&&row.kind==="unclassified-session-content"&&categoryReviewBySourceRow[String(id)]==="approved"&&dailyBlockProtocol(row)&&safeSourceText(dailyBlockProtocol(row)))))){
+    return blocked("Manual workout blocks require explicit approval of a retained daily-column source row with bounded instructions.");
+  }
   const conversionProgram = clone(program);
   for (const day of conversionProgram.candidate.days) {
     for (const key of ["exerciseCandidates","mobilityCandidates","coachingInstructions","unclassified"]) {
@@ -341,7 +364,9 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
     preparatoryDays: clone(program.candidate.preparatoryDays ?? [])
   };
 
-  const engineCandidate=createTrainingPlanEngineProgramCandidate(program,{name,sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow});
+  const engineCandidate=createTrainingPlanEngineProgramCandidate(program,{name,sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow,manualBlockAcceptedSourceRows});
+  const manualWorkoutBlocks=engineCandidate?.candidate.sessions.reduce((n,session)=>n+session.movements.filter(m=>m.sourceDetails?.manualBlockAcceptedAsWorkoutBlock===true).length,0)??0;
+  if(manualWorkoutBlocks!==manualBlockRows.size)return blocked("Reviewed manual workout blocks did not all survive engine conversion.");
   return {
     status: "REVIEW_REQUIRED",
     candidate: contract.candidate,
@@ -350,6 +375,7 @@ export function createTrainingPlanPersonalProgramCandidate(program, {
       scheduleDays: sessions.length,
       sourceDetailRows: allDetailRows.length,
       executableMovements: conversion.candidate.movements.length,
+      manualWorkoutBlocks,
       unsupportedExerciseRows: nonExecutableRows.filter(row => row.kind === "exercise-candidate" && row.disposition === "preserved-unmapped-source").length,
       nonExecutableSourceRows: nonExecutableRows.length,
       mobilityRows: nonExecutableRows.filter(row => row.kind === "mobility-candidate").length,
@@ -444,6 +470,21 @@ export function runTests() {
     ["rejects source schedule cells larger than the browser reader's 8,192-character limit", (() => {
       const altered=clone(program);altered.candidate.schedule[0].plannedMainSession="x".repeat(8193);
       return createTrainingPlanPersonalProgramCandidate(altered,{name:"Plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:categoryReview,movementMappingBySourceRow:mappings}).status==="HOLD";
+    })()],
+    ["daily-column manual blocks require explicit approval and preserve the original categories without numeric inference",(()=>{
+      const daily=clone(program);daily.candidate.source={profile:"daily-column-training-plan-v1"};
+      const row=daily.candidate.days[0].unclassified[0];
+      row.source=[{address:"E103",column:5,raw:"Squat 3×5; sprint as written",formula:null,kind:"literal"},{address:"G103",column:7,raw:"3 × 20 m",formula:null,kind:"literal"},{address:"I103",column:9,raw:"Optional only",formula:null,kind:"literal"},{address:"L103",column:12,raw:"Stop if painful",formula:null,kind:"literal"}];
+      const opts={name:"Daily plan",sourceReviewByRow:sourceReview,categoryReviewBySourceRow:{...categoryReview,"103":"approved"},movementMappingBySourceRow:mappings};
+      const sourceOnly=createTrainingPlanPersonalProgramCandidate(daily,opts);
+      const approved=createTrainingPlanPersonalProgramCandidate(daily,{...opts,manualBlockAcceptedSourceRows:[103]});
+      const block=approved.engineCandidate?.candidate.sessions[0].movements.find(m=>m.sourceDetails?.manualBlockAcceptedAsWorkoutBlock);
+      return sourceOnly.conversionSummary?.manualWorkoutBlocks===0&&approved.conversionSummary?.manualWorkoutBlocks===1&&block?.kind==="other"&&
+        block.prescription.protocol==="Primary Session: Squat 3×5; sprint as written\nSprint Work: 3 × 20 m\nOptional Dunk: Optional only\nGuardrail: Stop if painful"&&
+        block.prescription.sets===undefined&&block.prescription.reps===undefined&&approved.saveAuthorized===false&&
+        createTrainingPlanPersonalProgramCandidate(daily,{...opts,categoryReviewBySourceRow:categoryReview,manualBlockAcceptedSourceRows:[103]}).status==="HOLD"&&
+        createTrainingPlanPersonalProgramCandidate(daily,{...opts,sourceReviewByRow:{...sourceReview,"103":"rejected"},manualBlockAcceptedSourceRows:[103]}).status==="HOLD"&&
+        createTrainingPlanPersonalProgramCandidate(program,{...opts,manualBlockAcceptedSourceRows:[103]}).status==="HOLD";
     })()],
     ["does not mutate the source candidate", JSON.stringify(program) === before]
   ];
