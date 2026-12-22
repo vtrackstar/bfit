@@ -1,0 +1,50 @@
+# Guest static routing and monitoring — release review, not deployment authority
+
+Tracks [#255](https://github.com/vtrackstar/bfit/issues/255). Scope: preserve the existing guest Personal app origin, sealed application, storage, headers, API denial and binding names. Do not enable accounts, subscriptions, new services, remote storage or paid infrastructure.
+
+## Verified baseline and qualification
+
+- Published normal v20 package seal `0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6`; 236 inventoried assets, 181 offline files. Production publication run [51147662492](https://github.com/vtrackstar/bfit/actions/runs/51147662492).
+- Actual v19/v20 provider asset routing at inspection: `["/bfit/api/*","/bfit/app/*"]`; html/not-found handling both none. No current provider admission is implied.
+- [51151157839](https://github.com/vtrackstar/bfit/actions/runs/51151157839): pinned Wrangler 4.171.1, exact byte/header/status comparison, 236 versus 22 invocations, 181 versus 22 offline file requests, 15 boundary probes.
+- [51153724078](https://github.com/vtrackstar/bfit/actions/runs/51153724078): Chromium and WebKit exact-origin local HTTPS, repair and encrypted export/first-use restoration, 205 vs 28 cohort-asset invocations (86.34% less), zero upstream/blocked offline attempts.
+- [51155358946](https://github.com/vtrackstar/bfit/actions/runs/51155358946), exact head `0f4bbc652e468edd13793f7ea03eac2fb856f52e`: both engines and both routing configs pass interrupted transition, retention, waiting activation, compatible recovery (234 sealed files, 179 offline), encrypted backup and restoration. Seven blocked install-worker.js update checks in Chromium in each configuration, zero in WebKit. No offline upstream requests; records unchanged. Synthetic data only.
+- [51154309592](https://github.com/vtrackstar/bfit/actions/runs/51154309592): all desired observability fields supported by pinned schema and dry-run accepted.
+- Combined routing + observability review [51155996305](https://github.com/vtrackstar/bfit/actions/runs/51155996305): require completed successful status and direct BFIT_ROUTING_MONITORING_COMBINED_REVIEW_PASS receipt before admission. This document is not a claim that this run passed.
+
+## Exact proposed configuration delta
+
+Only the production assets.run_worker_first array and observability settings are intended to change:
+
+```json
+{
+  "assets": {
+    "run_worker_first": ["/bfit/api", "/bfit/api/*", "/bfit/app/nutrition", "/bfit/app/nutrition/*"]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.01,
+    "redact_query_string": true,
+    "logs": {"enabled": true, "head_sampling_rate": 0.01, "invocation_logs": true, "persist": true},
+    "traces": {"enabled": false},
+    "issues": {"enabled": false}
+  }
+}
+```
+
+This is a fragment, not a standalone deploy config. Keep all other production settings unchanged, including Worker name/origin, compatibility, binding names/types, existing secrets, no-store and security headers, nutrition CSP transform, service worker scope, html and not-found handling, and both asset seals. Local config deliberately uses a local name and workers_dev:false; never promote it directly. The sealed app requires no new UI release or local record migration for this routing-only change. If exercise-library work changes the app package, requalify the new seal before combining changes.
+
+## Admission checklist
+
+- [ ] Fresh active production readback, 100% on exactly one expected version. Confirm current inventory seal, asset routing, security headers, API/encoded/missing paths and binding names/types. If the version, seal or layout changed, stop and rebase qualification. Never expose secret values.
+- [ ] Verify all relevant exact qualification receipts and artifact digests; reject expired/missing evidence, unexpected scope, or code changes. Compare normal/recovery host and combined config evidence. No automatic authorization or changes to prior admission pins.
+- [ ] Reconcile main and other PRs. Establish exact reviewed source and production config diff. Keep non-deploying branch workflows separate from protected deployment. Prepare dedicated locked admission and bounded post-publication checks; require explicit owner dispatch on reviewed main and protected environment approval. Existing app release consent is not blanket routing deployment consent.
+- [ ] Verify no paid products, exports or plan upgrades. Retain the existing Free plan. Privacy-safe diagnostics: aggregate paths by coarse category, never export raw requests, query strings, IPs or identifiers. Query redaction does not remove all potentially identifying metadata. Review diagnostic necessity and retention; stop or reduce capture when sufficient.
+- [ ] Physical-device decision remains separate; require owner-confirmed post-change iPhone/Android checks or explicit accepted closed-beta device scope. Do not claim device tests from WebKit alone.
+- [ ] After approval, publish the exact qualified config and identical asset/Worker bytes through the protected release mechanism. Verify actual provider version, preserved bindings, effective routing and observability; bound hosted smoke checks (inventory seal, representative static/nutrition assets, API denial, missing route, headers, service worker). Stop if any mismatch.
+- [ ] If actual security, access or integrity regresses, hold wider distribution. Record incident; use explicit owner-approved recovery to the pre-change *same asset seal* and prior configuration where verified compatible. No automatic legacy app rollback; preserve user records.
+- [ ] Measure comparable UTC windows and request mix, separate Worker estimates from authoritative quota, and distinguish installation test savings from real usage. Track both success and quota errors, CPU, route samples and platform limits; don't infer active users or revenue from request counts. No new spend without separate approval.
+
+## Status
+
+Local functional qualification passed; combined dry-run evidence must be confirmed. Production not changed by this branch. No claim of live savings, physical-device acceptance or release approval.
