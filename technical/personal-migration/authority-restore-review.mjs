@@ -7,7 +7,7 @@ const exact=(v,keys)=>v && typeof v==="object" && !Array.isArray(v) && Object.ke
 const knownSidecars=new Set(["authority-admission-v1","authority-external-conflict-v1"]);
 const receiptPrefix="bfit-fixture-receipt:";
 const hold=(reason)=>({ready:false,restoreAuthorized:false,reason,insertCount:0,unchangedCount:0,conflicts:[],deferred:[],reviewDigest:null});
-export async function reviewAuthorityBackup(bundle,{targetOrigin,destination,validateSnapshot}={}){
+async function inspectAuthorityBackup(bundle,{targetOrigin,destination,validateSnapshot}={}){
   if(typeof validateSnapshot!=="function")throw new TypeError("Production snapshot validator required");
   // Clone before the first await so the reviewed data cannot change mid-review.
   const source=structuredClone(bundle), target=structuredClone(destination);
@@ -51,9 +51,47 @@ export async function reviewAuthorityBackup(bundle,{targetOrigin,destination,val
   if(!conflicts.length){try{validateSnapshot(candidate);semanticValid=true;}catch{}}
   const ready=semanticValid&&!conflicts.length&&!deferred.length;
   const result={ready,restoreAuthorized:false,reason:conflicts.length?"conflicts":deferred.length?"deferred-records":!semanticValid?"invalid-combined-snapshot":"review-only",insertCount,unchangedCount,insertedReceiptCount,excludedAdmissionCount,proposedRevision:candidate.revision,conflicts,deferred,sourceRevision:incoming.revision,destinationRevision:target.revision,semanticValid,reviewDigest:await sha256({policy:"authority-insert-only-v2",sourceDigest:source.integrity.digest,destinationDigest:await sha256(target),candidateDigest:await sha256(candidate)})};
-  return result;
+  return { ...result, candidate:ready?candidate:null, destinationDigest:await sha256(target) };
+}
+export async function reviewAuthorityBackup(bundle,options){
+  const {candidate,destinationDigest,...summary}=await inspectAuthorityBackup(bundle,options);
+  return summary;
 }
 export async function reviewEncryptedAuthorityBackup(envelope,passphrase,options){
   const bundle=await decryptPortableMigrationBundle(structuredClone(envelope),passphrase);
   return reviewAuthorityBackup(bundle,options);
+}
+
+// Private transaction preparation: verify both encrypted files, explicit approval,
+// the exact destination snapshot, and the full reviewed insert-only candidate.
+// Returns data for an eventual atomic authority adapter, never writes storage.
+export async function prepareAuthorityRestore({
+  incomingEnvelope,incomingPassphrase,preRestoreEnvelope,preRestorePassphrase,
+  destination,targetOrigin,validateSnapshot,approvedReviewDigest,confirmed=false
+}={}){
+  if(confirmed!==true || !/^[a-f0-9]{64}$/.test(approvedReviewDigest??""))throw Error("Explicit restoration review approval required");
+  const target=structuredClone(destination);
+  const sourceFile=structuredClone(incomingEnvelope), backupFile=structuredClone(preRestoreEnvelope);
+  const [incoming,backup]=await Promise.all([
+    decryptPortableMigrationBundle(sourceFile,incomingPassphrase),
+    decryptPortableMigrationBundle(backupFile,preRestorePassphrase)
+  ]);
+  const options={destination:target,targetOrigin,validateSnapshot};
+  const plan=await inspectAuthorityBackup(incoming,options);
+  if(!plan.ready||!plan.candidate||plan.reviewDigest!==approvedReviewDigest)throw Error("Restoration review changed or is not ready");
+  const checkpoint=await inspectAuthorityBackup(backup,options);
+  const backupRecord=backup.records.find(r=>r.collection===AUTH&&r.id==="s:snapshot");
+  // The pre-restore file must represent the exact current authority, not merely
+  // a subset or a similarly numbered revision. Non-authority collections may
+  // be present in the backup but are never changed by this authority-only plan.
+  if(!backupRecord || !checkpoint.semanticValid || checkpoint.conflicts.length ||
+     checkpoint.insertCount!==0 || checkpoint.unchangedCount!==target.rows.length ||
+     backup.source.sourceRevision!==target.revision ||
+     await sha256(backupRecord.payload.value)!==await sha256(target)){
+    throw Error("Verified pre-restoration backup does not match current records");
+  }
+  return {kind:"authority-restore-preparation-v1",expectedRevision:target.revision,
+    expectedSnapshot:target,candidate:plan.candidate,reviewDigest:plan.reviewDigest,
+    checkpointDigest:backup.integrity.digest,insertCount:plan.insertCount,
+    noOp:plan.insertCount===0,restoreAuthorized:false};
 }
