@@ -83,3 +83,21 @@ jobs:
             library-recovery-host/wrangler.jsonc
           if-no-files-found: error
           retention-days: 14
+      - name: Verify reverse update on Chromium and WebKit with saved records
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/library-qualified-source"
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium webkit
+          cp "$GITHUB_WORKSPACE/technical/library-release/recovery-browser.mjs" scripts/library-recovery-browser.mjs
+          BFIT_LIBRARY_BROWSER=chromium node scripts/library-recovery-browser.mjs
+          BFIT_LIBRARY_BROWSER=webkit node scripts/library-recovery-browser.mjs
+          cp -R artifacts/library-recovery-browser "$GITHUB_WORKSPACE/"
+      - name: Retain reverse-update browser evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-recovery-browser-review
+          path: library-recovery-browser/
+          if-no-files-found: error
+          retention-days: 14
