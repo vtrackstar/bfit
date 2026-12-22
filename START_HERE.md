@@ -13,3 +13,6 @@ This is the permanent entry point for changing any part of BFit. It is not a rel
 First assignment: obtain the owner's scope, identify the authoritative source and active workstream, establish an exact base SHA, identify applicable standards, and agree on acceptance tests. Do not start a competing implementation, change a shared interface without impact review, or publish without authorization. The public repository must never contain private business/customer records, passwords, keys, tokens, actual health data or private paid program source. See the [access and recovery guide](docs/developer/SECURITY-AND-RECOVERY.md).
 
 For a handoff, give the next maintainer a link to this file and the relevant PR, not a stale attachment or a chat transcript. Update the canonical current state on material changes. No new paid infrastructure or automated release authority is implied.
+
+## Connected growth roadmap — December 22, 2026
+Read for connected product direction, reporting, scalability and reserve-first funding. See [connected growth roadmap](docs/BFIT-CONNECTED-GROWTH-ROADMAP.md).
