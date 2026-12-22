@@ -1,0 +1,57 @@
+name: Isolated routing release review (no deployment)
+on:
+  push:
+    branches:
+      - infra/static-routing-qualification-2026-12-22
+    paths:
+      - '.github/workflows/isolated-routing-release-review.yml'
+      - 'technical/post-release/routing-only-release-review.mjs'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate retained evidence identity and expiry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/artifacts/17589082080 | jq -e '.name=="routing-monitoring-local-review-only" and .digest=="sha256:3dcccd0670a1856e95be940649f052596689b1ae6d38a4002ee7cd2ae3c26a90" and .expired==false and .workflow_run.id==51155996305' >/dev/null
+          for run in 51155358946 51155996305; do
+            gh api "repos/vtrackstar/bfit/actions/runs/$run" | jq -e '.status=="completed" and .conclusion=="success"' >/dev/null
+          done
+          node technical/post-release/routing-only-release-review.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-chromium
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-webkit
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-webkit
+      - uses: actions/download-artifact@v4
+        with:
+          name: routing-monitoring-local-review-only
+          run-id: 51155996305
+          github-token: ${{ github.token }}
+          path: combined-routing-evidence
+      - name: Recreate exact release assets
+        run: python3 technical/post-release/prepare_integrated_restore_host.py normal
+      - name: Verify candidate and exact combined configuration without admission
+        run: node technical/post-release/routing-only-release-review.mjs --review local-beta-host combined-routing-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-routing-release-review-only
+          path: routing-release-review/
+          retention-days: 7
