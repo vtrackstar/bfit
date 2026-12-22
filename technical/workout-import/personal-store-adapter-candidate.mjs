@@ -15,6 +15,7 @@ const emptyHistory = () => ({ schema: 1, attempts: [] });
 const MAX_PERSONAL_ROW_CHARS = 7_000_000;
 const MAX_GUEST_CHARS = 8_000_000;
 const MAX_GUEST_ROWS = 10_000;
+const proposedWriteRefusal = () => ({ok:false,error:"This change could not be saved without invalidating workout records. Review the workout and try again. Existing records have not changed."});
 const capacityRefusal = () => ({ok:false,error:"Device workout record capacity reached. Keep the source file, export a backup and review saved records before adding more. Existing records have not changed."});
 function canStagePersonalRows(storage, replacements) {
   if ([...replacements.values()].some(value=>value.length>MAX_PERSONAL_ROW_CHARS)) return false;
@@ -74,7 +75,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         const replacements=new Map([[PROGRAM_KEY,programRow]]);
         if (historyRow===null) replacements.set(HISTORY_KEY,JSON.stringify(emptyHistory()));
         if (!canStagePersonalRows(storage,replacements)) return capacityRefusal();
-        validatePersonalProgramsRow(PROGRAM_KEY,programRow);
+        try { validatePersonalProgramsRow(PROGRAM_KEY,programRow); } catch { return proposedWriteRefusal(); }
         for (const [key,value] of replacements) storage.setItem(key,value);
         return { ok: true, programId: program.id };
       }
@@ -93,8 +94,10 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         const next = { schema: 1, programs: programs.programs.map((item, itemIndex) => itemIndex === index ? clone(program) : item) };
         const programRow=JSON.stringify(next);
         if (!canStagePersonalRows(storage,new Map([[PROGRAM_KEY,programRow]]))) return capacityRefusal();
-        validatePersonalProgramsRow(PROGRAM_KEY,programRow);
-        validatePersonalHistoryRow(HISTORY_KEY, JSON.stringify(history), next);
+        try {
+          validatePersonalProgramsRow(PROGRAM_KEY,programRow);
+          validatePersonalHistoryRow(HISTORY_KEY, JSON.stringify(history), next);
+        } catch { return proposedWriteRefusal(); }
         storage.setItem(PROGRAM_KEY,programRow);
         return { ok: true, programId: program.id };
       }
@@ -111,7 +114,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         next.attempts.push(clone(attempt));
         const historyRow=JSON.stringify(next);
         if (next.attempts.length>10000||!canStagePersonalRows(storage,new Map([[HISTORY_KEY,historyRow]]))) return capacityRefusal();
-        validatePersonalHistoryRecord(next, programs);
+        try { validatePersonalHistoryRecord(next, programs); } catch { return proposedWriteRefusal(); }
         storage.setItem(HISTORY_KEY,historyRow);
         return { ok: true, attemptId: attempt.id, attemptStatus: attempt.status };
       }
@@ -141,7 +144,11 @@ function tests() {
           setItem: (key, value) => map.set(String(key), String(value)),
           removeItem: key => map.delete(key)
         };
-        const result = decide(storage);
+        let result;
+        try { result=decide(storage); } catch(error) {
+          snapshot={...snapshot,revision:snapshot.revision+1,quarantined:true};
+          return {ok:false,revision:snapshot.revision,quarantined:true,error:String(error)};
+        }
         if (!result || typeof result.ok !== "boolean" || !result.ok) return { ...result, revision: snapshot.revision };
         const rows = [...map];
         // Simulate the same strict snapshot allowlist after the adapter has staged its write.
@@ -215,6 +222,7 @@ function tests() {
     test("updates an existing saved workout through the same revisioned authority", () => substitution.ok === true && substitution.revision === 4);
     const afterSubstitution = await store.read(null);
     test("exercise substitutions preserve movement IDs and existing workout history", () => afterSubstitution.status === "ready" && afterSubstitution.programs[0].sessions[0].movements[0].id === program.sessions[0].movements[0].id && afterSubstitution.programs[0].sessions[0].movements[0].name === "Goblet squat" && afterSubstitution.attempts.length === 1 && afterSubstitution.attempts[0].entries[0].movementId === program.sessions[0].movements[0].id);
+    const beforeInvalid=await authority.inspectAuthority(null);
     const invalid = { ...attempt, programId: "unknown-program" };
     let unknownProgramRejected=false,directUnknownProgramRejected=false,invalidResult=null;
     try { validatePersonalHistoryRecord({schema:1,attempts:[invalid]},{schema:1,programs:[program]}); }
@@ -222,6 +230,14 @@ function tests() {
     try { invalidResult=await store.saveAttempt(null, invalid, { expectedRevision: afterUpdate.revision }); unknownProgramRejected=invalidResult?.ok===false; }
     catch { unknownProgramRejected=true; }
     test("unknown program references are refused", () => unknownProgramRejected&&directUnknownProgramRejected);
+    const afterInvalid=await authority.inspectAuthority(null);
+    test("invalid proposed history is refused without quarantining existing records",()=>invalidResult?.ok===false&&JSON.stringify(beforeInvalid.snapshot)===JSON.stringify(afterInvalid.snapshot));
+    const incompatible=clone(substitutedProgram);incompatible.sessions[0].movements[0].id=idFactory();
+    const editRefused=await store.updateProgram(null,incompatible,{expectedRevision:afterInvalid.snapshot.revision});
+    const afterEdit=await authority.inspectAuthority(null);
+    test("an edit that would orphan existing workout history is refused without a revision change",()=>editRefused.ok===false&&JSON.stringify(afterInvalid.snapshot)===JSON.stringify(afterEdit.snapshot));
+    const readable=await store.read(null);
+    test("valid completed history survives invalid proposed edits and history writes",()=>readable.status==="ready"&&JSON.stringify(readable.attempts)===JSON.stringify(afterSubstitution.attempts));
     const existingRows=new Map([["bfit-existing", "x".repeat(MAX_GUEST_CHARS-100)]]);
     const enumerable={get length(){return existingRows.size;},key:index=>[...existingRows.keys()][index]??null,getItem:key=>existingRows.get(key)??null};
     test("aggregate capacity refusal accounts for other existing record families",()=>!canStagePersonalRows(enumerable,new Map([[PROGRAM_KEY,"x".repeat(100)]])));
