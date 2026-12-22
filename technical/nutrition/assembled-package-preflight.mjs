@@ -14,7 +14,7 @@ const pinned={
 "technical/nutrition/habit-preview.mjs":"eefeb9fd384b60adf010f80096a99e829b2a61f9",
 "technical/nutrition/habit-core.mjs":"e87c696a184841bbd487368fe7ebec83e19fe423",
 "technical/nutrition/nutrition-habits.json":"1c8ed7d9179cd129ec4967304b4ffc0fc7fd3b58",
-"technical/nutrition/food-search.mjs":"cd4313f5177694db05bf35485bcf7e3259183895",
+"technical/nutrition/food-search.mjs":"5f3d03668dd0c689f818ae23751f0858c990a2ca",
 "technical/nutrition/nutrition-preview.html":"92e174c46fa465bbbc758db5c2484e68e7a52556",
 "technical/nutrition/full-preview-bridge.mjs":"5435f1a9dba71e7e41cf029dc8d97c767f676d8c"
 };
