@@ -126,3 +126,32 @@ Branch pagination completed at 100+100+100+100+38 = **438** distinct branch name
 ## Audit acceptance and limitations
 
 Completed: actual deployed baseline, main tree and complete branch pagination, open PR exact-path screening, three original artifact downloads/hash/integrity verification, partial dependency mapping for open PRs and alias groups, documentation reconciliation preparation. Not completed: actual full dependency graph, full semantic diff and future decisions, workflow trigger/path/runner analysis, full closed-PR history and tag inventory, reference/link/anchor and runtime/legacy tests, durable archive upload and independent compatible restore, private provider/commerce/source/records audit, physical-device review. No branch, file, test, cache, workflow, provider or data removal. E4 destructive-retirement gate remains closed. No automatic launch or recurring task. Subsequent passes should use this snapshot and current live evidence, not recreate competing indexes. Before merge, qualify this documentation-only overlay on exact head and resolve any app-guide fingerprint mismatch via actual reviewed source evidence.
+
+## December 22 follow-up — semantic retirement and release-workflow audit
+
+**#149 superseded:** exact head `d28284337b9fa8eec8e60e01de4966378b322903` compared against deployed main `27b33530e3b49e5424a6193cc2919883029bbd05`. 31/34 final path blobs identical; the other three are browser test scripts. All 11 additions to scripts/50plus-flows.mjs and two added lines in scripts/purpose-closeout-flows.mjs are present verbatim. Six of eight additions to scripts/mobility-browser-test.mjs present; the two absent lines only open the old details.hub-route-menu, which no longer exists on the current Home. Current test asserts direct Services link and follows its URL. Focused-view, stop-for-pain and record preservation checks remain. Confirmed no dependent open PR base; closed the redundant review lane, preserving source and history. No fresh test result inferred. The initial 61-PR screen above is historical; this action reduces that snapshot by one.
+
+### Release/staging workflow boundary — nine definitions inspected on exact main
+
+| Workflow | Current role and disposition |
+| --- | --- |
+| bfit-personal-import-production.yml | Older manually dispatched production deployment path; still has production environment and exact confirmation input. High-priority retirement/guard reconciliation candidate, not safe to dispatch for the combined app. |
+| bfit-personal-import-beta-rehearsal.yml | Push-triggered old phase-2 branch qualification; preserve evidence and check branch/consumer dependence before retirement. |
+| bfit-personal-import-host-staging.yml | Triggered by successful importer foundation or manual run ID; retains old qualification allowlist (#194/#213). Reconcile future importer validation and artifact consumers before disabling. |
+| bfit-unified-guest-host-staging.yml | Triggered by sealed guest qualification or manual run ID; no deployment. Retain independent package/host verification until equivalent current coverage and consumers established. |
+| bfit-athlete-first-host-staging.yml | Historical pinned candidate 16842759730; push on workflow change or manual dispatch. Strong archival candidate; inspect exact artifact dependencies and recovery needs. |
+| unified-progress-production.yml | Current protected combined normal/recovery deployment path. ACTIVE; do not weaken admission or owner/device decision. |
+| unified-progress-production-layout.yml | Production-shaped normal/recovery rehearsal; ACTIVE. |
+| unified-progress-source-reconciliation.yml | Exact combined source-history rehearsal; retain for provenance and current release reproducibility. |
+| bfit-current-guest-source-readback.yml | Live source readback on affected main changes; retain but reconcile reviewed baseline. |
+
+**Important release safety finding:** the old and current production workflows share a concurrency group, but serialization does not itself establish equivalent admission, package or recovery compatibility. The old importer production lane must not be used as a fallback for a combined release. A separately qualified retirement or fail-closed replacement is recommended; no workflow disabled, edited or executed here.
+
+### Maintenance CI readback
+
+At exact prior maintenance head `8456c912bf5f4dffc01edbd689d81e50b22f69cd`: eight workflows succeeded, three failed, education skipped. Purpose journeys and first-5K jobs passed within site smoke. Failed jobs showed:
+
+- [Site smoke 50973049805](https://github.com/vtrackstar/bfit/actions/runs/50973049805): current expected source fingerprint `5731f38e7e2019a8b697204ece2837538a2c7eb23bb8312446d75a48a69bff10` vs recorded `14613823fa93cb2ccc536c6e0eb94d983c35920ba12446a6499b3d59bcad9452`. Fingerprint includes exercise-library paths, including README. Reconcile actual approved feature claims, exact release evidence and source-derived public page; never blindly repin a docs-only candidate.
+- [Library preflight 50973049649](https://github.com/vtrackstar/bfit/actions/runs/50973049649) and [importer foundation 50973049791](https://github.com/vtrackstar/bfit/actions/runs/50973049791): both correctly reject the newly deployed seal `74b33d2cd38e3f9ee36b6285a5384969090dcb1a90053131a7ea3b51b0553e0b` because historical capture/build contracts expect earlier 228/173 or older package cohorts. New deployed normal package is 231/176. Importer dependent UI/browser jobs skipped. Do not simply substitute constants: examine whether overlay builders would replay already-integrated code; adopt a reviewed current-package qualification path with full hash/cohort/guest boundary checks and preserve old reproducibility where needed.
+
+These CI failures are source/verification drift, not evidence that the deployed application has failed. They block qualification of this maintenance PR, not ongoing use of the verified live app. Actual fix, fresh CI and independent recovery remain outstanding. No production or runtime change, additional spending, or user-data mutation.

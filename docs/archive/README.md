@@ -24,6 +24,14 @@ GitHub readback: main `947f10a9dd113a70e9cbb338e12ce066a929f0df`; 65 open PRs, i
 
 **Retention status for all nine:** ARCHIVED-INDEXED (logical archive); original commit/history retained by existing GitHub references; no destructive disposition approved. For #245-dependent entries, durable content is staged, not adopted. Reopen/recover an isolated candidate from its exact recorded commit only if a subsequent issue demonstrates a need; reconcile against current main, never replay stale code wholesale.
 
+## December 22 follow-up — retired focused-guide candidate
+
+| Retired PR | Original source (exact commit) | Original branch | Reason / retained evidence |
+| --- | --- | --- | --- |
+| [#149](https://github.com/vtrackstar/bfit/pull/149) | [`d28284337b9fa8eec8e60e01de4966378b322903`](https://github.com/vtrackstar/bfit/commit/d28284337b9fa8eec8e60e01de4966378b322903) | `design/focused-guide-execution-2026-12-14` | 31/34 exact changed blobs on deployed main; all substantive added focused-view and record/safety tests retained in main, with two old Hub menu selectors replaced by current direct Services navigation assertions. No open PR bases this head branch. Closed unmerged; original branch and source history retained. Source comparison, not fresh runtime qualification. |
+
+Ten retired review lanes are now logically indexed. The initial nine-entry table remains a dated historical snapshot; no physical deletion or branch retirement is claimed.
+
 ## Classification and retention rules
 
 | Disposition | Criteria |
