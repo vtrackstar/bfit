@@ -1,0 +1,37 @@
+name: Run Strong visual qualification (editorial branch only)
+on:
+  push:
+    branches: [audit/run-strong-editorial-framework-2026-12-22]
+    paths:
+      - 'guides/run-strong/example-week.html'
+      - 'scripts/run-strong-timeline-visuals.mjs'
+      - '.github/workflows/run-strong-visual-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  timeline-visuals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install locked browser tools
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify exact running timeline geometry and responsive visuals
+        run: node scripts/run-strong-timeline-visuals.mjs
+      - name: Retain visual review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-run-strong-timeline-visual-review
+          path: qa-screenshots/run-strong-visuals/
+          if-no-files-found: warn
