@@ -32,8 +32,8 @@ try{
  let p=await context.newPage();p.setDefaultTimeout(20000);
  const goto=path=>p.goto(origin+base+path);
  const btn=name=>p.getByRole("button",{name,exact:true});
- const readSnapshot=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
- const routine=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+ // Read the current production authority, not the old compatibility fixture.
+ const readSnapshot=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");const r=await a.inspectGuestAuthority(indexedDB);if(r.status!=="ready"||!r.snapshot)throw Error("Guest authority not ready: "+r.status);return r;});
  async function follow(name){
   const link=p.getByRole("link",{name,exact:true});
   await link.waitFor();
@@ -76,12 +76,30 @@ try{
  }
  await goto("app/index.html#today");
  await btn("Start saving workouts on this device").click();
- await goto("guides/build-your-glutes/index.html");await routine();
- await p.locator("#week").selectOption("4");await routine();
- await p.locator("#day").selectOption("B");await routine();
- await p.locator("#note").fill("Fictional exercise library review record");await p.locator("#note").blur();await routine();
+ await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return (await a.inspectGuestAuthority(indexedDB)).status==="ready";});
+ // Reuse the validated Personal program shape from the repository's
+ // guest-record-authority-validation.test.mjs. Seed fictional records via
+ // the real authority transaction without bypassing validation.
+ const seeded=await p.evaluate(async()=>{
+  const a=await import("/bfit/app/runtime/guest-record-authority.mjs");
+  const before=await a.inspectGuestAuthority(indexedDB);
+  if(before.status!=="ready")throw Error("Admission not ready: "+before.status);
+  const program={schema:1,id:"program_0001",name:"Fictional library review workout",
+   createdAt:"2026-12-17T12:00:00.000Z",updatedAt:"2026-12-17T12:00:00.000Z",
+   source:{kind:"manual",sourceRowCount:1},
+   sessions:[{id:"session_01",order:0,sourceContext:{phase:null,week:null,day:null,date:null},
+    sourceSessionLabel:"Monday",dayType:"training",sourceRows:[{sourceRow:2,sourceId:null,cells:[],dayType:"training"}],
+    movements:[{id:"movement_01",sourceRow:2,order:0,name:"Squat",sourceMetric:null,executionMetric:"repetitions",
+     target:{sets:{min:3,max:3},reps:{min:5,max:5},metric:"repetitions",rest:null,tempo:null,load:null,loadBasis:null,sideBasis:null}}]}]};
+  return a.mutateGuestAuthority(indexedDB,{expectedRevision:before.snapshot.revision,decide(storage){
+   storage.setItem("bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[program]}));
+   storage.setItem("bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[]}));
+   return {ok:true};
+  }});
+ });
+ assert.equal(seeded.ok,true,"Fictional Personal program transaction: "+JSON.stringify(seeded));
  const saved=(await readSnapshot()).snapshot;
- ck(saved.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional exercise library review record")),"nonempty fictional record before lookup");
+ ck(saved.rows.some(([k,v])=>k==="bfit-personal-programs-v1"&&v.includes("Fictional library review workout")),"validated nonempty fictional workout before lookup");
  await libraryJourney(320,false);await libraryJourney(390,false);
  await goto("app/index.html#more");await btn("More").click();await follow("Manage training downloads");
  await btn("Download training").click();await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
@@ -95,5 +113,8 @@ try{
  ck(JSON.stringify((await readSnapshot()).snapshot)===JSON.stringify(saved),"reconnect preserves exact records");
  ck(errors.length===0,"no browser script errors");
  await context.close();
+}catch(error){
+ console.error("BFIT_LIBRARY_APP_FAILURE "+JSON.stringify({checks,errors,served:served.slice(-40)}));
+ throw error;
 }finally{disconnected=false;await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));writeFileSync(out+"/private-app-browser-report.json",JSON.stringify({checks,errors,candidateSeal:meta.candidateSeal,loopbackCohort:cohort.id,scope:"ephemeral private Chromium loopback; not physical-device or production admission",releaseAdmission:false},null,2));}
 console.log("BFIT_LIBRARY_APP_DONE "+JSON.stringify({checks:checks.length,releaseAdmission:false}));
