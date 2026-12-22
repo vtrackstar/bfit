@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api repos/vtrackstar/bfit/actions/artifacts/17592656108 | jq -e '.name=="routing-monitoring-local-review-only" and .digest=="sha256:39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc" and .expired==false and .workflow_run.id==51164341025' >/dev/null
-          for run in 51165611812 51164341025; do
+          for run in 51168629741 51164341025; do
             gh api "repos/vtrackstar/bfit/actions/runs/$run" | jq -e '.status=="completed" and .conclusion=="success"' >/dev/null
           done
           node technical/post-release/routing-only-release-review.mjs
