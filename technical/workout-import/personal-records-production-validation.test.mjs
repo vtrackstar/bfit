@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { validatePersonalProgramRecord } from "./personal-records.mjs";
+import { validatePersonalProgramRecord as validateCandidate } from "./personal-records-candidate.mjs";
 
 export function runTests() {
   const results = [];
@@ -132,6 +133,22 @@ export function runTests() {
     for(const invalid of ["x".repeat(8193),"unsafe\u0001source"]){
       const copy=structuredClone(doc);copy.source.trainingPlan.schedule[0].plannedMainSession=invalid;
       assert.throws(()=>validatePersonalProgramRecord(copy),/source metadata/i);
+    }
+  });
+  test("both Personal validators preserve weekly matrix merged-cell provenance and worksheet notes",()=>{
+    const doc=structuredClone(program);doc.source.kind="xlsx";
+    const original={column:3,header:"Tuesday",raw:"Training block",originalRaw:"Training block",
+      segmentLabel:null,address:null,rawType:"s",sourceBlock:null,sourceTableRow:2,merged:true,mergedFrom:"B2"};
+    doc.sessions[0].sourceRows[0].cells=[original];
+    doc.source.notes=[{sourceRow:1,worksheet:"Schedule",address:"A1",style:"Schedule header context",text:"Warm up and cool down"}];
+    for(const validate of [validateCandidate,validatePersonalProgramRecord]){
+      assert.equal(validate(doc),doc);
+      for(const extra of [{unexpected:true},{mergedFrom:null},{sourceTableRow:-1},{originalRaw:"x".repeat(8193)}]){
+        const invalid=structuredClone(doc);invalid.sessions[0].sourceRows[0].cells=[{...original,...extra}];
+        assert.throws(()=>validate(invalid),/Invalid Personal program session/i);
+      }
+      const missingLocation=structuredClone(doc);delete missingLocation.source.notes[0].sourceRow;
+      assert.throws(()=>validate(missingLocation),/source metadata/i);
     }
   });
   return results;
