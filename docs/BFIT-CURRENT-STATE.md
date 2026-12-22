@@ -1,5 +1,7 @@
 # December 21 ET / December 22 UTC — combined candidate and handoff reconciliation
 
+**Archive audit preparation (December 21 ET):** [Research trio and comprehensive execution framework](archive/AUDIT-FRAMEWORK.md) added with preliminary exact-tree inventory, evidence ladder and reversible disposition rules. Full audit remains pending actual verified deployment. No app or release changes.
+
 **Repository archive checkpoint (December 21 ET):** Nine retired PRs are indexed in the [archive index](archive/README.md) with original head/branch, reason and retained evidence. All nine exact commits were independently retrieved from GitHub. No refs or files deleted. Owner requested comprehensive archival audit following actual verified deployment of the combined app; phase 2 remains pending. Preserve exact live and compatible recovery artifacts, existing records and deferred unique work. This maintenance checkpoint does not alter release status or active feature source.
 
 This is a documentation-only integration rehearsal against exact combined candidate [#246](https://github.com/vtrackstar/bfit/pull/246) `ead71a3a0759c457acc978125a0ae83c79626493`, not main adoption or a production release. Current main at observation: `947f10a9dd113a70e9cbb338e12ce066a929f0df`. The combined candidate includes importer, Exercise Library, Nutrition and unified Personal Progress. Re-fetch heads, workflow outcomes and actual provider state at acceptance. Start at [START_HERE](../START_HERE.md) and the [human handoff procedure](developer/HANDOFF-AND-MAINTENANCE.md).
