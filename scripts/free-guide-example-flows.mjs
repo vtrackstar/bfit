@@ -57,6 +57,8 @@ try {
     assert.equal(await page.locator('#guide-contents .experience-primary:visible').count(),1);
     assert.equal(await page.locator('#guide-contents .experience-primary').innerText(),'Begin reading');
     assert.equal(await page.locator('.foundation-editorial-shortcut').getAttribute('href'),'#book-chapter-3');
+    assert.ok(await page.locator('.foundation-editorial-shortcut').isVisible(),'home workout shortcut');
+    assert.equal(await page.locator('.foundation-editorial-workout').isVisible(),false,'no duplicate workout shortcut on home');
     assert.equal(await page.locator('.foundation-editorial-tools').getAttribute('open'),null);
     assert.equal(await page.locator('#guide-contents a[href="#calorie-estimate"]').isVisible(),false);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Foundation entry reflow');
@@ -64,6 +66,13 @@ try {
     await page.locator('#learn').waitFor({state:'visible'});
     assert.ok(await page.locator('#learn h3').count()>=4);
     await page.screenshot({path:'qa-screenshots/free-guides/foundation-editorial-lesson-'+width+'.png',fullPage:true});
+    const readingWorkout=page.locator('[data-book-toolbar] .foundation-editorial-workout');
+    await page.locator('#learn').evaluate(el=>el.scrollIntoView({block:'end'}));
+    assert.ok(await readingWorkout.isVisible());
+    const bounds=await readingWorkout.boundingBox();assert.ok(bounds&&bounds.y>=-1&&bounds.y+bounds.height<=844,'workout shortcut reachable in scrolled chapter');
+    await readingWorkout.click();await page.locator('#book-chapter-3').waitFor({state:'visible'});
+    assert.equal(await page.locator('#book-chapter-3 > section:visible').count(),0,'opens existing example choices, does not start a workout');
+    await page.goBack();await page.locator('#learn').waitFor({state:'visible'});
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
     await page.locator('#guide-contents').waitFor({state:'visible'});
     if(collapsible){
@@ -95,6 +104,11 @@ try {
     if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
      assert.equal(await page.locator('[data-book-toolbar] a[href="https://vtrackstar.github.io/bfit/"]:visible').count(),0,'no duplicate Hub route in reading toolbar');
      assert.equal(await page.locator('[data-book-toolbar] a[href="#safety"]:visible').count(),1,'persistent safety navigation');
+     assert.equal(await page.locator('.foundation-editorial-shortcut').isVisible(),false,'no duplicate header workout shortcut while reading');
+     const workoutLink=page.locator('[data-book-toolbar] .foundation-editorial-workout');
+     assert.equal(await workoutLink.getAttribute('href'),'#book-chapter-3');
+     assert.ok(await workoutLink.isVisible(),'workout shortcut remains available while reading');
+     assert.ok((await workoutLink.boundingBox()).height>=44,'workout shortcut touch target');
      await page.screenshot({path:'qa-screenshots/free-guides/foundation-'+hash.slice(1)+'-'+width+'.png',fullPage:true});
     }
     const choice=page.locator(hash+' .book-choice a');
