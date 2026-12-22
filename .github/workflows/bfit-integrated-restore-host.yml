@@ -29,23 +29,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run="$(gh api repos/vtrackstar/bfit/actions/runs/51134036915)"
+          run="$(gh api repos/vtrackstar/bfit/actions/runs/51138084816)"
           test "$(jq -r .conclusion <<<"$run")" = success
           test "$(jq -r .name <<<"$run")" = "BFIT real authority restoration review"
-          test "$(jq -r .head_sha <<<"$run")" = edbbb7a343274c6b8906f833c23ab72011f40c14
+          test "$(jq -r .head_sha <<<"$run")" = c507fc3a512ad83842fbc7fa31c7ace9899bbcf8
           test "$(jq -r .head_repository.full_name <<<"$run")" = vtrackstar/bfit
+      - name: Verify exact independent source artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for pair in '17580378075:authority-restore-review-chromium:a80ac94f5f3465b5ff2e9e4887e36476285245e94f127ac7ac224728c800423f' '17580577940:authority-restore-review-webkit:54d0c2e7592049283b72b5fcf7ece890a3b1d9095ae9f2c3bc1532a4774090e9'; do
+            IFS=: read -r id name digest <<<"$pair"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" | jq -e --arg name "$name" --arg digest "sha256:$digest" '.name==$name and .digest==$digest and .expired==false and .workflow_run.id==51138084816' >/dev/null
+          done
       - uses: actions/download-artifact@v4
         with:
           name: authority-restore-review-chromium
           repository: vtrackstar/bfit
-          run-id: 51134036915
+          run-id: 51138084816
           github-token: ${{ github.token }}
           path: qualified-chromium
       - uses: actions/download-artifact@v4
         with:
           name: authority-restore-review-webkit
           repository: vtrackstar/bfit
-          run-id: 51134036915
+          run-id: 51138084816
           github-token: ${{ github.token }}
           path: qualified-webkit
       - name: Verify both independent qualification artifacts and stage guest Worker
