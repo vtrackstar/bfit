@@ -35,7 +35,7 @@ permissions:
   actions: read
   pull-requests: read
 concurrency:
-  group: bfit-personal-import-production-release
+  group: ${{ github.event_name == 'workflow_dispatch' && 'bfit-personal-import-production-release' || format('bfit-integrated-contract-{0}', github.run_id) }}
   cancel-in-progress: false
 jobs:
   contract:
@@ -86,7 +86,9 @@ jobs:
           git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
           git merge-base --is-ancestor b06cb8b46e7af60f3dcc24835f2e50decd978ccd HEAD
           git merge-base --is-ancestor 5eed31934399450098518a2affaa00fbeb050e57 HEAD
-          git diff --quiet c507fc3a512ad83842fbc7fa31c7ace9899bbcf8 HEAD -- runtime/guest-record-authority.mjs technical/personal-migration technical/post-release/build_integrated_restore_review.py technical/post-release/authority-restore-browser.playwright.mjs technical/post-release/integrated-restore-offline.playwright.mjs technical/post-release/integrated-personal-ux-audit.playwright.mjs
+          git diff --quiet c507fc3a512ad83842fbc7fa31c7ace9899bbcf8 HEAD -- runtime/guest-record-authority.mjs technical/personal-migration/authority-restore-review.mjs technical/personal-migration/authority-restore-review.test.mjs technical/personal-migration/restore-review.html technical/personal-migration/restore-review-page.mjs technical/personal-migration/portable-migration.mjs technical/personal-migration/encrypted-portable-migration.mjs technical/post-release/build_integrated_restore_review.py technical/post-release/authority-restore-browser.playwright.mjs technical/post-release/integrated-restore-offline.playwright.mjs technical/post-release/integrated-personal-ux-audit.playwright.mjs
+          git merge-base --is-ancestor cfb33400b3affd00fff0c201ab8000ee91258f6a HEAD
+          git diff --quiet cfb33400b3affd00fff0c201ab8000ee91258f6a HEAD -- technical/personal-migration/browser-legacy-export.mjs technical/personal-migration/browser-legacy-export.test.mjs technical/post-release/build_backup_fix.py technical/post-release/hosted-mixed-backup.playwright.mjs technical/progress/personal-progress-upgrade.test.mjs
           git diff --quiet f4474a6295d8d5fd5d7ff145d952c6c7e2bb36c4 HEAD -- technical/post-release/prepare_integrated_production_layout.py technical/post-release/prepare_integrated_restore_host.py technical/combined-qualification/prepare-personal-import-host.py technical/progress-release/verify-production-host.mjs
           echo "BFIT_SOURCE_MERGED=true" >> "$GITHUB_ENV"
           echo "BFIT_SOURCE_PARITY=true" >> "$GITHUB_ENV"
