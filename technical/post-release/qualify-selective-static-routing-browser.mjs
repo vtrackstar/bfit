@@ -42,7 +42,7 @@ export async function runBrowser(port,label,cohort,recovery=null){
   await listen(tls);await listen(proxy);
   browser=await ({chromium,webkit}[engine]).launch({headless:true,proxy:{server:"http://127.0.0.1:"+proxy.address().port},...(engine==="chromium"?{args:["--ignore-certificate-errors","--disable-quic","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]}:{})});
   const ctx=await browser.newContext({serviceWorkers:"allow",ignoreHTTPSErrors:true,viewport:{width:390,height:844},timezoneId:"UTC",acceptDownloads:true});
-  const page=await ctx.newPage();page.setDefaultTimeout(30000);const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+  let page=await ctx.newPage();page.setDefaultTimeout(30000);const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   const go=async p=>{const r=await page.goto(base+p,{waitUntil:"domcontentloaded"});assert.equal(r.status(),200,p);return r};
   const r=await go("app/programs.html");assert.equal(r.headers()["x-bfit-local-tls"],"1");
   assert.equal(await page.evaluate(()=>({origin:location.origin,secure:isSecureContext})).then(x=>x.secure&&x.origin===origin),true);
@@ -113,7 +113,22 @@ export async function runBrowser(port,label,cohort,recovery=null){
   if(recovery){
    // Recovery is a different exact sealed cohort. No application bytes patched.
    phase="recovery";
+   // Follow the supported separate download-manager window journey. Keep the
+   // completed workout window controlled by the old worker until activation.
+   const oldTraining=page;
+   page=await ctx.newPage();page.setDefaultTimeout(30000);page.on("pageerror",e=>errors.push(String(e)));
    await go("install/download.html");
+   async function readyForUpdate(){
+    try{
+     await page.getByText("Saved download verified.",{exact:true}).waitFor({timeout:45000});
+     await page.waitForFunction(()=>!document.querySelector("#update")?.disabled,{}, {timeout:15000});
+    }catch(error){
+     const state=await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return {status:document.querySelector("#status")?.textContent,disabled:document.querySelector("#update")?.disabled,active:r?.active?.state,installing:r?.installing?.state,waiting:r?.waiting?.state,cacheNames:(await caches.keys()).filter(n=>n.startsWith("bfit-mobile-training-v1-"))}});
+     console.error("BFIT_ROUTING_UPDATE_MANAGER_HOLD "+JSON.stringify({engine,label,state}));
+     throw error;
+    }
+   }
+   await readyForUpdate();
    const oldCaches=await page.evaluate(async()=> (await caches.keys()).filter(n=>n.startsWith("bfit-mobile-training-v1-")).sort());
    assert.deepEqual(oldCaches,[cacheName]);
    activePort=recovery.port;interrupt=true;
@@ -124,14 +139,18 @@ export async function runBrowser(port,label,cohort,recovery=null){
    await page.waitForFunction(async expected=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");const names=(await caches.keys()).filter(n=>n.startsWith("bfit-mobile-training-v1-")).sort();return !!r?.active&&!r.installing&&!r.waiting&&JSON.stringify(names)===JSON.stringify(expected);},oldCaches,{timeout:15000});
    assert.deepEqual(await page.evaluate(async()=> (await caches.keys()).filter(n=>n.startsWith("bfit-mobile-training-v1-")).sort()),oldCaches);
    assert.equal(await snapshot(),before);assert(await cacheCheck());
-   interrupt=false;
+   // Refresh the manager using its public UI after failed registration/cleanup.
+   // Keep serving the original package until the explicit retry is ready.
+   interrupt=false;activePort=port;
+   await page.reload({waitUntil:"domcontentloaded"});await readyForUpdate();
+   activePort=recovery.port;
    await page.locator("#update").click();
    await page.getByText("Update downloaded. Finish and save any workout, then close all open BFit windows, including this page, before reopening.",{exact:true}).waitFor({timeout:90000});
    assert.equal(await snapshot(),before);
    const recCache="bfit-mobile-training-v1-"+recovery.cohort.id;
    assert.deepEqual(await page.evaluate(async()=> (await caches.keys()).filter(n=>n.startsWith("bfit-mobile-training-v1-")).sort()),[cacheName,recCache].sort());
    const waiting=await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration("/bfit/app/"))?.waiting);assert(waiting);
-   const observer=await ctx.newPage();await observer.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.close();
+   const observer=await ctx.newPage();await observer.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.close();await oldTraining.close();
    await observer.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return !!r?.active&&r.active.state==="activated"&&!r.waiting&&!r.installing;},{},{timeout:90000});
    const recovered=await ctx.newPage();recovered.setDefaultTimeout(30000);
    recovered.on("pageerror",e=>errors.push(String(e)));
