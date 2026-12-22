@@ -24,6 +24,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: exercise-library-app-preflight
-          path: artifacts/exercise-library-package-preflight/
+          path: |
+            artifacts/exercise-library-package-preflight/
+            artifacts/athlete-first-package/release-inventory-review.json
           if-no-files-found: warn
           retention-days: 14

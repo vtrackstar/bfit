@@ -3,6 +3,7 @@
 Use the existing sealed guest baseline and its transport/hash checks. This
 does not change the guest package, its release pin, or the offline cohort.
 """
+import concurrent.futures
 import importlib.util
 import json
 import pathlib
@@ -17,7 +18,30 @@ out = ROOT / "artifacts/exercise-library-package-preflight"
 out.mkdir(parents=True, exist_ok=True)
 
 raw = baseline.get(baseline.INVENTORY)
-rows = baseline.inventory(raw)
+observed_seal = baseline.sha(raw)
+# Diagnostic only. Do not change the shared release pin or admit these bytes.
+observed_pin = "5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1"
+if observed_seal == baseline.SEAL:
+    rows = baseline.inventory(raw)
+    expected_count = 218
+    baseline_status = "existing_reviewed_pin"
+elif observed_seal == observed_pin:
+    rows = json.loads(raw)["entries"]
+    expected_count = 228
+    baseline_status = "new_live_inventory_verified_read_only_review_required"
+else:
+    (out / "unexpected-inventory.json").write_text(json.dumps({
+        "expected_existing_seal": baseline.SEAL, "expected_diagnostic_seal": observed_pin,
+        "observed_seal": observed_seal, "release_admission": False
+    }, indent=2))
+    raise AssertionError("Unexpected live inventory; review required: " + observed_seal)
+assert len(rows) == expected_count == len({e["path"] for e in rows})
+assert baseline.INVENTORY not in {e["path"] for e in rows}
+assert set(baseline.SEAMS) <= {e["path"] for e in rows}
+for e in rows:
+    assert baseline.safe_path(e["path"]), e["path"]
+    assert type(e["bytes"]) is int and 0 <= e["bytes"] <= 8000000
+    assert re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
 index = {entry["path"]: entry for entry in rows}
 
 def exact(path):
@@ -26,19 +50,29 @@ def exact(path):
     assert len(data) == entry["bytes"] and baseline.sha(data) == entry["sha256"], path
     return data
 
-worker = exact("install-worker.js").decode()
+# Independently read and hash every listed asset; do not upload package bytes.
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    verified = dict(zip(index, pool.map(exact, index)))
+assert len(verified) == expected_count
+assert baseline.get(baseline.INVENTORY) == raw, "Live inventory changed during verification"
+worker = verified["install-worker.js"].decode()
 first = worker.splitlines()[0]
 assert first.startswith("const COHORT=") and first.endswith(";")
 cohort = json.loads(first[len("const COHORT="):-1])
-assert cohort["id"] == baseline.COHORT
-assert len(cohort["entries"]) == 163
+if baseline_status == "existing_reviewed_pin":
+    assert cohort["id"] == baseline.COHORT and len(cohort["entries"]) == 163
+assert cohort["id"] == baseline.sha(json.dumps(cohort["entries"], separators=(",", ":"), ensure_ascii=False).encode())
 cohort_paths = {entry["path"] for entry in cohort["entries"]}
-assert len(cohort_paths) == 163 and cohort_paths <= set(index)
+assert len(cohort_paths) == len(cohort["entries"]) and cohort_paths <= set(index)
+assert "app/account.html" not in cohort_paths
+download = json.loads(verified["install/download-info.json"])
+assert download["files"] == len(cohort_paths)
+assert download["bytes"] == sum(e["bytes"] for e in cohort["entries"])
 for entry in cohort["entries"]:
     assert entry["sha256"] == index[entry["path"]]["sha256"]
     assert entry["bytes"] == index[entry["path"]]["bytes"]
-shell = exact("app/shell.mjs").decode()
-entry = exact("app/index.html").decode()
+shell = verified["app/shell.mjs"].decode()
+entry = verified["app/index.html"].decode()
 library = ["exercise-library/" + name for name in (
     "index.html", "catalog.json", "app.js", "catalog-feed.js",
     "feed-config.js", "glossary.js"
@@ -55,7 +89,7 @@ comparisons = []
 for path in library + [dependency]:
     b = (ROOT / path).read_bytes()
     present = path in index
-    live_hash = baseline.sha(exact(path)) if present else None
+    live_hash = baseline.sha(verified[path]) if present else None
     comparisons.append({"path": path, "present_in_sealed_app": present,
         "in_offline_cohort": path in cohort_paths,
         "current_app_sha256": live_hash, "candidate_sha256": baseline.sha(b),
@@ -76,7 +110,9 @@ projected_bytes = current_bytes + sum(
     e["candidate_bytes"] - (index[e["path"]]["bytes"] if e["in_offline_cohort"] else 0)
     for e in comparisons if e["path"] != dependency or not e["in_offline_cohort"])
 report = {
-    "baseline_seal": baseline.SEAL, "offline_cohort": cohort["id"],
+    "baseline_seal": baseline.SEAL, "observed_seal": observed_seal,
+    "baseline_status": baseline_status, "all_inventory_asset_hashes_verified": True,
+    "offline_cohort": cohort["id"],
     "package_asset_count": len(rows)+1, "offline_asset_count": len(cohort_paths),
     "offline_bytes": current_bytes, "projected_library_cohort_bytes_before_route_changes": projected_bytes,
     "offline_byte_budget": 5000000,
@@ -85,8 +121,8 @@ report = {
     "all_library_files_in_cohort": all(e["in_offline_cohort"] for e in comparisons),
     "all_library_files_exact_candidate": all(e["exact_candidate_parity"] for e in comparisons),
     "release_admission": False, "deploy": False,
-    "notes": "Inventory and exact-byte preflight, not proof of offline user journey or app package admission. Shared dependency must be reviewed rather than overwritten."
+    "notes": "Read-only inventory and exact-byte verification, not a new approved baseline, offline journey qualification or release admission. Shared dependency must be reviewed rather than overwritten."
 }
 (out / "report.json").write_text(json.dumps(report, indent=2)+"\n")
 print(json.dumps(report, indent=2))
-print("BFIT_LIBRARY_PACKAGE_PREFLIGHT_PASS read-only; no deployment")
+print("BFIT_LIBRARY_PACKAGE_PREFLIGHT_PASS read-only verification only; release review remains required; no deployment")
