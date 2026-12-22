@@ -110,6 +110,55 @@ try{
   await diary.getByText("No foods found. Try another name or write a food note.",{exact:true}).waitFor();
   console.log("PASS USDA reference logging, favorites, reload and held restaurant exclusion");
  }finally{await refContext.close();}
+ // Populated history with fictional records, using the same validated diagnostic IndexedDB.
+ const historyContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:"UTC"}),historyPage=await historyContext.newPage();
+ try{
+  await historyPage.clock.setFixedTime(new Date("2026-12-12T17:00:00Z"));
+  await historyPage.goto(url+"/technical/nutrition/full-session-preview.html?persistent=1");
+  const diary=historyPage.frameLocator("#diary-frame");
+  await diary.locator("#note-name").waitFor();
+  const count=await historyPage.evaluate(async()=>{
+   const a=await import("/technical/nutrition/.common-authority-test-only.mjs");
+   const {encodeBundle}=await import("/technical/nutrition/nutrition-local-adapter.mjs");
+   const {scaleServing,note}=await import("/technical/nutrition/nutrition-core.mjs");
+   const owner="full-fictional-session",key="bfit-nutrition-v1:"+owner,s=await a.inspectFixture(indexedDB);
+   const b=JSON.parse(s.snapshot.rows.find(([k])=>k===key)[1]);
+   const f={id:"history-fixture",version:"v1",name:"Fictional staple",state:"prepared",source:{kind:"fixture",record:"history-fixture",revision:"1"},basis:{amount:1,unit:"serving",label:"1 serving"},nutrients:{kcal:100,protein_g:5,carbs_g:10,fat_g:4}};
+   for(let d=0;d<30;d++){if(d%5===0)continue;const date=new Date(Date.UTC(2026,10,13+d)).toISOString().slice(0,10);
+    for(let j=0;j<8;j++)b.nutrition.diary.entries.push({id:"history-"+d+"-"+j,date,meal:["Breakfast","Lunch","Dinner","Snack"][j%4],item:d%7===0&&j===0?note("Unknown fictional meal"):scaleServing(f,1,"serving")});
+   }
+   b.nutrition.diary.showNumbers=true;b.nutrition.diary.revision++;b.revision++;
+   const result=await a.mutateFixture(indexedDB,{expectedRevision:s.snapshot.revision,decide(storage){storage.setItem(key,encodeBundle(b,owner));return {ok:true};}});
+   if(!result.ok)throw Error("seed rejected");return b.nutrition.diary.entries.length;
+  });
+  assert.equal(count,192);await historyPage.reload();
+  await diary.locator("#show-numbers").waitFor();
+  assert.equal(await diary.locator("#show-numbers").isChecked(),true);
+  await diary.locator("#food-history-section").locator("summary").first().click();
+  await diary.locator("#history-range").selectOption("30");
+  const history=diary.locator("#food-history");
+  await history.getByText("Days with food entries: 24 of 30",{exact:true}).waitFor();
+  await history.getByText("Food entries: 192",{exact:true}).waitFor();
+  await history.getByText("Calories: 800 kcal (20 of 24 logged days with known values)",{exact:true}).waitFor();
+  assert.equal(await diary.locator("#history-day-details").getAttribute("open"),null);
+  await diary.locator("#history-day-details").locator("summary").click();
+  await history.getByText("Calories: 700 kcal from known entries; total unknown",{exact:true}).first().waitFor();
+  await history.getByText("No entries",{exact:true}).first().waitFor();
+  await diary.locator("#show-numbers").uncheck();
+  await history.getByRole("heading",{name:"Average logged amounts"}).waitFor({state:"detached"});
+  assert.ok(!(await history.innerText()).includes("kcal"));
+  await historyContext.setOffline(true);
+  await diary.locator("#mode").selectOption("note");await diary.locator("#note-name").fill("Fictional offline addition");await diary.locator("#save-entry").click();
+  await diary.locator("#history").getByText("Fictional offline addition",{exact:true}).waitFor();
+  await historyContext.setOffline(false);await historyPage.reload();
+  await diary.locator("#history").getByText("Fictional offline addition",{exact:true}).waitFor();
+  assert.equal(await diary.locator("#show-numbers").isChecked(),false);
+  const retained=await historyPage.evaluate(async()=>{const a=await import("/technical/nutrition/.common-authority-test-only.mjs"),s=await a.inspectFixture(indexedDB);return JSON.parse(s.snapshot.rows.find(([k])=>k==="bfit-nutrition-v1:full-fictional-session")[1]).nutrition.diary.entries.length;});
+  assert.equal(retained,193);
+  const frame=historyPage.frames().find(f=>f.url().includes("diary-preview.html"));assert.ok(frame);
+  assert.ok(await frame.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)<=2);
+  console.log("PASS populated 192-entry monthly history, coverage, optional numbers, offline UI addition and durable reload");
+ }finally{await historyContext.close();}
  // Separate origins are not needed: independent browser contexts isolate the same diagnostic DB.
  for(const mode of ["baseline","candidate"]){
   const context=await browser.newContext(),page=await context.newPage();
