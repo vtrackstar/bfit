@@ -256,6 +256,10 @@ try{
  await goto("nutrition/full-session-preview.html");
  await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
  await page.frameLocator("#diary-frame").getByText("Core offline food",{exact:false}).waitFor();
+ // The hidden habit iframe independently loads its catalog. Finish its
+ // initialization before changing connectivity or abandoning its document.
+ await page.frameLocator("#habit-frame").locator("#catalog details").first().waitFor({state:"attached"});
+ assert.ok(await page.frameLocator("#habit-frame").locator("#practice-guidance").textContent());
  console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE disconnected reading, nutrition and workout reload");
  disconnected=true;await context.setOffline(true);
  const offlineGuideResponse=await page.goto(origin+basePath+"guides/mobility/example-week.html",{waitUntil:"domcontentloaded"});
@@ -265,6 +269,15 @@ try{
  assert.equal(offlineNutritionResponse?.status(),200);
  await page.locator("#workspace").waitFor({state:"visible"});
  await page.frameLocator("#diary-frame").getByText("Core offline food",{exact:false}).waitFor();
+ await page.frameLocator("#habit-frame").locator("#catalog details").first().waitFor({state:"attached"});
+ assert.ok(await page.frameLocator("#habit-frame").locator("#practice-guidance").textContent());
+ const habitCatalogHash=await page.evaluate(async()=>{
+  const r=await fetch("/bfit/app/nutrition/nutrition-habits.json");
+  const bytes=await r.arrayBuffer();
+  return {status:r.status,hash:Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("")};
+ });
+ assert.equal(habitCatalogHash.status,200);
+ assert.equal(habitCatalogHash.hash,sha256(readFileSync(resolve(root,"nutrition/nutrition-habits.json"))),"Offline habit catalog exact readback");
  await page.locator("#summary-tab").click();
  await page.getByText("Food entries today: 1").waitFor();
  const offlineProgramsResponse=await page.goto(origin+basePath+"app/programs.html",{waitUntil:"domcontentloaded"});

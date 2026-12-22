@@ -1,0 +1,30 @@
+name: BFIT combined source reconciliation (no merge or deployment)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/unified-progress-source-reconciliation.yml'
+      - 'technical/progress-release/source-reconciliation.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rehearse exact source reconciliation in disposable checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BFIT_INTEGRATION_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash technical/progress-release/source-reconciliation.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-combined-source-reconciliation-review
+          path: source-reconciliation-evidence/
+          if-no-files-found: error
+          retention-days: 14
