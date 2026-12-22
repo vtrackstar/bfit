@@ -133,6 +133,87 @@ function normalizeRepeatedWorkoutBlocks(sheet,cells,lastRow,headerRow,mapped,opt
   };
 }
 
+// Explicit stacked microcycle tables: each horizontal workout has its own title,
+// pairing column, exercise column and optional prescriptions. Do not infer a
+// start date or repeat a workout across the stated week range.
+function normalizeStackedMicrocycleBlocks(sheet,cells,lastRow){
+  const read=(r,c)=>cells.get(r+":"+c);
+  const txt=(r,c)=>String(read(r,c)?.value??"").trim();
+  const hold=reason=>({disposition:"HOLD",reason,rows:[],authority:"none"});
+  const phasePattern=/^Phase\s*-\s*(\d+)\s+Microcycle\s*-\s*(\d+)\s+Weeks?\s+(\d+)\s*[-–]\s*(\d+)$/i;
+  const sections=sheet.rows.filter(row=>phasePattern.test(txt(row.row,1)));
+  if(sections.length<2)return null;
+  const layout=sections.map(section=>{
+    const row=section.row+1,phaseText=txt(row-1,1),match=phasePattern.exec(phaseText);
+    if(Number(match[3])>Number(match[4]))return null;
+    const header=sheet.rows.find(item=>item.row===row);
+    const exerciseCols=(header?.cells??[]).filter(cell=>cleanLabel(cell.value)==="exercise").map(cell=>cell.column).sort((a,b)=>a-b);
+    if(exerciseCols.length<2||exerciseCols[0]!==4||exerciseCols.some((col,i)=>i>0&&col-exerciseCols[i-1]!==8))return null;
+    const blocks=exerciseCols.map(col=>({col,title:txt(row-1,col-1)}));
+    if(blocks.some(b=>!/^Workout\s+[A-Z]\s*[-–]/i.test(b.title)||cleanLabel(txt(row,b.col-2))!=="group"||
+       (txt(row,b.col+1)!==""&&cleanLabel(txt(row,b.col+1))!=="sets")||
+       (txt(row,b.col+2)!==""&&cleanLabel(txt(row,b.col+2))!=="reps (total)")||
+       (txt(row,b.col+3)!==""&&cleanLabel(txt(row,b.col+3))!=="notes")))return null;
+    const allowed=new Set(blocks.flatMap(b=>[b.col-2,b.col,b.col+1,b.col+2,b.col+3]));
+    if((header?.cells??[]).some(c=>String(c.value??"").trim()&&!allowed.has(c.column)))return null;
+    return {row,phaseText,phase:match[1],microcycle:match[2],week:match[3]+"–"+match[4],blocks};
+  });
+  if(layout.some(section=>!section))return hold("stacked microcycle header geometry requires explicit review");
+  const maxColumn=Math.max(...layout.flatMap(section=>section.blocks.map(block=>block.col+3)));
+  const minColumn=Math.min(...layout.flatMap(section=>section.blocks.map(block=>block.col-3)));
+  if(sheet.rows.some(row=>row.hidden)||sheet.hiddenColumns?.some(range=>range.max>=minColumn&&range.min<=maxColumn||sheet.rows.some(row=>row.cells.some(cell=>cell.column>=range.min&&cell.column<=range.max&&(String(cell.value??"").trim()||cell.formula!=null)))))return hold("stacked workout table has hidden source content requiring review");
+  // Only horizontal merges confined to the group or exercise cells of a
+  // recognized block are supported. Never expand a merge across exercises.
+  for(const merge of sheet.mergedRanges??[]){
+    const match=/^([A-Z]{1,3})([1-9]\d*):([A-Z]{1,3})([1-9]\d*)$/.exec(merge);
+    if(!match)return hold("invalid stacked worksheet merge range");
+    const toCol=letters=>[...letters].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0);
+    const c1=toCol(match[1]),r1=Number(match[2]),c2=toCol(match[3]),r2=Number(match[4]);
+    if(r2<layout[0].row||c1>maxColumn||c2<minColumn)continue;
+    const section=[...layout].reverse().find(item=>item.row<=r1);
+    if(!section||r1!==r2||!section.blocks.some(b=>(r1===section.row&&c1===b.col-2&&c2===b.col-1)||(c1===b.col&&c2===b.col+2&&!txt(section.row,b.col+1)&&!txt(section.row,b.col+2))))return hold("stacked workout merge requires explicit review");
+  }
+  const sourceNotes=[],rows=[];let sourceRow=2;
+  const note=(cell,style)=>{if(cell?.value!==null&&cell?.value!==undefined&&String(cell.value).trim())sourceNotes.push({sourceRow:cell.row,worksheet:sheet.name,address:cell.address,style,text:String(cell.value)});};
+  if(sheet.rows.some(row=>row.cells.some(cell=>cell.formula!=null||cell.rawType==="e")))return hold("formula or error in stacked workout worksheet requires explicit review");
+  for(const row of sheet.rows.filter(r=>r.row<layout[0].row-1))for(const cell of row.cells)note(cell,"Pre-header worksheet context");
+  for(const [sectionIndex,section] of layout.entries()){
+    const end=layout[sectionIndex+1] ? layout[sectionIndex+1].row-2 : lastRow;
+    const covered=new Set();
+    for(const block of section.blocks){
+      const {col,title}=block;
+      for(let c=col-3;c<=col+3;c++)covered.add(c);
+      const session="Phase "+section.phase+" · Microcycle "+section.microcycle+" · "+title;
+      for(let r=section.row+1;r<=end;r++){
+        const sourceCells=[];
+        for(let c=col-3;c<=col+3;c++){
+          const cell=read(r,c);if(!cell||cell.value==null&&cell.formula==null)continue;
+          const field=c===col?"exercise":c===col+1?"sets":c===col+2?"reps":c===col+3?"notes":c===col-3?"group":"notes";
+          sourceCells.push({address:cell.address,column:c,header:["Pairing","Category","Muscle group","Exercise","Sets","Reps (Total)","Notes"][c-col+3],field,raw:cell.value,kind:cellKind(cell),cellType:cell.rawType,formula:cell.formula});
+        }
+        if(!sourceCells.length)continue;
+        const name=txt(r,col),sets=txt(r,col+1),reps=txt(r,col+2),pairing=txt(r,col-3);
+        if(!name){for(const cell of sourceCells)note(read(r,cell.column),"Workout source note");continue;}
+        const fields={phase:"Phase "+section.phase,week:section.week,session,exercise:name,notes:[txt(r,col+3),txt(r,col-2)&&"Category: "+txt(r,col-2),txt(r,col-1)&&"Muscle group: "+txt(r,col-1)].filter(Boolean).join(" | ")};
+        if(/^[A-Z][0-9]*$/i.test(pairing))fields.group=pairing;
+        const issues=[];
+        const count=/^\d+(?:\.0+)?$/.test(sets)&&Number(sets)>0?Number(sets):null;
+        const numeric=/^(\d+)(?:\.0+)?(?:\s+per\s+(side|leg|arm))?$/i.exec(reps);
+        const time=/^(\d+(?:\.\d+)?)\s*(?:sec(?:onds?)?\.?|s)(?:\s+per\s+(side|leg|arm))?$/i.exec(reps);
+        if(count!==null&&numeric&&Number(numeric[1])>0){fields.sets=String(count);fields.reps=numeric[1];if(numeric[2])fields.sideBasis="per-"+numeric[2].toLowerCase();}
+        else if(count!==null&&time){fields.sets=String(count);fields.hold=time[1];fields.holdUnit="s";fields.kind="isometric";if(time[2])fields.sideBasis="per-"+time[2].toLowerCase();}
+        else{fields.kind="other";fields.protocol=[sets&&"Sets as written: "+sets,reps&&"Repetitions / duration as written: "+reps,...sourceNotes.filter(note=>/^Workout timing:/i.test(note.text)).map(note=>note.text),"Follow the original workout timing and instructions; no numeric target inferred."].filter(Boolean).join(" · ");issues.push({code:"SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW"});}
+        if(!fields.protocol&&reps)fields.protocol=reps;
+        rows.push({sourceRow:sourceRow++,disposition:issues.length?"HOLD":"REVIEW_REQUIRED",fields,sourceCells,issues,sourceDetails:{sectionTitle:title,sourceWorksheetRow:r,phaseText:section.phaseText,requiresHumanClassification:issues.length>0}});
+      }
+    }
+    for(const row of sheet.rows.filter(r=>r.row===section.row-1||r.row===section.row))for(const cell of row.cells)note(cell,"Microcycle header context");
+    // Preserve content outside workout blocks as contextual notes; do not silently skip it.
+    for(const row of sheet.rows.filter(r=>r.row>section.row&&r.row<=end))for(const cell of row.cells)if(!covered.has(cell.column))note(cell,"Unmapped worksheet context");
+  }
+  return rows.length?{disposition:"REVIEW_REQUIRED",sheetName:sheet.name,headerRow:layout[0].row,headerMap:[],rows,sourceNotes,authority:"none",blockCount:layout.reduce((n,s)=>n+s.blocks.length,0)}:hold("no exercises in stacked workout tables");
+}
+
 export function normalizeBrowserXlsxSheet(sheet, options = {}) {
   const held = reason => ({ disposition:"HOLD", reason, rows:[], authority:"none" });
   if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return held("sheet-not-visible-or-invalid");
@@ -171,6 +252,8 @@ export function normalizeBrowserXlsxSheet(sheet, options = {}) {
         (["day","date","week","phase","session"].some(k=>keys.has(k)) || hasPrescriptionField ||
          (typeof options.defaultSessionLabel === "string" && options.defaultSessionLabel.trim().length > 0))) headerCandidates.push({row,mapped,multiBlock});
   }
+  const stacked = normalizeStackedMicrocycleBlocks(sheet,cells,lastRow);
+  if(stacked)return stacked;
   if (headerCandidates.length !== 1) return held("header-row-ambiguous-or-missing");
   const {row:headerRow,mapped,multiBlock} = headerCandidates[0];
   const sourceNotes = [];
