@@ -24,3 +24,6 @@ Protect existing active clients' agreed recurring rates when new-client prices i
 
 ## Connected growth roadmap — December 22, 2026
 Peer pricing feedback triggers an initial research review; include software and report revenue models, costs and protected existing terms. No approved price changes. See [connected growth roadmap](BFIT-CONNECTED-GROWTH-ROADMAP.md).
+
+## December 22 — approved balanced pricing and Personal release boundary
+Owner-approved balanced initial price decision is recorded separately from future measured repricing rules. Preserve existing agreements; no automatic activation. See [decision and cutover gates](BFIT-BALANCED-PRICE-CUTOVER.md).
