@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'technical/post-release/integrated-release-evidence.mjs'
+      - 'technical/post-release/integrated-production-admission*.mjs'
       - '.github/workflows/bfit-integrated-release-evidence.yml'
   workflow_dispatch:
 permissions:
@@ -20,6 +21,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check integrated protected admission contract without granting admission
+        run: node technical/post-release/integrated-production-admission.test.mjs
       - name: Verify retained evidence through repository metadata
         env:
           GH_TOKEN: ${{ github.token }}
