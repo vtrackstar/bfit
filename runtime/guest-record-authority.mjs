@@ -338,3 +338,41 @@ export const stageQuarantinedFixture = stageQuarantinedAuthority;
 export async function stageProtectedArchive() { fail("Archive restore is not part of the guest beta"); }
 export async function reportLaterSourceFixture() { return { status: "not-applicable", trainingAuthorized: true, restoreAuthorized: false, releaseAdmission: false }; }
 export async function stopForEarlierRecords() { return { status: "not-required", trainingAuthorized: true, releaseAdmission: false }; }
+
+// Private restoration candidate: not included in the admitted public release.
+// The public stageProtectedArchive/stageQuarantinedAuthority remain disabled.
+// No caller-supplied snapshot, validator, plan, or transaction callback is trusted.
+export async function reviewOnlyRestoreTransactionCandidate(idb,{
+  incomingEnvelope,incomingPassphrase,preRestoreEnvelope,preRestorePassphrase,
+  approvedReviewDigest,confirmed=false
+}={}){
+  assertSupportedOrigin();
+  if(confirmed!==true)fail("Explicit restoration review approval required");
+  const observation=await inspectGuestAuthority(idb);
+  if(observation.status!=="ready")fail("Guest authority must already be admitted and ready");
+  const {prepareAuthorityRestore}=await import("../technical/personal-migration/authority-restore-review.mjs");
+  const prepared=await prepareAuthorityRestore({
+    incomingEnvelope,incomingPassphrase,preRestoreEnvelope,preRestorePassphrase,
+    approvedReviewDigest,confirmed,destination:observation.snapshot,
+    targetOrigin:location.origin,validateSnapshot:validateGuestSnapshot
+  });
+  const expectedDestination=await destinationObservations();
+  return transact(idb,(current,store)=>{
+    validateGuestSnapshot(current);
+    if(current.quarantined || current.revision!==prepared.expectedRevision ||
+       JSON.stringify(current)!==JSON.stringify(prepared.expectedSnapshot)){
+      return {ok:false,reason:"stale-review",revision:current.revision,restoreAuthorized:false};
+    }
+    if(prepared.noOp)return {ok:true,noOp:true,revision:current.revision,insertCount:0,restoreAuthorized:false};
+    const next=validateGuestSnapshot(prepared.candidate);
+    const prior=new Map(current.rows), proposed=new Map(next.rows);
+    if(next.revision<=current.revision || next.quarantined ||
+       proposed.size-prior.size!==prepared.insertCount ||
+       [...prior].some(([key,value])=>proposed.get(key)!==value))fail("Restoration candidate is not an insert-only transaction");
+    // transact verifies snapshot and unchanged sidecars before commit. Any
+    // exception aborts rather than quarantining or mutating the old snapshot.
+    store.put(next,KEY);
+    return {ok:true,noOp:false,revision:next.revision,insertCount:prepared.insertCount,
+      reviewDigest:prepared.reviewDigest,checkpointDigest:prepared.checkpointDigest,restoreAuthorized:false};
+  },{create:false,expectedDestination});
+}
