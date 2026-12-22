@@ -18,16 +18,16 @@ function bars(host,rows){
  }host.append(list);
 }
 function trainingBasics(host,t){
- const s=section(host,"Training","Your saved Personal workouts, separate from guide check-ins.");
+ const s=section(host,"Training");
  if(t.status!=="ready"){problem(s,"Training",t.status);link(s,"Open my workouts","./programs.html");return;}
  if(t.completed)p(s,t.completed+" completed workout"+(t.completed===1?"":"s"));
  if(t.partial)p(s,t.partial+" partially completed workout"+(t.partial===1?"":"s"));
- if(t.dates.length)p(s,t.dates.length+" days with saved training");
+ if(t.dates.length)p(s,t.dates.length+" "+(t.dates.length===1?"day":"days")+" with saved training");
  if(!t.completed&&!t.partial&&!t.dates.length)p(s,"No finished workouts or recorded results in this period.");
  link(s,"Open my workouts","./programs.html");
 }
 function nutritionBasics(host,n){
- const s=section(host,"Nutrition","Optional food and habit tracking.");
+ const s=section(host,"Nutrition");
  if(n.status!=="ready"){problem(s,"Nutrition",n.status);link(s,"Open nutrition","../nutrition/full-session-preview.html");return;}
  if(n.overview.loggedDays){p(s,n.overview.loggedDays+" of "+n.overview.days+" days with food entries");p(s,n.overview.confirmedDays?n.overview.confirmedDays+" of "+n.overview.loggedDays+" logged days marked done":"No days marked done yet.");}
  if(n.habits.done)p(s,n.habits.done+" habit check-in"+(n.habits.done===1?"":"s")+" marked done");
@@ -98,7 +98,7 @@ function renderTraining(host,t,catalog,filter=null){
 }
 function renderNutrition(host,n,end){
  nutritionBasics(host,n);if(n.status!=="ready")return;
- if(n.overview.metrics){const s=section(host,"Average logged amounts","Each average uses only logged days with all values available for that nutrient. Today is included if logged and may still be in progress. This is not total daily intake.");
+ if(n.overview.metrics){const s=section(host,"Average logged amounts","Averages use logged days with known nutrient values. Today may be unfinished. These are not total daily intake estimates.");
   for(const [key,label,unit] of [["kcal","Calories","kcal"],["protein_g","Protein","g"],["carbs_g","Carbs","g"],["fat_g","Fat","g"]]){const m=n.overview.metrics[key];p(s,label+": "+(m.average===null?"Not available":number(m.average)+" "+unit)+" ("+m.days+" of "+n.overview.loggedDays+" logged days with known values)");}
   if(n.overview.confirmedMetrics){
    const confirmed=details(s,"Averages for days marked done");
@@ -133,7 +133,7 @@ export function renderUnifiedProgress(host,periods,controls,renderGuides=()=>{})
  function draw(){const all=range.querySelector('option[value="all"]');all.hidden=selected!=="Training";all.disabled=selected!=="Training";if(selected!=="Training"&&range.value==="all")range.value=previousRange;if(range.value!=="all")previousRange=range.value;for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.progressView===selected));panel.replaceChildren();const data=periods[range.value];
   if(!data){p(panel,"Progress records are unavailable. Check your saved records before retrying.");return;}
   p(panel,data.days==="all"?"All saved training through "+data.end:data.start+" to "+data.end);
-  if(selected==="Basics"){trainingBasics(panel,data.training);nutritionBasics(panel,data.nutrition);const s=section(panel,"Training guides","Guide visits, check-ins and practice records have different meanings. Review them separately in Training.");const b=el("button","View guide progress");b.type="button";b.className="action secondary-action";b.onclick=()=>{selected="Training";draw();buttons[1].focus();};s.append(b);}
+  if(selected==="Basics"){trainingBasics(panel,data.training);nutritionBasics(panel,data.nutrition);const s=section(panel,"Training guides","Review guide practice and check-ins separately.");const b=el("button","View guide progress");b.type="button";b.className="action secondary-action";b.onclick=()=>{selected="Training";draw();buttons[1].focus();};s.append(b);}
   else if(selected==="Training"){renderTraining(panel,data.training,data.catalog,filter);if(!filter)renderGuides(panel);}
   else renderNutrition(panel,data.nutrition,data.end);
  }

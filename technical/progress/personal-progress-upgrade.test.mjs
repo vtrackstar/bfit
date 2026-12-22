@@ -198,7 +198,8 @@ try{
  assert.equal(libraryReadback.hash,sha256(readFileSync(resolve(nextRoot,"exercise-library/catalog.json"))));
  assert.equal(libraryReadback.catalog.entries.length,264);
  assert.equal(await snapshot(upgraded),oldSnapshot,"Opening library does not modify records");
- await upgraded.screenshot({path:resolve(evidenceDir,"linked-library-offline-390.png"),fullPage:true});
+ await upgraded.locator("#BFIT-00001").scrollIntoViewIfNeeded();
+ await upgraded.screenshot({path:resolve(evidenceDir,"linked-library-offline-390.png"),fullPage:false});
  await upgraded.locator("#BFIT-00001").getByRole("link",{name:"View my exercise history",exact:true}).click();
  await upgraded.locator("#unified-progress-panel").getByText("Exercise history from library",{exact:true}).waitFor();
  assert.equal(await upgraded.locator("#unified-progress-range").inputValue(),"90");
