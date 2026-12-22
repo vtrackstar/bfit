@@ -68,9 +68,10 @@ function testAuthorityBytes(bytes){
 }
 
 let disconnected=false;
+const disconnectedServerRequests=[];
 const served=[];
 const server=createServer((req,res)=>{
- if(disconnected){req.socket.destroy();return;}
+ if(disconnected){disconnectedServerRequests.push(req.url);req.socket.destroy();return;}
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
  const rel=decodeURIComponent(pathname.slice(basePath.length));
@@ -284,7 +285,9 @@ try{
   const history=records.validatePersonalHistoryRow("bfit-personal-session-history-v1",rows.get("bfit-personal-session-history-v1"),programs);
   const movement=programs.programs[0]?.sessions[0]?.movements[0];
   const moduleResponse=await fetch("/bfit/app/shared/workout-import/personal-records-candidate.mjs");
-  return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts,movement:movement?{name:movement.name,substitution:movement.substitution??movement.sourceDetails?.additionalFields?.bfitSubstitution??null}:null,moduleStatus:moduleResponse.status};
+  const moduleBody=await moduleResponse.arrayBuffer();
+  const moduleHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",moduleBody)),x=>x.toString(16).padStart(2,"0")).join("");
+  return {status:inspected.status,revision:inspected.snapshot.revision,programs:programs.programs,attempts:history.attempts,movement:movement?{name:movement.name,substitution:movement.substitution??movement.sourceDetails?.additionalFields?.bfitSubstitution??null}:null,moduleStatus:moduleResponse.status,moduleHash};
  });
  assert.equal(offlineReadback.status,"ready");
  assert.equal(offlineReadback.programs[0].name,"Core offline workout");
@@ -294,6 +297,7 @@ try{
  assert.equal(offlineReadback.attempts[0].status,"completed");
  assert.equal(offlineReadback.attempts[0].entries.length,2);
  assert.equal(offlineReadback.moduleStatus,200);
+ assert.equal(offlineReadback.moduleHash,sha256(readFileSync(resolve(root,"shared/workout-import/personal-records-candidate.mjs"))),"Offline cached module body must match the reviewed package");
  await goto("app/index.html");
  await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
  assert.equal(await page.locator("#screen").getByText("Your progress",{exact:true}).count(),0,"The full Progress view must remain separate from Today after an offline reload.");
@@ -303,6 +307,7 @@ try{
  await page.locator("#progress-date-filter").waitFor();
  await page.locator('nav.navigation button[data-tab="Today"]').click();
  await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+ assert.deepEqual(disconnectedServerRequests,[],"No offline requests may reach server");
  assert.equal(offlineFailures.length,0,"Offline Personal app must not need a network request for Today, saved workout or history paths: "+JSON.stringify(offlineFailures));
  assert.equal(pageErrors.length,0,"Personal app must not raise browser errors: "+JSON.stringify(pageErrors));
  disconnected=false;await context.setOffline(false);
