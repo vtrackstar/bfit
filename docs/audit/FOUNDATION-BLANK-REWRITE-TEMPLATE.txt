@@ -1,0 +1,491 @@
+BFIT FOUNDATION — BLANK TEXT-ONLY REWRITE TEMPLATE
+Source: currently published handbook, source snapshot 85e0215249ffd4ceb86b71d52cf9b480aade01b1 (December 22, 2026).
+
+HOW TO USE THIS COPY
+Write your own text in the empty spaces. Keep the section IDs and headings so revisions map to the reference copy. The original chapter order, table columns, workout day labels and reference links are retained; all lesson prose, workout rows and captions are left blank. You may add headings or notes if desired. Calculator controls are included as structural labels only; leave them alone if you are not rewriting the tool. Safety wording and workout changes will be reviewed separately.
+
+============================================================
+REFERENCE — Safety guidance
+[book-safety]
+============================================================
+
+[safety]
+
+Before you exercise
+-------------------
+
+
+
+============================================================
+CHAPTER 1 — Strength training basics
+[book-chapter-1]
+============================================================
+
+[learn]
+
+How strength training works
+---------------------------
+
+
+
+Reading a workout
+-----------------
+
+
+
+Strength and muscle growth
+--------------------------
+
+
+
+Choosing a schedule
+-------------------
+
+
+
+Which week should I use?
+------------------------
+
+
+
+Choosing a starting weight
+--------------------------
+
+
+
+============================================================
+CHAPTER 2 — Choose your training
+[book-chapter-2]
+============================================================
+
+[strength-decisions]
+
+How to choose a week and progress
+---------------------------------
+
+
+
+Training splits
+---------------
+
+
+
+Match the work to your goal
+---------------------------
+
+
+
+[Illustration omitted; caption: ]
+
+
+
+When to increase the weight
+---------------------------
+
+
+
+When your schedule changes
+--------------------------
+
+
+
+[strength-lessons]
+
+How to make your own strength-training decisions
+------------------------------------------------
+
+
+
+Choose a goal, then choose the work
+-----------------------------------
+
+
+
+Goal | How the training differs | What to measure
+     |     |     
+     |     |     
+     |     |     
+     |     |     
+
+
+Your weekly budget
+------------------
+
+
+
+Exercise choice and ordering
+----------------------------
+
+
+
+[Illustration omitted; caption: ]
+
+
+
+Use effort without guessing a maximum
+-------------------------------------
+
+
+
+Food and recovery
+-----------------
+
+
+
+[calorie-estimate]
+
+Optional tool: estimate maintenance calories
+
+
+
+Find a rough starting estimate
+------------------------------
+
+
+
+Optional energy estimate (not saved or sent)
+
+
+
+Units
+
+
+
+kg and cm
+
+
+
+lb and inches
+
+
+
+Age (years)
+
+
+
+Which formula?
+
+
+
+Female equation
+
+
+
+Male equation
+
+
+
+Weight (kg)
+
+
+
+Height (cm)
+
+
+
+How active are you in a typical week?
+
+
+
+Choose your usual activity
+
+
+
+Estimate energy needs
+
+
+
+Clear entries
+
+
+Worked example:
+
+
+============================================================
+CHAPTER 3 — Choose an example week
+[book-chapter-3]
+============================================================
+
+Two-day full-body week | Three-day full-body week | Four-day upper/lower week
+
+[week]
+
+Example week: two full-body days
+--------------------------------
+
+
+
+Equipment and preparation
+-------------------------
+
+
+
+During your workout
+-------------------
+
+
+
+Home
+----
+
+
+
+Monday and Thursday
+
+
+
+Gym
+---
+
+
+
+Monday and Thursday
+
+
+[three-days]
+
+Example week: three full-body days
+----------------------------------
+
+
+
+Preparation and effort
+----------------------
+
+
+
+Workout A
+---------
+
+
+
+Monday and Friday
+
+
+
+Exercise | Sets/reps/time | Rest | Why it is here
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+
+
+Workout B
+---------
+
+
+
+Wednesday
+
+
+
+Exercise | Sets/reps/time | Rest | Why it is here
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+
+[four-days]
+
+Example week: four-day upper/lower
+----------------------------------
+
+
+
+Preparation and effort
+----------------------
+
+
+
+Lower A
+-------
+
+
+
+Monday
+
+
+
+Exercise | Sets/reps/time | Rest | Why it is here
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+
+
+Upper A
+-------
+
+
+
+Tuesday
+
+
+
+Exercise | Sets/reps/time | Rest | Why it is here
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+
+
+Lower B
+-------
+
+
+
+Thursday
+
+
+
+Exercise | Sets/reps/time | Rest | Why it is here
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+
+
+Upper B
+-------
+
+
+
+Friday
+
+
+
+Exercise | Sets/reps/time | Rest | Why it is here
+     |     |     |     
+     |     |     |     
+     |     |     |     
+     |     |     |     
+
+============================================================
+CHAPTER 4 — Ways to organize your sets
+[book-chapter-4]
+============================================================
+
+[training-methods]
+
+Compare training methods
+------------------------
+
+
+
+Method | What it means | When it may help
+     |     |     
+     |     |     
+     |     |     
+     |     |     
+     |     |     
+
+
+What the research tells us
+--------------------------
+
+
+
+============================================================
+CHAPTER 5 — Fit it into your life
+[book-chapter-5]
+============================================================
+
+[repeat]
+
+Fit the week into your life
+---------------------------
+
+
+
+Manage your training week
+-------------------------
+
+
+
+Progress when you are ready
+---------------------------
+
+
+
+Adapt a busy week
+-----------------
+
+
+
+[strength-review]
+
+Worked example: decide what to change next week
+
+
+Sample training record:
+
+
+What to write down:
+
+
+============================================================
+REFERENCE — More from BFit
+[book-next-steps]
+============================================================
+
+
+Exercise instructions and next steps
+------------------------------------
+
+
+
+Working toward a specific strength milestone?
+
+
+
+REFERENCE LINK DESTINATIONS (for integration; no need to rewrite)
+hypertrophy — ../../exercise-library/?term=hypertrophy
+strength training decisions — #strength-decisions
+Understanding Macros (new tab) — ../understanding-macros/#macros
+individual coaching — ../../coaching/
+2026 ACSM resistance-training position stand (new tab) — https://pubmed.ncbi.nlm.nih.gov/41843416/
+Mifflin–St Jeor original study (new tab) — https://pubmed.ncbi.nlm.nih.gov/2305711/
+systematic review of prediction accuracy (new tab) — https://pubmed.ncbi.nlm.nih.gov/15883556/
+Understanding Macros — ../understanding-macros/
+Two-day full-body week — #week
+Three-day full-body week — #three-days
+Four-day upper/lower week — #four-days
+Chair squat — ../../exercise-library/#BFIT-00150
+Dumbbell Romanian deadlift (standard reference) — ../../exercise-library/#BFIT-00099
+Incline push-up on a stable counter — ../../exercise-library/#BFIT-00002
+Supported one-arm dumbbell row — ../../exercise-library/#BFIT-00045
+Standing calf raise with support — ../../exercise-library/#BFIT-00003
+Dead bug — ../../exercise-library/#BFIT-00004
+anchored band row — ../../exercise-library/#BFIT-00153
+Leg press — ../../exercise-library/#BFIT-00077
+Dumbbell Romanian deadlift — ../../exercise-library/#BFIT-00099
+Chest press machine — ../../exercise-library/#BFIT-00037
+Seated row machine — ../../exercise-library/#BFIT-00104
+Standing calf raise — ../../exercise-library/#BFIT-00003
+Farmer carry — ../../exercise-library/#BFIT-00052
+Goblet Squat — ../../exercise-library/#BFIT-00001
+Dumbbell Romanian Deadlift — ../../exercise-library/#BFIT-00099
+Incline Push-Up — ../../exercise-library/#BFIT-00002
+Supported One-Arm Dumbbell Row — ../../exercise-library/#BFIT-00045
+Standing Calf Raise — ../../exercise-library/#BFIT-00003
+Dead Bug — ../../exercise-library/#BFIT-00004
+Dumbbell Reverse Lunge — ../../exercise-library/#BFIT-00044
+Farmer Carry — ../../exercise-library/#BFIT-00052
+Leg Press — ../../exercise-library/#BFIT-00077
+Chest Press Machine — ../../exercise-library/#BFIT-00037
+Dumbbell Overhead Press — ../../exercise-library/#BFIT-00046
+Lat Pulldown — ../../exercise-library/#BFIT-00071
+superset review (new tab) — https://pubmed.ncbi.nlm.nih.gov/39903375/
+cluster/rest redistribution review (new tab) — https://pubmed.ncbi.nlm.nih.gov/42773281/
+drop-set review (new tab) — https://pubmed.ncbi.nlm.nih.gov/41920484/
+2026 ACSM resistance training position stand — https://pubmed.ncbi.nlm.nih.gov/41843416/
+Your First Push-Up — ../../milestones/first-push-up/
+Your First Pull-Up — ../../milestones/first-pull-up/
+Your First Pistol Squat — ../../milestones/first-pistol-squat/
+BFit Exercise Library — ../../exercise-library/
+personalized training programs — https://bfittraining.tiiny.site/
+individual coaching information — https://vtrackstar.github.io/bfit/coaching/
