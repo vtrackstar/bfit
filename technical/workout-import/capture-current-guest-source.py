@@ -2,6 +2,7 @@
 
 This does not deploy, mutate the Worker, read user records, or include account/cloud assets.
 """
+import argparse
 import concurrent.futures
 import importlib.util
 import json
@@ -49,8 +50,22 @@ def safe_path(path):
         and all(re.fullmatch(r"[A-Za-z0-9_.-]+", part) and part not in (".", "..") for part in path.split("/"))
     )
 
-def run():
-    raw = get(INVENTORY)
+def run(historical_archive=None):
+    # Historical reconstruction reads only the retained exact source, never a newer live deployment.
+    if historical_archive is not None:
+        with zipfile.ZipFile(historical_archive) as archive:
+            names = archive.namelist()
+            assert len(names) == len(set(names)) == 229
+            assert all(safe_path(name) for name in names)
+            assert all(info.file_size <= 8_000_000 for info in archive.infolist())
+            raw = archive.read(INVENTORY)
+            assert sha256(raw) == SEAL, 'Historical source seal mismatch'
+            assert set(names) == {INVENTORY, *(entry['path'] for entry in json.loads(raw)['entries'])}
+            historical = {name: archive.read(name) for name in names}
+        read = historical.__getitem__
+    else:
+        read = get
+    raw = read(INVENTORY)
     observed_seal = sha256(raw)
     print("Observed live guest inventory seal:", observed_seal, flush=True)
     assert observed_seal == SEAL, "Current guest package seal changed; stop and reconcile before porting"
@@ -72,7 +87,7 @@ def run():
 
     def capture(entry):
         path = entry["path"]
-        body = get(path)
+        body = read(path)
         assert len(body) == entry["bytes"] and sha256(body) == entry["sha256"], path
         target = output / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -127,4 +142,7 @@ def run():
     print("Read-only selected source archive created:", archive, archive.stat().st_size)
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--historical-archive", type=pathlib.Path)
+    args = parser.parse_args()
+    run(args.historical_archive)

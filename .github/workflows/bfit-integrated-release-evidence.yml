@@ -1,0 +1,62 @@
+name: BFIT integrated release evidence review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/post-release/integrated-release-evidence.mjs'
+      - 'technical/post-release/integrated-production-admission*.mjs'
+      - '.github/workflows/bfit-integrated-release-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check integrated protected admission contract without granting admission
+        run: node technical/post-release/integrated-production-admission.test.mjs
+      - name: Verify retained evidence through repository metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51138084816 > evidence/source.json
+          gh api repos/vtrackstar/bfit/actions/runs/51139355122 > evidence/host.json
+          for pair in chromium:17580378075 webkit:17580577940 normal:17581207412 recovery:17582461252; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/${pair#*:}" > "evidence/${pair%%:*}.json"
+          done
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from "node:fs";
+          import assert from "node:assert/strict";
+          import {verifyRetainedEvidence} from "./technical/post-release/integrated-release-evidence.mjs";
+          const read=n=>JSON.parse(readFileSync("evidence/"+n+".json"));
+          const data={sourceRun:read("source"),hostRun:read("host"),artifacts:Object.fromEntries(["chromium","webkit","normal","recovery"].map(k=>[k,read(k)]))};
+          const receipt=verifyRetainedEvidence(data);
+          for(const mutation of [
+            x=>x.sourceRun.conclusion="failure",
+            x=>x.hostRun.head_sha="0".repeat(40),
+            x=>x.artifacts.chromium.expired=true,
+            x=>x.artifacts.normal.digest="sha256:"+"0".repeat(64),
+            x=>x.artifacts.webkit.workflow_run.id=0,
+            x=>x.artifacts.recovery.name="unknown"
+          ]){const copy=structuredClone(data);mutation(copy);assert.throws(()=>verifyRetainedEvidence(copy));}
+          assert.equal(receipt.releaseAdmission,false);
+          assert.equal(receipt.deploy,false);
+          writeFileSync("evidence/release-evidence-review.json",JSON.stringify(receipt,null,2)+"\n");
+          console.log("BFIT_INTEGRATED_RELEASE_EVIDENCE_PASS",JSON.stringify(receipt));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-release-evidence-review
+          path: evidence/release-evidence-review.json
+          if-no-files-found: error
+          retention-days: 30

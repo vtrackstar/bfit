@@ -1,0 +1,200 @@
+name: BFIT integrated Personal release (owner protected)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/post-release/integrated-production-*.mjs'
+      - 'technical/post-release/verify_integrated_live_baseline.mjs'
+      - '.github/workflows/bfit-integrated-production-release.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [normal, recovery]
+        required: true
+      release_confirmation:
+        description: DEPLOY-BFIT-GUEST-BETA or RECOVER-BFIT-GUEST-BETA
+        type: string
+        required: true
+      candidate_seal:
+        type: string
+        required: true
+      expected_main_sha:
+        type: string
+        required: true
+      expected_current_version:
+        type: string
+        required: true
+      device_decision:
+        type: choice
+        options: [not-reviewed, physical-device-accepted, owner-approved-closed-beta-device-checks-after-release]
+        default: not-reviewed
+        required: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'bfit-personal-import-production-release' || format('bfit-integrated-contract-{0}', github.run_id) }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/post-release/integrated-production-admission.test.mjs
+      - run: node --check technical/post-release/integrated-production-release.mjs && node --check technical/post-release/verify_integrated_live_baseline.mjs
+  production:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'vtrackstar' && github.triggering_actor == 'vtrackstar'
+    needs: contract
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BFIT_MODE: ${{ inputs.mode }}
+      BFIT_CONFIRMATION: ${{ inputs.release_confirmation }}
+      BFIT_CANDIDATE_SEAL: ${{ inputs.candidate_seal }}
+      BFIT_EXPECTED_MAIN: ${{ inputs.expected_main_sha }}
+      BFIT_EXPECTED_VERSION: ${{ inputs.expected_current_version }}
+      BFIT_DEVICE_DECISION: ${{ inputs.device_decision }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require explicit unlocked candidate and exact merged source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import assert from "node:assert/strict";import {APPROVED_CANDIDATE} from "./technical/post-release/integrated-production-admission.mjs";assert(APPROVED_CANDIDATE,"Candidate still locked")'
+          test "$BFIT_EXPECTED_MAIN" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          pr="$(gh api repos/vtrackstar/bfit/pulls/254)"
+          test "$(jq -r .merged <<<"$pr")" = true
+          test "$(jq -r .base.ref <<<"$pr")" = main
+          git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
+          git merge-base --is-ancestor b06cb8b46e7af60f3dcc24835f2e50decd978ccd HEAD
+          git merge-base --is-ancestor 5eed31934399450098518a2affaa00fbeb050e57 HEAD
+          git diff --quiet c507fc3a512ad83842fbc7fa31c7ace9899bbcf8 HEAD -- runtime/guest-record-authority.mjs technical/personal-migration/authority-restore-review.mjs technical/personal-migration/authority-restore-review.test.mjs technical/personal-migration/restore-review.html technical/personal-migration/restore-review-page.mjs technical/personal-migration/portable-migration.mjs technical/personal-migration/encrypted-portable-migration.mjs technical/post-release/build_integrated_restore_review.py technical/post-release/authority-restore-browser.playwright.mjs technical/post-release/integrated-restore-offline.playwright.mjs technical/post-release/integrated-personal-ux-audit.playwright.mjs
+          git merge-base --is-ancestor cfb33400b3affd00fff0c201ab8000ee91258f6a HEAD
+          git diff --quiet cfb33400b3affd00fff0c201ab8000ee91258f6a HEAD -- technical/personal-migration/browser-legacy-export.mjs technical/personal-migration/browser-legacy-export.test.mjs technical/post-release/build_backup_fix.py technical/post-release/hosted-mixed-backup.playwright.mjs technical/progress/personal-progress-upgrade.test.mjs
+          git diff --quiet f4474a6295d8d5fd5d7ff145d952c6c7e2bb36c4 HEAD -- technical/post-release/prepare_integrated_production_layout.py technical/post-release/prepare_integrated_restore_host.py technical/combined-qualification/prepare-personal-import-host.py technical/progress-release/verify-production-host.mjs
+          echo "BFIT_SOURCE_MERGED=true" >> "$GITHUB_ENV"
+          echo "BFIT_SOURCE_PARITY=true" >> "$GITHUB_ENV"
+      - name: Verify exact retained evidence and production environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51138084816 > evidence/source.json
+          gh api repos/vtrackstar/bfit/actions/runs/51139355122 > evidence/host.json
+          for pair in chromium:17580378075 webkit:17580577940 normal:17581207412 recovery:17582461252; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/${pair#*:}" > "evidence/${pair%%:*}.json"
+          done
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from "node:fs";
+          import {verifyRetainedEvidence} from "./technical/post-release/integrated-release-evidence.mjs";
+          const read=n=>JSON.parse(readFileSync("evidence/"+n+".json"));
+          const data={sourceRun:read("source"),hostRun:read("host"),artifacts:Object.fromEntries(["chromium","webkit","normal","recovery"].map(k=>[k,read(k)]))};
+          verifyRetainedEvidence(data);
+          writeFileSync("integrated-evidence-input.json",JSON.stringify(data));
+          JS
+          gh api repos/vtrackstar/bfit/environments/production > production-environment.json
+          jq -e '.name=="production" and any(.protection_rules[]?; .type=="required_reviewers" and ((.reviewers|length)>0))' production-environment.json >/dev/null
+          gh api repos/vtrackstar/bfit/actions/runs/51140709470 | jq -e '.conclusion=="success" and .head_sha=="f4474a6295d8d5fd5d7ff145d952c6c7e2bb36c4" and .head_repository.full_name=="vtrackstar/bfit"' >/dev/null
+          case "$BFIT_MODE" in
+            normal) id=17581649897; digest=6f21fa5d6dd4f3c8fe3c11284becfc14084c612062dafd3063401be9f1654fc3;;
+            recovery) id=17582393623; digest=ea344369ca9d05175d091fb5c4b399cca868d2636ce78642cec662d3081c2375;;
+            *) exit 1;;
+          esac
+          gh api "repos/vtrackstar/bfit/actions/artifacts/$id" | jq -e --arg name "integrated-$BFIT_MODE-production-layout-review" --arg digest "sha256:$digest" '.name==$name and .digest==$digest and .expired==false and .workflow_run.id==51140709470' >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-chromium
+          repository: vtrackstar/bfit
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-webkit
+          repository: vtrackstar/bfit
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-webkit
+      - uses: actions/download-artifact@v4
+        with:
+          name: integrated-${{ inputs.mode }}-production-layout-review
+          repository: vtrackstar/bfit
+          run-id: 51140709470
+          github-token: ${{ github.token }}
+          path: layout-evidence
+      - name: Recreate exact reviewed production layout
+        run: |
+          set -euo pipefail
+          python technical/post-release/prepare_integrated_production_layout.py "$BFIT_MODE"
+          cmp local-beta-host/wrangler.jsonc layout-evidence/wrangler.jsonc
+          cmp local-beta-host/production-layout-review.json layout-evidence/production-layout-review.json
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Fresh live baseline and provider admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          node technical/post-release/verify_integrated_live_baseline.mjs
+          export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments" | jq '{result:{deployments:[.result.deployments[0]|{versions}]}}' > provider-deployment.json
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/settings" | jq '{result:{compatibility_date:.result.compatibility_date,bindings:[.result.bindings[]|{name,type}]}}' > provider-settings.json
+          node technical/post-release/integrated-production-release.mjs
+      - name: Publish only exact owner-approved package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(jq -r .name local-beta-host/wrangler.jsonc)" = bfit-app
+          test "$(sha256sum local-beta-host/assets/bfit/app/app/package-inventory.json | cut -d' ' -f1)" = "$BFIT_CANDIDATE_SEAL"
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments" | jq -e --arg v "$BFIT_EXPECTED_VERSION" '.result.deployments[0].versions as $x|($x|length)==1 and $x[0].version_id==$v and $x[0].percentage==100' >/dev/null
+          printf '%s\n' "Publish attempted; verify provider state before any separately authorized recovery." > integrated-incident.txt
+          npm exec --yes --offline --package=wrangler@4.171.1 -- wrangler deploy --keep-vars --config local-beta-host/wrangler.jsonc
+      - name: Verify exact HTTPS assets and preserved provider bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BFIT_VERIFY_ORIGIN: https://bfit-app.trainwithbfit.workers.dev
+        run: |
+          set -euo pipefail
+          node technical/progress-release/verify-production-host.mjs
+          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-app"
+          version="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/deployments" | jq -er '.result.deployments[0].versions|select(length==1 and .[0].percentage==100)|.[0].version_id')"
+          test "$version" != "$BFIT_EXPECTED_VERSION"
+          curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/settings" | jq -e '([.result.bindings[]|{name,type}]|sort_by(.name))==([{"name":"ASSETS","type":"assets"},{"name":"BFIT_CUSTOMER_PUBLISHABLE_KEY","type":"secret_text"},{"name":"BFIT_PROXY_SECRET","type":"secret_text"}]|sort_by(.name))' >/dev/null
+          jq --arg version "$version" --arg run "$GITHUB_RUN_ID" '.+{productionChanged:true,liveReadbackPassed:true,deployedProviderVersion:$version,workflowRun:$run}' integrated-production-admission.json > integrated-production-receipt.json
+          printf '%s\n' "Exact live readback passed." > integrated-incident.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-production-release-evidence
+          path: |
+            integrated-production-admission.json
+            integrated-production-receipt.json
+            integrated-live-baseline.json
+            integrated-incident.txt
+            local-beta-host/production-host-readback.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -5,6 +5,13 @@ on:
       - 'technical/progress-release/**'
       - '.github/workflows/unified-progress-release-preflight.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Current readback or original historical pre-release contract (fails if old baseline is not live)
+        type: choice
+        options: [post-release, historical-before-release]
+        default: post-release
+        required: true
 permissions:
   contents: read
   actions: read
@@ -77,11 +84,59 @@ jobs:
           repository: vtrackstar/bfit
           github-token: ${{ github.token }}
           path: recovery-host
-      - name: Verify public source readback and exact change chain
+      - name: Verify provenance of original preflight and production receipt
+        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'post-release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 50959256493 50971413131; do
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .conclusion)" = success
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .head_repository.full_name)" = vtrackstar/bfit
+          done
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/50959256493 --jq .head_sha)" = 8cf0779aa436ef4980c3cac69af2bde156c5e26b
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/50971413131 --jq .head_sha)" = 27b33530e3b49e5424a6193cc2919883029bbd05
+          check() {
+            local a
+            a="$(gh api repos/vtrackstar/bfit/actions/artifacts/$1)"
+            test "$(jq -r .name <<<"$a")" = "$2"
+            test "$(jq -r .expired <<<"$a")" = false
+            test "$(jq -r .digest <<<"$a")" = "$3"
+            test "$(jq -r .workflow_run.id <<<"$a")" = "$4"
+          }
+          check 17505477138 bfit-combined-release-preflight-review sha256:12777785eeb719d389168b0953b304e458dbaabb2273f754dcc98ecb56dcc86c 50959256493
+          check 17511470110 bfit-combined-production-release-evidence sha256:9c3581eb934663ca25e719597b08a085be77b627ed1d77e5bf02b8874ffa13a8 50971413131
+      - uses: actions/download-artifact@v4
+        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'post-release'
+        with:
+          name: bfit-combined-release-preflight-review
+          run-id: 50959256493
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: original-preflight
+      - uses: actions/download-artifact@v4
+        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'post-release'
+        with:
+          name: bfit-combined-production-release-evidence
+          run-id: 50971413131
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: production-evidence
+      - name: Verify exact chain in the selected preflight phase
+        env:
+          BFIT_PREFLIGHT_MODE: ${{ inputs.mode || 'post-release' }}
         run: node technical/progress-release/verify-release-preflight.mjs
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'historical-before-release'
         with:
           name: bfit-combined-release-preflight-review
           path: release-preflight/report.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'post-release'
+        with:
+          name: bfit-combined-post-release-preflight-review
+          path: post-release-preflight/report.json
           if-no-files-found: error
           retention-days: 14

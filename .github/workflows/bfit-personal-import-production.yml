@@ -1,4 +1,4 @@
-name: BFit Personal import production deployment
+name: BFit Personal import production deployment (retired)
 on:
   pull_request:
     branches: [main]
@@ -7,218 +7,24 @@ on:
   workflow_dispatch:
     inputs:
       qualification_run_id:
-        description: Exact successful BFit workout import foundation run ID for the merged main commit
+        description: Legacy input retained for callers; cannot authorize deployment
         required: true
         type: string
       release_confirmation:
-        description: Type DEPLOY-BFIT-GUEST-BETA to authorize production
+        description: Legacy input retained for callers; cannot authorize deployment
         required: true
         type: string
-permissions:
-  contents: read
-  actions: read
-  pull-requests: read
-concurrency:
-  group: bfit-personal-import-production-release
-  cancel-in-progress: false
+permissions: {}
 jobs:
-  deploy:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.release_confirmation == 'DEPLOY-BFIT-GUEST-BETA' }}
-    environment: production
+  retired:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 1
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Verify merged PR and exact successful main qualification run
-        id: qualification
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ inputs.qualification_run_id }}
+      - name: Reject legacy deployment requests
         shell: bash
         run: |
           set -euo pipefail
-          run_json="$(gh api "repos/vtrackstar/bfit/actions/runs/$SOURCE_RUN_ID")"
-          test "$(jq -r '.name' <<<"$run_json")" = "BFit workout import foundation"
-          test "$(jq -r '.conclusion' <<<"$run_json")" = "success"
-          source_sha="$(jq -r '.head_sha' <<<"$run_json")"
-          source_branch="$(jq -r '.head_branch' <<<"$run_json")"
-          source_event="$(jq -r '.event' <<<"$run_json")"
-          pr_json="$(gh api repos/vtrackstar/bfit/pulls/216)"
-          test "$(jq -r '.merged' <<<"$pr_json")" = "true"
-          test "$(jq -r '.base.ref' <<<"$pr_json")" = "main"
-          test "$(jq -r '.head.ref' <<<"$pr_json")" = "phase-2/production-personal-import-beta-2026-12-17"
-          merge_sha="$(jq -r '.merge_commit_sha' <<<"$pr_json")"
-          test -n "$merge_sha" && test "$merge_sha" != "null"
-          git fetch origin main --no-tags
-          main_sha="$(git rev-parse origin/main)"
-          test "$source_event" = "push"
-          test "$source_branch" = "main"
-          test "$source_sha" = "$main_sha"
-          git merge-base --is-ancestor "$merge_sha" "$source_sha"
-          artifacts="$(gh api "repos/vtrackstar/bfit/actions/runs/$SOURCE_RUN_ID/artifacts")"
-          test "$(jq '[.artifacts[] | select(.name == "bfit-personal-import-private-package" and .expired == false)] | length' <<<"$artifacts")" -eq 1
-          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
-          echo "merge_sha=$merge_sha" >> "$GITHUB_OUTPUT"
-      - name: Download exact qualified private package
-        uses: actions/download-artifact@v4
-        with:
-          name: bfit-personal-import-private-package
-          path: candidate-archive
-          repository: vtrackstar/bfit
-          run-id: ${{ inputs.qualification_run_id }}
-          github-token: ${{ github.token }}
-      - name: Stage exact candidate for release admission
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f candidate-archive/review.json
-          test -f candidate-archive/candidate/app/package-inventory.json
-          mkdir -p athlete-first-package
-          cp -R candidate-archive/candidate athlete-first-package/candidate
-          cp candidate-archive/review.json athlete-first-package/review.json
-      - name: Admit exact candidate after explicit release authorization
-        env:
-          RELEASE_CONFIRMATION: ${{ inputs.release_confirmation }}
-          RELEASE_RUN_ID: ${{ github.run_id }}
-          RELEASE_ACTOR: ${{ github.actor }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$RELEASE_CONFIRMATION" = "DEPLOY-BFIT-GUEST-BETA"
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          path = Path("athlete-first-package/review.json")
-          review = json.loads(path.read_text())
-          assert review["releaseAdmission"] is False and review["deploy"] is False
-          assert review["accountSync"] is False and review["paidEntitlements"] is False
-          review["releaseAdmission"] = True
-          review["deploy"] = True
-          review["productionApproval"] = {
-              "confirmation": "DEPLOY-BFIT-GUEST-BETA",
-              "acceptanceStage": "closed-beta-cbt-after-deployment",
-              "runId": os.environ["RELEASE_RUN_ID"],
-              "actor": os.environ["RELEASE_ACTOR"]
-          }
-          path.write_text(json.dumps(review, indent=2) + "\n")
-          PY
-      - name: Prepare production Worker host layout
-        env:
-          BFIT_HOST_TARGET: production
-        run: python3 technical/combined-qualification/prepare-personal-import-host.py
-      - name: Validate production host layout without deploying
-        env:
-          WRANGLER_SEND_METRICS: 'false'
-        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
-      - name: Verify production layout locally
-        env:
-          HOST_TARGET: production
-          HOST_ORIGIN: http://127.0.0.1:8787
-          WRANGLER_SEND_METRICS: 'false'
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-beta-host/wrangler.jsonc --ip 127.0.0.1 --port 8787 --log-level error > /tmp/bfit-production-host-wrangler.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          ready=0
-          for i in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:8787/bfit/app/app/index.html -o /tmp/bfit-production-host-index.html; then ready=1; break; fi
-            sleep 1
-          done
-          test "$ready" = 1
-          test -s /tmp/bfit-production-host-index.html
-          node technical/combined-qualification/check-personal-import-host.mjs
-      - name: Confirm production baseline and existing bindings
-        id: preflight
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          EXPECTED_VERSION_ID: 52d1651e-7763-4bc8-94bd-70ac0fd1b786
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$CLOUDFLARE_API_TOKEN"
-          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf"
-          deployments="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/bfit-app/deployments")"
-          current_version="$(jq -r '.result.deployments[0].versions[0].version_id' <<<"$deployments")"
-          test "$current_version" = "$EXPECTED_VERSION_ID"
-          settings="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/bfit-app/settings")"
-          for binding in ASSETS BFIT_CUSTOMER_PUBLISHABLE_KEY BFIT_PROXY_SECRET; do
-            jq -e --arg binding "$binding" '.result.bindings | any(.name == $binding)' <<<"$settings" >/dev/null
-          done
-          echo "previous_version=$current_version" >> "$GITHUB_OUTPUT"
-      - name: Deploy exact qualified guest package to bfit-app
-        id: deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          WRANGLER_SEND_METRICS: 'false'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(jq -r '.name' local-beta-host/wrangler.jsonc)" = "bfit-app"
-          npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --keep-vars --config local-beta-host/wrangler.jsonc
-      - name: Verify production assets, API denial and preserved bindings
-        id: verify
-        env:
-          HOST_TARGET: production
-          HOST_ORIGIN: https://bfit-app.trainwithbfit.workers.dev
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PREVIOUS_VERSION: ${{ steps.preflight.outputs.previous_version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          node technical/combined-qualification/check-personal-import-host.mjs
-          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf"
-          settings="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/bfit-app/settings")"
-          for binding in ASSETS BFIT_CUSTOMER_PUBLISHABLE_KEY BFIT_PROXY_SECRET; do
-            jq -e --arg binding "$binding" '.result.bindings | any(.name == $binding)' <<<"$settings" >/dev/null
-          done
-          deployments="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/bfit-app/deployments")"
-          deployed_version="$(jq -r '.result.deployments[0].versions[0].version_id' <<<"$deployments")"
-          test -n "$deployed_version" && test "$deployed_version" != "null"
-          test "$deployed_version" != "${{ steps.preflight.outputs.previous_version }}"
-          echo "deployed_version=$deployed_version" >> "$GITHUB_OUTPUT"
-          DEPLOYED_VERSION="$deployed_version" python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          path = Path("local-beta-host/host-layout-review.json")
-          receipt = json.loads(path.read_text())
-          receipt["productionChanged"] = True
-          receipt["previousVersion"] = os.environ["PREVIOUS_VERSION"]
-          receipt["deployedVersion"] = os.environ["DEPLOYED_VERSION"]
-          path.write_text(json.dumps(receipt, indent=2) + "\n")
-          PY
-      - name: Roll back to previous production version if verification fails
-        if: failure() && steps.preflight.outcome == 'success'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PREVIOUS_VERSION: ${{ steps.preflight.outputs.previous_version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$PREVIOUS_VERSION"
-          api="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf"
-          body="$(jq -nc --arg version "$PREVIOUS_VERSION" '{strategy:"percentage",versions:[{version_id:$version,percentage:100}],annotations:{"workers/message":"Automatic rollback after failed BFit guest beta verification","workers/triggered_by":"deployment"}}')"
-          result="$(curl --fail --silent --show-error -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "$body" "$api/workers/scripts/bfit-app/deployments")"
-          jq -e '.success == true' <<<"$result" >/dev/null
-          after="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/bfit-app/deployments")"
-          test "$(jq -r '.result.deployments[0].versions[0].version_id' <<<"$after")" = "$PREVIOUS_VERSION"
-      - name: Retain production deployment receipt
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: BFIT-PRODUCTION-GUEST-BETA-DEPLOYMENT-RECEIPT
-          path: |
-            local-beta-host/host-layout-review.json
-            local-beta-host/wrangler.jsonc
-          if-no-files-found: error
-          retention-days: 30
+          printf '%s\n' 'Retired: use the reviewed combined guest release and its compatible recovery procedure in unified-progress-production.yml. No deployment or rollback is performed by this workflow.'
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            exit 1
+          fi

@@ -5,6 +5,7 @@ Reuse the existing release fetcher for strict TLS/URL/transport checks.
 The seam report is discovery, not a claim of executable workout admission.
 """
 import concurrent.futures
+import zipfile
 import subprocess
 import sys
 import json
@@ -102,17 +103,31 @@ def discover(root):
     return report
 
 def run():
+    args = sys.argv[1:]
+    read = get
+    if args[:1] == ["--historical-archive"]:
+        assert len(args) >= 2
+        with zipfile.ZipFile(args[1]) as archive:
+            names = archive.namelist()
+            assert len(names) == len(set(names)) == 229
+            assert all(safe_path(name) for name in names)
+            assert all(info.file_size <= 8_000_000 for info in archive.infolist())
+            rows = inventory(archive.read(INVENTORY))
+            assert set(names) == {INVENTORY, *(entry["path"] for entry in rows)}
+            retained = {name: archive.read(name) for name in names}
+        read = retained.__getitem__
+        sys.argv = [sys.argv[0], *args[2:]]
     # Temporary source only: never substitute this directory for public assets.
     with tempfile.TemporaryDirectory(prefix="bfit-private-integration-") as d:
         root = pathlib.Path(d)
-        raw = get(INVENTORY)
+        raw = read(INVENTORY)
         rows = inventory(raw)
         manifest = root/INVENTORY
         manifest.parent.mkdir(parents=True, exist_ok=True)
         manifest.write_bytes(raw)
         def capture(e):
             p = e["path"]
-            b = get(p)
+            b = read(p)
             assert len(b) == e["bytes"] and sha(b) == e["sha256"], p
             f = root/p
             f.parent.mkdir(parents=True, exist_ok=True)

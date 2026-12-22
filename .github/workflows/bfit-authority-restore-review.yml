@@ -1,0 +1,103 @@
+name: BFIT real authority restoration review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/personal-migration/**'
+      - 'runtime/guest-record-authority.mjs'
+      - 'technical/post-release/authority-restore-browser.playwright.mjs'
+      - 'technical/post-release/build_integrated_restore_review.py'
+      - 'technical/post-release/integrated-restore-offline.playwright.mjs'
+      - '.github/workflows/bfit-authority-restore-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: backup-fix-review-${{ matrix.browser }}
+          repository: vtrackstar/bfit
+          run-id: 51122187955
+          github-token: ${{ github.token }}
+          path: qualified-backup
+      - name: Verify exact package inventory and assets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path("qualified-backup/review-candidate")
+          raw=(root/"app/package-inventory.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="41d74ff374e657cbb25a62d936e66cef7bd34f35a10033941ca6d91e6541af9a"
+          rows=json.loads(raw)["entries"]
+          assert len(rows)==len({r["path"] for r in rows})==231
+          for r in rows:
+              p=(root/r["path"]).resolve()
+              assert p.is_relative_to(root.resolve())
+              b=p.read_bytes()
+              assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"],r["path"]
+          PY
+      - name: Install locked QA tooling
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Review and privately restore actual mixed-record backup in disposable profiles
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_REVIEW_ROOT: qualified-backup/review-candidate
+          BFIT_RESTORE_TRANSACTION: '1'
+        run: node technical/post-release/authority-restore-browser.playwright.mjs
+      - name: Build integrated normal and compatible recovery review packages
+        run: |
+          python technical/post-release/build_integrated_restore_review.py qualified-backup/review-candidate integrated-normal | tee integrated-normal-receipt.txt
+          python technical/post-release/build_integrated_restore_review.py qualified-backup/review-recovery integrated-recovery --mode recovery | tee integrated-recovery-receipt.txt
+          echo "BFIT_INTEGRATED_RESTORE_SEAL=$(sha256sum integrated-normal/app/package-inventory.json | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Qualify the sealed integrated application without development overrides
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_REVIEW_ROOT: integrated-normal
+          BFIT_RESTORE_TRANSACTION: '1'
+          BFIT_INTEGRATED_RESTORE: '1'
+        run: node technical/post-release/authority-restore-browser.playwright.mjs
+      - name: Qualify interrupted update, compatible recovery and offline restoration
+        env:
+          BFIT_PROGRESS_BROWSER: ${{ matrix.browser }}
+        run: node technical/post-release/integrated-restore-offline.playwright.mjs
+      - name: Reaudit the exact corrected sealed candidate
+        env:
+          BFIT_UX_BROWSER: ${{ matrix.browser }}
+          BFIT_UX_ROOT: integrated-normal
+          BFIT_UX_REQUIRE_CLEAN: '1'
+        run: node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authority-restore-review-${{ matrix.browser }}
+          path: |
+            artifacts/authority-restore-browser/
+            artifacts/integrated-restore-browser/
+            artifacts/integrated-restore-offline/
+            artifacts/integrated-ux/
+            
+            integrated-normal/
+            integrated-recovery/
+            integrated-normal-receipt.txt
+            integrated-recovery-receipt.txt
+          if-no-files-found: warn
+          retention-days: 14

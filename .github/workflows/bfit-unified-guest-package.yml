@@ -15,6 +15,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: bfit-unified-guest-package
   cancel-in-progress: false
@@ -36,8 +37,16 @@ jobs:
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install chromium
-      - name: Capture exact live guest package, rebuild shell and verify offline plus browser journeys
-        run: python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-package-and-shell
+      - name: Retrieve exact historical source
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-current-guest-source-readback
+          repository: vtrackstar/bfit
+          run-id: 51123887474
+          github-token: ${{ github.token }}
+          path: historical-importer-source
+      - name: Verify retained historical guest package, rebuild shell and qualify offline plus browser journeys
+        run: python3 technical/combined-qualification/capture-personal-integration-baseline.py --historical-archive historical-importer-source/bfit-current-guest-source.zip --athlete-first-package-and-shell
       - name: Retain private-only package and exact qualification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
