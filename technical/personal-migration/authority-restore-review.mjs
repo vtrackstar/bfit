@@ -1,0 +1,56 @@
+// Read-only review. Never imports IndexedDB, writes records, or admits restore.
+import { inspectPortableMigrationBundle, sha256, canonicalJson } from "./portable-migration.mjs";
+import { decryptPortableMigrationBundle } from "./encrypted-portable-migration.mjs";
+
+const AUTH="legacy.indexeddb.bfit-guest-records-v1.authority";
+const exact=(v,keys)=>v && typeof v==="object" && !Array.isArray(v) && Object.keys(v).sort().join(",")===keys.slice().sort().join(",");
+const same=(a,b)=>canonicalJson(a)===canonicalJson(b);
+const knownSidecars=new Set(["authority-admission-v1","authority-external-conflict-v1"]);
+const receiptPrefix="bfit-fixture-receipt:";
+const hold=(reason)=>({ready:false,restoreAuthorized:false,reason,insertCount:0,unchangedCount:0,conflicts:[],deferred:[],reviewDigest:null});
+export async function reviewAuthorityBackup(bundle,{targetOrigin,destination,validateSnapshot}={}){
+  if(typeof validateSnapshot!=="function")throw new TypeError("Production snapshot validator required");
+  // Clone before the first await so the reviewed data cannot change mid-review.
+  const source=structuredClone(bundle), target=structuredClone(destination);
+  const inspection=await inspectPortableMigrationBundle(source,{targetOrigin});
+  if(!inspection.valid)return hold("invalid-backup");
+  if(inspection.crossOrigin)return hold("cross-origin-review-not-admitted");
+  if(!target || target.quarantined)return hold("destination-not-ready");
+  try{validateSnapshot(target);}catch{return hold("invalid-destination");}
+  const auth=source.records.filter(r=>r.collection===AUTH);
+  const snapshots=auth.filter(r=>r.id==="s:snapshot");
+  if(snapshots.length!==1)return hold("missing-authority-snapshot");
+  const record=snapshots[0];
+  if(record.schemaVersion!==1||!exact(record.payload,["key","value"])||record.payload.key!=="snapshot")return hold("invalid-authority-record");
+  const incoming=record.payload.value;
+  try{validateSnapshot(incoming);}catch{return hold("invalid-source-snapshot");}
+  if(incoming.quarantined)return hold("quarantined-source");
+  if(source.source.sourceRevision!==incoming.revision)return hold("source-revision-mismatch");
+  if(auth.some(r=>r!==record&&(!exact(r.payload,["key","value"])||r.schemaVersion!==1||r.id!=="s:"+r.payload.key||!knownSidecars.has(r.payload.key))))return hold("unknown-authority-sidecar");
+  if(auth.some(r=>r.payload.key==="authority-external-conflict-v1"))return hold("source-external-conflict");
+  // Sidecar admission is destination-specific, never transferred. All other
+  // exported collections are explicitly deferred, not silently discarded.
+  const deferred=source.records.filter(r=>r.collection!==AUTH).map(r=>({collection:r.collection,id:r.id}));
+  const rows=new Map(target.rows), conflicts=[];let unchangedCount=0,insertCount=0;
+  for(const [key,value] of incoming.rows){
+    if(rows.has(key)){
+      if(rows.get(key)===value)unchangedCount++;
+      else conflicts.push({key,reason:"same-row-different-content"});
+    }else if(key.startsWith(receiptPrefix)){
+      deferred.push({collection:AUTH,id:key});
+    }else{
+      rows.set(key,value);insertCount++;
+    }
+  }
+  if(target.revision===Number.MAX_SAFE_INTEGER)return hold("destination-revision-exhausted");
+  const candidate={schema:1,revision:target.revision+1,quarantined:false,rows:[...rows]};
+  let semanticValid=false;
+  if(!conflicts.length){try{validateSnapshot(candidate);semanticValid=true;}catch{}}
+  const ready=semanticValid&&!conflicts.length&&!deferred.length;
+  const result={ready,restoreAuthorized:false,reason:conflicts.length?"conflicts":deferred.length?"deferred-records":!semanticValid?"invalid-combined-snapshot":"review-only",insertCount,unchangedCount,conflicts,deferred,sourceRevision:incoming.revision,destinationRevision:target.revision,semanticValid,reviewDigest:await sha256({sourceDigest:source.integrity.digest,destinationDigest:await sha256(target),candidateDigest:await sha256(candidate)})};
+  return result;
+}
+export async function reviewEncryptedAuthorityBackup(envelope,passphrase,options){
+  const bundle=await decryptPortableMigrationBundle(structuredClone(envelope),passphrase);
+  return reviewAuthorityBackup(bundle,options);
+}
