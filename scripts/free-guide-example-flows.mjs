@@ -30,11 +30,28 @@ try {
    await page.locator('html[data-book-mode="contents"]').waitFor();
    assert.equal(await page.locator('[data-book-chapter]:visible').count(),0,'contents must not expose all lessons');
    assert.equal(await page.locator('h1').count(),1);
+   const contentsDisclosure=page.locator('details[data-book-contents-disclosure]');
+   const collapsible=await contentsDisclosure.count()>0;
+   if(collapsible){
+    const summary=contentsDisclosure.locator('summary');
+    assert.equal(await contentsDisclosure.getAttribute('open'),null,'contents closed on fresh entry');
+    assert.equal(await page.locator('nav[aria-label="Contents"] a').first().isVisible(),false);
+    assert.ok((await summary.boundingBox()).height>=44,'contents disclosure target');
+    assert.ok(await page.locator('[data-book-safety-directory]').isVisible(),'safety outside disclosure');
+    await summary.focus();await page.keyboard.press('Enter');
+    assert.notEqual(await contentsDisclosure.getAttribute('open'),null,'keyboard expands contents');
+    await page.locator('nav[aria-label="Contents"] a').first().waitFor({state:'visible'});
+    await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-contents-open-'+width+'.png',fullPage:true});
+   }
    const firstCard=page.locator('nav[aria-label="Contents"] a').first();
    const geometry=await firstCard.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,viewport:innerHeight}));
    assert.equal(geometry.columns,3,item.slug+' chapter arrow must retain its own grid column');
    if(width<=390)assert.ok(geometry.bottom<=geometry.viewport,item.slug+' first chapter should fit in initial phone viewport');
    for(const button of await page.locator('[data-book-print]').all())assert.ok(await button.evaluate(el=>Boolean(el.closest('#guide-contents'))),item.slug+' print utility follows reading choices');
+   if(collapsible){
+    await contentsDisclosure.locator('summary').click();
+    assert.equal(await contentsDisclosure.getAttribute('open'),null);
+   }
    await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-entry-'+width+'.png',fullPage:false});
    if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
     assert.equal(await page.locator('#guide-contents .experience-primary:visible').count(),1);
@@ -49,6 +66,10 @@ try {
     await page.screenshot({path:'qa-screenshots/free-guides/foundation-editorial-lesson-'+width+'.png',fullPage:true});
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
     await page.locator('#guide-contents').waitFor({state:'visible'});
+    if(collapsible){
+     assert.notEqual(await contentsDisclosure.getAttribute('open'),null,'return to contents opens disclosure');
+     assert.ok(await contentsDisclosure.locator('summary').evaluate(el=>document.activeElement===el),'return focuses contents summary');
+    }
    }
    await page.keyboard.press('Tab');
    // Verify the skip target is keyboard-focusable, independently of the initial focus order.
