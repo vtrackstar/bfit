@@ -37,14 +37,18 @@ try{
     const data=await page.evaluate(()=>{
      const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none";};
      const controls=[...document.querySelectorAll("button,input:not([type=hidden]),select,textarea,a,summary")].filter(visible);
-     return {overflow:document.documentElement.scrollWidth>innerWidth,unlabeled:controls.filter(e=>["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&!e.labels?.length&&!e.getAttribute("aria-label")&&!e.getAttribute("aria-labelledby")).map(e=>e.id||e.name||e.tagName),small:controls.filter(e=>["BUTTON","INPUT","SELECT","SUMMARY"].includes(e.tagName)&&e.type!=="checkbox"&&e.type!=="radio"&&e.getBoundingClientRect().height<44).map(e=>({id:e.id,text:e.innerText?.slice(0,100),height:Math.round(e.getBoundingClientRect().height)})),text:document.body.innerText.slice(0,18000)};
+     return {documentHeight:document.documentElement.scrollHeight,overflow:document.documentElement.scrollWidth>innerWidth,unlabeled:controls.filter(e=>["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&!e.labels?.length&&!e.getAttribute("aria-label")&&!e.getAttribute("aria-labelledby")).map(e=>e.id||e.name||e.tagName),small:controls.filter(e=>["BUTTON","INPUT","SELECT","SUMMARY"].includes(e.tagName)&&e.type!=="checkbox"&&e.type!=="radio"&&e.getBoundingClientRect().height<44).map(e=>({id:e.id,text:e.innerText?.slice(0,100),height:Math.round(e.getBoundingClientRect().height)})),text:document.body.innerText.slice(0,18000)};
     });
     if(data.overflow)add(screen,width,"horizontal-overflow",true);
     if(data.unlabeled.length)add(screen,width,"unlabeled-fields",data.unlabeled);
     if(data.small.length)add(screen,width,"small-controls",data.small);
     if(/private qualification page|restore process are qualified|diagnostic environment|release admission/i.test(data.text))add(screen,width,"developer-or-stale-copy",data.text.split("\n").filter(x=>/private qualification page|restore process are qualified|diagnostic environment|release admission/i.test(x)).slice(0,8));
-    await page.screenshot({path:resolve(out,width+"-"+screen.replaceAll("/","-")+".png"),fullPage:true});
-    checks.push({screen,width});
+    // The complete DOM is audited above. WebKit cannot capture images beyond
+    // 32767px; use viewport evidence for the long exercise catalog, not a giant PNG.
+    const fullPage=data.documentHeight<=12000;
+    await page.screenshot({path:resolve(out,width+"-"+screen.replaceAll("/","-")+".png"),fullPage});
+    if(!fullPage){await page.evaluate(()=>window.scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)));await page.screenshot({path:resolve(out,width+"-"+screen.replaceAll("/","-")+"-end.png"),fullPage:false});await page.evaluate(()=>window.scrollTo(0,0));}
+    checks.push({screen,width,documentHeight:data.documentHeight,screenshotMode:fullPage?"full-page":"top-and-end-viewports"});
    };
    await go("app/index.html");
    await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
