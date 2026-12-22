@@ -182,10 +182,14 @@ try{
  assert.ok(reviews.fresh.insertCount>0);
  assert.equal(reviews.fresh.semanticValid,true);
  assert.equal(reviews.fresh.conflicts.length,0);
- assert.equal(reviews.fresh.ready,false,"Real non-authority records and receipts require review");
- assert.ok(reviews.fresh.deferred.length>0);
+ assert.equal(reviews.fresh.ready,true,"All authority rows including historical receipts should be reviewable");
+ assert.equal(reviews.fresh.deferred.length,0);
+ assert.equal(reviews.fresh.insertCount,before.rows.length);
+ assert.ok(reviews.fresh.insertedReceiptCount>0);
+ assert.ok(reviews.fresh.proposedRevision>before.revision);
+ assert.equal(reviews.fresh.excludedAdmissionCount,1);
  assert.deepEqual(await snapshot(),before);
- report.restoreReview={same:{unchanged:reviews.same.unchangedCount,deferred:reviews.same.deferred.length},fresh:{insert:reviews.fresh.insertCount,deferred:reviews.fresh.deferred.length},writes:false};
+ report.restoreReview={same:{unchanged:reviews.same.unchangedCount,deferred:reviews.same.deferred.length},fresh:{insert:reviews.fresh.insertCount,deferred:reviews.fresh.deferred.length,receipts:reviews.fresh.insertedReceiptCount,excludedAdmission:reviews.fresh.excludedAdmissionCount,proposedRevision:reviews.fresh.proposedRevision},writes:false};
  console.log("BFIT_REAL_AUTHORITY_RESTORE_REVIEW_PASS",JSON.stringify(report.restoreReview));
  report.stage="complete";
  report.passed=true;
