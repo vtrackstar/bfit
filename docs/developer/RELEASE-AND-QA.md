@@ -1,5 +1,7 @@
 # Quality, release, rollback and troubleshooting
 
+**December 21 clarification:** Read [current state](../BFIT-CURRENT-STATE.md) for active candidate and provider readback. A green Cloudflare branch integration, merged PR, no-deploy host staging run, or successful package is not evidence of live activation or exact asset parity. Record actual traffic deployment ID/version, candidate/source fingerprint and observed assets separately; never rewrite previous verification as current. Keep applicable exact-head checks, physical-device acceptance, owner authorization and exact `DEPLOY-BFIT-GUEST-BETA` confirmation intact. Documentation-only reconciliation is not publication approval.
+
 [Packet index](README.md) | [Current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md) | [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 ## Before opening a PR

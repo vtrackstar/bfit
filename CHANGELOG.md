@@ -1,3 +1,7 @@
+## 2026-12-21 — Documentation reconciliation (not a new release)
+
+- Personal PRs #225, #230 and #231 were merged on Dec 20; earlier open/draft statements below are historical. The latest [canonical current state](docs/BFIT-CURRENT-STATE.md) records the Dec 21 direct Worker deployment readback, importer/library candidates and remaining gates. This correction does not establish new user-facing feature availability, exact asset parity or activation, and no deployment occurred as part of this documentation pass.
+
 ## 2026-12-20 — Complete Personal guest navigation and UI qualification
 
 - Primary app navigation is now **Today | Train | Progress | More**.

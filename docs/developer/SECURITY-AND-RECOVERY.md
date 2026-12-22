@@ -1,5 +1,7 @@
 # Contractor access, security and source recovery
 
+**Human access handoff (Dec 21):** Give the named contractor only the role needed for the assignment; obtain authorization for each provider separately, demonstrate backup/recovery with synthetic or sanitized inputs, and record access owner, expiry and revocation in a private owner-controlled register. No account credentials, real student/client records, personal recovery codes, paid programs or sensitive logs in this public repo. Confirm offboarding, permission revocation and removal of local private copies. Current permissions/recovery effectiveness must be tested by the owner; not verified by this documentation review.
+
 [Packet index](README.md) | [Current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)
 
 BFit repository is public at authoring. Treat everything committed, including history, PRs, Actions logs/artifacts and deleted files, as potentially public. A documentation file must not contain customer or private paid content, secret keys, passwords, access tokens, private folder identifiers, actual account/admin IDs or sensitive exports. Public endpoint/config values are not a substitute for authorization; avoid exposing internal operational details unnecessarily.

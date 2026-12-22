@@ -1,5 +1,7 @@
 # BFit developer handoff packet
 
+**December 21 handoff review:** The latest [current-state entry](../BFIT-CURRENT-STATE.md) supersedes historical candidate references in this packet. Start with [continuity and contractor acceptance](HANDOFF-AND-MAINTENANCE.md) for the first-day checklist. Use [importer handoff](../../technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) and [Exercise Library handoff](../../exercise-library/README.md) for the active workstreams; [graphic designer brief](../BFIT-GRAPHIC-DESIGNER-BRIEF.md) for brand-only work. This is a repository/provider-evidence reconciliation, not a completed fresh-clone or real-device contractor rehearsal.
+
 Audience: a first-time contractor, software engineer, web designer, data engineer, maintainer or owner. Goal: BFit remains maintainable without its original author, ChatGPT or access to private conversations.
 
 Reviewed 2026-12-16. This packet is the detailed how-to set; the [technical onboarding and specialty change map](TECHNICAL-ONBOARDING-MAP.md) is the cross-discipline starting point and current source-navigation guide. The [canonical current-state index](../BFIT-CURRENT-STATE.md) controls live status, active PRs and exact release evidence. The review updated navigation only; it does not certify a full local build, fresh-clone contractor rehearsal, provider access or deployment authority.

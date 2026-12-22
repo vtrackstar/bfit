@@ -1,5 +1,7 @@
 # BFit graphic design and brand identity brief
 
+**December 21 handoff addendum:** The assignment remains brand identity, not an application rebuild. Start from the current Hub and guest app surfaces in [START_HERE](../START_HERE.md) and the latest [current state](BFIT-CURRENT-STATE.md); use owner-approved screenshots or synthetic mockups for unreleased screens. Current Personal navigation is Today / Train / Progress / More; Coach/Team are future workspaces. Provide source/editable assets, export sizes, license/usage rights, color and typography specs, accessibility checks, and a file inventory; no deployment or unapproved use of private athlete/client imagery. Confirm final imagery and brand decisions with owner.
+
 **Prepared:** December 16, 2026  
 **Purpose:** A practical brief for a graphic designer to develop a coherent visual identity across the BFit ecosystem without commissioning an expensive full product redesign.
 

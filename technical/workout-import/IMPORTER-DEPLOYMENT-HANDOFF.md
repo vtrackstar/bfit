@@ -1,3 +1,11 @@
+# December 21, 2026 — current importer handoff
+
+Start with [canonical current state](../../docs/BFIT-CURRENT-STATE.md). PRs #225, #230 and #231 have merged; older instructions below to keep them open or resume their exact-head tests are historical. The active importer candidate is [PR #238](https://github.com/vtrackstar/bfit/pull/238). Re-fetch its head and exact-head workflows. At this review the latest head has six successful workflows and two in progress; see current state for IDs. Use the actual importer output and persisted program (not a manually transcribed input) to check representative weeks, days, exercises, sets/reps/time/units, AM/PM, notes and source provenance. Check explicit review and save, shared runner, history, offline/reload, export/backup and applicable physical iPhone acceptance; preserve the existing engine, exercise IDs and safety behavior. Unsupported or ambiguous source structures must be held for review rather than silently dropped. Read [source-workbook coverage](SOURCE-WORKBOOK-COVERAGE.md), keep real/private coach files outside public GitHub, and distinguish parser fixture success from exact source-to-saved-record verification. No new formats or features implied, no merge/deploy approval. Use existing release process.
+
+---
+
+## Historical importer checkpoints
+
 ## December 20 follow-up — runner keyboard focus restoration
 
 The latest responsive Personal UI audit exposed inconsistent keyboard focus handling when opening/resuming workouts and returning from saved runner actions. Added shared `focusRunnerHeading()` and `focusRunnerNextControl()` helpers in `.github/bfit-private-app/programs.mjs`, covering native and typed starts/resumes, set/result saves, skips, unmeasured completion and exercise substitutions. Eight targeted source-contract checks pass. Latest commit: `346ac8489a353ddd534672d13c0ee3d88b1c9568`. The preceding revision passed Personal package and bounded parser jobs; the new exact-head package/parser and UI/importer browser jobs are still running/queued in [50572092924](https://github.com/vtrackstar/bfit/actions/runs/50572092924). Do not claim UI qualification until the responsive audit and importer Chromium/WebKit/backup steps complete. PR #230 remains draft/unmerged; no deployment.
