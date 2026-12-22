@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync} from "node:fs";
 import {dirname,join} from "node:path";
-import {buildMobileCohort} from "../technical/mobile-offline/build-mobile-cohort.mjs";
 assert.equal(process.env.CI,"true");
 assert(process.env.RUNNER_TEMP);
 const parent=join(process.env.RUNNER_TEMP,"bfit-library-verified-parent"),dest=join(process.env.RUNNER_TEMP,"bfit-library-private-candidate");
@@ -48,12 +47,25 @@ const embedded=html.match(/<script type="application\/json" id="catalog">([\s\S]
 assert(embedded);assert.deepEqual(JSON.parse(embedded[1]),catalog);
 files.set("exercise-library/index.html",Buffer.from(html));
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
-const paths=[...new Set([...previous.entries.map(e=>e.path),...library])];
+// This is a delta over the exact independently verified production cohort,
+ // not a new admission of arbitrary paths. Keep every prior path and permit
+ // changes to the two discovery assets only. Never broaden the generic allowlist.
+const paths=previous.entries.map(e=>e.path);
+assert.equal(paths.length,new Set(paths).size);
 assert.equal(paths.length,181);
 assert(paths.includes("shared/guide-navigation.js"));
-const pre=Buffer.from(JSON.stringify({releaseAdmission:false,entries:entries()})),preSeal=hash(pre);
-const cohort=buildMobileCohort({inventory:pre,inventorySha256:preSeal,review:{inventorySha256:preSeal,releaseAdmission:false,paths},readBytes:p=>files.get(p),maxBytes:5000000});
-assert.equal(cohort.entries.length,181);assert(cohort.bytes<=5000000);
+const mutable=new Set(["exercise-library/index.html","exercise-library/app.js"]);
+assert([...mutable].every(p=>paths.includes(p)));
+const cohortEntries=previous.entries.map(e=>{
+ const b=files.get(e.path);assert(Buffer.isBuffer(b));
+ const row={path:e.path,bytes:b.length,sha256:hash(b)};
+ if(!mutable.has(e.path))assert.deepEqual(row,e,"Non-library offline asset changed: "+e.path);
+ return row;
+});
+const bytes=cohortEntries.reduce((sum,e)=>sum+e.bytes,0);
+assert(Number.isSafeInteger(bytes)&&bytes<=5000000);
+const cohort={id:hash(JSON.stringify(cohortEntries)),entries:cohortEntries,bytes,releaseAdmission:false};
+assert.notEqual(cohort.id,previous.id);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
 files.set("install-worker.js",Buffer.from("const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length)));
 const oldDownload=JSON.parse(files.get("install/download-info.json"));
