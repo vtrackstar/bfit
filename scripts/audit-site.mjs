@@ -115,8 +115,15 @@ if(path==='learn/index.html'){for(const required of ['Why are the guides free?',
     if (!pages.has(target)) {
       // Download links must point to an existing, nonempty repository asset.
       const isDownload = /\sdownload(?:\s|=|>)/i.test(tag) && /\.xlsx$/i.test(target);
-      if (!isDownload || !fs.existsSync(target) || !fs.statSync(target).isFile() || fs.statSync(target).size === 0)
+      // The guide opens locally hosted screenshots at full resolution.
+      const isScreen = path === 'app-guide/index.html' && /^app-guide\/media\/[a-z0-9-]+\.webp$/.test(target);
+      if ((!isDownload && !isScreen) || !fs.existsSync(target) || !fs.statSync(target).isFile() || fs.statSync(target).size === 0)
         add(path, 'site link targets missing file: '+href);
+      else if (isScreen) {
+        const bytes = fs.readFileSync(target);
+        if (bytes.toString('ascii',0,4) !== 'RIFF' || bytes.toString('ascii',8,12) !== 'WEBP' ||
+            bytes.readUInt32LE(4) + 8 !== bytes.length) add(path, 'invalid WebP screenshot: '+href);
+      }
     }
   }
 }
