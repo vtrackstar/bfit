@@ -6,7 +6,10 @@ import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync} from "
 import {dirname,join} from "node:path";
 import {execFileSync} from "node:child_process";
 import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
-const root="parent-package/candidate",dest="artifacts/unified-progress/candidate",inv="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex"),blob=b=>createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
+const recovery=process.argv.includes("--recovery");
+assert(process.argv.slice(2).every(x=>x==="--recovery"),"Unknown package option");
+const output=recovery?"artifacts/progress-compatible-recovery":"artifacts/unified-progress";
+const root="parent-package/candidate",dest=output+"/candidate",inv="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex"),blob=b=>createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
 const parentSeal="eae103f92fded47a6b66e1446c5d78586a356f6925d36ff3109a9b03dfaede4f",parentCohort="454e29eb752458511b2c181b69b96622f71ae50cfc99257b3e8995268762da0c";
 const raw=read(join(root,inv));assert.equal(hash(raw),parentSeal);
 const old=JSON.parse(raw),review=JSON.parse(read("parent-package/review.json"));assert.equal(old.releaseAdmission,false);assert.equal(review.candidateSeal,parentSeal);assert.equal(review.deploy,false);assert.equal(old.entries.length,228);
@@ -26,6 +29,8 @@ for(const [name,prior] of [["diary-history.mjs","355a2bf0717b8445916356943f72db4
 for(const [name,prior] of [["diary-preview.mjs","4d0ae3be4f13f44dc0be3b81add6962b8f607aa6"],["diary-preview.html","5f17d2beb5afee004520a415e09b2edf585c1ee9"]])assert.equal(blob(files.get("nutrition/"+name)),prior);
 const nutritionPatches=JSON.parse(read(nutritionSource+"sealed-diary-ui-patches.json","utf8"));
 for(const [name,before,after] of nutritionPatches){assert(["diary-preview.mjs","diary-preview.html"].includes(name));patch("nutrition/"+name,before,after);}
+// Recovery retains every updated Nutrition module, but restores the reviewed prior shell.
+if(!recovery){
 // Use the exact existing library catalog path, not an independently maintained lookup.
 const catalog=read(".progress-library/exercise-library/catalog.json");assert.equal(blob(catalog),"4ac54481977a8b3c6e5089bf75e179d5f7cb82d6");assert.equal(JSON.parse(catalog).entries.length,264);
 assert(!files.has("exercise-library/catalog.json"));put("exercise-library/catalog.json",catalog);
@@ -40,16 +45,17 @@ patch("app/shell.mjs",'import {admitFreshFixture,exportFixture,inspectShellFixtu
 patch("app/shell.mjs","mod.readDashboard(indexedDB)","mod.readDashboard(indexedDB,{includeProgress:tab===\"Progress\"})");
 patch("app/shell.mjs",'const q=card("Your progress starts with your first saved workout","Choose a training guide when you are ready. Your saved entries will appear here as you train.");action(q,"Explore training",()=>navigate("Train"));return;','const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");renderUnifiedProgress(screen,{7:derivePersonalProgress({status:"missing"},null,today,7),30:derivePersonalProgress({status:"missing"},null,today,30)},{navigate},host=>{const q=el("section");q.append(el("h2","Your saved training"),el("p","Choose a training guide when you are ready. Your saved entries will appear here as you train."));action(q,"Explore training",()=>navigate("Train"));host.append(q);});return;');
 patch("app/index.html",'</head>', '<style id="unified-progress-layout">.progress-subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.progress-subnav button{min-height:48px;padding:6px 3px;overflow-wrap:anywhere}.progress-subnav button[aria-pressed="true"]{background:var(--accent);color:#14251a;font-weight:700}.progress-subnav+#screen select{width:100%}#unified-progress-panel{min-width:0;overflow-wrap:anywhere}#unified-progress-panel label{display:block;margin-top:8px}#unified-progress-panel details summary{cursor:pointer;min-height:44px;padding:8px 0}#unified-progress-panel h3{font-size:1rem;margin:12px 0 4px}#unified-progress-panel p{margin:8px 0}.progress-bars{list-style:none;padding:0;margin:12px 0}.progress-bars li{display:grid;gap:4px;margin:8px 0}.progress-bars meter{width:100%;height:14px}</style></head>');
-const added=["app/personal-progress-read-model.mjs","app/personal-progress-view.mjs","exercise-library/catalog.json"];
+}
+const added=recovery?[]:["app/personal-progress-read-model.mjs","app/personal-progress-view.mjs","exercise-library/catalog.json"];
 const paths=[...parent.entries.map(e=>e.path),...added];const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
 const pre=Buffer.from(JSON.stringify({...old,entries:entries()})),seal=hash(pre);
 const cohort=buildMobileCohort({inventory:pre,inventorySha256:seal,review:{inventorySha256:seal,releaseAdmission:false,paths},readBytes:p=>files.get(p)});
-assert.equal(cohort.entries.length,176);assert(cohort.bytes<=5_000_000);
+assert.equal(cohort.entries.length,recovery?173:176);assert(cohort.bytes<=5_000_000);
 put("install-worker.js","const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length));
 put("install/download-info.json",JSON.stringify({...JSON.parse(files.get("install/download-info.json")),files:cohort.entries.length,bytes:cohort.bytes,releaseAdmission:false}));
-const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(x=>x.path===e.path)?.sha256);const allow=new Set([...added,"app/index.html","app/shell.mjs","app/training-dashboard.mjs",...nutritionPaths,"install-worker.js","install/download-info.json"]);assert(changed.every(e=>allow.has(e.path)));assert.equal(changed.length,allow.size);
+const final=entries(),changed=final.filter(e=>e.sha256!==old.entries.find(x=>x.path===e.path)?.sha256);const allow=new Set([...added,...(recovery?[]:["app/index.html","app/shell.mjs","app/training-dashboard.mjs"]),...nutritionPaths,"install-worker.js","install/download-info.json"]);assert(changed.every(e=>allow.has(e.path)));assert.equal(changed.length,allow.size);
 assert(!existsSync(dest));for(const [p,b] of files){const path=join(dest,p);mkdirSync(dirname(path),{recursive:true});write(path,b);}
 const stats={files:final.length,bytes:final.reduce((n,e)=>n+e.bytes,0)},next=Buffer.from(JSON.stringify({...old,stats,entries:final},null,2));write(join(dest,inv),next);
 for(const p of allow)if(p.endsWith(".mjs")||p.endsWith(".js"))execFileSync(process.execPath,["--check",join(dest,p)],{stdio:"inherit"});
-const evidence={parentSeal,candidateSeal:hash(next),parentCohort,cohort,stats,changed,releaseAdmission:false,deploy:false,accountSync:false};
-write("artifacts/unified-progress/review.json",JSON.stringify(evidence,null,2));console.log("BFIT_UNIFIED_PROGRESS_PACKAGE "+JSON.stringify({files:stats.files,offlineFiles:cohort.entries.length,offlineBytes:cohort.bytes,changed:changed.map(x=>x.path),releaseAdmission:false}));
+const evidence={kind:recovery?"confirmation-compatible-recovery":"unified-progress",parentSeal,candidateSeal:hash(next),parentCohort,cohort,stats,changed,releaseAdmission:false,deploy:false,accountSync:false};
+write(output+"/review.json",JSON.stringify(evidence,null,2));console.log("BFIT_UNIFIED_PROGRESS_PACKAGE "+JSON.stringify({files:stats.files,offlineFiles:cohort.entries.length,offlineBytes:cohort.bytes,changed:changed.map(x=>x.path),releaseAdmission:false}));
