@@ -5,12 +5,13 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
+const engine=process.env.BFIT_PROGRESS_BROWSER??"chromium";assert(["chromium","webkit"].includes(engine));
 
 const nextRoot=resolve("artifacts/unified-progress/candidate"),oldRoot=resolve("parent-package/candidate"),recoveryRoot=resolve("artifacts/progress-compatible-recovery/candidate");
 let root=oldRoot,interrupt=false,interruptedRequests=0;
 const basePath="/bfit/app/";
-const evidenceDir=resolve("artifacts/unified-progress/browser/upgrade");
+const evidenceDir=resolve("artifacts/unified-progress/browser",engine,"upgrade");
 mkdirSync(evidenceDir,{recursive:true});
 const contentType=path=>{
  const ext=path.toLowerCase().split(".").pop();
@@ -120,7 +121,7 @@ const server=createServer((req,res)=>{
  }catch(error){console.error("CORE_OFFLINE_SERVER_FILE_ERROR "+rel+" "+String(error?.stack??error));res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
-const browser=await chromium.launch({headless:true,timeout:20000});
+const browser=await ({chromium,webkit}[engine]).launch({headless:true,timeout:30000});
 
 const origin="http://127.0.0.1:"+server.address().port,url=path=>origin+basePath+path;
 const context=await browser.newContext({serviceWorkers:"allow",viewport:{width:390,height:844},timezoneId:"UTC"});
@@ -266,6 +267,6 @@ try{
  disconnected=false;await context.setOffline(false);
  console.log("PASS confirmation-compatible recovery activation, unchanged legacy records, writable diary and offline reload");
  assert.deepEqual(pageErrors,[]);
- writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({oldCohort:oldCaches[0],retainedCohorts:await cacheNames(recovered),compatibleRecovery:true,interruptedRequests,blockedWorkerUpdateChecks:blockedWorkerChecks.length,previousRevision:oldState.revision,confirmedRevision:newState.revision,unchangedLegacyRecords:true,confirmedReload:true,releaseAdmission:false},null,2));
+ writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({engine,oldCohort:oldCaches[0],retainedCohorts:await cacheNames(recovered),compatibleRecovery:true,interruptedRequests,blockedWorkerUpdateChecks:blockedWorkerChecks.length,previousRevision:oldState.revision,confirmedRevision:newState.revision,unchangedLegacyRecords:true,confirmedReload:true,releaseAdmission:false},null,2));
  console.log("BFIT_PROGRESS_UPGRADE_PASS interrupted install, old cohort retained, waiting activation, byte-identical legacy records, confirmed-day upgrade/readback");
 }finally{await context.close();await browser.close();server.closeAllConnections();await new Promise(resolveClose=>server.close(resolveClose));}

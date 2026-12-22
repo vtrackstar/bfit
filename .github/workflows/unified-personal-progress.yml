@@ -11,7 +11,7 @@ permissions:
 jobs:
   private-progress:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,9 +53,39 @@ jobs:
         run: |
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install --with-deps chromium webkit
       - run: node technical/progress/personal-progress-browser.test.mjs
       - run: node technical/progress/personal-progress-upgrade.test.mjs
+      - name: WebKit combined browser qualification
+        env:
+          BFIT_PROGRESS_BROWSER: webkit
+        run: node technical/progress/personal-progress-browser.test.mjs
+      - name: WebKit upgrade and compatible recovery qualification
+        env:
+          BFIT_PROGRESS_BROWSER: webkit
+        run: node technical/progress/personal-progress-upgrade.test.mjs
+      - name: Verify exact qualified packages and assemble review manifest
+        run: node technical/progress/verify-qualified-progress-packages.mjs
+      - name: Retain qualified application bytes for review (not deploy)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-unified-progress-qualified-package
+          path: |
+            artifacts/unified-progress/candidate/
+            artifacts/unified-progress/review.json
+            artifacts/unified-progress/qualification.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain matching confirmation-compatible recovery bytes
+        uses: actions/upload-artifact@v4
+        with:
+          name: bfit-unified-progress-compatible-recovery
+          path: |
+            artifacts/progress-compatible-recovery/candidate/
+            artifacts/progress-compatible-recovery/review.json
+            artifacts/progress-compatible-recovery/qualification.json
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:

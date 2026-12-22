@@ -5,11 +5,12 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
+const engine=process.env.BFIT_PROGRESS_BROWSER??"chromium";assert(["chromium","webkit"].includes(engine));
 
 const root=resolve("artifacts/unified-progress/candidate");
 const basePath="/bfit/app/";
-const evidenceDir=resolve("artifacts/unified-progress/browser");
+const evidenceDir=resolve("artifacts/unified-progress/browser",engine);
 mkdirSync(evidenceDir,{recursive:true});
 const contentType=path=>{
  const ext=path.toLowerCase().split(".").pop();
@@ -118,7 +119,7 @@ const server=createServer((req,res)=>{
  }catch(error){console.error("CORE_OFFLINE_SERVER_FILE_ERROR "+rel+" "+String(error?.stack??error));res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
-const browser=await chromium.launch({headless:true,timeout:20000});
+const browser=await ({chromium,webkit}[engine]).launch({headless:true,timeout:30000});
 const context=await browser.newContext({serviceWorkers:"allow",viewport:{width:390,height:844},timezoneId:"UTC"});
 const pageErrors=[],offlineFailures=[];
 try{
@@ -339,7 +340,7 @@ try{
  disconnected=false;await context.setOffline(false);
  await goto("app/programs.html");
  await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
- const report={checks:["empty unified progress","populated Basics/Training/Nutrition","nutrient coverage","substitution exclusion","responsive keyboard and read-only progress","manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline Today dashboard","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
+ const report={engine,checks:["empty unified progress","populated Basics/Training/Nutrition","nutrient coverage","substitution exclusion","responsive keyboard and read-only progress","manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline Today dashboard","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_PERSONAL_CORE_OFFLINE_PASS "+JSON.stringify({checks:report.checks.length,onlineRevision:report.onlineRevision,offlineRevision:report.offlineRevision,offlineFailures:0,pageErrors:0}));
 }finally{
