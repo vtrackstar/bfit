@@ -96,7 +96,12 @@ try{
  report.stage="progress-and-preferences";
  await goto("app/index.html");
  await page.locator('nav.navigation button[data-tab="Progress"]').click();
+ await page.locator('[data-progress-view="Basics"][aria-pressed="true"]').waitFor();
+ await page.locator("#unified-progress-range").selectOption("30");
+ await page.locator('[data-progress-view="Training"]').click();
  await page.locator("#progress-date-filter").waitFor();
+ await page.locator('[data-progress-view="Nutrition"]').click();
+ await page.locator("#unified-progress-panel").getByText("1 of 30 days with food entries",{exact:true}).waitFor();
  await goto("exercise-library/index.html");
  await page.getByRole("searchbox").first().fill("push-up");
  report.stage="backup-inventory";
