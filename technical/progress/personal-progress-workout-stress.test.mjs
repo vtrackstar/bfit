@@ -22,7 +22,7 @@ mixed.source.enginePlan=createWorkoutEnginePlan({name:mixed.name,sessions:[{labe
  {name:"Sprint timed",kind:"sprint",prescription:{sets:1,distance:{value:20,unit:"m"},time:{value:3.25,unit:"sec"}}},
  {name:"Isometric hold",kind:"isometric",prescription:{sets:1,hold:{value:30,unit:"sec"}}},
  {name:"Jump contacts",kind:"plyometric",prescription:{sets:1,contacts:5}},
- {name:"Mobility practice",kind:"mobility",prescription:{sets:1,reps:5}}
+ {name:"Mobility practice",kind:"other",prescription:{protocol:"Fictional self-paced mobility practice"}}
 ]}]});
 const programs=[lb,kg,mixed],pk="bfit-personal-programs-v1",hk="bfit-personal-session-history-v1",programJSON=JSON.stringify({schema:1,programs});
 const validated=validatePersonalProgramsRow(pk,programJSON),attempts=[];
