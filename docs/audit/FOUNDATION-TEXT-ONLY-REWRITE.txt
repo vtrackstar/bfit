@@ -554,6 +554,13 @@ Exercise instructions and next steps
 
 Working toward a specific strength milestone?
 
+- Your First Push-Up
+- Your First Pull-Up
+- Your First Pistol Squat
+
+Look up movement instructions, equipment and alternatives in the BFit Exercise Library. You can train independently using these examples. If you want a program written around your own schedule or ongoing feedback, the personalized training programs and individual coaching information explain the options.
+
+
 REFERENCE LINK DESTINATIONS (for integration; no need to rewrite)
 hypertrophy — ../../exercise-library/?term=hypertrophy
 strength training decisions — #strength-decisions
@@ -579,7 +586,25 @@ Chest press machine — ../../exercise-library/#BFIT-00037
 Seated row machine — ../../exercise-library/#BFIT-00104
 Standing calf raise — ../../exercise-library/#BFIT-00003
 Farmer carry — ../../exercise-library/#BFIT-00052
+Goblet Squat — ../../exercise-library/#BFIT-00001
+Dumbbell Romanian Deadlift — ../../exercise-library/#BFIT-00099
+Incline Push-Up — ../../exercise-library/#BFIT-00002
+Supported One-Arm Dumbbell Row — ../../exercise-library/#BFIT-00045
+Standing Calf Raise — ../../exercise-library/#BFIT-00003
+Dead Bug — ../../exercise-library/#BFIT-00004
+Dumbbell Reverse Lunge — ../../exercise-library/#BFIT-00044
+Farmer Carry — ../../exercise-library/#BFIT-00052
+Leg Press — ../../exercise-library/#BFIT-00077
+Chest Press Machine — ../../exercise-library/#BFIT-00037
+Dumbbell Overhead Press — ../../exercise-library/#BFIT-00046
+Lat Pulldown — ../../exercise-library/#BFIT-00071
 superset review (new tab) — https://pubmed.ncbi.nlm.nih.gov/39903375/
 cluster/rest redistribution review (new tab) — https://pubmed.ncbi.nlm.nih.gov/42773281/
 drop-set review (new tab) — https://pubmed.ncbi.nlm.nih.gov/41920484/
 2026 ACSM resistance training position stand — https://pubmed.ncbi.nlm.nih.gov/41843416/
+Your First Push-Up — ../../milestones/first-push-up/
+Your First Pull-Up — ../../milestones/first-pull-up/
+Your First Pistol Squat — ../../milestones/first-pistol-squat/
+BFit Exercise Library — ../../exercise-library/
+personalized training programs — https://bfittraining.tiiny.site/
+individual coaching information — https://vtrackstar.github.io/bfit/coaching/
