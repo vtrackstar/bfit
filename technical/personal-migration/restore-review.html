@@ -25,5 +25,22 @@
 <p class="muted">A record group can contain many individual workouts, nutrition entries or other saved items. These counts are not workout or meal totals.</p>
 <p id="review-next"></p>
 </section>
-<p>Restoration is not enabled on this review page. Keep the original backup file and its passphrase somewhere safe.</p>
+<section id="restore-approval" aria-labelledby="approval-heading" hidden>
+<h2 id="approval-heading">Before restoring</h2>
+<p>Save an encrypted backup of this device using the backup tools. Then choose that saved file here. BFit will check that it matches your current records before adding anything.</p>
+<p><a href="../../app/data-transfer.html" target="_blank" rel="noopener">Open backup tools in another tab</a></p>
+<form id="approval-form">
+<label for="checkpoint-file">Backup of this device</label>
+<input id="checkpoint-file" type="file" accept=".json,application/json" required>
+<label for="checkpoint-passphrase">Passphrase for this device's backup</label>
+<input id="checkpoint-passphrase" type="password" autocomplete="off" minlength="12" maxlength="1024" required>
+<label for="incoming-passphrase">Passphrase for the backup to restore</label>
+<input id="incoming-passphrase" type="password" autocomplete="off" minlength="12" maxlength="1024" required>
+<label for="restore-confirm"><input id="restore-confirm" type="checkbox" required style="width:1.3rem;min-height:1.3rem;vertical-align:middle"> I saved a separate backup of this device and approve adding the reviewed record groups. Existing record groups will not be overwritten.</label>
+<button id="apply-restore" type="submit" disabled>Restore reviewed records</button>
+<button id="cancel-restore" type="button">Cancel and clear review</button>
+</form>
+<p id="apply-status" role="status" aria-live="polite"></p>
+</section>
+<p>Keep both original backup files and their passphrases somewhere safe. This private qualification page is not a published BFIT feature.</p>
 </main><script type="module" src="./restore-review-page.mjs"></script></body></html>
