@@ -337,7 +337,24 @@ try{
    await start.click();
    await fresh.locator("#screen h1").filter({hasText:"Today"}).waitFor();
    const state=()=>fresh.evaluate(async()=> (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectAdmissionFixture(indexedDB));
+   // Today can render before the asynchronous admission transaction finishes.
+   // Wait only for observed authority readiness, never seed or mutate the destination in the test.
+   try{
+    await fresh.waitForFunction(async()=>{
+     const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+     const admission=await runtime.inspectAdmissionFixture(indexedDB);
+     return admission?.snapshot?.revision===0&&admission?.admission?.kind==="fresh-local";
+    },null,{timeout:15000,polling:200});
+   }catch(error){
+    report.firstUseDiagnostic=await fresh.evaluate(async()=>{
+     const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+     const observed=await runtime.inspectGuestAuthority(indexedDB);
+     return {status:observed?.status,reason:observed?.reason??null,admission:!!(await runtime.inspectAdmissionFixture(indexedDB)),heading:document.querySelector("#screen h1")?.textContent};
+    });
+    throw error;
+   }
    const initial=await state();
+   assert.ok(initial?.snapshot,"Fresh guest authority is required");
    assert.equal(initial.snapshot.revision,0,"First-use UI must initialize a fresh destination");
    const incoming=new Map(before.rows),existing=new Map(initial.snapshot.rows);
    assert.ok([...existing].every(([key,value])=>!incoming.has(key)||incoming.get(key)===value),"Fresh starting rows must not conflict with the synthetic source");
