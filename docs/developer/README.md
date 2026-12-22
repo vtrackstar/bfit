@@ -1,5 +1,7 @@
 # BFit developer handoff packet
 
+**Archive and retirement:** [repository archive index and post-deployment audit](../archive/README.md) — historical PR references, retirement rules, dependency checks and recovery boundaries.
+
 **December 21 handoff review:** The latest [current-state entry](../BFIT-CURRENT-STATE.md) supersedes historical candidate references in this packet. Start with [continuity and contractor acceptance](HANDOFF-AND-MAINTENANCE.md) for the first-day checklist. Use [importer handoff](../../technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) and [Exercise Library handoff](../../exercise-library/README.md) for the active workstreams; [graphic designer brief](../BFIT-GRAPHIC-DESIGNER-BRIEF.md) for brand-only work. This is a repository/provider-evidence reconciliation, not a completed fresh-clone or real-device contractor rehearsal.
 
 Audience: a first-time contractor, software engineer, web designer, data engineer, maintainer or owner. Goal: BFit remains maintainable without its original author, ChatGPT or access to private conversations.
