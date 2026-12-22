@@ -6,6 +6,8 @@ import { INQUIRY_URL } from './coaching-inquiry-contract.mjs';
 // Run: node scripts/public-links.mjs
 const urls = [
   ['Hub', 'https://vtrackstar.github.io/bfit/'],
+  ['Learn', 'https://vtrackstar.github.io/bfit/learn/'],
+  ['App installation guide', 'https://vtrackstar.github.io/bfit/app-guide/'],
   ['foundation example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/foundation/example-week.html'],
   ['athleticism example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/athleticism/example-week.html'],
   ['gamer-fit example guide (candidate until deployed)', 'https://vtrackstar.github.io/bfit/guides/gamer-fit/walkthrough.html'],
@@ -47,35 +49,193 @@ for (const [name,url] of urls) {
 }
 console.log('Public-link results are observational; browser or provider restrictions may affect these statuses.');
 
- // Compare hosted catalog markers against checked-out source. PR expectations
- // are candidates, not a demand that unpublished content be live.
-async function probeCatalogParity(){
-  let catalog;
-  try{catalog=JSON.parse(fs.readFileSync('config/bfit-program-catalog.json','utf8'));}catch(e){console.log('REVIEW Hosted catalog parity: canonical catalog unavailable');return;}
-  const offers=catalog.groups.flatMap(g=>g.items.map(p=>({key:p.id,price:(g.priceCents/100).toFixed(2),weeks:g.weeks,state:p.state})));
-  const sites=[['Hub','https://vtrackstar.github.io/bfit/','hub'],['Current Tiiny','https://bfittraining.tiiny.site/','store']];
-  for(const [name,url,kind] of sites){
-    try{
-      const response=await fetch(url,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(15000)});
-      if(!response.ok){console.log('REVIEW '+name+' hosted parity: HTTP '+response.status);continue;}
-      const html=await response.text();
-      const misses=[];
-      for(const p of offers){
-        const marker=kind==='hub'?'data-paid-program="'+p.key+'"':'id="'+p.key+'"';
-        const at=html.indexOf(marker);
-        const end=at<0?-1:html.indexOf(kind==='hub'?'</a>':'</section>',at);
-        const block=end<0?'':html.slice(at,end);
-        if(!block.includes(String.fromCharCode(36)+p.price)||!block.includes(kind==='hub'?p.weeks+' weeks':p.weeks+'-week plan'))misses.push(p.key);
-        if(kind==='hub'&&at>=0){
-          const start=html.lastIndexOf('<a ',at);
-          if(start<0||!html.slice(start,at).includes('https://bfittraining.tiiny.site/#'+p.key+'"'))misses.push(p.key+':destination');
-        }
-      }
-      if(kind==='hub'&&(html.includes('bfithub.tiiny.site')||html.indexOf('id="your-first"')<0||html.indexOf('id="your-first"')>html.indexOf('id="more-training-plans"')))misses.push('hub-order-or-old-domain');
-      if(kind==='store'&&(!html.includes('Programs are not accepting orders yet')||html.includes('buy.stripe.com/')||html.includes('checkout.stripe.com/')))misses.push('closed-order-status');
-      console.log((misses.length?'REVIEW':'MATCH')+' '+name+' hosted catalog markers against '+catalog.version+': '+(misses.length?misses.join(', '):offers.length+' offers and prices match expected markers')+'; response '+response.url);
-    }catch(e){console.log('REVIEW '+name+' hosted parity unavailable: '+e.message);}
+// Current public-price observation snapshot, not a checkout source or authorization.
+// Historical closed-preview catalog is intentionally separate. No private link IDs.
+const currentPublicCatalog={
+  "version": "balanced-2026-12-22",
+  "programs": [
+    {
+      "key": "mobility",
+      "cents": 5999,
+      "weeks": 4
+    },
+    {
+      "key": "wrestling",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "volleyball",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "soccer",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "basketball",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "football",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "distance-running",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "high-jump",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "800m",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "400m",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "short-sprints",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "horizontal-jumps",
+      "cents": 17999,
+      "weeks": 12
+    },
+    {
+      "key": "hybrid-athlete",
+      "cents": 12999,
+      "weeks": 8
+    },
+    {
+      "key": "power",
+      "cents": 12999,
+      "weeks": 8
+    },
+    {
+      "key": "athleticism",
+      "cents": 12999,
+      "weeks": 8
+    },
+    {
+      "key": "agility",
+      "cents": 12999,
+      "weeks": 8
+    },
+    {
+      "key": "jump",
+      "cents": 12999,
+      "weeks": 8
+    },
+    {
+      "key": "speed",
+      "cents": 12999,
+      "weeks": 8
+    },
+    {
+      "key": "endurance",
+      "cents": 9999,
+      "weeks": 8
+    },
+    {
+      "key": "strength",
+      "cents": 9999,
+      "weeks": 8
+    },
+    {
+      "key": "active-after-50",
+      "cents": 5999,
+      "weeks": 4
+    },
+    {
+      "key": "foundation",
+      "cents": 5999,
+      "weeks": 4
+    },
+    {
+      "key": "glutes",
+      "cents": 5999,
+      "weeks": 4
+    },
+    {
+      "key": "weekend_warrior",
+      "cents": 5999,
+      "weeks": 4
+    },
+    {
+      "key": "conditioning",
+      "cents": 5999,
+      "weeks": 4
+    },
+    {
+      "key": "hypertrophy",
+      "cents": 9999,
+      "weeks": 8
+    },
+    {
+      "key": "body-recomposition",
+      "cents": 9999,
+      "weeks": 8
+    },
+    {
+      "key": "bodyweight-strength",
+      "cents": 5999,
+      "weeks": 4
+    }
+  ],
+  "reviews": [
+    {
+      "key": "video-athletic-5",
+      "cents": 27500
+    },
+    {
+      "key": "video-athletic-3",
+      "cents": 17500
+    },
+    {
+      "key": "video-athletic-1",
+      "cents": 6500
+    },
+    {
+      "key": "video-exercise-5",
+      "cents": 15000
+    },
+    {
+      "key": "video-exercise-3",
+      "cents": 9500
+    },
+    {
+      "key": "video-exercise-1",
+      "cents": 3500
+    }
+  ],
+  "coaching": {
+    "coaching_premium": 24900,
+    "coaching_elite": 59900
   }
+};
+function section(html,key){const marker='id="'+key+'"',i=html.indexOf(marker);if(i<0||html.indexOf(marker,i+marker.length)>=0)return "";const start=html.lastIndexOf("<section",i),end=html.indexOf("</section>",i);return start>=0&&end>=0&&html.indexOf(">",start)>i?html.slice(start,end+10):""}
+function articles(html){return [...html.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)].map(m=>m[0])}
+function prices(html,cls){return [...html.matchAll(new RegExp('<(?:p|span)\\b[^>]*class="'+cls+'"[^>]*>\\s*\\$([0-9]+(?:\\.[0-9]{2})?)','g'))].map(m=>Math.round(Number(m[1])*100))}
+function auditStore(html,cfg){const misses=[],links=[];for(const p of cfg.programs){const b=section(html,p.key),eye=b.match(/<p class="eyebrow">(\d+)-week plan · \$([0-9]+(?:\.[0-9]{2})?) one-time<\/p>/);if(!eye||Number(eye[1])!==p.weeks||Math.round(Number(eye[2])*100)!==p.cents)misses.push(p.key+":price/duration");const pay=[...b.matchAll(/href="(https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+)"/g)].map(m=>m[1]);if(pay.length!==1||!b.includes('data-interest-offer="'+p.key+'"'))misses.push(p.key+":checkout");else links.push(pay[0]);}if(links.length!==28||new Set(links).size!==28)misses.push("program checkout uniqueness");for(const p of cfg.reviews){const family=p.key.startsWith("video-exercise-")?"review-exercise":"review-athletic";const matches=articles(section(html,family)).filter(b=>b.includes('data-interest-offer="'+p.key+'"'));const b=matches.length===1?matches[0]:"";const v=prices(b,"price");if(v.length!==1||v[0]!==p.cents)misses.push(p.key+":price");const n=Number(p.key.split("-").at(-1));if(!b.includes("$"+(p.cents/100/n).toFixed(2)+" per review"))misses.push(p.key+":unit price");if(!b.includes('href="mailto:')||/buy\.stripe\.com|checkout\.stripe\.com/.test(b))misses.push(p.key+":inquiry route");}for(const [key,cents] of Object.entries(cfg.coaching)){const m=articles(section(html,"coaching-options")).filter(b=>b.includes('data-billing-option="'+key+'_30d"'));const b=m.length===1?m[0]:"";const v=prices(b,"bfit-billing-charge");if(v.length!==1||v[0]!==cents||!b.includes("every 30 days"))misses.push(key+":price/billing");if(!b.includes("Questionnaire first")||/buy\.stripe\.com|checkout\.stripe\.com/.test(b))misses.push(key+":inquiry route");}return misses}
+function auditHubServices(html){return ["From $59.99","From $35","From $249 every 30 days","Premium $249 · Elite $599 · each every 30 days","request availability","before sending payment instructions"].filter(x=>!html.includes(x)).map(x=>"missing "+x)}
+function auditHubCoaching(html){return ["$249.00","$599.00","Premium · $249 every 30 days","Elite · $599 every 30 days","coaching_premium_30d","coaching_elite_30d"].filter(x=>!html.includes(x)).map(x=>"missing "+x)}
+async function probeCatalogParity(){
+ const sites=[['Hub services','https://vtrackstar.github.io/bfit/services/',auditHubServices],['Hub coaching','https://vtrackstar.github.io/bfit/coaching/',auditHubCoaching],['Current Tiiny','https://bfittraining.tiiny.site/',html=>auditStore(html,currentPublicCatalog)]];
+ for(const [name,url,check] of sites){try{const response=await fetch(url,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok){console.log('REVIEW '+name+' hosted parity: HTTP '+response.status);continue;}const misses=check(await response.text());console.log((misses.length?'REVIEW':'MATCH')+' '+name+' public prices/routes against '+currentPublicCatalog.version+': '+(misses.length?misses.join(', '):'expected visible markers match')+'; response '+response.url);}catch(e){console.log('REVIEW '+name+' hosted parity unavailable: '+e.message);}}
+ console.log('Price/route observations do not verify Stripe link IDs, exact checkout amounts, taxes, payment or fulfillment. Update the snapshot after approved cutover.');
 }
 await probeCatalogParity();
 
