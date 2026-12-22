@@ -36,6 +36,20 @@ try {
    if(width<=390)assert.ok(geometry.bottom<=geometry.viewport,item.slug+' first chapter should fit in initial phone viewport');
    for(const button of await page.locator('[data-book-print]').all())assert.ok(await button.evaluate(el=>Boolean(el.closest('#guide-contents'))),item.slug+' print utility follows reading choices');
    await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-entry-'+width+'.png',fullPage:false});
+   if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
+    assert.equal(await page.locator('#guide-contents .experience-primary:visible').count(),1);
+    assert.equal(await page.locator('#guide-contents .experience-primary').innerText(),'Begin reading');
+    assert.equal(await page.locator('.foundation-editorial-shortcut').getAttribute('href'),'#book-chapter-3');
+    assert.equal(await page.locator('.foundation-editorial-tools').getAttribute('open'),null);
+    assert.equal(await page.locator('#guide-contents a[href="#calorie-estimate"]').isVisible(),false);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Foundation entry reflow');
+    await page.locator('#guide-contents .experience-primary').click();
+    await page.locator('#learn').waitFor({state:'visible'});
+    assert.ok(await page.locator('#learn h3').count()>=4);
+    await page.screenshot({path:'qa-screenshots/free-guides/foundation-editorial-lesson-'+width+'.png',fullPage:true});
+    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+    await page.locator('#guide-contents').waitFor({state:'visible'});
+   }
    await page.keyboard.press('Tab');
    // Verify the skip target is keyboard-focusable, independently of the initial focus order.
    await page.locator('a.skip').focus();await page.keyboard.press('Enter');
@@ -183,6 +197,8 @@ try {
   await p.goto(root+'/guides/foundation/example-week.html#not-an-existing-section');
   await p.locator('#guide-contents').waitFor({state:'visible'});
   assert.equal(await p.locator('[data-book-chapter]:visible').count(),0);
+  const referenceTools=p.locator('.foundation-editorial-tools');
+  if(await referenceTools.count()&&!(await referenceTools.getAttribute('open')!==null))await referenceTools.locator('summary').click();
   await p.locator('#guide-contents a[href="#calorie-estimate"]').click();
   const d=p.locator('#calorie-estimate');await p.locator('#calorie-estimate[open]').waitFor({state:'visible'});assert.equal(await d.getAttribute('open'),'');
   assert.equal(await p.locator('#energy-fields').isEnabled(),true);
