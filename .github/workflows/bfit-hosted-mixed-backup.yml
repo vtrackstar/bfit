@@ -66,10 +66,18 @@ jobs:
           run-id: 50957984298
           github-token: ${{ github.token }}
           path: exact-parent
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-compatible-recovery
+          repository: vtrackstar/bfit
+          run-id: 50957984298
+          github-token: ${{ github.token }}
+          path: exact-recovery-parent
       - name: Build and verify exact review package
         run: |
           node technical/personal-migration/browser-legacy-export.test.mjs
           python technical/post-release/build_backup_fix.py exact-parent/candidate technical/personal-migration/browser-legacy-export.mjs review-candidate | tee backup-review-receipt.txt
+          python technical/post-release/build_backup_fix.py exact-recovery-parent/candidate technical/personal-migration/browser-legacy-export.mjs review-recovery --recovery | tee backup-recovery-receipt.txt
           echo "BFIT_BACKUP_REVIEW_SEAL=$(sha256sum review-candidate/app/package-inventory.json | cut -d' ' -f1)" >> "$GITHUB_ENV"
       - name: Install locked browser QA dependencies
         run: |
@@ -97,6 +105,8 @@ jobs:
           path: |
             review-candidate/
             backup-review-receipt.txt
+            backup-recovery-receipt.txt
+            review-recovery/
             artifacts/unified-progress/browser/
             artifacts/hosted-mixed-backup/*.json
           if-no-files-found: warn
