@@ -27,7 +27,7 @@ try{for(const scenario of cases)for(const width of [320,390,768,1366]){
  assert.equal(await p.locator('[data-feature]').count(),scenario.cfg.features.filter(f=>f.status===(live?'available':'planned')).length);
  for(const id of ['first-visit','use','install','records','help']){await p.locator('nav a[href="#'+id+'"]').click();assert.equal(new URL(p.url()).hash,'#'+id);assert.ok(await p.locator('#'+id).isVisible());}
  const noteList=live?scenario.cfg.release.notes:[];
- const demo=scenario.name==='current' && scenario.cfg.release.approvedRevision==='fe9b523c108e9df1d70737c0d78846756763d9f5' && scenario.cfg.release.accessMode==='browser-offline-beta';
+ const demo=scenario.name==='current' && ['fe9b523c108e9df1d70737c0d78846756763d9f5','019c39d26e31590558edc4cb01a944d69d4e9485'].includes(scenario.cfg.release.approvedRevision) && scenario.cfg.release.accessMode==='browser-offline-beta';
  assert.equal(await p.locator('#tour img').count(),demo?3:0);
  if(demo){
    await p.locator('nav a[href="#tour"]').click();
@@ -37,6 +37,7 @@ try{for(const scenario of cases)for(const width of [320,390,768,1366]){
    assert.match(storage,/Manage training downloads/);
    assert.match(storage,/Backup paused.*keep this browser and its data in place/);
    assert.match(storage,/combined archive is unencrypted/);
+   if(scenario.cfg.release.approvedRevision==='019c39d26e31590558edc4cb01a944d69d4e9485'){assert.match(storage,/Existing records are not overwritten/);assert.match(storage,/checkpoint backup/);assert.match(await p.locator('#tour').innerText(),/previous December 22 build/);assert.match(await p.locator('header').innerText(),/Closed beta/);assert.doesNotMatch(await p.locator('#first-visit').innerText(),/cannot currently be restored/);assert.match(await p.locator('#help').textContent(),/encrypted BFit backup/);}
    for(const img of await p.locator('#tour img,.phone-link img').all()){
      await img.evaluate(el=>el.decode());
      assert.ok(await img.getAttribute('alt'));
