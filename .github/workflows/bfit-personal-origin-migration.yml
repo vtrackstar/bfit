@@ -30,3 +30,4 @@ jobs:
           node technical/personal-migration/browser-legacy-export.test.mjs
           node technical/personal-migration/schema-migrations.test.mjs
           node --check technical/personal-migration/schema-migrations.mjs
+          node technical/personal-migration/authority-restore-review.test.mjs
