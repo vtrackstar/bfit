@@ -11,7 +11,7 @@ import { inspectPortableMigrationBundle } from "../personal-migration/portable-m
 const backupReview=process.env.BFIT_BACKUP_UPGRADE==="1";
 const engine=process.env.BFIT_PROGRESS_BROWSER??"chromium";assert(["chromium","webkit"].includes(engine));
 
-const nextRoot=resolve(backupReview?"review-candidate":"artifacts/unified-progress/candidate"),oldRoot=resolve(backupReview?"exact-parent/candidate":"parent-package/candidate"),recoveryRoot=resolve("artifacts/progress-compatible-recovery/candidate");
+const nextRoot=resolve(backupReview?"review-candidate":"artifacts/unified-progress/candidate"),oldRoot=resolve(backupReview?"exact-parent/candidate":"parent-package/candidate"),recoveryRoot=resolve(backupReview?"review-recovery":"artifacts/progress-compatible-recovery/candidate");
 let root=oldRoot,interrupt=false,interruptedRequests=0;
 const basePath="/bfit/app/";
 const evidenceDir=resolve("artifacts/unified-progress/browser",engine,"upgrade");
@@ -254,7 +254,7 @@ try{
   assert.deepEqual(pageErrors,[]);
   writeFileSync(resolve(evidenceDir,"backup-upgrade-report.json"),JSON.stringify({engine,interruptedRequests,offlineBackup:true,wrongPassphraseRejected:true,corruptionRejected:true,unchangedAuthority:true,releaseAdmission:false,deploy:false},null,2));
   console.log("BFIT_BACKUP_UPGRADE_PASS interrupted update, saved records, offline encrypted backup, wrong passphrase and corruption rejection");
- } else {
+ }
  assert.deepEqual(disconnectedServerRequests,[]);
  disconnected=false;await context.setOffline(false);
  console.log("PASS exact library exercise drilldown from training history while offline; unchanged authority");
@@ -304,11 +304,36 @@ try{
  await recoveredDiary.locator("#day-confirmation-state").getByText("Day marked done by you.",{exact:true}).waitFor();
  assert.equal(await snapshot(recovered),JSON.stringify(afterRecovery));
  await recovered.screenshot({path:resolve(evidenceDir,"recovery-nutrition-390.png"),fullPage:true});
+ if(backupReview){
+  await recovered.goto(url("app/data-transfer.html"),{waitUntil:"domcontentloaded"});
+  await recovered.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("read successfully"));
+  const phrase="BFit synthetic compatible recovery backup phrase";
+  await recovered.locator("#passphrase").fill(phrase);
+  await recovered.locator("#passphrase-confirm").fill(phrase);
+  await recovered.locator("#export").click();
+  await recovered.locator("#download-ready a").waitFor({state:"visible"});
+  const waiting=recovered.waitForEvent("download");
+  await recovered.locator("#download-ready a").click();
+  const file=await (await waiting).path();
+  const envelope=JSON.parse(readFileSync(file,"utf8"));
+  const bundle=await decryptPortableMigrationBundle(envelope,phrase);
+  assert.equal((await inspectPortableMigrationBundle(bundle,{targetOrigin:origin})).valid,true);
+  assert.deepEqual(bundle.records.find(r=>r.collection==="legacy.indexeddb.bfit-guest-records-v1.authority"&&r.id==="s:snapshot")?.payload.value,afterRecovery);
+  assert.equal(await snapshot(recovered),JSON.stringify(afterRecovery));
+  // Prove that an unknown record still fails closed after recovery.
+  await recovered.evaluate(()=>localStorage.setItem("bfit-synthetic-unknown-recovery-v1","preserve"));
+  await recovered.reload({waitUntil:"domcontentloaded"});
+  await recovered.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("compatibility check"));
+  assert.equal(await recovered.locator("#export").isDisabled(),true);
+  assert.equal(await snapshot(recovered),JSON.stringify(afterRecovery));
+  assert.equal(await recovered.evaluate(()=>localStorage.getItem("bfit-synthetic-unknown-recovery-v1")),"preserve");
+  writeFileSync(resolve(evidenceDir,"backup-recovery-report.json"),JSON.stringify({engine,offlineBackup:true,confirmedDiaryPreserved:true,unknownKeyHeld:true,unchangedAuthority:true,releaseAdmission:false,deploy:false},null,2));
+  console.log("BFIT_BACKUP_RECOVERY_PASS compatible recovery retains offline backup and unknown-key protection");
+ }
  assert.deepEqual(disconnectedServerRequests,[],"Recovery must remain usable offline");
  disconnected=false;await context.setOffline(false);
  console.log("PASS confirmation-compatible recovery activation, unchanged legacy records, writable diary and offline reload");
  assert.deepEqual(pageErrors,[]);
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({engine,oldCohort:oldCaches[0],retainedCohorts:await cacheNames(recovered),compatibleRecovery:true,interruptedRequests,blockedWorkerUpdateChecks:blockedWorkerChecks.length,previousRevision:oldState.revision,confirmedRevision:newState.revision,unchangedLegacyRecords:true,confirmedReload:true,releaseAdmission:false},null,2));
  console.log("BFIT_PROGRESS_UPGRADE_PASS interrupted install, old cohort retained, waiting activation, byte-identical legacy records, confirmed-day upgrade/readback");
- }
 }finally{await context.close();await browser.close();server.closeAllConnections();await new Promise(resolveClose=>server.close(resolveClose));}
