@@ -1,5 +1,7 @@
 # Architecture, source ownership and local setup
 
+**Current-source override (Dec 21):** Consult the [latest current-state entry](../BFIT-CURRENT-STATE.md) for selected main and active candidates. Hub is Pages; the app is an assembled Cloudflare Worker package; storefront and private systems have separate authorities. Find actual package build, source paths and deploy guards on the selected ref, rather than assuming historical branch-only paths exist on main. The app guide's public URL is `https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html`; confirm actual host and fingerprint before release. No connected service admission by this guide.
+
 [Packet index](README.md) | [Live continuity](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)
 
 ## System boundaries

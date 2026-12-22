@@ -1,5 +1,7 @@
 # Website, content and commercial change recipes
 
+**December 21 handoff note:** The current Hub navigation source is on main following PRs #233 and #237; use [current state](../BFIT-CURRENT-STATE.md) and actual public readback before editing. Keep app-guide destination and storefront link boundaries, free/paid offer and checkout authority intact. Tiiny, Stripe, Forms, email/automation and private workbook are not auto-published by a Hub merge. Verify live offer terms and fulfillment with authorized private records; no commercial or provider changes authorized by this note.
+
 [Packet index](README.md) | [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 ## Website-only copy or visual change

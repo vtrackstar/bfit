@@ -1,6 +1,24 @@
 # BFit technical onboarding and change map
 
-**Reviewed:** December 16, 2026  
+## Exercise Library — current release and human-review handoff
+
+**Current release reconciliation:** PR #243 was incorporated into merged combined [#246](https://github.com/vtrackstar/bfit/pull/246), main `27b33530e3b49e5424a6193cc2919883029bbd05`; protected release run [50971413131](https://github.com/vtrackstar/bfit/actions/runs/50971413131) verified exact hosted package. Earlier candidate notes below are historical. Preserve stable IDs, withheld status, feed/offline parity and independent review-evidence limitations. No new catalog approval or modification by this maintenance note.
+
+**Human-review and implementation handoff (December 21):** Use [canonical current state](../BFIT-CURRENT-STATE.md), [PR #243](https://github.com/vtrackstar/bfit/pull/243) and [combined candidate #246](https://github.com/vtrackstar/bfit/pull/246) at their exact accepted revisions. PRs [#239](https://github.com/vtrackstar/bfit/pull/239) and [#241](https://github.com/vtrackstar/bfit/pull/241) retain historical publication boundaries and review-evidence observations; their earlier 22 staged-ID discrepancy is historical context, not the current candidate's publication decision. Distinguish qualified exercise/safety assessment, beginner comprehension and owner publication approval. Preserve stable IDs, guide links, structured metadata membership, combined filters, details and offline snapshot/feed/cache parity; do not infer independent human signoff from legacy review dates or delegated drafts. Current candidate scope and withheld-ID behavior are described below. No publication by this documentation reconciliation.
+
+The source README remains unchanged from current main because it participates in the app-guide release fingerprint. This is the durable human-review handoff; consult the [library source README](../../exercise-library/README.md) for the catalog structure.
+
+**Post-release development baseline:** see [#247](https://github.com/vtrackstar/bfit/pull/247) and its `technical/post-release/README.md` for receipt-pinned current source verification and historical builder boundaries. The app-guide candidate uses current Today/Train/Progress and More instructions with physical-device verification still pending. Recompute applicable fingerprint from final integrated source: this maintenance branch changes a hashed library README. Do not treat a documentation check as runtime qualification.
+
+**Release entrypoint reconciliation:** current protected combined normal/recovery workflow is authoritative for the deployed combined release. The obsolete importer deployment entrypoint retirement is isolated in [PR #247](https://github.com/vtrackstar/bfit/pull/247); no new release authority, and no production change. Fresh development requires a newly qualified exact candidate.
+
+**Post-deployment update:** Combined #246, importer #238, library #243 and Nutrition #139 are merged; see actual release evidence in [current state](../BFIT-CURRENT-STATE.md) and [post-deployment audit](../archive/2026-12-21-POST-DEPLOYMENT-AUDIT.md). Older workstream status below is historical. No connected-role activation.
+
+**Archive / technical debt:** [archive index and post-deployment disposition audit](../archive/README.md). Use for retired branches and historical documents; follow the dependency, source-fingerprint, old-reader and rollback checks before moving or removing files.
+
+**December 21 review:** Use the latest [canonical current-state entry](../BFIT-CURRENT-STATE.md) for release state and exact active PRs, not Dec 16 snapshots. [Handoff procedure](HANDOFF-AND-MAINTENANCE.md) explains the independent human first assignment. The merged Personal UI baseline is distinct from pending importer and library work; connected-service activation remains gated. Competitive scope considerations are in the [unified architecture decision](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md#competitive-review-and-scope-guardrails--december-21-2026); this consolidated documentation candidate remains pending main adoption. The older dated routes below remain historical where they conflict.
+
+**Reviewed:** December 21, 2026 (status/navigation reconciliation)  
 **Audience:** Any human or AI contributor working in a technical, creative, operational or product capacity.  
 **Purpose:** Make it possible to understand BFit, identify what is actually live, find the authoritative source for a change, verify it safely, and hand it to the next person without relying on private chat history.
 
@@ -49,7 +67,7 @@ Use the canonical current-state document and fresh evidence for exact status. Th
 | Analytics/backend prototypes | `technical/` contains Python/SQL models, contracts, tests and planning. The documented local/synthetic systems are not automatically live production integrations. | Passing synthetic tests does not prove provider access, production database writes, actual customer analytics or service deployment. |
 | Coach / Team / connected accounts | Target architecture and several private/draft workstreams exist. Coach Mode is intended to support spreadsheet-first import, automated interpretation and exception-focused human review. | These are not public active workspaces. Do not enable roles, accounts, sync or entitlements without explicit separate approval and release evidence. |
 
-### Active development signals observed on Dec 16
+### Historical development signals observed on Dec 16 (superseded by current state)
 
 The workout-importer and Personal runner work is consolidated in the current private draft PR #225. Start with [Importer Deployment Handoff](../../technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) and [source-workbook coverage](../../technical/workout-import/SOURCE-WORKBOOK-COVERAGE.md), then fetch PR #225's current head and exact CI. Older importer PRs (#170–#177, #180, #182–#183, #190–#191) are historical staged work, not independent release targets. PR #188 remains a separate sprint-analysis foundation. Connected account/Coach/Team seams (#152, #154), Coach Mode foundation (#145), and app visual/experience candidates (#148–#151) remain separate workstreams. These are candidate workstreams, not a single merged release. Always re-fetch PR state, branch bases, exact heads and checks before joining or building on them.
 
@@ -227,3 +245,7 @@ These are acceptance criteria for the documentation system; this authoring pass 
 - [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 **Maintenance rule:** review this map after a material architecture, source-location, provider, workflow, ownership or release-boundary change. Keep the dated current-state index as the only live status ledger.
+
+## Future account/Coach/Team competitive review — December 21, 2026
+
+For work on account synchronization, Coach or Team, read [unified app architecture: competitive review and scope guardrails](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md#competitive-review-and-scope-guardrails--december-21-2026), [app/data verification recipes](APP-AND-DATA.md#connected-workspaces--competitive-review-verification-december-21-2026) and [future demand validation](../BFIT-PRICING-AND-DEMAND-STANDARD.md#future-coachteam-demand-validation--december-21-2026). These are review inputs only: maintain the existing scope, separate personal/collaborative/external sync, qualify scoped access and school/minor admission before relevant activation, and defer vendor integration pending demonstrated demand. Use exact source and evidence to determine actual gaps. No new guest release blocker, infrastructure, production change or authority.

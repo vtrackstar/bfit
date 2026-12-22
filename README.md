@@ -1,5 +1,7 @@
 # BFit Training Hub
 
+**Human handoff:** the [owner/contractor entry point](START_HERE.md) and [developer maintenance procedure](docs/developer/HANDOFF-AND-MAINTENANCE.md) explain how to take over without AI access. For current release status and active work, use the latest entry of the [canonical current-state index](docs/BFIT-CURRENT-STATE.md), not dated candidate notes or a successful branch build.
+
 **Developers, contractors and AI agents:** [START HERE](START_HERE.md) — [technical onboarding and specialty change map](docs/developer/TECHNICAL-ONBOARDING-MAP.md), [developer handoff packet](docs/developer/README.md) and [living continuity document](docs/BFIT-CURRENT-STATE.md). Read before editing any part of BFit.
 
 **Owner start here:** [BFit in plain English — the owner's guide](OWNER-README.md). A map of the Hub, business systems, backend, quality standards and current readiness.

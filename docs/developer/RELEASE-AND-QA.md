@@ -1,5 +1,13 @@
 # Quality, release, rollback and troubleshooting
 
+**Current development source (candidate #247):** `technical/post-release/verify_current_guest.py` checks exact reviewed live package inventory and offline cohort; the readback workflow uses the existing production HTTPS verifier for guest boundaries and security headers. It emits a distinctly named nondeploying source archive. Do not substitute the old importer/sealed rebuild/pre-release preflight artifacts for the current app. Consumer-level builder migration and fresh candidate qualification remain open.
+
+**Combined production release:** use the exact qualified current normal/recovery workflow, `.github/workflows/unified-progress-production.yml`, after fresh source and live baseline reconciliation and explicit owner approval. [PR #247](https://github.com/vtrackstar/bfit/pull/247) proposes replacing the obsolete importer production workflow with a fail-closed notice; until adopted, do not dispatch the older workflow or repin its automatic legacy rollback. It already rejects the active deployed version. This does not authorize any release.
+
+**After verified combined guest deployment:** conduct the [post-deployment archival audit](../archive/README.md#phase-2--comprehensive-post-deployment-audit-owner-requested-pending). Preserve the last compatible verified release/recovery assets and existing records before any destructive cleanup; this is post-release maintenance, not a new release admission gate.
+
+**December 21 clarification:** Read [current state](../BFIT-CURRENT-STATE.md) for active candidate and provider readback. A green Cloudflare branch integration, merged PR, no-deploy host staging run, or successful package is not evidence of live activation or exact asset parity. Record actual traffic deployment ID/version, candidate/source fingerprint and observed assets separately; never rewrite previous verification as current. Keep applicable exact-head checks, physical-device acceptance, owner authorization and exact `DEPLOY-BFIT-GUEST-BETA` confirmation intact. Documentation-only reconciliation is not publication approval.
+
 [Packet index](README.md) | [Current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md) | [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 ## Before opening a PR

@@ -117,3 +117,30 @@ No account requirement, cloud sync, subscription paywall, Coach/Team activation,
 - Accounts, cloud sync, restore, Coach/Team, paid entitlements and video review remain disabled by design.
 
 These are gates for expanding the product, not reasons to abandon or hide the deployed local-only guest beta. Keep connected services and role activation disabled until their own data, authorization, recovery and device acceptance checks pass.
+
+## Competitive review and scope guardrails — December 21, 2026
+
+Owner requested that the Mindbody comparison and its skeptical reassessment be retained in the existing documentation. This is a product/architecture review input, not a new implementation assignment, a verified deficiency in current code, or a release authorization. It does not supersede the required order of work, guest boundary or existing acceptance gates.
+
+### What to learn, and what not to copy
+
+Mindbody is a useful reference for scoped client/staff relationships and organizational operations, not a blueprint for the training product. Its breadth also illustrates the risk of unnecessary administration, integration dependency, onboarding friction and support burden. TeamBuildr already combines training delivery, athlete monitoring and gym operations; benchmark it, TrainHeroic and Teamworks for relevant coaching workflows, and compare against spreadsheets, stopwatches and clipboards. Feature overlap is not differentiation or proof of demand. BFIT must demonstrate measurable workflow improvement, not feature-count parity.
+
+- Keep one optional identity and one app with domain-separated training contracts. A person may participate in multiple independent workspaces or roles, but identity is not universal record sharing. Avoid duplicate athlete histories where lawful and authorized; do not automatically join, upload, merge or expose records.
+- Distinguish personal device-to-device backup/sync, collaborative multi-user writes and external integrations. Verify that the existing architecture can extend to scoped memberships and record ownership without prematurely implementing enterprise hierarchy, custom roles or vendor adapters.
+- Personal data remains private by default. Each organization sees only explicitly authorized records. Separate personal diary/history, assigned programs, organizational results, staff notes and safety/readiness data; define ownership, purpose, retention and export/deletion boundaries by record class. Use server-side role/object authorization, not presentation flags.
+- Before collaborative activation, qualify cross-workspace denial, multiple roles, membership revocation (including offline replay and cached access), concurrent writes, stable IDs, versioning, idempotency, provenance, recovery and departure/transfer/export behavior. Reject unauthorized or stale writes; preserve interrupted work without silently overwriting another person's records. Do not claim current implementation passes these tests without exact evidence.
+- Coach Mode: prioritize workbook import, exception-only review, program assignments and progress. Team Mode: prioritize shared rosters/groups, actual practice execution and reliable result capture, then controlled pilots with appropriate authorization. Measure time, errors and coach attention against existing workflows, including multi-coach timing, substitutions, poor connectivity and corrections. A sophisticated interface that distracts coaches from athletes is a failed workflow.
+- School/minor use is a distinct future admission boundary, not covered by adult commercial-service terms. Before any real school/minor onboarding, obtain appropriate institutional authorization and review applicable FERPA, state student privacy, COPPA where applicable, consent, minimization, access, retention, deletion, safeguarding and contracts with qualified advice. Do not collect identifiable student data in a pilot before those gates are satisfied; use synthetic data for development.
+- No Mindbody API dependency, gym booking/payroll/membership administration, new paid infrastructure, integration or commercial activation is authorized. Prefer stable, documented import/export and adapter seams only where needed. Reassess integrations after demonstrated customer demand, provider authorization, fees, security, failure/replay, deletion and exit-cost review.
+
+Keep the existing exercise library, workout importer, Personal guest release and connected-service qualification priorities intact. This review introduces no new guest release blocker. Future role-specific acceptance must verify the applicable safeguards, not block unrelated work. See [pricing and demand standard](BFIT-PRICING-AND-DEMAND-STANDARD.md) for demand validation and [app/data developer recipes](developer/APP-AND-DATA.md) for verification.
+
+### Reference material
+
+Reviewed December 21, 2026; vendor descriptions establish advertised functionality, not independently validated performance, quality, adoption or suitability.
+
+- [Mindbody enterprise management and staff permissions](https://www.mindbodyonline.com/business/enterprise-management)
+- [Mindbody developer FAQs](https://developers.mindbodyonline.com/resources/faqs) and [webhooks documentation](https://developers.mindbodyonline.com/ui/documentation/webhooks-api): live access and business authorization are separate requirements.
+- [TeamBuildr product overview](https://www.teambuildr.com/) and [Strength](https://www.teambuildr.com/platform-strength): existing overlap in programming, delivery, monitoring and operational tools.
+- [U.S. Department of Education: education technology vendors](https://studentprivacy.ed.gov/audience/education-technology-vendors) and [FTC school/ed-tech COPPA guidance](https://www.ftc.gov/business-guidance/blog/2020/04/coppa-guidance-ed-tech-companies-schools-during-coronavirus): review applicability and current obligations before admission; not a legal compliance determination.
