@@ -1,0 +1,85 @@
+name: Isolated observability configuration qualification (no deployment)
+on:
+  push:
+    branches:
+      - infra/static-routing-qualification-2026-12-22
+    paths:
+      - '.github/workflows/isolated-observability-qualification.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  local-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-chromium
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-webkit
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-webkit
+      - run: python3 technical/post-release/prepare_integrated_restore_host.py normal
+      - name: Inspect pinned Wrangler schema and qualify a non-deployable diagnostic configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler --version
+          SCHEMA="$(npm exec --offline --yes --package=wrangler@4.171.1 -- sh -c 'dirname "$(readlink -f "$(command -v wrangler)")"')/../config-schema.json"
+          export SCHEMA
+          python3 - <<'PY'
+          import json,os,pathlib
+          schema=json.loads(pathlib.Path(os.environ["SCHEMA"]).resolve().read_text())
+          def resolve(s):
+              while "$ref" in s:
+                  key=s["$ref"]
+                  assert key.startswith("#/")
+                  s=schema
+                  for part in key[2:].split("/"):
+                      s=s[part.replace("~1","/").replace("~0","~")]
+              return s
+          root=resolve(schema)
+          fields=root.get("properties",{})
+          assert "observability" in fields, "Observability not supported by pinned schema"
+          ob=resolve(fields["observability"])
+          props=ob["properties"]
+          desired={"enabled":True,"head_sampling_rate":0.01,"redact_query_string":True,"logs":{"enabled":True,"head_sampling_rate":0.01,"invocation_logs":True,"persist":True},"traces":{"enabled":False},"issues":{"enabled":False}}
+          supported={}
+          missing=[]
+          for k,v in desired.items():
+              if k not in props:
+                  missing.append(k)
+                  continue
+              if isinstance(v,dict):
+                  sub=resolve(props[k]).get("properties",{})
+                  supported[k]={n:a for n,a in v.items() if n in sub}
+                  missing.extend(k+"."+n for n in v if n not in sub)
+              else:
+                  supported[k]=v
+          assert supported.get("logs",{}).get("head_sampling_rate")==0.01
+          assert supported.get("logs",{}).get("enabled") is True
+          assert supported.get("logs",{}).get("invocation_logs") is True
+          assert supported.get("traces",{}).get("enabled") is False
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          config=json.loads(p.read_text())
+          assert config["name"]=="bfit-integrated-local-review" and "account_id" not in config
+          config["workers_dev"]=False
+          config["observability"]=supported
+          p.write_text(json.dumps(config,indent=2)+"\n")
+          print("BFIT_OBSERVABILITY_SCHEMA_REVIEW "+json.dumps({"supported":supported,"missing":missing,"privacyRedactionSupported":supported.get("redact_query_string") is True,"deploy":False,"releaseAdmission":False}))
+          PY
+          npm exec --offline --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-observability-dry-run 2>&1 | tee observability-dry-run.log
+          if grep -Ei 'unexpected fields|unknown field|unrecognized key' observability-dry-run.log; then exit 1; fi
+          echo 'BFIT_OBSERVABILITY_DRY_RUN_PASS deploy=false productionChanged=false'
