@@ -128,12 +128,14 @@ export function assembleEthanCalendarReviewDraft(review, options = {}) {
    item.classification==="strength"?"strength":item.classification==="mobility-or-isometric"?"mobility":"other";
   const address=item.sourceCell??item.mergedFrom??null;
   const source=[{
-   column:item.sourceColumn,header:item.day,raw:item.description,rawValue:item.description,
+   column:item.sourceColumn,header:item.day,field:rest?"dayType":"protocol",raw:item.description,rawValue:item.description,
    rawType:item.rawType??"inlineStr",cellType:item.rawType??"inlineStr",
    address,kind:"literal",formula:item.formula??null
   }];
+  const phaseLabel=item.phase?.replace(/\s+/g," ").trim()||null;
+  const descriptionLabel=item.description.replace(/\s+/g," ").trim();
   const details={
-   section:item.phase,sourceLabel:item.description,plannedPrescription:item.description,
+   section:phaseLabel,sourceLabel:descriptionLabel.length<=500?descriptionLabel:null,plannedPrescription:descriptionLabel.length<=500?descriptionLabel:null,
    keyCue:null,purpose:item.classification,lookupKey:null,plyometricPrescription:null,contactCounts:null,
    additionalFields:{sourceKind:"ethan-weekly-calendar",worksheet:review.sheetName,
     phase:item.phase,microcycle:item.microcycle,cycleWeek:item.cycleWeek,weekNumber:item.weekNumber,
@@ -141,13 +143,13 @@ export function assembleEthanCalendarReviewDraft(review, options = {}) {
     merged:item.merged,mergedFrom:item.mergedFrom,sourceColumn:item.sourceColumn,sourceCell:item.sourceCell}
   };
   return {
-   sourceRow,sourceId:null,source,phase:item.phase,week:String(item.weekNumber),day:item.day,date:item.date,
+   sourceRow,sourceId:null,source,phase:phaseLabel,week:String(item.weekNumber),day:item.day,date:item.date,
    session:"Week "+item.weekNumber+" / "+item.day,dayType:rest?"rest":"training",
    exercise:rest?null:(item.description.split(/\r?\n/)[0].slice(0,120)||item.day),metric:null,
    prescription:rest?{}:{kind,role:"main",protocol:item.description,
     notes:"Full coach-authored calendar cell retained verbatim. Structure sets, reps, distance and duration before execution."},
    sourceDetails:rest?null:details,
-   issues:item.formula?[{code:"FORMULA_SOURCE_CELL_REQUIRES_REVIEW"}]:[]
+   issues:item.formula?[{code:"FORMULA_SOURCE_CELL_REQUIRES_REVIEW"}]:rest?[]:[{code:"SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW"}]
   };
  });
  const normalized={disposition:"REVIEW_REQUIRED",sheetName:review.sheetName,headerMap:[],
@@ -177,6 +179,15 @@ export function ethanCalendarInterpreterTests(){
  ];
  const sheet={name:"Workout Calendar",hidden:false,rows,mergedRanges:["A2:A3","F2:K2"]};
  check("assembles phase, microcycle and dated weekday cells into standard workout draft",()=>{const review=interpretEthanCalendarWorkbookSheet(sheet);const assembled=assembleEthanCalendarReviewDraft(review);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length>=2&&assembled.draft.sessions.some(session=>session.sourceContext.date==="2025-05-05"&&session.movements.length===1)&&assembled.draft.sessions.some(session=>session.dayType==="rest"&&session.movements.length===0);});
+ check("maps every calendar cell to its declared protocol or rest and requires explicit manual block review",()=>{
+  const modified=structuredClone(sheet);modified.rows[1].cells[0].value="I\nSummer";
+  const r=interpretEthanCalendarWorkbookSheet(modified),a=assembleEthanCalendarReviewDraft(r);
+  return a.status==="REVIEW_REQUIRED"&&a.draft.sessions.every(s=>s.sourceContext.phase==="I Summer")&&
+    a.draft.sessions.filter(s=>s.dayType==="training").every(s=>s.sourceRows.every(row=>row.reviewIssues.length===1&&row.reviewIssues[0].code==="SESSION_DESCRIPTION_REQUIRES_COACH_REVIEW"))&&
+    a.draft.sessions.filter(s=>s.dayType==="rest").every(s=>s.sourceRows.every(row=>row.reviewIssues.length===0))&&
+    a.draft.sessions[0].movements[0].sourceDetails.additionalFields.phase==="I\nSummer"&&
+    a.draft.sessions[0].movements[0].prescription.protocol.includes("\n");
+ });
  check("recognizes phase/microcycle weekly calendar and computes weekday dates",()=>{const r=interpretEthanCalendarWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.sessions.some(x=>x.day==="Monday"&&x.date==="2025-05-05")&&r.sessions.some(x=>x.day==="Sunday"&&x.date==="2025-05-11");});
  check("resolves only exact sequential week/date formulas used by the real workbook",()=>{const formulaSheet=structuredClone(sheet);formulaSheet.rows[2].cells.find(cell=>cell.column===4).value=null;formulaSheet.rows[2].cells.find(cell=>cell.column===4).formula="D2+1";formulaSheet.rows[2].cells.find(cell=>cell.column===5).value=null;formulaSheet.rows[2].cells.find(cell=>cell.column===5).formula="E2+7";const r=interpretEthanCalendarWorkbookSheet(formulaSheet);return r.status==="REVIEW_REQUIRED"&&r.sessions.some(x=>x.sourceRow===3&&x.date==="2025-05-12");});
  check("retains sequential week/date formulas as visible source provenance without executing them",()=>{const formulaSheet=structuredClone(sheet);formulaSheet.rows[2].cells.find(cell=>cell.column===4).value=null;formulaSheet.rows[2].cells.find(cell=>cell.column===4).formula="D2+1";formulaSheet.rows[2].cells.find(cell=>cell.column===5).value=null;formulaSheet.rows[2].cells.find(cell=>cell.column===5).formula="E2+7";const r=interpretEthanCalendarWorkbookSheet(formulaSheet),assembled=assembleEthanCalendarReviewDraft(r);return r.sourceNotes.some(n=>n.address==="D3"&&n.text.includes("D2+1")&&n.text.includes("no cached result"))&&r.sourceNotes.some(n=>n.address==="E3"&&n.text.includes("E2+7")&&n.text.includes("no cached result"))&&assembled.draft.sourceNotes.some(n=>n.address==="E3"&&n.text.includes("E2+7"));});
