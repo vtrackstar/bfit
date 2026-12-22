@@ -1,4 +1,4 @@
-// Local-only Chromium journey. Production hostname is a synthetic TLS origin
+// Local-only Chromium and WebKit journey. Production hostname is a synthetic TLS origin
 // behind a deny-by-default CONNECT proxy; no connection to the real host.
 import assert from "node:assert/strict";
 import {createServer as httpServer,request as httpRequest} from "node:http";
@@ -8,7 +8,9 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
-import {chromium} from "playwright";
+import {chromium,webkit} from "playwright";
+import {decryptPortableMigrationBundle} from "../personal-migration/encrypted-portable-migration.mjs";
+const engine=process.env.BFIT_ROUTING_ENGINE??"chromium";assert(["chromium","webkit"].includes(engine));
 const host="bfit-app.trainwithbfit.workers.dev",origin="https://"+host,base=origin+"/bfit/app/";
 const cohortId="7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b";
 const listen=s=>new Promise((ok,fail)=>{s.once("error",fail);s.listen(0,"127.0.0.1",ok);});
@@ -36,7 +38,7 @@ export async function runBrowser(port,label,cohort){
  let browser;
  try{
   await listen(tls);await listen(proxy);
-  browser=await chromium.launch({headless:true,proxy:{server:"http://127.0.0.1:"+proxy.address().port},args:["--ignore-certificate-errors","--disable-quic","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
+  browser=await ({chromium,webkit}[engine]).launch({headless:true,proxy:{server:"http://127.0.0.1:"+proxy.address().port},...(engine==="chromium"?{args:["--ignore-certificate-errors","--disable-quic","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]}:{})});
   const ctx=await browser.newContext({serviceWorkers:"allow",ignoreHTTPSErrors:true,viewport:{width:390,height:844},timezoneId:"UTC",acceptDownloads:true});
   const page=await ctx.newPage();page.setDefaultTimeout(30000);const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   const go=async p=>{const r=await page.goto(base+p,{waitUntil:"domcontentloaded"});assert.equal(r.status(),200,p);return r};
@@ -86,11 +88,62 @@ export async function runBrowser(port,label,cohort){
   assert.equal(await snapshot(),before);
   await go("nutrition/full-session-preview.html");await page.locator("#workspace").waitFor({state:"visible"});await page.frameLocator("#diary-frame").locator("#history").getByText("Routing QA fictional food",{exact:true}).waitFor();
   assert.equal(await snapshot(),before);
+  // Export through the real offline UI; verify the encrypted authoritative record.
+  const phrase="BFIT fictional routing QA backup only";
+  const download=async p=>{
+   await p.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("read successfully"));
+   await p.locator("#passphrase").fill(phrase);await p.locator("#passphrase-confirm").fill(phrase);
+   await p.locator("#export").click();await p.locator("#download-ready a").waitFor({state:"visible"});
+   const pending=p.waitForEvent("download");await p.locator("#download-ready a").click();
+   return JSON.parse(readFileSync(await (await pending).path(),"utf8"));
+  };
+  await go("app/data-transfer.html");
+  const envelope=await download(page);
+  const bundle=await decryptPortableMigrationBundle(envelope,phrase);
+  const stored=bundle.records.find(r=>r.collection==="legacy.indexeddb.bfit-guest-records-v1.authority"&&r.id==="s:snapshot");
+  assert.deepEqual(stored?.payload.value,JSON.parse(before));
+  await assert.rejects(decryptPortableMigrationBundle(envelope,"wrong fictional passphrase"));
+  assert.equal(await snapshot(),before);
   assert.equal(requests.filter(r=>r.phase==="offline").length,0,"offline journey must use no network");
   await ctx.setOffline(false);phase="reconnect";await go("app/programs.html");await page.locator("#library").getByText("Routing QA fictional workout",{exact:true}).waitFor();assert.equal(await snapshot(),before);
+  // Fresh disposable destination; actual first-use UI and checkpoint download.
+  phase="restore";
+  const fresh=await browser.newContext({serviceWorkers:"block",ignoreHTTPSErrors:true,viewport:{width:390,height:844},timezoneId:"UTC",acceptDownloads:true});
+  try{
+   const p=await fresh.newPage();p.setDefaultTimeout(30000);
+   const first=await p.goto(base+"app/index.html",{waitUntil:"domcontentloaded"});assert.equal(first.headers()["x-bfit-local-tls"],"1");
+   await p.getByRole("button",{name:"Start saving workouts on this device",exact:true}).click();
+   await p.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+   const state=()=>p.evaluate(async()=> (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectAdmissionFixture(indexedDB));
+   await p.waitForFunction(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return !!(await a.inspectAdmissionFixture(indexedDB))?.snapshot;});
+   const initial=await state();assert.equal(initial.snapshot.revision,0);
+   const incoming=new Map(JSON.parse(before).rows),existing=new Map(initial.snapshot.rows);
+   assert([...existing].every(([k,v])=>!incoming.has(k)||incoming.get(k)===v));
+   const expected=new Map([...existing,...incoming]);
+   await p.goto(base+"app/data-transfer.html",{waitUntil:"domcontentloaded"});
+   const checkpoint=await download(p);assert.deepEqual(await state(),initial);
+   await p.getByRole("link",{name:"Review a backup for restoration"}).click();
+   const upload=(name,value)=>({name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify(value))});
+   await p.locator("#restore-file").setInputFiles(upload("fictional-source.json",envelope));
+   await p.locator("#restore-passphrase").fill("wrong fictional passphrase");await p.locator("#review-button").click();
+   await p.waitForFunction(()=>document.querySelector("#restore-status")?.textContent.includes("could not be reviewed"));
+   assert.deepEqual(await state(),initial);
+   const begin=async()=>{await p.locator("#restore-file").setInputFiles(upload("fictional-source.json",envelope));await p.locator("#restore-passphrase").fill(phrase);await p.locator("#review-button").click();await p.locator("#restore-approval").waitFor({state:"visible"});assert.equal(Number(await p.locator("#new-count").innerText()),[...incoming.keys()].filter(k=>!existing.has(k)).length)};
+   const apply=async cp=>{await p.locator("#checkpoint-file").setInputFiles(upload("fictional-checkpoint.json",cp));await p.locator("#checkpoint-passphrase").fill(phrase);await p.locator("#incoming-passphrase").fill(phrase);assert(await p.locator("#apply-restore").isDisabled());await p.locator("#restore-confirm").check();await p.locator("#apply-restore").click()};
+   await begin();await p.locator("#cancel-restore").click();assert.deepEqual(await state(),initial);
+   await begin();await apply(envelope);await p.waitForFunction(()=>document.querySelector("#restore-status")?.textContent.includes("Restoration could not be completed"));assert.deepEqual(await state(),initial);
+   await begin();await apply(checkpoint);await p.waitForFunction(()=>document.querySelector("#restore-status")?.textContent.includes("Restoration complete."));
+   const restored=await state();assert.deepEqual(new Map(restored.snapshot.rows),expected);assert.deepEqual(restored.admission,initial.admission);
+   await p.reload({waitUntil:"domcontentloaded"});assert.deepEqual(await state(),restored);
+   await p.goto(base+"app/programs.html",{waitUntil:"domcontentloaded"});await p.locator("#library").getByText("Routing QA fictional workout",{exact:true}).waitFor();await p.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
+   await p.goto(base+"nutrition/full-session-preview.html",{waitUntil:"domcontentloaded"});await p.frameLocator("#diary-frame").locator("#history").getByText("Routing QA fictional food",{exact:true}).waitFor();
+   assert.deepEqual(await state(),restored);
+   console.log("BFIT_ROUTING_ENCRYPTED_RESTORE_PASS "+JSON.stringify({engine,label,offlineExport:true,wrongPassphraseRejected:true,cancelPreserved:true,wrongCheckpointRejected:true,explicitApproval:true,restoredRows:restored.snapshot.rows.length,admissionPreserved:true,reloadPreserved:true,productionTraffic:false}));
+  }finally{await fresh.close();}
+  assert.equal(await snapshot(),before);
   assert.deepEqual(errors,[]);
   await ctx.close();
-  const result={label,cohort:181,installAssetRequests:got.length,installWorker,repairFiles:damaged.length,offlineNetworkRequests:0,workoutAndFoodPersisted:true,exactOrigin:true,productionTraffic:false};
+  const result={engine,label,encryptedRestore:true,cohort:181,installAssetRequests:got.length,installWorker,repairFiles:damaged.length,offlineNetworkRequests:0,workoutAndFoodPersisted:true,exactOrigin:true,productionTraffic:false};
   console.log("BFIT_ROUTING_BROWSER_PASS "+JSON.stringify(result));return result;
  }finally{
   await browser?.close();for(const s of sockets)s.destroy();proxy.closeAllConnections?.();tls.closeAllConnections?.();await Promise.all([new Promise(r=>proxy.close(r)),new Promise(r=>tls.close(r))]);rmSync(scratch,{recursive:true,force:true});
