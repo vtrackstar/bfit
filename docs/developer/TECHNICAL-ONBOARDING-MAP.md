@@ -226,3 +226,7 @@ These are acceptance criteria for the documentation system; this authoring pass 
 - [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 **Maintenance rule:** review this map after a material architecture, source-location, provider, workflow, ownership or release-boundary change. Keep the dated current-state index as the only live status ledger.
+
+## Future account/Coach/Team competitive review — December 21, 2026
+
+For work on account synchronization, Coach or Team, read [unified app architecture: competitive review and scope guardrails](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md#competitive-review-and-scope-guardrails--december-21-2026), [app/data verification recipes](APP-AND-DATA.md#connected-workspaces--competitive-review-verification-december-21-2026) and [future demand validation](../BFIT-PRICING-AND-DEMAND-STANDARD.md#future-coachteam-demand-validation--december-21-2026). These are review inputs only: maintain the existing scope, separate personal/collaborative/external sync, qualify scoped access and school/minor admission before relevant activation, and defer vendor integration pending demonstrated demand. Use exact source and evidence to determine actual gaps. No new guest release blocker, infrastructure, production change or authority.

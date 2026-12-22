@@ -68,3 +68,9 @@ The staged technical/app-integration/PRODUCTION-WRITER-HANDOFF-CHECKLIST.md requ
 
 ## Future integration pattern
 For wearables/coach-team/competitions: separate proposal, owner-approved data minimization and permissions, stable external-to-BFit ID mapping, adapter boundary, source/provenance and units, duplicate event handling, rate limits, offline and delete/export contracts, synthetic test and separate hosted admission. Preserve original records and explain data transformations. Do not treat a roadmap as implementation authority.
+
+## Connected workspaces — competitive review verification (December 21, 2026)
+
+Apply the [competitive review and scope guardrails](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md#competitive-review-and-scope-guardrails--december-21-2026) when resuming account sync or Coach/Team work. Before changing schema or adding features, map the actual current implementation to personal sync versus collaborative sync versus external integration. Reuse existing qualified contracts; do not introduce a competing identity, writer or authorization layer.
+
+For the relevant future release, verify with isolated synthetic accounts: one identity in multiple scoped workspaces; private personal records inaccessible to coaches by default; cross-organization read/write denial; revocation on reconnect including cached and queued data; concurrent coach writes, duplicates, stale revisions and correction provenance; departure, export and deletion by record class; interrupted capture and recovery. These are future acceptance considerations, not a claim that gaps exist or a reason to rerun unrelated passed work. School/minor admission requires separate institutional/privacy review before actual identifiable data; external API integration is deferred. Preserve guest functionality and current release gates.
