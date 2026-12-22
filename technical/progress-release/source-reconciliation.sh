@@ -28,13 +28,24 @@ done
 # Same scope and exact file parity that the protected release workflow requires.
 git diff --quiet "$nutrition" HEAD -- technical/nutrition
 git diff --quiet "$importer" HEAD -- technical/workout-import
-git diff --quiet "$library" HEAD -- exercise-library
-git diff --quiet "$integration" HEAD -- technical/progress technical/mobile-offline technical/combined-qualification/prepare-progress-review-host.py technical/combined-qualification/prepare-personal-import-host.py technical/progress-release
+git diff --quiet "$library" HEAD -- exercise-library technical/combined-qualification/prepare-personal-import-host.py
+test "$(git rev-parse HEAD:technical/combined-qualification/prepare-personal-import-host.py)" = 05adf5ff5bfb7e131a7f6eeae977a1bf07be58bf
+git diff --quiet "$integration" HEAD -- technical/progress technical/mobile-offline technical/combined-qualification/prepare-progress-review-host.py technical/progress-release
 for sha in "$nutrition" "$importer" "$library" "$integration"; do git merge-base --is-ancestor "$sha" HEAD; done
 test -z "$(git status --porcelain)"
 # Ensure exact package source pins and authorization tests are still valid after merging.
 node technical/progress-release/protected-release-gate.test.mjs
 mkdir -p source-reconciliation-evidence
 cp /tmp/bfit-source-review/*.log source-reconciliation-evidence/
+# Run the merged-tree verifier on both exact retained artifacts; compare its
+# generated production host metadata with the previously qualified layout.
+for mode in normal recovery; do
+ cp -R "/tmp/bfit-qualified-$mode" qualified-archive
+ python3 technical/progress-release/prepare-production-layout.py "$mode"
+ cmp local-beta-host/wrangler.jsonc "/tmp/bfit-layout-$mode/wrangler.jsonc"
+ cmp local-beta-host/production-layout-review.json "/tmp/bfit-layout-$mode/production-layout-review.json"
+ cp local-beta-host/production-layout-review.json "source-reconciliation-evidence/$mode-layout.json"
+ rm -rf qualified-archive athlete-first-package local-beta-host
+done
 git diff --name-status "$main" HEAD > source-reconciliation-evidence/combined-changes.tsv
-jq -n --arg main "$main" --arg n "$nutrition" --arg i "$importer" --arg l "$library" --arg p "$integration" --arg tree "$(git rev-parse HEAD^{tree})" '{kind:"source-reconciliation-review-only",base:$main,sourceHeads:{nutrition:$n,importer:$i,library:$l,integration:$p},mergedTree:$tree,sourceParity:true,remoteMerge:false,deploy:false,releaseAdmission:false}' | tee source-reconciliation-evidence/report.json
+jq -n --arg main "$main" --arg n "$nutrition" --arg i "$importer" --arg l "$library" --arg p "$integration" --arg tree "$(git rev-parse HEAD^{tree})" '{kind:"source-reconciliation-review-only",base:$main,sourceHeads:{nutrition:$n,importer:$i,library:$l,integration:$p},mergedTree:$tree,sourceParity:true,productionLayoutParity:true,remoteMerge:false,deploy:false,releaseAdmission:false}' | tee source-reconciliation-evidence/report.json

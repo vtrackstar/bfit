@@ -17,6 +17,34 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-qualified-package
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-qualified-normal
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-compatible-recovery
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-qualified-recovery
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-progress-normal-production-layout-review
+          run-id: 50959806672
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-layout-normal
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-progress-recovery-production-layout-review
+          run-id: 50959806672
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-layout-recovery
       - name: Rehearse exact source reconciliation in disposable checkout
         env:
           GH_TOKEN: ${{ github.token }}

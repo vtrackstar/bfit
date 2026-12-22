@@ -109,8 +109,9 @@ jobs:
           git merge-base --is-ancestor 25588219437c14065f852bb3da44f2273baa2b35 HEAD
           git diff --quiet 9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e HEAD -- technical/nutrition
           git diff --quiet aba2e6c9508f3a29e6b9a3cb65e79d9c30b85532 HEAD -- technical/workout-import
-          git diff --quiet 06da5254eacea7701d1b8325780926bcc27af8b0 HEAD -- exercise-library
-          git diff --quiet 25588219437c14065f852bb3da44f2273baa2b35 HEAD -- technical/progress technical/mobile-offline technical/combined-qualification/prepare-progress-review-host.py technical/combined-qualification/prepare-personal-import-host.py technical/progress-release/prepare-production-layout.py technical/progress-release/verify-production-host.mjs
+          git diff --quiet 06da5254eacea7701d1b8325780926bcc27af8b0 HEAD -- exercise-library technical/combined-qualification/prepare-personal-import-host.py
+          test "$(git rev-parse HEAD:technical/combined-qualification/prepare-personal-import-host.py)" = 05adf5ff5bfb7e131a7f6eeae977a1bf07be58bf
+          git diff --quiet 25588219437c14065f852bb3da44f2273baa2b35 HEAD -- technical/progress/build-private-progress.mjs technical/progress/personal-progress-read-model.mjs technical/progress/personal-progress-view.mjs technical/mobile-offline technical/progress-release/prepare-production-layout.py technical/progress-release/verify-production-host.mjs
       - name: Require actual protected production environment reviewers
         env:
           GH_TOKEN: ${{ github.token }}

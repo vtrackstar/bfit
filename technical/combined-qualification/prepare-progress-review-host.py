@@ -53,7 +53,7 @@ for e in cohort["entries"]:assert e==by_path[e["path"]]
 # Extract only literal, already-reviewed deployment-neutral Worker and headers.
 # Do not execute the old production preparer or alter its admission flags.
 source=pathlib.Path("technical/combined-qualification/prepare-personal-import-host.py").read_bytes()
-assert blob(source)=="add93e0f68e0be2f0ddbecabc1295ecea0bf058a"
+assert blob(source) in ("add93e0f68e0be2f0ddbecabc1295ecea0bf058a","05adf5ff5bfb7e131a7f6eeae977a1bf07be58bf"), "Unreviewed host source"
 tree=ast.parse(source.decode())
 def literal(name):
  found=[node.value for node in tree.body if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in node.targets)]
