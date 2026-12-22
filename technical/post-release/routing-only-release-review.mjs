@@ -14,7 +14,7 @@ export const pins=Object.freeze({
  headers:"d715446a1f37507d7216239ac8d8403b5e14bad0c3fb0a068473f3f9af18e744",
  config:"d086bb7f624c8d53b99efbf89ac738ff2179420618fa6e67d5c49ce08fea4c71",
  artifact:17592656108,artifactDigest:"sha256:39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc",
- qualificationRun:51164284865,combinedRun:51164341025
+ qualificationRun:51165611812,combinedRun:51164341025
 });
 const broad=["/bfit/api/*","/bfit/app/*"];
 const selective=["/bfit/api","/bfit/api/*","/bfit/app/nutrition","/bfit/app/nutrition/*"];
@@ -35,9 +35,12 @@ export function validateReview(root,evidence){
  assert.equal(readdirSync(app,{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).length,237);
  const line=readFileSync(join(app,"install-worker.js"),"utf8").split("\n")[0];assert(line.startsWith("const COHORT=")&&line.endsWith(";"));
  const cohort=JSON.parse(line.slice(13,-1));assert.equal(cohort.id,pins.cohort);assert.equal(cohort.entries.length,181);
+ assert.equal(new Set(cohort.entries.map(e=>e.path)).size,181);
+ assert.equal(hash(JSON.stringify(cohort.entries)),pins.cohort);
+ assert.equal(cohort.entries.reduce((sum,e)=>sum+e.bytes,0),4496973);
  for(const e of cohort.entries){const listed=entries.find(x=>x.path===e.path);assert(listed&&listed.sha256===e.sha256&&listed.bytes===e.bytes,e.path)}
  const receipt=read(join(evidence,"receipt.json"));
- assert.equal(receipt.kind,"routing-only-combined-review");assert.equal(receipt.seal,pins.seal);
+ assert.equal(receipt.kind,"routing-only-combined-review");assert.equal(receipt.seal,pins.seal);assert.equal(receipt.cohort,pins.cohort);
  assert.equal(receipt.workerSha256,pins.worker);assert.equal(receipt.headersSha256,pins.headers);assert.equal(receipt.configSha256,pins.config);
  assert.deepEqual(receipt.routing,selective);assert.deepEqual(receipt.observability,monitoring);
  assert.equal(receipt.deploy,false);assert.equal(receipt.releaseAdmission,false);
