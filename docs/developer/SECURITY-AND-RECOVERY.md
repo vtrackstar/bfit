@@ -1,5 +1,7 @@
 # Contractor access, security and source recovery
 
+**Human access handoff (Dec 21):** Give the named contractor only the role needed for the assignment; obtain authorization for each provider separately, demonstrate backup/recovery with synthetic or sanitized inputs, and record access owner, expiry and revocation in a private owner-controlled register. No account credentials, real student/client records, personal recovery codes, paid programs or sensitive logs in this public repo. Confirm offboarding, permission revocation and removal of local private copies. Current permissions/recovery effectiveness must be tested by the owner; not verified by this documentation review.
+
 [Packet index](README.md) | [Current state](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)
 
 BFit repository is public at authoring. Treat everything committed, including history, PRs, Actions logs/artifacts and deleted files, as potentially public. A documentation file must not contain customer or private paid content, secret keys, passwords, access tokens, private folder identifiers, actual account/admin IDs or sensitive exports. Public endpoint/config values are not a substitute for authorization; avoid exposing internal operational details unnecessarily.
@@ -24,7 +26,7 @@ Use approved provider-managed secrets/environment variables, never plaintext cod
 Minimize health/training/intake data and protect private exports. Access control must be server-side where connected features exist; test cross-user denial and least privilege. Preserve customer data and existing terms; do not change retention/deletion policy without approval and actual verification. Do not share private paid programs, workbook/Lab, real customer questionnaires or actual video recordings via GitHub. Owner controls access on a need-to-know basis. No new analytics/tracking or provider costs without review.
 
 ## Recovery manifest — private, use existing storage
-Do not create a competing archive or duplicate source tree. Use the established owner-controlled source recovery system and source recoverability standard (PR142, check current status). Store private manifest with asset name, owner, authoritative location, access role, exact version/date and SHA-256 where byte-based, original/recovery copy, readback result, previous version, deployment state, backup/restore test, retention and blocker. Keep file identifiers and hashes of sensitive content private where appropriate. Public handbook links the method only.
+Do not create a competing archive or duplicate source tree. Use the established owner-controlled source recovery system and [source recoverability standard](../BFIT-SOURCE-RECOVERABILITY.md) (historical PR142 evidence linked there). Store private manifest with asset name, owner, authoritative location, access role, exact version/date and SHA-256 where byte-based, original/recovery copy, readback result, previous version, deployment state, backup/restore test, retention and blocker. Keep file identifiers and hashes of sensitive content private where appropriate. Public handbook links the method only.
 
 | Recoverable asset | Verify |
 | --- | --- |

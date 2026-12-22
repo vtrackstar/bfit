@@ -1,6 +1,8 @@
 # BFit technical onboarding and change map
 
-**Reviewed:** December 16, 2026  
+**December 21 review:** Use the latest [canonical current-state entry](../BFIT-CURRENT-STATE.md) for release state and exact active PRs, not Dec 16 snapshots. [Handoff procedure](HANDOFF-AND-MAINTENANCE.md) explains the independent human first assignment. The merged Personal UI baseline is distinct from pending importer and library work; connected-service activation remains gated. Competitive scope considerations are in the [unified architecture decision](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md#competitive-review-and-scope-guardrails--december-21-2026); this consolidated documentation candidate remains pending main adoption. The older dated routes below remain historical where they conflict.
+
+**Reviewed:** December 21, 2026 (status/navigation reconciliation)  
 **Audience:** Any human or AI contributor working in a technical, creative, operational or product capacity.  
 **Purpose:** Make it possible to understand BFit, identify what is actually live, find the authoritative source for a change, verify it safely, and hand it to the next person without relying on private chat history.
 
@@ -49,7 +51,7 @@ Use the canonical current-state document and fresh evidence for exact status. Th
 | Analytics/backend prototypes | `technical/` contains Python/SQL models, contracts, tests and planning. The documented local/synthetic systems are not automatically live production integrations. | Passing synthetic tests does not prove provider access, production database writes, actual customer analytics or service deployment. |
 | Coach / Team / connected accounts | Target architecture and several private/draft workstreams exist. Coach Mode is intended to support spreadsheet-first import, automated interpretation and exception-focused human review. | These are not public active workspaces. Do not enable roles, accounts, sync or entitlements without explicit separate approval and release evidence. |
 
-### Active development signals observed on Dec 16
+### Historical development signals observed on Dec 16 (superseded by current state)
 
 The workout-importer and Personal runner work is consolidated in the current private draft PR #225. Start with [Importer Deployment Handoff](../../technical/workout-import/IMPORTER-DEPLOYMENT-HANDOFF.md) and [source-workbook coverage](../../technical/workout-import/SOURCE-WORKBOOK-COVERAGE.md), then fetch PR #225's current head and exact CI. Older importer PRs (#170–#177, #180, #182–#183, #190–#191) are historical staged work, not independent release targets. PR #188 remains a separate sprint-analysis foundation. Connected account/Coach/Team seams (#152, #154), Coach Mode foundation (#145), and app visual/experience candidates (#148–#151) remain separate workstreams. These are candidate workstreams, not a single merged release. Always re-fetch PR state, branch bases, exact heads and checks before joining or building on them.
 
@@ -226,3 +228,7 @@ These are acceptance criteria for the documentation system; this authoring pass 
 - [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 **Maintenance rule:** review this map after a material architecture, source-location, provider, workflow, ownership or release-boundary change. Keep the dated current-state index as the only live status ledger.
+
+## Future account/Coach/Team competitive review — December 21, 2026
+
+For work on account synchronization, Coach or Team, read [unified app architecture: competitive review and scope guardrails](../BFIT-UNIFIED-APP-ARCHITECTURE-DECISIONS.md#competitive-review-and-scope-guardrails--december-21-2026), [app/data verification recipes](APP-AND-DATA.md#connected-workspaces--competitive-review-verification-december-21-2026) and [future demand validation](../BFIT-PRICING-AND-DEMAND-STANDARD.md#future-coachteam-demand-validation--december-21-2026). These are review inputs only: maintain the existing scope, separate personal/collaborative/external sync, qualify scoped access and school/minor admission before relevant activation, and defer vendor integration pending demonstrated demand. Use exact source and evidence to determine actual gaps. No new guest release blocker, infrastructure, production change or authority.
