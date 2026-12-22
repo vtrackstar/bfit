@@ -14,6 +14,10 @@ jobs:
   local-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:
@@ -42,8 +46,9 @@ jobs:
           test ! -e package.json && test ! -e package-lock.json
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install --with-deps ${{ matrix.engine }}
       - name: Compare loopback Worker and exact-origin browser journeys
         env:
           BFIT_ROUTING_BROWSER: '1'
+          BFIT_ROUTING_ENGINE: ${{ matrix.engine }}
         run: node technical/post-release/qualify-selective-static-routing.mjs local-beta-host
