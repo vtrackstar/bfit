@@ -306,7 +306,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       personalPreview.append(element("p","No Personal record was created or saved.","muted"));
     }else{
       const summary=personalCandidate.conversionSummary;
-      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped standard workout movements · "+(summary.manualWorkoutBlocks??0)+" manually tracked daily blocks · "+summary.nonExecutableSourceRows+" source-only rows ("+summary.mobilityRows+" mobility · "+summary.coachingRows+" coaching · "+summary.unclassifiedRows+" unclassified).","muted"));
+      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped workout movements · "+(summary.manualWorkoutBlocks??0)+" manually tracked daily blocks · "+summary.nonExecutableSourceRows+" source-only rows ("+summary.mobilityRows+" mobility · "+summary.coachingRows+" coaching · "+summary.unclassifiedRows+" unclassified).","muted"));
       personalPreview.append(element("p","The original schedule and source-only notes are retained separately from executable workout movements. This candidate still needs native record validation and an explicit save action.","muted"));
     }
     panel.append(personalPreview);
