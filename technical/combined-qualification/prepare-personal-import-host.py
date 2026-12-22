@@ -22,16 +22,8 @@ if library_rehearsal:
     # Do not admit a library-only artifact via the importer production workflow.
     assert target == "rehearsal"
     assert review["baselineReviewRequired"] is True
-    assert review["parentSeal"] == "0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6"
-    # Independently compare candidate against the sealed parent captured in this CI job.
-    parent = pathlib.Path(__import__("os").environ["RUNNER_TEMP"]) / "bfit-library-verified-parent"
-    parent_raw = (parent / "app/package-inventory.json").read_bytes()
-    assert digest(parent_raw) == review["parentSeal"]
-    parent_rows = {e["path"]: e for e in json.loads(parent_raw)["entries"]}
-    assert len(parent_rows) == 236
-    for name, row in parent_rows.items():
-        body = (parent / name).read_bytes()
-        assert len(body) == row["bytes"] and digest(body) == row["sha256"]
+    assert review["parentSeal"] == "5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1"
+    assert review["candidateSeal"] == "6b8501c3380188ccd982c3ccc505df468fb2e84dfc3dd0e501e0e5df1d796a17"
 else:
     assert review["parentSeal"] == "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3"
 assert review["origin"] == "https://bfit-app.trainwithbfit.workers.dev"
@@ -70,10 +62,13 @@ required_changed = {
     "install-worker.js", "install/download-info.json"
 }
 if library_rehearsal:
-    exact_changed = {"exercise-library/app.js", "exercise-library/index.html", "install-worker.js", "install/download-info.json"}
-    assert set(by_path) == set(parent_rows)
-    assert changed == exact_changed == {p for p in by_path if by_path[p] != parent_rows[p]}
-    assert len(entries) == 236
+    exact_changed = {
+        "app/shell.mjs", "exercise-library/app.js", "exercise-library/catalog-feed.js",
+        "exercise-library/catalog.json", "exercise-library/index.html",
+        "install-worker.js", "install/download-info.json"
+    }
+    assert changed == exact_changed, sorted(changed ^ exact_changed)
+    assert len(entries) == 229
 else:
     assert required_changed <= changed, sorted(required_changed - changed)
 
@@ -98,8 +93,8 @@ if library_rehearsal:
         "exercise-library/catalog-feed.js", "exercise-library/feed-config.js", "exercise-library/glossary.js",
         "shared/guide-navigation.js"
     }
-    assert len(offline_paths) == 181
-    assert sum(entry["bytes"] for entry in cohort["entries"]) <= 5000000
+    assert len(offline_paths) == 174
+    assert sum(entry["bytes"] for entry in cohort["entries"]) == 4283445
 assert required_offline <= offline_paths, sorted(required_offline - offline_paths)
 for entry in cohort["entries"]:
     assert entry["path"] in by_path

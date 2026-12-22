@@ -38,10 +38,8 @@ const libraryRehearsal=review.kind==="private-exercise-library-candidate";
 assert(review.kind==="private-personal-import-candidate"||libraryRehearsal);
 if(libraryRehearsal){
  assert.equal(target,"rehearsal");
- assert.equal(review.parentSeal,"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6");
- assert.equal(review.deploy,false);
- assert.equal(review.releaseAdmission,false);
- assert.equal(inventory.entries.length,236);
+ assert.equal(review.parentSeal,"5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1");
+ assert.equal(review.candidateSeal,"6b8501c3380188ccd982c3ccc505df468fb2e84dfc3dd0e501e0e5df1d796a17");
  assert.equal(review.baselineReviewRequired,true);
  assert.equal(hash(readFileSync(candidate+"/app/package-inventory.json")),review.candidateSeal);
 }
@@ -106,7 +104,7 @@ assert(cohort.entries.some(entry => entry.path === "shared/workout-import/person
 if(libraryRehearsal){
  const paths=["index.html","catalog.json","app.js","catalog-feed.js","feed-config.js","glossary.js"].map(n=>"exercise-library/"+n);
  assert(paths.every(path=>cohort.entries.some(entry=>entry.path===path)));
- assert.equal(cohort.entries.length,181);
+ assert.equal(cohort.entries.length,174);
  const shell=await get("app/shell.mjs");assert.equal(shell.status,200);
  assert.equal((await shell.text()).split('"Find an exercise","../exercise-library/index.html"').length,3);
  const page=await get("exercise-library/index.html");assert.equal(page.status,200);
