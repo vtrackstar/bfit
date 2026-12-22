@@ -29,11 +29,15 @@ jobs:
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install playwright install --with-deps chromium
-      - name: Build and test ephemeral private app integration
-        run: |
-          node scripts/build-exercise-library-app-candidate.mjs
-          node scripts/exercise-library-app-browser-test.mjs
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Build ephemeral private app integration
+        run: node scripts/build-exercise-library-app-candidate.mjs
+      - name: Chromium mobile and offline journey
+        run: node scripts/exercise-library-app-browser-test.mjs
+      - name: WebKit mobile and offline journey
+        env:
+          BFIT_LIBRARY_BROWSER: webkit
+        run: node scripts/exercise-library-app-browser-test.mjs
       - name: Retain preflight evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

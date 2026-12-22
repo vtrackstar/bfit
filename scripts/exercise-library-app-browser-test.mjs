@@ -4,7 +4,9 @@ import {createHash} from "node:crypto";
 import {readFileSync as read,mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createServer} from "node:http";
-import {chromium} from "playwright";
+import {chromium,webkit} from "playwright";
+const engine=process.env.BFIT_LIBRARY_BROWSER||"chromium";
+assert(["chromium","webkit"].includes(engine),"Unsupported browser engine");
 import {mobileManager} from "../technical/mobile-offline/mobile-installation-adapter.mjs";
 assert.equal(process.env.CI,"true");
 const dir=join(process.env.RUNNER_TEMP,"bfit-library-private-candidate");
@@ -24,7 +26,7 @@ for(const [p,b] of mobileManager({origin,cohort,loopback:true}))files.set(p,b);
 const out="artifacts/exercise-library-app-preflight",checks=[],errors=[];
 mkdirSync(out,{recursive:true});
 const ck=(v,name)=>{assert(v,name);checks.push(name);console.log("BFIT_LIBRARY_APP_PASS "+name);};
-const browser=await chromium.launch();
+const browser=await ({chromium,webkit}[engine]).launch();
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",timezoneId:"America/New_York",reducedMotion:"reduce"});
  await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
@@ -55,8 +57,11 @@ try{
   const labels=await card.locator(":scope > .section strong").allTextContents();
   ck(labels.includes("Starting level")&&labels.includes("Required equipment")&&labels.includes("Before you start")&&labels.includes("Safety")&&labels.includes("How to do it")&&labels.indexOf("Safety")<labels.indexOf("How to do it"),"readiness and safe setup before movement");
   ck(await card.locator("details.more").getAttribute("open")===null,"technical details initially collapsed");
-  await card.locator("details.more summary").click();ck(await card.getByText("Primary muscles",{exact:true}).isVisible(),"optional technical detail");
-  await card.locator("details.more summary").click();
+  const disclosure=card.locator("details.more summary");await disclosure.focus();
+  ck(await disclosure.evaluate(e=>e===document.activeElement),"technical disclosure keyboard focus");
+  await disclosure.press("Enter");ck(await card.getByText("Primary muscles",{exact:true}).isVisible(),"optional technical detail opens by keyboard");
+  await disclosure.press("Enter");
+  ck(await card.locator("details.more").getAttribute("open")===null,"keyboard closes optional detail");
   ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"library fits viewport "+width);
   await p.locator("#reset").click();
   await p.evaluate(()=>location.hash="BFIT-99999");await p.locator("#route-status").waitFor({state:"visible"});
@@ -116,5 +121,5 @@ try{
 }catch(error){
  console.error("BFIT_LIBRARY_APP_FAILURE "+JSON.stringify({checks,errors,served:served.slice(-40)}));
  throw error;
-}finally{disconnected=false;await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));writeFileSync(out+"/private-app-browser-report.json",JSON.stringify({checks,errors,candidateSeal:meta.candidateSeal,loopbackCohort:cohort.id,scope:"ephemeral private Chromium loopback; not physical-device or production admission",releaseAdmission:false},null,2));}
-console.log("BFIT_LIBRARY_APP_DONE "+JSON.stringify({checks:checks.length,releaseAdmission:false}));
+}finally{disconnected=false;await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));writeFileSync(out+"/private-app-browser-"+engine+"-report.json",JSON.stringify({checks,errors,candidateSeal:meta.candidateSeal,loopbackCohort:cohort.id,browser:engine,scope:"ephemeral private browser loopback; not physical-device or production admission",releaseAdmission:false},null,2));}
+console.log("BFIT_LIBRARY_APP_DONE "+JSON.stringify({browser:engine,checks:checks.length,releaseAdmission:false}));
