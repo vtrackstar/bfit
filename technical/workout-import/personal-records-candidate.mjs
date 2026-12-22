@@ -37,6 +37,16 @@ const docxParagraphOK = p => obj(p) &&
     p.breaks.every(v=>["page","column","line","rendered-page"].includes(v)));
 const sourceCellOK = c => {
   if (!sourceCellBaseOK(c)) return false;
+  // Weekly schedule cells preserve the original text and merged-cell origin.
+  if (Object.hasOwn(c,"originalRaw") && Object.hasOwn(c,"merged")) {
+    const addressOK = value => value === null || typeof value === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(value);
+    const rawOK = value => value === null || typeof value === "string" && value.length <= 8192 || typeof value === "number" && Number.isFinite(value) || typeof value === "boolean";
+    return keys(c,["column","header","raw","originalRaw","segmentLabel","address","rawType","sourceBlock","sourceTableRow","merged","mergedFrom"]) &&
+      rawOK(c.originalRaw) && (c.segmentLabel === null || text(c.segmentLabel,120)) && addressOK(c.address) &&
+      (c.rawType === null || text(c.rawType,32)) && (c.sourceBlock === null || integer(c.sourceBlock,0,5000)) &&
+      (c.sourceTableRow === null || integer(c.sourceTableRow,1,5000)) && typeof c.merged === "boolean" &&
+      addressOK(c.mergedFrom) && (c.merged ? c.mergedFrom !== null : c.mergedFrom === null);
+  }
   if (Object.hasOwn(c,"address") && !Object.hasOwn(c,"cellType") && !Object.hasOwn(c,"rawValue")) {
     return keys(c,["address","column","raw","formula","kind"]) &&
       (c.address === null || typeof c.address === "string" && /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(c.address)) &&
