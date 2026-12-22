@@ -31,6 +31,22 @@ try{
   await page.locator('#reset').click();
   assert.equal(await page.locator('#BFIT-00265').count(),0,'Reset must not list withheld exercises');
 
+  await page.locator('#level').selectOption('Beginner');
+  await page.locator('#search').fill('wall push-up');
+  const beginner=page.locator('#BFIT-00152');
+  await beginner.waitFor({state:'visible'});
+  const labels=await beginner.locator(':scope > .section strong').allTextContents();
+  for(const label of ['Starting level','What you need','Required equipment','Before you start','Safety','How to do it','Make it easier'])assert.ok(labels.includes(label),'Beginner essential label: '+label);
+  assert.ok(labels.indexOf('Safety')<labels.indexOf('How to do it'),'Safety must precede instructions');
+  assert.equal(await beginner.locator('details.more').getAttribute('open'),null,'Advanced details initially collapsed');
+  await beginner.locator('details.more summary').click();
+  assert.ok(await beginner.getByText('Primary muscles',{exact:true}).isVisible());
+  await beginner.getByRole('link',{name:'Back to exercise search',exact:true}).click();
+  await page.waitForFunction(()=>location.hash==='#search');
+  await page.locator('#reset').click();
+  await page.locator('#level').selectOption('Advanced');
+  assert.ok(await page.locator('#BFIT-00240').isVisible(),'Advanced filter must find pistol squat');
+  await page.locator('#reset').click();
   await page.locator('#search').fill('goblet');
   assert.ok(await page.locator('#BFIT-00001').isVisible(),'Canonical exercise search');
   await page.locator('#reset').click();
