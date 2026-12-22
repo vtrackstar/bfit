@@ -23,7 +23,10 @@ Apply the same sustained-demand and price evidence review to every current/futur
 Protect existing active clients' agreed recurring rates when new-client prices increase. Preserve accepted quotes and prepaid obligations; see technical/GRANDFATHERING.md for immutable rate versions, reporting, edge-case holds and future provider verification. No automatic repricing or new entitlement after cancellation. Pause, rejoin, tier change, payment lapse, scope changes and exceptions require separate policy decisions. This approval concerns the principle, not a new price or commercial activation.
 
 ## Connected growth roadmap — December 22, 2026
-Peer pricing feedback triggers an initial research review; include software and report revenue models, costs and protected existing terms. No approved price changes. See [connected growth roadmap](BFIT-CONNECTED-GROWTH-ROADMAP.md).
+Peer pricing feedback triggers an initial research review; include software and report revenue models, costs and protected existing terms. This paragraph records the initial review; subsequent decisions below supersede it. See [connected growth roadmap](BFIT-CONNECTED-GROWTH-ROADMAP.md).
 
 ## December 22 — approved balanced pricing and Personal release boundary
 Owner-approved balanced initial price decision is recorded separately from future measured repricing rules. Preserve existing agreements; no automatic activation. See [decision and cutover gates](BFIT-BALANCED-PRICE-CUTOVER.md).
+
+## Affordable software and assessment labor — Dec 22
+Plus target $4.99 per 30 days; avoid double charging for automated analysis. Human assessments require separately measured fully loaded labor and fair compensation independent of conversion; no hiring or automatic price changes. Apply customer-value audit, capacity, affordability and sustained-demand safeguards. See [product value and assessment roadmap](BFIT-PRODUCT-VALUE-AND-ASSESSMENT-ROADMAP.md).
