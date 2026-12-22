@@ -32,7 +32,20 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
   for(let i=0;i<starts.length;i++){
    const start=starts[i],end=i+1<starts.length?starts[i+1]-1:start+defaultWidth-1;
    const nextSectionHeader=weekRows.find(candidate=>candidate.row>header.row)?.row??Infinity;
-   const lastDataRow=Math.min(nextSectionHeader-3,sheet.rows.at(-1)?.row??dataStart+12,dataStart+12);
+   const availableLastRow=Math.min(nextSectionHeader-3,sheet.rows.at(-1)?.row??dataStart+12);
+   const lastDataRow=Math.min(availableLastRow,dataStart+12);
+   // Never silently truncate an athlete block at the legacy 13-row scan window.
+   // If additional paired prescription content exists, hold for a deliberate
+   // layout review until the block boundary can be identified safely.
+   if(availableLastRow>lastDataRow){
+    for(let exerciseColumn=start;exerciseColumn<=end;exerciseColumn+=2){
+     for(let row=lastDataRow+1;row<=availableLastRow;row++){
+      const loadCell=at(row,exerciseColumn),repCell=at(row,exerciseColumn+1);
+      if(txt(loadCell?.value)||txt(repCell?.value)||loadCell?.formula||repCell?.formula)
+       return hold("athlete workout block contains prescription rows beyond the supported scan window at "+(loadCell?.address??repCell?.address??(letters(exerciseColumn)+row))+"; no rows were silently omitted");
+     }
+    }
+   }
    const weekLabel=txt(at(header.row,start)?.value);
    if(!week(weekLabel))return hold("week label is invalid at "+letters(start)+header.row);
    for(let exerciseColumn=start;exerciseColumn<=end;exerciseColumn+=2){
@@ -40,11 +53,15 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     const exercise=txt(exerciseCell?.value);
     if(!exercise)continue;
     const prescriptionColumn=exerciseColumn+1;
-    const setDetails=[];
+    const setDetails=[],summaryDetails=[];
     for(let row=dataStart;row<=lastDataRow;row++){
      const loadCell=at(row,exerciseColumn),repCell=at(row,prescriptionColumn);
      const load=txt(loadCell?.value),reps=txt(repCell?.value);
      if(!load&&!reps)continue;
+     if(/^total$/i.test(load)||/^total$/i.test(reps)){
+      summaryDetails.push({sourceRow:row,loadRaw:load||null,repsRaw:reps||null,loadCell:loadCell?.address??null,repsCell:repCell?.address??null,loadFormula:loadCell?.formula??null,repsFormula:repCell?.formula??null});
+      continue;
+     }
      setDetails.push({sourceRow:row,loadRaw:load||null,loadValue:num(loadCell?.value),
       repsValue:/^x?\d+(?:\.\d+)?$/i.test(reps)?Number(reps.replace(/^x/i,"")):null,repsRaw:reps||null,
       loadCell:loadCell?.address??null,repsCell:repCell?.address??null,
@@ -56,7 +73,7 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
     const movement={
      name:exercise,kind:"strength",week:weekLabel,sectionTitle:title,order:movements.length,
      prescription:{sets:setDetails.length,reps:Number.isSafeInteger(repsValue)?repsValue:null,
-      setDetails,loadBasis:null,notes:"Original set-by-set cells retained; confirm load basis and shorthand during review."},
+      setDetails,summaryDetails,loadBasis:null,notes:"Original set-by-set cells retained; summary rows such as Total are kept separately. Confirm load basis and shorthand during review."},
      source:{sheet:sheet.name,exerciseCell:exerciseCell.address,weekCell:at(header.row,start)?.address??null,
       weekColumn:start,prescriptionColumn,exerciseRow,dataStartRow:dataStart},
      requiresHumanReview:true
@@ -68,6 +85,9 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
  }
  if(!sections.some(section=>section.movements.length))return hold("horizontal athlete layout contained no paired exercise and prescription cells");
  const athleteCell=at(1,1),groupCell=at(1,13);
+ const athleteLabel=txt(athleteCell?.value);
+ const athlete=/^(?:name|athlete|athlete name)$/i.test(athleteLabel)?null:athleteLabel||null;
+ const group=txt(groupCell?.value)||null;
  const benchmarkCells=sheet.rows.flatMap(row=>row.cells).filter(cell=>cell.row<=3&&cell.column>=26&&txt(cell.value));
  const weekLabels=[...new Set(sections.flatMap(section=>section.movements.map(movement=>movement.week)))];
  const engineSessions=[];
@@ -78,12 +98,12 @@ export function interpretAthleteHorizontalWorkbookSheet(sheet){
   }));
   if(movements.length)engineSessions.push({label:section.title+" · "+weekLabel,week:weekLabel,sessionType:"training",movements});
  }
- const enginePlan=createWorkoutEnginePlan({name:(txt(athleteCell?.value)||sheet.name)+" · "+(txt(groupCell?.value)||"Training Plan"),sessions:engineSessions,
+ const enginePlan=createWorkoutEnginePlan({name:(athlete||sheet.name)+" · "+(group||"Training Plan"),sessions:engineSessions,
   source:{kind:"xlsx",sheet:sheet.name,profile:"athlete-horizontal-four-week-v1",requiresHumanReview:true}});
  if(enginePlan.schema!=="bfit-workout-engine-plan-v1")return hold("athlete workout could not be represented in the shared workout engine review contract");
  return {
   status:"REVIEW_REQUIRED",profile:"athlete-horizontal-four-week-v1",sheetName:sheet.name,
-  athlete:txt(athleteCell?.value)||null,group:txt(groupCell?.value)||null,
+  athlete,group,
   benchmarkContext:benchmarkCells.map(cell=>({address:cell.address,value:cell.value})),
   sections,enginePlan,summary:{sections:sections.length,movements:sections.reduce((n,section)=>n+section.movements.length,0),
    weekLabels,setRows:sections.reduce((n,section)=>n+section.movements.reduce((m,movement)=>m+movement.prescription.setDetails.length,0),0),
@@ -106,6 +126,10 @@ export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
     sourceCells.push({address:set.loadCell??null,column:movement.source?.weekColumn??1,header:"Set "+(index+1)+" load",raw:set.loadRaw,kind:set.loadFormula?"formula":"literal",cellType:"n",formula:set.loadFormula??null,field:null});
     sourceCells.push({address:set.repsCell??null,column:(movement.source?.weekColumn??1)+1,header:"Set "+(index+1)+" reps",raw:set.repsRaw,kind:set.repsFormula?"formula":"literal",cellType:"inlineStr",formula:set.repsFormula??null,field:null});
    }
+   for(const summary of movement.prescription?.summaryDetails??[]){
+    if(summary.loadRaw||summary.loadFormula)sourceCells.push({address:summary.loadCell??null,column:movement.source?.weekColumn??1,header:"Summary load",raw:summary.loadRaw,kind:summary.loadFormula?"formula":"literal",cellType:"n",formula:summary.loadFormula??null,field:null});
+    if(summary.repsRaw||summary.repsFormula)sourceCells.push({address:summary.repsCell??null,column:(movement.source?.weekColumn??1)+1,header:"Summary reps",raw:summary.repsRaw,kind:summary.repsFormula?"formula":"literal",cellType:"inlineStr",formula:summary.repsFormula??null,field:null});
+   }
    rows.push({
     sourceRow,disposition:"REVIEW_REQUIRED",
     fields:{week:movement.week,session:section.title+" · "+movement.week,exercise:movement.name,kind:movement.kind??"other",
@@ -119,7 +143,7 @@ export function assembleAthleteHorizontalReviewDraft(review, options = {}) {
      plyometricPrescription:null,contactCounts:null,
      additionalFields:{profile:review.profile,worksheet:review.sheetName,athlete:review.athlete,group:review.group,
       week:movement.week,source:JSON.parse(JSON.stringify(movement.source??{})),
-      requiresHumanReview:true,loadBasisUnspecified:true}}
+      requiresHumanReview:true,loadBasisUnspecified:true,summaryDetails:JSON.parse(JSON.stringify(movement.prescription?.summaryDetails??[]))}}
    });
    sourceRow++;
   }
@@ -154,7 +178,13 @@ export function athleteHorizontalInterpreterTests(){
  put(15,13,205);put(15,14,"x4");put(15,15,null);put(15,16,"x5");
  const sheet={name:"Athlete A",hidden:false,rows};
  check("recognizes horizontal week blocks and paired set prescriptions",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.status==="REVIEW_REQUIRED"&&r.profile==="athlete-horizontal-four-week-v1"&&r.sections[0].movements.length===8&&r.sections[0].movements[0].prescription.setDetails.length===3&&r.sections[0].movements[0].prescription.setDetails[0].loadValue===185&&r.sections[0].movements[0].prescription.setDetails[0].repsValue===3&&r.enginePlan.schema==="bfit-workout-engine-plan-v1"&&r.enginePlan.sessions.length===4;});
+ check("recognizes a 12-week horizontal athlete workbook with three exercise groups and three sections",()=>{const multiRows=[],putMulti=(row,column,value)=>{let target=multiRows.find(item=>item.row===row);if(!target)multiRows.push(target={row,hidden:false,cells:[]});target.cells.push({address:letters(column)+row,row,column,value,rawType:typeof value==="number"?"n":"inlineStr",formula:null});};putMulti(1,1,"Athlete 12-Week");putMulti(1,13,"Sprints/Jumps White");const starts=[1,3,5,7,9,13,17,21,25,29,33,37];for(const [sectionIndex,headerRow] of [11,24,37].entries()){const titleRow=headerRow-2,exerciseRow=headerRow+2,dataStart=headerRow+4;putMulti(titleRow,1,"Power / Jump / Mobility section "+(sectionIndex+1));putMulti(titleRow,9,"Strength / Assistance section "+(sectionIndex+1));putMulti(titleRow,25,"Accessory / Core section "+(sectionIndex+1));for(let index=0;index<starts.length;index++)putMulti(headerRow,starts[index],"Week "+(index%4+1));let exerciseIndex=0;for(let index=0;index<starts.length;index++){const start=starts[index],end=index+1<starts.length?starts[index+1]-1:start+3;for(let column=start;column<=end;column+=2){putMulti(exerciseRow,column,"Exercise "+(sectionIndex+1)+"-"+(++exerciseIndex));for(let set=0;set<3;set++){putMulti(dataStart+set,column,100+sectionIndex*100+exerciseIndex*5+set);putMulti(dataStart+set,column+1,"x"+(3+set));}}}}const multi={name:"Fall 2012 representative athlete sheet",hidden:false,rows:multiRows.sort((a,b)=>a.row-b.row)};const r=interpretAthleteHorizontalWorkbookSheet(multi);return r.status==="REVIEW_REQUIRED"&&r.sections.length===3&&r.sections.every(section=>section.movements.length===20&&section.movements.every(movement=>movement.prescription.setDetails.length===3))&&r.summary.movements===60&&r.summary.setRows===180&&r.enginePlan.sessions.length===12;});
+ check("recognizes the four-section Fall 2012 variant with 80 movements and 16 weekly sessions",()=>{const multiRows=[],putMulti=(row,column,value)=>{let target=multiRows.find(item=>item.row===row);if(!target)multiRows.push(target={row,hidden:false,cells:[]});target.cells.push({address:letters(column)+row,row,column,value,rawType:typeof value==="number"?"n":"inlineStr",formula:null});};putMulti(1,1,"Athlete Throws");putMulti(1,13,"Throws Red");const starts=[1,3,5,7,9,13,17,21,25,29,33,37];for(const [sectionIndex,headerRow] of [11,24,37,50].entries()){const titleRow=headerRow-2,exerciseRow=headerRow+2,dataStart=headerRow+4;for(const [column,title] of [[1,"Throws / Power section "+(sectionIndex+1)],[9,"Strength / Assistance section "+(sectionIndex+1)],[25,"Accessory / Core section "+(sectionIndex+1)]])putMulti(titleRow,column,title);for(let index=0;index<starts.length;index++)putMulti(headerRow,starts[index],"Week "+(index%4+1));let exerciseIndex=0;for(let index=0;index<starts.length;index++){const start=starts[index],end=index+1<starts.length?starts[index+1]-1:start+3;for(let column=start;column<=end;column+=2){putMulti(exerciseRow,column,"Throws Exercise "+(sectionIndex+1)+"-"+(++exerciseIndex));for(let set=0;set<3;set++){putMulti(dataStart+set,column,150+sectionIndex*100+exerciseIndex*5+set);putMulti(dataStart+set,column+1,"x"+(3+set));}}}}const four={name:"Fall 2012 Throws Red representative",hidden:false,rows:multiRows.sort((a,b)=>a.row-b.row)};const r=interpretAthleteHorizontalWorkbookSheet(four);return r.status==="REVIEW_REQUIRED"&&r.sections.length===4&&r.sections.every(section=>section.movements.length===20&&section.movements.every(movement=>movement.prescription.setDetails.length===3))&&r.summary.movements===80&&r.summary.setRows===240&&r.enginePlan.sessions.length===16;});
+ check("preserves Total summary rows separately without counting them as sets",()=>{const total=structuredClone(sheet);let totalRow=total.rows.find(row=>row.row===18);if(!totalRow){totalRow={row:18,hidden:false,cells:[]};total.rows.push(totalRow);}totalRow.cells.push({address:"L18",row:18,column:12,value:"total",rawType:"inlineStr",formula:null});const review=interpretAthleteHorizontalWorkbookSheet(total);const movement=review.sections[0].movements.find(item=>item.name==="KB Swing");const assembled=assembleAthleteHorizontalReviewDraft(review);const saved=assembled.draft?.sessions.flatMap(session=>session.movements).find(item=>item.exercise==="KB Swing");return review.status==="REVIEW_REQUIRED"&&movement?.prescription.setDetails.length===1&&movement?.prescription.summaryDetails.length===1&&movement?.prescription.summaryDetails[0].repsRaw==="total"&&assembled.status==="REVIEW_REQUIRED"&&saved?.sourceDetails.additionalFields.summaryDetails[0].repsRaw==="total";});
  check("assembles horizontal athlete sets into a standard BFIT workout draft",()=>{const review=interpretAthleteHorizontalWorkbookSheet(sheet);const assembled=assembleAthleteHorizontalReviewDraft(review);return assembled.status==="REVIEW_REQUIRED"&&assembled.draft.sessions.length>0&&assembled.draft.sessions[0].movements[0].prescription.setDetails.length>0&&assembled.draft.sessions[0].movements[0].sourceDetails.additionalFields.loadBasisUnspecified===true;});
+ check("retains E-suffixed rep shorthand verbatim for human review",()=>{const suffix=structuredClone(sheet);const cell=suffix.rows.find(row=>row.row===15).cells.find(cell=>cell.address==="J15");cell.value="x10E";const review=interpretAthleteHorizontalWorkbookSheet(suffix);const movement=review.sections[0].movements.find(item=>item.name==="Front Squat"&&item.week==="Week 1");return review.status==="REVIEW_REQUIRED"&&movement?.prescription.setDetails[0].repsRaw==="x10E"&&movement?.prescription.setDetails[0].repsValue===null;});
+ check("holds instead of silently truncating paired prescriptions beyond the scan window",()=>{const extended=structuredClone(sheet);const row=28;extended.rows.push({row,hidden:false,cells:[{address:"A"+row,row,column:1,value:245,rawType:"n",formula:null},{address:"B"+row,row,column:2,value:"x2",rawType:"inlineStr",formula:null}]});const r=interpretAthleteHorizontalWorkbookSheet(extended);return r.status==="HOLD"&&/beyond the supported scan window/.test(r.reason);});
+ check("treats the Name placeholder as a group template, not an athlete",()=>{const template=structuredClone(sheet);template.name="Sprints/Jumps Green template";template.rows.find(row=>row.row===1).cells.find(cell=>cell.address==="A1").value="Name";const r=interpretAthleteHorizontalWorkbookSheet(template);return r.status==="REVIEW_REQUIRED"&&r.athlete===null&&r.group==="Throws Red"&&r.enginePlan.name==="Sprints/Jumps Green template · Throws Red";});
  check("preserves athlete and group context",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.athlete==="Athlete A"&&r.group==="Throws Red";});
  check("does not grant persistence or execution authority",()=>{const r=interpretAthleteHorizontalWorkbookSheet(sheet);return r.authority==="none"&&!r.saveAuthorized&&!r.executionAuthorized;});
  return tests;

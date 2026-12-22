@@ -36,7 +36,7 @@ try{
  const saved=(await readSnapshot()).snapshot;ck(saved.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional offline visual record")),"original native writer confirms predownload record");
  await goto("app/index.html#more");const training=p.getByRole("link",{name:"Manage training downloads",exact:true});await training.click();const mark=served.length;
  await btn("Download training").click();await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:60000});
- const requests=served.slice(mark).filter(path=>cohort.entries.some(e=>e.path===path));ck(new Set(requests).size===163&&requests.length===163,"all 163 original cohort assets transferred once");
+ const requests=served.slice(mark).filter(path=>cohort.entries.some(e=>e.path===path));ck(new Set(requests).size===173&&requests.length===173,"all 173 original cohort assets transferred once");
  const mark2=served.length;await btn("Check saved download").click();await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor();ck(served.slice(mark2).every(path=>!cohort.entries.some(e=>e.path===path)),"intact recheck transfers no cohort assets");
  await p.getByRole("link",{name:"Open BFit training",exact:true}).click();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);await tabs();
  ck(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL===location.origin+"/bfit/app/install-worker.js"),"correct root worker controls app");

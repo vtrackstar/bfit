@@ -49,6 +49,7 @@ const files = new Map([
   ["/technical/workout-import/interpret-weekly-matrix-xlsx.mjs", "technical/workout-import/interpret-weekly-matrix-xlsx.mjs"],
   ["/technical/workout-import/interpret-athlete-horizontal-xlsx.mjs", "technical/workout-import/interpret-athlete-horizontal-xlsx.mjs"],
   ["/technical/workout-import/interpret-daily-plan-xlsx.mjs", "technical/workout-import/interpret-daily-plan-xlsx.mjs"],
+  ["/technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs", "technical/workout-import/interpret-daily-column-training-plan-xlsx.mjs"],
   ["/technical/workout-import/interpret-ethan-calendar-xlsx.mjs", "technical/workout-import/interpret-ethan-calendar-xlsx.mjs"],
   ["/technical/workout-import/interpret-legacy-merged-training-grid.mjs", "technical/workout-import/interpret-legacy-merged-training-grid.mjs"],
   ["/technical/workout-import/browser-xlsx-reader.mjs", "technical/workout-import/browser-xlsx-reader.mjs"],
@@ -66,7 +67,8 @@ const files = new Map([
 const server = createServer((req, res) => {
   const path = new URL(req.url, "http://127.0.0.1").pathname;
   const file = files.get(path);
-  if (!file) { res.writeHead(404); res.end(); return; }
+  if (!file && path === "/") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end("<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>"); return; }
+  if (!file) { console.error("DOCX browser test server missing module:", path); res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Missing test module: " + path); return; }
   res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
   res.end(readFileSync(resolve(root, file)));
 });
@@ -74,6 +76,8 @@ await new Promise(resolveListen => server.listen(0, "127.0.0.1", resolveListen))
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
+  page.on("console", message => { if (message.type() === "error") console.error("DOCX browser console:", message.text()); });
+  page.on("requestfailed", request => console.error("DOCX browser request failed:", request.url(), request.failure()?.errorText));
   await page.goto("http://127.0.0.1:" + server.address().port + "/");
   const base64 = "UEsDBBQAAAAIACyNj10zqokpVAEAAEADAAARAAAAd29yZC9kb2N1bWVudC54bWyNU8tOwzAQvPcrrHxAnVaIQ9QEgYQEh0KlHDi7zpJGjR+st0n79zhOUpU+gIu99u7M7GzixcNe1awBdJXRaTSbxtFDtmiTwsidAk3Mp7VL2jTaENmEcyc3oISbGgva5z4NKkH+iCVvDRYWjQTnKl2qms/j+J4rUemoo1yb4pBNfGC7k11h2HI61MDapBF1Gr2AKDx0FvFswY81YaFshaZEodi777apoO0qKNRhX31BrneqD6q6qUeNuCMPuddivLsbBAfAhfQHwJbNfggOyxo9Bx0spJEVJQw8p9jHJcu7iRh9vWFa16GwL5fZ6GGAP+8BZeXgEhxu5HVUDuRuI3iQm5ypkuw9l1gVuRV6HM68H1izBCyPXwrBkUAa/I7Q0xaehNwy97UTdKWRP22/eX4omDb0i/PeR9g6tn+5622ctc1vUbaJA0kr5J6PD79wF4zPI/sGUEsBAhQDFAAAAAgALI2PXTOqiSlUAQAAQAMAABEAAAAAAAAAAAAAAIABAAAAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAABAAEAPwAAAIMBAAAAAA==";
   const result = await page.evaluate(async base64 => {
@@ -145,7 +149,10 @@ try {
   assert.deepEqual(sourceNote.breaks, [{ type: "page" }]);
   console.log("PASS browser DOCX review bridge: explicit session mapping, paragraph provenance, Personal record validation and shared session assembly");
   const personalResult = await page.evaluate(async base64 => {
-    const { prepareBrowserPersonalImport } = await import("/technical/workout-import/browser-personal-import.mjs");
+    let personalImportModule;
+    try { personalImportModule = await import("/technical/workout-import/browser-personal-import.mjs"); }
+    catch (error) { return { status:"MODULE_IMPORT_FAILED", moduleImportError:String(error), moduleImportStack:error?.stack ?? null }; }
+    const { prepareBrowserPersonalImport } = personalImportModule;
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
     const file = new File([bytes], "personal-plan.docx");
     let id=0;
@@ -167,19 +174,99 @@ try {
   assert.deepEqual(preservedNote.breaks, [{ type: "page" }]);
   assert.equal(personalResult.saveAuthorized, false);
   assert.equal(personalResult.executionAuthorized, false);
+  const xmlEscape=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const wideCell=value=>{const paragraphs=Array.isArray(value)?value:[value];return '<w:tc>'+paragraphs.map(paragraph=>{const lines=Array.isArray(paragraph)?paragraph:[paragraph];return '<w:p>'+lines.map((text,index)=>'<w:r><w:t xml:space="preserve">'+xmlEscape(text)+'</w:t></w:r>'+(index<lines.length-1?'<w:r><w:br/></w:r>':'')).join("")+'</w:p>';}).join("")+'</w:tc>';};
+  const wideRow=cells=>'<w:tr>'+cells.map(wideCell).join("")+'</w:tr>';
+  const wideTable=[
+    wideRow(["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"]),
+    wideRow(["W",["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Reactive)"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Hip Mobility"]]),
+    wideRow(["",["Explosive Plyo Circuit -","Squat 3x5","RDL 3x8"],["Weight Room Circuit - 3 rounds of every station","Deadlift 3x6","Split Squat 3x6",["Assisted Pistol Squat x8 per leg","Dumbbell Pushup+Row x8 per arm"],"Nordic Curls x6 / Pullups x6"],["Pogos 3x10","Jump Rope - 3x1 minute freestyle"],["Power Snatch 6x2 @ 60lb","Jump Rope - 5 minute freestyle"],["Hip Mobility -","Lateral Lunge 3x10 per leg"]])
+  ].map(row=>Array.isArray(row)?row:row).join("");
+  const wideZip=zipStored({
+    "word/document.xml":'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>GPP - Phase I</w:t></w:r></w:p><w:p><w:r><w:t>WARMUP</w:t></w:r></w:p><w:tbl>'+wideTable+'</w:tbl><w:sectPr/></w:body></w:document>'
+  });
+  const wideResult=await page.evaluate(async base64=>{
+    const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    return await assembleBrowserDocxReviewDraft(new File([bytes],"mc-wide-multiparagraph.docx"));
+  },wideZip.toString("base64"));
+  assert.equal(wideResult.status,"REVIEW_REQUIRED",JSON.stringify(wideResult).slice(0,2500));
+  const wideMovements=wideResult.draft.sessions.flatMap(session=>session.movements);
+  const mondaySquat=wideMovements.find(movement=>movement.exercise==="Squat 3x5");
+  const mondayRdl=wideMovements.find(movement=>movement.exercise==="RDL 3x8");
+  assert.ok(mondaySquat&&mondayRdl,"distinct paragraphs in the same workout cell must become separate review movements");
+  assert.equal(mondaySquat.sourceDetails.additionalFields.paragraphIndex,1);
+  assert.equal(mondayRdl.sourceDetails.additionalFields.paragraphIndex,2);
+  assert.equal(mondaySquat.sourceDetails.additionalFields.sourceTableRow,3);
+  assert.equal(mondaySquat.sourceDetails.additionalFields.sourceColumn,2);
+  assert.equal(mondaySquat.source[0].cellParagraphs.length,3);
+  assert.ok(wideResult.draft.sourceNotes.some(note=>note.text==="Isometrics"&&note.paragraphIndex===2&&note.column===2));
+  for(const label of ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Strength","Jumps (Reactive)","Hip Mobility"]){
+    assert.ok(wideResult.draft.sourceNotes.some(note=>note.text===label), "M.C. warm-up/section label retained: "+label);
+  }
+  const leakedWarmupLabels=wideMovements.filter(movement=>movement.role==="warmup"&&["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)","Jumps (Reactive)","Hip Mobility"].includes(movement.exercise));
+  assert.equal(leakedWarmupLabels.length,0,JSON.stringify(leakedWarmupLabels.map(movement=>({exercise:movement.exercise,role:movement.role,sourceDetails:movement.sourceDetails}))));
+  const assisted=wideMovements.find(movement=>movement.exercise==="Assisted Pistol Squat x8 per leg");
+  const pushupRow=wideMovements.find(movement=>movement.exercise==="Dumbbell Pushup+Row x8 per arm");
+  assert.ok(assisted&&pushupRow);
+  assert.equal(assisted.group,"Weight Room Circuit");
+  assert.ok(wideResult.draft.sourceNotes.some(note=>note.style==="Circuit prescription"&&note.text==="3 rounds of every station"));
+  assert.equal(pushupRow.group,assisted.group);
+  assert.equal(assisted.sourceDetails.additionalFields.paragraphIndex,3);
+  assert.equal(assisted.sourceDetails.additionalFields.sourceLineIndex,0);
+  assert.equal(pushupRow.sourceDetails.additionalFields.paragraphIndex,3);
+  assert.equal(pushupRow.sourceDetails.additionalFields.sourceLineIndex,1);
+  assert.ok(assisted.source[0].cellParagraphs[3].breaks.some(item=>item.type==="line"));
+  assert.equal(assisted.sourceDetails.additionalFields.sourceSegmentIndex,0);
+  assert.equal(pushupRow.sourceDetails.additionalFields.sourceSegmentIndex,0); // segment index is scoped to sourceLineIndex=1
+  assert.equal(assisted.prescription.reps,8);
+  assert.equal(assisted.prescription.sideBasis,"per-leg");
+  assert.equal(pushupRow.prescription.reps,8);
+  assert.equal(pushupRow.prescription.sideBasis,"per-arm");
+  const nordic=wideMovements.find(movement=>movement.exercise==="Nordic Curls x6");
+  const pullups=wideMovements.find(movement=>movement.exercise==="Pullups x6");
+  assert.equal(nordic?.prescription.reps,6);
+  assert.equal(pullups?.prescription.reps,6);
+  const jumpRope=wideMovements.find(movement=>movement.exercise==="Jump Rope");
+  assert.ok(jumpRope);
+  assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").some(movement=>movement.prescription.time?.value===1&&movement.prescription.time?.unit==="min"));
+  assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").some(movement=>movement.prescription.time?.value===5&&movement.prescription.time?.unit==="min"));
+  assert.ok(wideMovements.filter(movement=>movement.exercise==="Jump Rope").every(movement=>movement.prescription.reps===undefined));
+  assert.equal(wideResult.saveAuthorized,false);
+  assert.equal(wideResult.executionAuthorized,false);
+  console.log("PASS browser DOCX wide weekday table: multiple paragraphs split into separate movements with cell/paragraph provenance and section headings retained");
+
   console.log("PASS browser DOCX-to-Personal pipeline: session mapping, source note provenance and validated record preparation");
 
   // Real-program wide-table fixtures transcribed from the user's M.C. and L.P. Word programs.
-  const xmlEscape=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const xmlCell=value=>"<w:tc><w:p><w:r><w:t>"+xmlEscape(value)+"</w:t></w:r></w:p></w:tc>";
+  const xmlCell=value=>{const paragraphs=Array.isArray(value)?value:[value];return "<w:tc>"+paragraphs.map(text=>"<w:p><w:r><w:t>"+xmlEscape(text)+"</w:t></w:r></w:p>").join("")+"</w:tc>";};
   const xmlRow=values=>"<w:tr>"+values.map(xmlCell).join("")+"</w:tr>";
-  const makeWideDocx=(heading,rows)=>zipStored({
-    "word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>'+xmlEscape(heading)+'</w:t></w:r></w:p><w:tbl>'+rows.map(xmlRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'
+  const xmlParagraph=text=>text?"<w:p><w:r><w:t>"+xmlEscape(text)+"</w:t></w:r></w:p>":"<w:p/>";
+  const makeWideDocx=(heading,rows,paragraphs=[])=>zipStored({
+    "word/document.xml":'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>'+xmlEscape(heading)+'</w:t></w:r></w:p>'+paragraphs.map(xmlParagraph).join("")+'<w:tbl>'+rows.map(xmlRow).join("")+'</w:tbl><w:sectPr/></w:body></w:document>'
   });
   const mcWide=makeWideDocx("GPP - Phase I",[
     ["D","Monday","Tuesday","Thursday","Friday","Wednesday/Saturday"],
-    ["W","Warm up / static and dynamic mobility / isometrics / core / jump rope / jump drills","Warm up / mobility / strength","Warm up / reactive jumps","Warm up / strength","Warm up / hip mobility"],
-    ["","Explosive Plyo Circuit - 2x Ascending Plyo Ladder","Barbell Deadlift from Elevated Platform 3x6 @ 80% / Barbell Split Squat 3x6 per leg","Multi-directional Single Leg Pogos 10 meters","Single arm Dumbbell power snatch 6x2 per arm @ 60lb","Hip Mobility - Fire Hydrant Lifts 3x10 per leg"]
+    ["W",
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Explosive)"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Jumps (Reactive)"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Strength"],
+      ["Warm up","(static / dynamic mobility)","Isometrics","Core","Jump Rope","Jump drills","Hip Mobility"]],
+    ["",
+      ["Explosive Plyo Circuit -","2x Ascending Plyo Ladder"],
+      ["Barbell Deadlift from Elevated Platform 3x6 @ 80%","Barbell Split Squat 3x6 per leg"],
+      ["Multi-directional Single Leg Pogos 10 meters"],
+      ["Single arm Dumbbell power snatch 6x2 per arm @ 60lb"],
+      ["Hip Mobility -","Fire Hydrant Lifts 3x10 per leg"]]
+  ],[
+    "WARMUP",
+    "Static Mobility- big yes, big no, neck rotations, chest pumps,wrist circles, torso rotations, hip rotations, ankle rotations",
+    "Dynamic Mobility- walking RDLs, knee pulls, quad pulls, glute pulls, walking lunge w/ twist, monkey lunges, grass picks w/ skip, toe swings",
+    "Isometrics- 5 sets of 45 second holds @ 70% intensity (single leg wall sits, achilles single leg wall press)",
+    "Core- 3 sets of (45 second prone plank, 30 second per side side plank)",
+    "Jump Rope- 100 double foot contacts, 50 per leg single leg contacts",
+    "Jump Drills (20 meters one direction): double arm skips, double arm skips for height, gallops (LR then RL), Skips for distance, jogging TJ takeoff entry, Hopping (L then R), alternating bounding, continuous TJ"
   ]);
   const mcWideResult=await page.evaluate(async base64=>{
     const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
@@ -187,16 +274,37 @@ try {
     return await assembleBrowserDocxReviewDraft(new File([bytes],"mc-wide-program.docx"));
   },mcWide.toString("base64"));
   assert.equal(mcWideResult.status,"REVIEW_REQUIRED",JSON.stringify(mcWideResult));
-  assert.equal(mcWideResult.draft.unassignedRows.length,10);
-  assert.equal(mcWideResult.draft.sessions.length,0);
-  assert.ok(mcWideResult.draft.sourceNotes.some(note=>note.text==="GPP - Phase I"));
-  assert.ok(mcWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("3x6 @ 80%"))));
-  assert.ok(mcWideResult.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
+  assert.equal(mcWideResult.draft.unassignedRows.length,0);
+  assert.equal(mcWideResult.draft.sessions.length,6);
+  console.log("MC_WIDE_SESSION_CONTEXT "+JSON.stringify(mcWideResult.draft.sessions.map(session=>({label:session.sourceSessionLabel,context:session.sourceContext,movements:session.movements.map(movement=>movement.exercise)}))));
+  assert.equal(mcWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0),33,JSON.stringify(mcWideResult.draft.sessions.map(session=>({day:session.sourceContext.day,movements:session.movements.map(movement=>({exercise:movement.exercise,role:movement.role,section:movement.prescription?.section,protocol:movement.prescription?.protocol}))}))));
+  const mcWarmup=mcWideResult.draft.sessions.find(session=>session.sourceContext.day==="General warm-up");
+  assert.equal(mcWarmup?.movements.filter(movement=>movement.group==="Static Mobility").length,8);
+  assert.equal(mcWarmup?.movements.filter(movement=>movement.group==="Dynamic Mobility").length,8);
+  assert.equal(mcWarmup?.movements.filter(movement=>movement.group==="Jump Drills").length,8);
+  const mcJumpDrill=mcWarmup?.movements.find(movement=>movement.exercise==="double arm skips");
+  assert.equal(mcJumpDrill?.prescription.categoryCue,"20 meters one direction");
+  assert.equal(mcJumpDrill?.sourceDetails.additionalFields.sourceListIndex,0);
+  assert.ok(mcJumpDrill?.source[0].raw.includes("continuous TJ"));
+  const mcAscending=mcWideResult.draft.sessions.flatMap(session=>session.movements).find(movement=>movement.exercise==="Ascending Plyo Ladder");
+  assert.equal(mcAscending?.prescription.sets,2);
+  assert.equal(mcAscending?.prescription.reps,undefined);
+  assert.ok(mcWideResult.draft.sessions.every(session=>session.sourceContext.phase==="GPP - Phase I"&&session.sourceContext.date===null));
+  assert.ok(mcWideResult.draft.sessions.some(session=>session.sourceContext.day==="Wednesday/Saturday"));
+  assert.ok(mcWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("3x6 @ 80%"))));
 
   const lpWide=makeWideDocx("Sample workout for college freshman female former athlete",[
     ["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
-    ["","AM: Full Body / PM: Running","AM: Running / PM: Upper Body","AM: Running / PM: Active Recovery","AM: Cardio / PM: Active Recovery","AM: Legs / PM: Active Recovery","AM: Full Body / PM: Running","AM: Long Run / PM: Active Recovery"],
-    ["Week 1","AM: Landmine Squat to Press (4x8) / Dumbbell Bent Over Row (3x8 per arm) / Dumbbell Reverse Lunges (3x5 per leg)","AM(1): Fartlek intervals / AM(2): Tempo Run","AM: Easy Run / PM: Yoga, Pilates, Swimming, etc","35 seconds work / 15 seconds rest / 3 sets per station / 2 laps","Heavy Sumo Squats (5x5) / Single Leg RDL (3x8 per leg)","Dumbbell Clean (6x3 per arm) / Dumbbell Upright Row (3x10)","AM: Long Run / PM: Active Recovery"]
+    ["",["AM: Full Body","PM: Running"],["AM: Running","PM: Upper Body"],["AM: Running","PM: Active Recovery"],["AM: Cardio","PM: Active Recovery"],["AM: Legs","PM: Active Recovery"],["AM: Full Body","PM: Running"],["AM: Long Run","PM: Active Recovery"]],
+    ["Week 1",
+      ["AM: Landmine Squat to Press (4x8)","Dumbbell Bent Over Row (3x8 per arm)","Dumbbell Reverse Lunges (3x5 per leg)","Eccentric Only Pull-ups (3x 5 down part only)","Dumbbell Lateral Lunges (3x6 per leg)","-","PM: Easy Run"],
+      ["AM(1): Fartlek intervals","-","AM(2): Tempo Run","-","PM: Dumbbell Chest Press (6x4)","Dumbbell Curl to Shoulder Press (3x8)","Barbell Underhanded Bent over Row (3x12)","Cable Tricep Pulldowns (3x12)"],
+      ["AM: Easy Run","-","PM: Yoga, Pilates, Swimming, etc"],
+      ["35 seconds of work per set","15 seconds of rest","3 sets of work per station","2 laps around room","45 second rest between laps","1.10x high knees to 10x mountain climbers","2. Alternating single leg glute bridges","3.5x jacknives to 10x bicycles","4. burpees","5. Alternating reverse lunges","6. 5x frog squats to 5x pulse squats","7. 2x Knee tuck to 6x ice skaters","8.push-ups","9.plank","-","PM: Yoga, Pilates, Swimming, etc"],
+      ["AM: Heavy Sumo Squats (5x5)","Single Leg RDL (3x8 per leg)","Dumbbell Heels Elevated Tempo Squats -5sec down/1sec up (3x4)","Dumbbell Curtsey Lunges (2x10 per leg)","Smith Machine Calf Raises (or dumbbell) (3x10)","-","PM: Yoga, Pilates, Swimming, etc"],
+      ["AM: Dumbbell Clean (6x3 per arm)","Dumbbell Upright Row (3x10)","Dumbbell Split Squat (3x5 per leg)","Eccentric Only Chin-ups (3x 5 down part only)","Dumbbell Step-Ups (3x6 per leg)","-","PM: Easy Run"],
+      ["AM: Long Run","-","PM: Yoga, Pilates, Swimming, etc"]
+    ]
   ]);
   const lpWideResult=await page.evaluate(async base64=>{
     const {assembleBrowserDocxReviewDraft}=await import("/technical/workout-import/browser-docx-review-bridge.mjs");
@@ -204,13 +312,25 @@ try {
     return await assembleBrowserDocxReviewDraft(new File([bytes],"lp-weekly-grid.docx"));
   },lpWide.toString("base64"));
   assert.equal(lpWideResult.status,"REVIEW_REQUIRED",JSON.stringify(lpWideResult));
-  assert.equal(lpWideResult.draft.unassignedRows.length,14);
-  assert.equal(lpWideResult.draft.sessions.length,0);
+  assert.equal(lpWideResult.draft.unassignedRows.length,0);
+  assert.equal(lpWideResult.draft.sessions.length,15,JSON.stringify({sessions:lpWideResult.draft.sessions.map(session=>session.sourceSessionLabel),overview:lpWideResult.draft.sourceNotes.filter(note=>note.style==="Daily schedule overview")}));
+  assert.ok(lpWideResult.draft.sessions.reduce((n,session)=>n+session.movements.length,0)>=30);
   assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("college freshman")));
-  assert.ok(lpWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("Fartlek"))));
-  assert.ok(lpWideResult.draft.unassignedRows.some(row=>row.item.source.some(cell=>cell.raw.includes("5x5"))));
-  assert.ok(lpWideResult.draft.unassignedRows.every(row=>row.item.reviewIssues.some(issue=>issue.code==="MANUAL_COLUMN_MAPPING_REQUIRED")));
-  console.log("PASS real M.C. and L.P. wide DOCX layouts: table text and original cell coordinates stay reviewable; no day/session or executable movements are invented");
+  assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.style==="Daily schedule overview"&&note.day==="Thursday"&&note.text.includes("AM: Cardio")), "L.P. day-type overview remains source context");
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 1"));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday AM 2"));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Monday PM"));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Thursday AM"), JSON.stringify({sessions:lpWideResult.draft.sessions.map(session=>session.sourceSessionLabel),overview:lpWideResult.draft.sourceNotes.filter(note=>note.style==="Daily schedule overview")}));
+  const thursdayAm=lpWideResult.draft.sessions.find(session=>session.sourceSessionLabel==="Week 1 / Thursday AM");
+  assert.ok(thursdayAm?.movements.some(movement=>movement.exercise.toLowerCase().includes("plank")), "individual L.P. circuit exercises remain separate movements in the inferred AM review block");
+  assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.style==="Circuit prescription"&&note.text.includes("35 seconds of work per set")), "work/rest instruction remains a source-level circuit prescription");
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.sourceSessionLabel==="Week 1 / Tuesday PM"));
+  assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("35 seconds of work per set")));
+  assert.ok(lpWideResult.draft.sourceNotes.some(note=>note.text.includes("45 second rest between laps")));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("Fartlek"))));
+  assert.ok(lpWideResult.draft.sessions.some(session=>session.movements.some(movement=>movement.prescription.protocol.includes("5x5"))));
+  assert.ok(lpWideResult.draft.sessions.every(session=>session.sourceContext.date===null));
+  console.log("PASS real M.C. and L.P. wide DOCX layouts: GPP table and AM/PM sessions are reviewable with original source text retained");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));

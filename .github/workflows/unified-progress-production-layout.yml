@@ -1,0 +1,78 @@
+name: BFIT combined production layout rehearsal (no deployment)
+on:
+  pull_request:
+    paths:
+      - 'technical/progress-release/prepare-production-layout.py'
+      - 'technical/progress-release/verify-production-host.mjs'
+      - '.github/workflows/unified-progress-production-layout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  production-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: normal
+            artifact: bfit-unified-progress-qualified-package
+          - mode: recovery
+            artifact: bfit-unified-progress-compatible-recovery
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check exact source qualification and production preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 50957984298 50958566379 50959256493; do
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .conclusion)" = success
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .head_repository.full_name)" = vtrackstar/bfit
+          done
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/50959256493 --jq .head_sha)" = 8cf0779aa436ef4980c3cac69af2bde156c5e26b
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: qualified-archive
+      - name: Prepare exact production-shaped layout without release admission
+        run: python3 technical/progress-release/prepare-production-layout.py ${{ matrix.mode }}
+      - name: Validate production config without credentials or deployment
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Verify exact production-shaped Worker locally
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-beta-host/wrangler.jsonc --ip 127.0.0.1 --port 8787 --log-level error > /tmp/bfit-production-layout.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:8787/bfit/app/app/index.html -o /tmp/bfit-progress-index.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          node technical/progress-release/verify-production-host.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-progress-${{ matrix.mode }}-production-layout-review
+          path: |
+            local-beta-host/production-layout-review.json
+            local-beta-host/production-host-readback.json
+            local-beta-host/wrangler.jsonc
+          if-no-files-found: error
+          retention-days: 14

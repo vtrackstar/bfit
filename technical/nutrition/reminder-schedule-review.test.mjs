@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {emptySchedules,changeSchedule,scheduledPreference} from "./reminder-schedule-review.mjs";
+const owner="sample-owner",habit={id:"h1",active:true,days:[1,3,5]};
+let s=emptySchedules(owner);const a={type:"set",id:"h1",days:[1,5],minute:720};
+assert.equal(scheduledPreference(s,owner,habit,1,720,0),false);
+s=changeSchedule(s,owner,0,a,habit);assert.equal(scheduledPreference(s,owner,habit,1,720,1),true);
+assert.equal(scheduledPreference(s,owner,habit,3,720,1),false);
+assert.equal(scheduledPreference(s,owner,habit,1,721,1),false);
+assert.equal(scheduledPreference(s,owner,habit,1,720,0),false);
+assert.equal(scheduledPreference(s,"other",habit,1,720,1),false);
+assert.equal(scheduledPreference(s,owner,{...habit,active:false},1,720,1),false);
+assert.equal(scheduledPreference(s,owner,{...habit,days:[3,5]},1,720,1),false);
+for(const patch of [{days:[2]},{days:[]},{days:[1,1]},{minute:419},{minute:1320},{minute:720.5}])assert.throws(()=>changeSchedule(s,owner,1,{...a,...patch},habit));
+assert.throws(()=>changeSchedule(s,owner,0,a,habit));assert.throws(()=>changeSchedule(s,owner,1,a,{...habit,active:false}));
+s=changeSchedule(s,owner,1,{type:"off",id:"h1"});assert.equal(scheduledPreference(s,owner,habit,1,720,2),false);assert.equal(s.rows.length,0);
+console.log("18 per-habit reminder schedule assertions passed; no sends");

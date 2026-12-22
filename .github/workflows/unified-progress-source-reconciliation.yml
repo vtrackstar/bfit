@@ -1,0 +1,58 @@
+name: BFIT combined source reconciliation (no merge or deployment)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/unified-progress-source-reconciliation.yml'
+      - 'technical/progress-release/source-reconciliation.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-qualified-package
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-qualified-normal
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-compatible-recovery
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-qualified-recovery
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-progress-normal-production-layout-review
+          run-id: 50959806672
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-layout-normal
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-progress-recovery-production-layout-review
+          run-id: 50959806672
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: /tmp/bfit-layout-recovery
+      - name: Rehearse exact source reconciliation in disposable checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BFIT_INTEGRATION_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash technical/progress-release/source-reconciliation.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-combined-source-reconciliation-review
+          path: source-reconciliation-evidence/
+          if-no-files-found: error
+          retention-days: 14

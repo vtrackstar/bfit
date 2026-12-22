@@ -1,4 +1,5 @@
 name: BFit workout import foundation
+# Keep the private Personal package qualification in this workflow when the sealed package allowlist changes.
 on:
   push:
     branches:
@@ -251,6 +252,21 @@ jobs:
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
+      - name: Install browser runtime dependencies from Ubuntu repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t microsoft_sources < <(sudo grep -Ril 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          for source in "${microsoft_sources[@]}"; do
+            sudo mv "$source" "$source.disabled"
+          done
+          npx --no-install playwright install-deps chromium webkit
+          for source in /etc/apt/sources.list.d/*; do
+            [[ -f "$source" ]] || continue
+            if grep -q 'packages.microsoft.com/ubuntu/24.04/prod' "$source"; then
+              sudo mv "$source" "$source.bfit-disabled"
+            fi
+          done
           npx --no-install playwright install --with-deps chromium webkit
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
@@ -405,7 +421,7 @@ jobs:
           cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install chromium
       - name: Download sealed private Personal package
         uses: actions/download-artifact@v4
         with:

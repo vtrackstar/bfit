@@ -1,0 +1,47 @@
+name: Nutrition sealed Personal compatibility
+on:
+  pull_request:
+    paths:
+      - 'technical/nutrition/**'
+      - '.github/workflows/nutrition-sealed-personal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sealed-nutrition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - name: Download exact independently qualified Personal parent
+        uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-import-private-package
+          run-id: 50941671434
+          github-token: ${{ github.token }}
+          path: parent-package
+      - name: Reconcile only four Nutrition files and reseal offline inventory
+        run: node technical/nutrition/sealed-personal-overlay.mjs
+      - name: Install existing locked browser toolchain
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify sealed guest monthly history and existing workout offline journey
+        run: node technical/nutrition/sealed-personal-offline.test.mjs
+      - name: Retain synthetic browser evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nutrition-sealed-personal-evidence
+          path: |
+            artifacts/personal-import-package/review.json
+            artifacts/nutrition-sealed-evidence/
+          if-no-files-found: warn
+          retention-days: 7

@@ -27,7 +27,7 @@ try{for(const scenario of cases)for(const width of [320,390,768,1366]){
   assert.deepEqual(await updateRegion.locator('article h3').allTextContents(),noteList.map(n=>n.title));
   assert.deepEqual(await updateRegion.locator('article p').allTextContents(),noteList.map(n=>n.description));
   await updateLink.focus();assert.equal(await updateLink.evaluate(el=>document.activeElement===el),true);
-  await p.keyboard.press('Enter');assert.equal(new URL(p.url()).hash,'#updates');assert.ok(await updateRegion.isVisible());
+  await Promise.all([p.waitForURL(url=>new URL(url).hash==='#updates'),p.keyboard.press('Enter')]);assert.equal(new URL(p.url()).hash,'#updates');assert.ok(await updateRegion.isVisible());
   await p.reload();assert.equal(new URL(p.url()).hash,'#updates');assert.ok(await updateRegion.isVisible());
   assert.equal(appRequests,0);
  }

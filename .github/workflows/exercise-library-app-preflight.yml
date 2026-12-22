@@ -1,0 +1,92 @@
+name: BFit exercise library app package preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/check-exercise-library-app-package.py'
+      - 'scripts/build-exercise-library-app-candidate.mjs'
+      - 'scripts/exercise-library-app-browser-test.mjs'
+      - '.github/workflows/exercise-library-app-preflight.yml'
+      - 'exercise-library/**'
+      - 'technical/combined-qualification/prepare-personal-import-host.py'
+      - 'technical/combined-qualification/check-personal-import-host.mjs'
+permissions:
+  contents: read
+jobs:
+  inspect-sealed-guest-library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Inspect exact existing sealed guest package
+        run: python3 scripts/check-exercise-library-app-package.py --stage-private-candidate
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Build ephemeral private app integration
+        run: node scripts/build-exercise-library-app-candidate.mjs
+      - name: Chromium mobile and offline journey
+        run: node scripts/exercise-library-app-browser-test.mjs
+      - name: WebKit mobile and offline journey
+        env:
+          BFIT_LIBRARY_BROWSER: webkit
+        run: node scripts/exercise-library-app-browser-test.mjs
+      - name: Chromium existing-download update journey
+        env:
+          BFIT_LIBRARY_UPGRADE: '1'
+        run: node scripts/exercise-library-app-browser-test.mjs
+      - name: WebKit existing-download update journey
+        env:
+          BFIT_LIBRARY_UPGRADE: '1'
+          BFIT_LIBRARY_BROWSER: webkit
+        run: node scripts/exercise-library-app-browser-test.mjs
+      - name: Prepare existing Worker layout for local library rehearsal
+        env:
+          BFIT_HOST_TARGET: rehearsal
+        run: |
+          mkdir -p athlete-first-package
+          cp -R "$RUNNER_TEMP/bfit-library-private-candidate" athlete-first-package/candidate
+          mv athlete-first-package/candidate/review.json athlete-first-package/review.json
+          python3 technical/combined-qualification/prepare-personal-import-host.py
+      - name: Validate Worker layout without deployment
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Verify exact library bytes and guest API boundaries on local Worker
+        env:
+          HOST_TARGET: rehearsal
+          HOST_ORIGIN: http://127.0.0.1:8787
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-beta-host/wrangler.jsonc --ip 127.0.0.1 --port 8787 --log-level error > /tmp/bfit-library-worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8787/bfit/app/app/index.html -o /tmp/bfit-library-worker-index.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = "1"
+          node technical/combined-qualification/check-personal-import-host.mjs
+          cp local-beta-host/host-layout-review.json artifacts/exercise-library-app-preflight/library-host-layout-review.json
+      - name: Retain preflight evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exercise-library-app-preflight
+          path: |
+            artifacts/exercise-library-package-preflight/
+            artifacts/athlete-first-package/release-inventory-review.json
+          if-no-files-found: warn
+          retention-days: 14

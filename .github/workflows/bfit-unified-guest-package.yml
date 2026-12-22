@@ -35,7 +35,7 @@ jobs:
         run: |
           cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund
-          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright install chromium
       - name: Capture exact live guest package, rebuild shell and verify offline plus browser journeys
         run: python3 technical/combined-qualification/capture-personal-integration-baseline.py --athlete-first-package-and-shell
       - name: Retain private-only package and exact qualification evidence

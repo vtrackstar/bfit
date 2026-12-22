@@ -1,0 +1,87 @@
+name: BFIT combined release preflight (read only)
+on:
+  pull_request:
+    paths:
+      - 'technical/progress-release/**'
+      - '.github/workflows/unified-progress-release-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check provenance of exact existing review artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 50942757519 50957984298 50958566379; do
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .conclusion)" = success
+            test "$(gh api repos/vtrackstar/bfit/actions/runs/$id --jq .head_repository.full_name)" = vtrackstar/bfit
+          done
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/50957984298 --jq .head_sha)" = aea4686f2e7a1fa6519d388dc60dd60a94155303
+          test "$(gh api repos/vtrackstar/bfit/actions/runs/50958566379 --jq .head_sha)" = 7bc20c3bbde83fbc070f29b3e7195bd1fd4984e6
+          check_artifact() {
+            local id="$1" name="$2" digest="$3"
+            local a
+            a="$(gh api repos/vtrackstar/bfit/actions/artifacts/$id)"
+            test "$(jq -r .name <<<"$a")" = "$name"
+            test "$(jq -r .expired <<<"$a")" = false
+            test "$(jq -r .digest <<<"$a")" = "$digest"
+          }
+          check_artifact 17504859233 bfit-unified-progress-qualified-package sha256:984f699675b33f2c8545802d37157106c86e5f08c8a73f11f1ea1d9d6f9570c4
+          check_artifact 17503959978 bfit-unified-progress-compatible-recovery sha256:ae88ecc044914ebb1adf5e0f003274b80afe7b772c6f9bc206734a8c92a4542f
+          check_artifact 17504788295 bfit-progress-normal-local-host-review sha256:8989f847d4b121fd508eb42c251c6cd854185c931aedba5c6c25b8a405c90c3b
+          check_artifact 17505072643 bfit-progress-recovery-local-host-review sha256:2cee60843c7d93887733f9a15251a99d0c23c13873fb7a2838b7965ac5d08daf
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-personal-core-ui-package
+          run-id: 50942757519
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: parent-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-qualified-package
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: normal-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-compatible-recovery
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: recovery-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-progress-normal-local-host-review
+          run-id: 50958566379
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: normal-host
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-progress-recovery-local-host-review
+          run-id: 50958566379
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: recovery-host
+      - name: Verify public source readback and exact change chain
+        run: node technical/progress-release/verify-release-preflight.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-combined-release-preflight-review
+          path: release-preflight/report.json
+          if-no-files-found: error
+          retention-days: 14
