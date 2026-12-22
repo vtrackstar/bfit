@@ -1,0 +1,40 @@
+name: Isolated static routing qualification (no deployment)
+on:
+  push:
+    branches:
+      - infra/static-routing-qualification-2026-12-22
+    paths:
+      - '.github/workflows/isolated-static-routing-qualification.yml'
+      - 'technical/post-release/qualify-selective-static-routing.mjs'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  local-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-chromium
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-webkit
+          run-id: 51138084816
+          github-token: ${{ github.token }}
+          path: qualified-webkit
+      - name: Recreate exact qualified assets without production configuration
+        run: python3 technical/post-release/prepare_integrated_restore_host.py normal
+      - name: Cache existing pinned Wrangler toolchain
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler --version
+      - name: Compare actual loopback Worker invocations and security headers
+        run: node technical/post-release/qualify-selective-static-routing.mjs local-beta-host
