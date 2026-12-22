@@ -43,6 +43,11 @@ const reviewedEditorialChanges={
       6,
       "Dose",
       "Sets/reps/time"
+    ],
+    [
+      "ExerciseSets/reps/timeRest",
+      "Scroll across the table to see all columns.ExerciseSets/reps/timeRest",
+      6
     ]
   ],
   "athleticism": [
