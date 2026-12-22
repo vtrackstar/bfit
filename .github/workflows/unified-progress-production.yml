@@ -92,16 +92,26 @@ jobs:
           export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           node technical/progress-release/protected-release-gate.mjs
-      - name: Verify all source PRs merged and exact reviewed source retained
+      - name: Verify consolidated PR merged and exact reviewed source histories retained
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for id in 139 238 243 246; do
-            pr="$(gh api repos/vtrackstar/bfit/pulls/$id)"
-            test "$(jq -r .merged <<<"$pr")" = true
-            test "$(jq -r .base.ref <<<"$pr")" = main
-            git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
+          # PR 246 incorporates the three exact component histories. Require
+          # an actual merge of 246 and ancestry of its reviewed integration
+          # commit; component PR metadata need not report three separate merges.
+          pr="$(gh api repos/vtrackstar/bfit/pulls/246)"
+          test "$(jq -r .merged <<<"$pr")" = true
+          test "$(jq -r .base.ref <<<"$pr")" = main
+          git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
+          git merge-base --is-ancestor 5eed31934399450098518a2affaa00fbeb050e57 HEAD
+          test "$(git rev-parse 5eed31934399450098518a2affaa00fbeb050e57^{tree})" = ef896cbf8b80a1522c9ac1fb5c68bc1ce0b57e98
+          for pair in "139:9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e" "238:aba2e6c9508f3a29e6b9a3cb65e79d9c30b85532" "243:06da5254eacea7701d1b8325780926bcc27af8b0"; do
+            id="${pair%%:*}"; sha="${pair#*:}"
+            source="$(gh api repos/vtrackstar/bfit/pulls/$id)"
+            test "$(jq -r .base.ref <<<"$source")" = main
+            test "$(jq -r .head.sha <<<"$source")" = "$sha"
+            git merge-base --is-ancestor "$sha" HEAD
           done
           git merge-base --is-ancestor 9e0f5160f1c7d8ec52d11ca7a893c9e615f02e1e HEAD
           git merge-base --is-ancestor aba2e6c9508f3a29e6b9a3cb65e79d9c30b85532 HEAD
