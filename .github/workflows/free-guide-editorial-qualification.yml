@@ -1,0 +1,41 @@
+name: BFit free guide editorial qualification
+on:
+  pull_request:
+    paths:
+      - 'guides/**'
+      - 'shared/free-guide-book.*'
+      - 'shared/guide-navigation.js'
+      - 'scripts/free-guide-example-flows.mjs'
+      - '.github/workflows/free-guide-editorial-qualification.yml'
+      - '.github/qa-locks/site/**'
+permissions:
+  contents: read
+jobs:
+  guide-editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install locked browser tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Qualify education-first guide navigation, safety and content
+        run: node scripts/free-guide-example-flows.mjs
+      - name: Save guide screenshots for editorial review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bfit-free-guide-editorial-screenshots
+          path: qa-screenshots/free-guides/
+          if-no-files-found: warn
