@@ -155,3 +155,22 @@ assert.match(snapshot.entries.find(e=>e.id==='BFIT-00218').safety,/live opponent
 assert.match(snapshot.entries.find(e=>e.id==='BFIT-00224').safety,/No jump is required/i);
 assert.match(snapshot.entries.find(e=>e.id==='BFIT-00225').safety,/No jump is required/i);
 console.log('PASS expanded editorial metadata BFIT-00187–00228');
+
+// Final metadata batch and full-catalog structural gate.
+for(const id of ["BFIT-00229","BFIT-00230","BFIT-00231","BFIT-00232","BFIT-00233","BFIT-00234","BFIT-00235","BFIT-00236","BFIT-00237","BFIT-00238","BFIT-00239","BFIT-00240","BFIT-00241","BFIT-00242","BFIT-00243","BFIT-00244","BFIT-00245","BFIT-00246","BFIT-00247","BFIT-00248","BFIT-00249","BFIT-00250","BFIT-00251","BFIT-00252","BFIT-00253","BFIT-00254","BFIT-00255","BFIT-00256","BFIT-00257","BFIT-00258","BFIT-00259","BFIT-00260","BFIT-00261","BFIT-00262","BFIT-00263","BFIT-00264","BFIT-00265","BFIT-00266"]){
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.ok(e,'Missing metadata batch exercise '+id);
+ if(['BFIT-00232','BFIT-00265'].includes(id)) assert.equal(e.muscles_primary.length+e.muscles_secondary.length,0,'Non-targeted reference should not claim a fixed muscle target '+id);
+ else assert.ok(e.muscles_primary.length,'Missing primary muscles '+id);
+}
+for(const e of snapshot.entries){
+ for(const field of ["movement_pattern","laterality","category","subtype","starting_position","setup","breathing","execution_feel"]) assert.ok(e[field]?.trim(),'Missing '+field+' on '+e.id);
+ for(const field of ["muscles_primary","muscles_secondary","equipment_required","equipment_optional","equipment_alternatives","prerequisites"]) assert.ok(Array.isArray(e[field]),'Invalid '+field+' on '+e.id);
+}
+for(const id of ['BFIT-00251','BFIT-00254','BFIT-00255','BFIT-00261','BFIT-00263','BFIT-00264']){
+ const e=snapshot.entries.find(x=>x.id===id);
+ assert.match(e.setup+' '+e.prerequisites.join(' '),/in-person|staff-confirmed/i,'Machine setup restriction '+id);
+}
+for(const id of ['BFIT-00234','BFIT-00235','BFIT-00236','BFIT-00237','BFIT-00238','BFIT-00239','BFIT-00240','BFIT-00241','BFIT-00242','BFIT-00243','BFIT-00244']) assert.match(snapshot.entries.find(e=>e.id===id).safety,/Safe exit:/i);
+assert.match(snapshot.entries.find(e=>e.id==='BFIT-00265').readiness,/^WITHHELD from self-guided beta/i);
+console.log('PASS full-catalog expanded metadata structure (264 stable entries)');
