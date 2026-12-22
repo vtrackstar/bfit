@@ -8,8 +8,8 @@ on:
       - 'scripts/exercise-library-app-browser-test.mjs'
       - '.github/workflows/exercise-library-app-preflight.yml'
       - 'exercise-library/**'
-      - 'technical/combined-qualification/prepare-personal-import-host.py'
-      - 'technical/combined-qualification/check-personal-import-host.mjs'
+      - 'technical/combined-qualification/prepare-exercise-library-host.py'
+      - 'technical/combined-qualification/check-exercise-library-host.mjs'
 permissions:
   contents: read
 jobs:
@@ -56,7 +56,7 @@ jobs:
           mkdir -p athlete-first-package
           cp -R "$RUNNER_TEMP/bfit-library-private-candidate" athlete-first-package/candidate
           mv athlete-first-package/candidate/review.json athlete-first-package/review.json
-          python3 technical/combined-qualification/prepare-personal-import-host.py
+          python3 technical/combined-qualification/prepare-exercise-library-host.py
       - name: Validate Worker layout without deployment
         env:
           WRANGLER_SEND_METRICS: 'false'
@@ -78,8 +78,15 @@ jobs:
             sleep 1
           done
           test "$ready" = "1"
-          node technical/combined-qualification/check-personal-import-host.mjs
+          node technical/combined-qualification/check-exercise-library-host.mjs
           cp local-beta-host/host-layout-review.json artifacts/exercise-library-app-preflight/library-host-layout-review.json
+      - name: Require complete qualification evidence
+        run: |
+          set -euo pipefail
+          test -s artifacts/exercise-library-package-preflight/report.json
+          for name in private-candidate-review library-host-layout-review private-app-browser-chromium-report private-app-browser-webkit-report private-app-browser-chromium-upgrade-report private-app-browser-webkit-upgrade-report; do
+            test -s "artifacts/exercise-library-app-preflight/$name.json"
+          done
       - name: Retain preflight evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -87,6 +94,7 @@ jobs:
           name: exercise-library-app-preflight
           path: |
             artifacts/exercise-library-package-preflight/
+            artifacts/exercise-library-app-preflight/
             artifacts/athlete-first-package/release-inventory-review.json
           if-no-files-found: warn
           retention-days: 14
