@@ -21,3 +21,6 @@ Apply the same sustained-demand and price evidence review to every current/futur
 
 ## Owner-approved grandfathering principle (Dec 5)
 Protect existing active clients' agreed recurring rates when new-client prices increase. Preserve accepted quotes and prepaid obligations; see technical/GRANDFATHERING.md for immutable rate versions, reporting, edge-case holds and future provider verification. No automatic repricing or new entitlement after cancellation. Pause, rejoin, tier change, payment lapse, scope changes and exceptions require separate policy decisions. This approval concerns the principle, not a new price or commercial activation.
+
+## Connected growth roadmap — December 22, 2026
+Peer pricing feedback triggers an initial research review; include software and report revenue models, costs and protected existing terms. No approved price changes. See [connected growth roadmap](BFIT-CONNECTED-GROWTH-ROADMAP.md).
