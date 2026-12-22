@@ -248,3 +248,6 @@ Keep both current Zapier notifications active. Until cross-event claiming is ver
 
 ## Connected growth roadmap — December 22, 2026
 Owner direction: business-first reinvestment and adequate reserves before discretionary draws; pricing review and paid sync/reporting roadmap. Existing catalog terms unchanged. See [connected growth roadmap](docs/BFIT-CONNECTED-GROWTH-ROADMAP.md).
+
+## December 22 — approved balanced pricing and Personal release boundary
+Approved balanced prices are future new-customer targets; existing advertised prices remain until coordinated cutover and publication verification. See [decision and cutover gates](docs/BFIT-BALANCED-PRICE-CUTOVER.md).
