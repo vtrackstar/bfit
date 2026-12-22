@@ -10,6 +10,8 @@ Status: internal design for future adult US services. No launch, hiring, medical
 - Existing coaching includes agreed reviews and calls; no duplicate charge for equivalent work. Automated Plus reports are not standalone paid analysis.
 
 ## Intake and acceptance
+Use the [candidate intake and report templates](BFIT-ASSESSMENT-INTAKE-AND-REPORT-TEMPLATES.md) for structured intake, customer-facing summaries, analysis and handoff examples; these are not approved live forms.
+
 Confirm adult eligibility, US service location, contact and time zone; preferred language/access needs; consent to specified data handling and any internal handoff; goal and desired outcome; time availability; experience; current program, equipment, competition/work demands, recent training and relevant self-reported restrictions; available logs/measurements and units. Collect only relevant information, not complete medical records. Use separate private secure intake; no sensitive information in public forms, email subjects or source control. Offer referral or pause if needs exceed scope, screening raises concern, or coach lacks appropriate expertise. Verify coach qualifications, scope and availability; clarify deliverables, price/tax, turnaround, cancellation/reschedule/refund, and information-sharing before payment. No recording by default. Avoid promising outcomes or selling under pressure.
 
 ## 50-minute interview guide
