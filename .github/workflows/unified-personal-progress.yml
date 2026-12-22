@@ -41,10 +41,18 @@ jobs:
           persist-credentials: false
       - run: node technical/progress/build-private-progress.mjs
       - run: node technical/progress/personal-progress.test.mjs
+      - name: Use existing locked browser qualification tools
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - run: node technical/progress/personal-progress-browser.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: unified-progress-private-evidence
-          path: artifacts/unified-progress/review.json
+          path: |
+            artifacts/unified-progress/review.json
+            artifacts/unified-progress/browser/
           if-no-files-found: warn
           retention-days: 7
