@@ -10,6 +10,28 @@ const HISTORY_KEY = "bfit-personal-session-history-v1";
 const clone = value => JSON.parse(JSON.stringify(value));
 const emptyPrograms = () => ({ schema: 1, programs: [] });
 const emptyHistory = () => ({ schema: 1, attempts: [] });
+// Match the existing Personal-row and guest-authority bounds. Capacity is an
+// expected refusal, not corrupt data; do not throw inside the transaction.
+const MAX_PERSONAL_ROW_CHARS = 7_000_000;
+const MAX_GUEST_CHARS = 8_000_000;
+const MAX_GUEST_ROWS = 10_000;
+const capacityRefusal = () => ({ok:false,error:"Device workout record capacity reached. Keep the source file, export a backup and review saved records before adding more. Existing records have not changed."});
+function canStagePersonalRows(storage, replacements) {
+  if ([...replacements.values()].some(value=>value.length>MAX_PERSONAL_ROW_CHARS)) return false;
+  // The production authority exposes the complete transaction-local storage.
+  // Older isolated test adapters may only expose getItem/setItem.
+  if (!Number.isSafeInteger(storage.length) || typeof storage.key!=="function") return true;
+  let size=0, count=0;
+  for (let index=0;index<storage.length;index++) {
+    const key=storage.key(index);
+    if (replacements.has(key)) continue;
+    const value=storage.getItem(key);
+    if (typeof key!=="string"||typeof value!=="string") throw new Error("Invalid transaction-local authority row");
+    size+=key.length+value.length; count++;
+  }
+  for (const [key,value] of replacements) {size+=key.length+value.length; count++;}
+  return size<=MAX_GUEST_CHARS&&count<=MAX_GUEST_ROWS;
+}
 
 function decodeRows(snapshot) {
   if (!snapshot || snapshot.quarantined !== false || !Array.isArray(snapshot.rows)) {
@@ -46,10 +68,14 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         const programs = validatePersonalProgramsRow(PROGRAM_KEY, storage.getItem(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
         validatePersonalHistoryRow(HISTORY_KEY, storage.getItem(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
         if (programs.programs.some(item => item.id === program.id)) return { ok: false, error: "Program ID already exists" };
+        if (programs.programs.length>=500) return capacityRefusal();
         programs.programs.push(clone(program));
-        validatePersonalProgramsRow(PROGRAM_KEY, JSON.stringify(programs));
-        storage.setItem(PROGRAM_KEY, JSON.stringify(programs));
-        if (storage.getItem(HISTORY_KEY) === null) storage.setItem(HISTORY_KEY, JSON.stringify(emptyHistory()));
+        const programRow=JSON.stringify(programs), historyRow=storage.getItem(HISTORY_KEY);
+        const replacements=new Map([[PROGRAM_KEY,programRow]]);
+        if (historyRow===null) replacements.set(HISTORY_KEY,JSON.stringify(emptyHistory()));
+        if (!canStagePersonalRows(storage,replacements)) return capacityRefusal();
+        validatePersonalProgramsRow(PROGRAM_KEY,programRow);
+        for (const [key,value] of replacements) storage.setItem(key,value);
         return { ok: true, programId: program.id };
       }
     });
@@ -65,9 +91,11 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         const index = programs.programs.findIndex(item => item.id === program.id);
         if (index < 0) return { ok: false, error: "Saved workout no longer exists on this device" };
         const next = { schema: 1, programs: programs.programs.map((item, itemIndex) => itemIndex === index ? clone(program) : item) };
-        validatePersonalProgramsRow(PROGRAM_KEY, JSON.stringify(next));
+        const programRow=JSON.stringify(next);
+        if (!canStagePersonalRows(storage,new Map([[PROGRAM_KEY,programRow]]))) return capacityRefusal();
+        validatePersonalProgramsRow(PROGRAM_KEY,programRow);
         validatePersonalHistoryRow(HISTORY_KEY, JSON.stringify(history), next);
-        storage.setItem(PROGRAM_KEY, JSON.stringify(next));
+        storage.setItem(PROGRAM_KEY,programRow);
         return { ok: true, programId: program.id };
       }
     });
@@ -81,8 +109,10 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         const history = validatePersonalHistoryRow(HISTORY_KEY, storage.getItem(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
         const next = { schema: 1, attempts: history.attempts.filter(item => item.id !== attempt.id) };
         next.attempts.push(clone(attempt));
+        const historyRow=JSON.stringify(next);
+        if (next.attempts.length>10000||!canStagePersonalRows(storage,new Map([[HISTORY_KEY,historyRow]]))) return capacityRefusal();
         validatePersonalHistoryRecord(next, programs);
-        storage.setItem(HISTORY_KEY, JSON.stringify(next));
+        storage.setItem(HISTORY_KEY,historyRow);
         return { ok: true, attemptId: attempt.id, attemptStatus: attempt.status };
       }
     });
@@ -105,6 +135,8 @@ function tests() {
         if (expectedRevision !== snapshot.revision) return { ok: false, revision: snapshot.revision, error: "Record changed; review again" };
         const map = new Map(snapshot.rows);
         const storage = {
+          get length(){return map.size;},
+          key:index=>[...map.keys()][index]??null,
           getItem: key => map.get(key) ?? null,
           setItem: (key, value) => map.set(String(key), String(value)),
           removeItem: key => map.delete(key)
@@ -190,6 +222,18 @@ function tests() {
     try { invalidResult=await store.saveAttempt(null, invalid, { expectedRevision: afterUpdate.revision }); unknownProgramRejected=invalidResult?.ok===false; }
     catch { unknownProgramRejected=true; }
     test("unknown program references are refused", () => unknownProgramRejected&&directUnknownProgramRejected);
+    const existingRows=new Map([["bfit-existing", "x".repeat(MAX_GUEST_CHARS-100)]]);
+    const enumerable={get length(){return existingRows.size;},key:index=>[...existingRows.keys()][index]??null,getItem:key=>existingRows.get(key)??null};
+    test("aggregate capacity refusal accounts for other existing record families",()=>!canStagePersonalRows(enumerable,new Map([[PROGRAM_KEY,"x".repeat(100)]])));
+    test("replacing a row counts the replacement only once",()=>canStagePersonalRows(enumerable,new Map([["bfit-existing","x"]])));
+    test("a Personal row above its limit is refused before staging",()=>!canStagePersonalRows(enumerable,new Map([[PROGRAM_KEY,"x".repeat(MAX_PERSONAL_ROW_CHARS+1)]])));
+    const large=clone(program);large.id=idFactory();large.name="Capacity fixture";
+    large.source.notes=Array.from({length:860},(_,index)=>({sourceBlock:index,style:null,text:"x".repeat(8192)}));
+    const beforeLimit=await authority.inspectAuthority(null);
+    const refused=await store.saveProgram(null,large,{expectedRevision:beforeLimit.snapshot.revision});
+    const afterLimit=await authority.inspectAuthority(null);
+    test("capacity exhaustion is a normal refusal with unchanged revision and rows",()=>refused.ok===false&&/capacity reached/i.test(refused.error)&&JSON.stringify(beforeLimit.snapshot)===JSON.stringify(afterLimit.snapshot));
+    test("previous saved workouts and history remain readable after capacity refusal",()=>afterLimit.status==="ready"&&!afterLimit.snapshot.quarantined);
     return results;
   });
 }
