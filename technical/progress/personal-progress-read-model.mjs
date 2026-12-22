@@ -125,7 +125,7 @@ function personalRows(observed,index,start,end){
  }
  result.dates=[...dates].sort();
  result.programs=[...programCounts.values()].sort((a,b)=>a.name.localeCompare(b.name));
- result.exercises=[...groups.values()].map(g=>({...g,recent:g.recent.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).slice(0,20),loads:[...g.loads.values()].map(({byReps,...l})=>({...l,series:[...byReps].map(([reps,points])=>({reps,points:[...points].sort(([a],[b])=>a.localeCompare(b)).map(([date,load])=>({date,load}))})).filter(s=>s.points.length>=2).sort((a,b)=>b.points.length-a.points.length||a.reps-b.reps).slice(0,10)}))})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
+ result.exercises=[...groups.values()].map(g=>({...g,recent:g.recent.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).slice(0,20),loads:[...g.loads.values()].map(({byReps,...l})=>({...l,bestByReps:[...byReps].map(([reps,points])=>{const best=[...points].reduce((a,b)=>b[1]>a[1]||b[1]===a[1]&&b[0]<a[0]?b:a);return {reps,date:best[0],load:best[1]};}).sort((a,b)=>a.reps-b.reps),series:[...byReps].map(([reps,points])=>({reps,points:[...points].sort(([a],[b])=>a.localeCompare(b)).map(([date,load])=>({date,load}))})).filter(s=>s.points.length>=2).sort((a,b)=>b.points.length-a.points.length||a.reps-b.reps).slice(0,10)}))})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
  const counts=map=>[...map].map(([name,sets])=>({name,sets})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
  result.muscles=counts(muscles);result.secondaryMuscles=counts(secondaryMuscles);
  result.typed.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt));

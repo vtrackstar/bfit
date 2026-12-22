@@ -19,7 +19,7 @@ const lb=makeProgram("Strength pounds","lb"),kg=makeProgram("Strength kilos","kg
 mixed.source.enginePlan=createWorkoutEnginePlan({name:mixed.name,sessions:[{label:"Mixed",movements:[
  {name:"Goblet Squat",kind:"strength",prescription:{sets:1,reps:8,load:{value:20,unit:"lb"}}},
  {name:"Sprint",kind:"sprint",prescription:{sets:1,distance:{value:20,unit:"m"}}},
- {name:"Sprint timed",kind:"sprint",prescription:{sets:1,distance:{value:20,unit:"m"},time:{value:3.25,unit:"sec"}}},
+ {name:"Running Acceleration",kind:"sprint",prescription:{sets:1,distance:{value:20,unit:"m"},time:{value:3.25,unit:"sec"}}},
  {name:"Isometric hold",kind:"isometric",prescription:{sets:1,hold:{value:30,unit:"sec"}}},
  {name:"Jump contacts",kind:"plyometric",prescription:{sets:1,contacts:5}},
  {name:"Mobility practice",kind:"other",prescription:{protocol:"Fictional self-paced mobility practice"}}
@@ -42,7 +42,7 @@ for(let d=0;d<120;d++){
   const item=run.queue.items[k];const opts={recordedAt:stamp(d,20+k)};
   if(item.movementName==="Mobility practice"){await completePersonalEngineWorkItem(run,"Completed as written",opts);continue;}
   let actual;
-  if(item.measure==="distance-and-time")actual={distance:{value:20,unit:item.target.distance.unit},time:{value:3.27,unit:item.target.time.unit}};
+  if(item.measure==="distance-and-time")actual={distance:{value:d%7===0?25:20,unit:item.target.distance.unit},time:{value:d%7===0?4.1:(327-d%5)/100,unit:item.target.time.unit}};
   else if(item.measure==="reps")actual={value:8,load:{value:20,unit:"lb"}};
   else actual={value:typeof item.target==="number"?item.target:item.target.value,unit:typeof item.target==="number"?null:item.target.unit};
   await recordPersonalEngineResult(run,actual,opts);
@@ -55,14 +55,15 @@ const before=JSON.stringify(observed),start=performance.now(),month=derivePerson
 assert.equal(month.status,"ready");assert.equal(month.completed,60);assert.equal(month.nativeSets,120);assert.equal(month.dates.length,30);assert.equal(month.coverage.matched,60);assert.equal(month.coverage.ambiguous,30);assert.equal(month.coverage.unmatched,30);
 assert.equal(month.typedResults,30*6);assert.equal(month.unmeasured,30);assert.equal(month.typed.length,100);
 const g=month.exercises.find(x=>x.reference==="BFIT-00001");assert.equal(g.sets,60);assert.equal(g.reps,480);assert.equal(g.loads.length,2);
-for(const l of g.loads){const e=totals.get(l.unit);assert.equal(l.sets,e.sets);assert.equal(l.volume,e.volume);assert.equal(l.highest,e.high);assert.equal(l.series[0].reps,8);assert.equal(l.series[0].points.length,15);}
+for(const l of g.loads){const e=totals.get(l.unit);assert.equal(l.sets,e.sets);assert.equal(l.volume,e.volume);assert.equal(l.highest,e.high);assert.equal(l.series[0].reps,8);assert.equal(l.series[0].points.length,15);assert.equal(l.bestByReps[0].reps,8);assert.equal(l.bestByReps[0].load,e.high);}
 const primary=catalog.entries.find(x=>x.id==="BFIT-00001").muscles_primary;
 assert.deepEqual(month.muscles.map(x=>x.name).sort(),[...new Set(primary)].sort());for(const x of month.muscles)assert.equal(x.sets,90);
 assert.equal(month.typedStrengthSets,30);assert.equal(month.typedMuscleCoverage.matched,30);
 const secondary=catalog.entries.find(x=>x.id==="BFIT-00001").muscles_secondary.filter(x=>!primary.includes(x));
 assert.deepEqual(month.secondaryMuscles.map(x=>x.name).sort(),[...new Set(secondary)].sort());for(const x of month.secondaryMuscles)assert.equal(x.sets,90);
 const sprint=month.typed.find(x=>x.name==="Sprint");assert.deepEqual(sprint.values,[{label:"distance",value:20,unit:"m"}]);
-const timed=month.typed.find(x=>x.name==="Sprint timed");assert.ok(timed.values.some(x=>x.label==="time"&&x.value===3.27));
+const timed=month.typed.find(x=>x.name==="Running Acceleration");assert.equal(timed.reference,"BFIT-00187");assert.ok(timed.values.some(x=>x.label==="time"&&x.value===4.1));
+assert.equal(month.comparableResults.length,2);const twenty=month.comparableResults.find(x=>x.distance===20),twentyFive=month.comparableResults.find(x=>x.distance===25);assert.equal(twenty.time,3.23);assert.equal(twentyFive.time,4.1);assert.equal(twenty.count+twentyFive.count,30);assert.equal(twenty.reference,"BFIT-00187");
 const strength=month.typed.find(x=>x.name==="Goblet Squat");assert.ok(strength.values.some(x=>x.label==="reps"&&x.value===8));assert.ok(strength.values.some(x=>x.label==="load"&&x.value===20&&x.unit==="lb"));assert.equal(strength.reference,"BFIT-00001");
 assert.deepEqual(structuredValues({value:0,unit:null},"contacts"),[{label:"contacts",value:0,unit:"contacts"}]);assert.deepEqual(structuredValues({value:12,unit:"s",recovery:{value:3,unit:"min"}},"interval"),[{label:"interval",value:12,unit:"s"},{label:"recovery",value:3,unit:"min"}]);
 assert.deepEqual(structuredValues(null,"duration"),[]);assert.deepEqual(structuredValues({value:-1,unit:"m"},"distance"),[]);

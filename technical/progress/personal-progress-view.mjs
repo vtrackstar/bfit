@@ -58,6 +58,7 @@ function renderTraining(host,t,catalog,filter=null){
    if(g.last)p(d,"Latest set: "+g.last.reps+" reps"+(g.last.load!==null?" at "+g.last.load+" "+g.last.unit+" ("+g.last.basis+", "+g.last.side+")":""));
    if(g.match==="changed-identity")p(d,"The saved movement label has changed. Earlier results may refer to its prior exercise.");
    for(const l of g.loads){p(d,"Highest logged load in this period: "+number(l.highest)+" "+l.unit+" · "+l.basis+" · "+l.side+"; load × repetitions: "+number(l.volume)+" "+l.unit+"·reps ("+l.sets+" sets)");
+    const bests=details(d,"Best recorded loads by repetition count");for(const b of l.bestByReps.slice(0,20))p(bests,b.reps+" reps: "+number(b.load)+" "+l.unit+" on "+b.date+" · "+l.basis+" · "+l.side);if(l.bestByReps.length>20)p(bests,"More repetition counts are available in workout history.");
     for(const series of l.series){const trend=details(d,series.reps+" reps · comparable recorded loads · "+l.unit+" · "+l.basis+" · "+l.side);
      const best=series.points.reduce((a,b)=>b.load>a.load?b:a);p(trend,"Best recorded at "+series.reps+" reps: "+number(best.load)+" "+l.unit+" on "+best.date+". Highest logged load on each recorded day at the same repetition count. This is not a measured strength gain.");
      bars(trend,series.points.map(x=>({label:x.date,value:x.load,text:number(x.load)+" "+l.unit})));
