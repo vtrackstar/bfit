@@ -47,7 +47,7 @@ export function transition(raw,owner,expectedBundleRevision,command,{today,catal
  if(s.revision!==expectedBundleRevision||s.revision>=Number.MAX_SAFE_INTEGER)fail("stale");
  if(!command||typeof command!=="object")fail("command");
  if(command.type==="diary"||command.type==="diary-with-library"){
-  const diary=applyDiary(s.nutrition.diary,s.nutrition.diary.revision,command.action);
+  const diary=applyDiary(s.nutrition.diary,s.nutrition.diary.revision,command.action,{today});
   if(command.type==="diary-with-library"){
    if(!Array.isArray(command.customFoods)||!Array.isArray(command.recipes))fail("library");
    s.nutrition=pruneLibrary(s.nutrition,validateEnvelope({...s.nutrition,diary,customFoods:command.customFoods,recipes:command.recipes},owner));

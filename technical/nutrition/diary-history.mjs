@@ -9,12 +9,12 @@ const checkDate=x=>{
 export function history(raw,end,today,days=7){
  const last=checkDate(end),now=checkDate(today);
  if(last>now||!Number.isInteger(days)||days<1||days>31)throw Error("invalid-range");
- const s=normalize(raw),rows=[],byDate=new Map();
+ const s=normalize(raw),rows=[],byDate=new Map(),confirmed=new Set(s.confirmedDays??[]);
  for(const entry of s.entries){let items=byDate.get(entry.date);if(!items){items=[];byDate.set(entry.date,items);}items.push(entry.item);}
  for(let i=days-1;i>=0;i--){
   const date=new Date(last-i*86400000).toISOString().slice(0,10);checkDate(date);
   const items=byDate.get(date)??[],count=items.length;
-  rows.push({date,entryCount:count,summary:s.showNumbers&&count?summarize(items):null});
+  rows.push({date,entryCount:count,confirmed:confirmed.has(date),summary:s.showNumbers&&count?summarize(items):null});
  }
  return {start:rows[0].date,end,daysWithEntries:rows.filter(r=>r.entryCount>0).length,rows};
 }
@@ -22,11 +22,11 @@ export function history(raw,end,today,days=7){
  // Known values for logged foods do not establish complete daily intake.
 export function periodOverview(report){
  const logged=report.rows.filter(r=>r.entryCount>0);
- const visible=logged.filter(r=>r.summary!==null);
- const metrics=visible.length?Object.fromEntries(Object.keys(visible[0].summary.nutrients).map(key=>{
-  const complete=visible.filter(r=>r.summary.nutrients[key].total!==null);
-  const days=complete.length;
-  return [key,{days,average:days?complete.reduce((sum,r)=>sum+r.summary.nutrients[key].total,0)/days:null}];
- })):null;
- return {days:report.rows.length,loggedDays:logged.length,entryCount:logged.reduce((sum,r)=>sum+r.entryCount,0),metrics};
+ const confirmed=logged.filter(r=>r.confirmed===true);
+ const metricsFor=rows=>{const visible=rows.filter(r=>r.summary!==null);return visible.length?Object.fromEntries(Object.keys(visible[0].summary.nutrients).map(key=>{
+  const known=visible.filter(r=>r.summary.nutrients[key].total!==null);
+  const days=known.length;
+  return [key,{days,average:days?known.reduce((sum,r)=>sum+r.summary.nutrients[key].total,0)/days:null}];
+ })):null;};
+ return {days:report.rows.length,loggedDays:logged.length,confirmedDays:confirmed.length,entryCount:logged.reduce((sum,r)=>sum+r.entryCount,0),metrics:metricsFor(logged),confirmedMetrics:metricsFor(confirmed)};
 }

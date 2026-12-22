@@ -5,10 +5,10 @@ import {createHash} from "node:crypto";
 import {gzipSync} from "node:zlib";
 const pinned={
 "assets/bfit-design.css":"094a213976ef1ebf7d94d399d717dbd99b463032",
-"technical/nutrition/diary-preview.html":"3ef9b9768acebc4e2dc0fa9dec4ea2465dd0ce08",
-"technical/nutrition/diary-preview.mjs":"911a3aeba2f79c930f27a0e4f67c06cd4989480c",
-"technical/nutrition/diary-core.mjs":"ae44c3e7a9d0354deaec1946be021462dd3ca5ff",
-"technical/nutrition/diary-history.mjs":"7e95af084ac28e73f3e084d7dd87016f34f392d9",
+"technical/nutrition/diary-preview.html":"7beca88745581a9ba21b479cba64acf3fd0997ea",
+"technical/nutrition/diary-preview.mjs":"66d2393a6edfb66799d6df043ca7ad4b4bd69cac",
+"technical/nutrition/diary-core.mjs":"bc041b047166b42f71f9c70e6c28ebd19fb533cf",
+"technical/nutrition/diary-history.mjs":"1c40f6ccf6a7cfed4ba86272303ddcdcdb0fac93",
 "technical/nutrition/nutrition-core.mjs":"012b013caf83899b002720fc4c52aa985c112b6d",
 "technical/nutrition/habit-preview.html":"58530d8975f9906f7364d14919739a02d42f7438",
 "technical/nutrition/habit-preview.mjs":"eefeb9fd384b60adf010f80096a99e829b2a61f9",

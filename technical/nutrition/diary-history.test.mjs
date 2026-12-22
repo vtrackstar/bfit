@@ -55,5 +55,5 @@ console.log("13 nutrition history assertions passed");
 const overview=periodOverview(h);
 assert.equal(overview.loggedDays,2);assert.equal(overview.entryCount,3);assert.deepEqual(overview.metrics.kcal,{days:1,average:100});assert.deepEqual(overview.metrics.carbs_g,{days:0,average:null});
 assert.equal(periodOverview(history({...s,showNumbers:false},day,day)).metrics,null);
-assert.deepEqual(periodOverview(history(empty(),day,day,30)),{days:30,loggedDays:0,entryCount:0,metrics:null});
+assert.deepEqual(periodOverview(history(empty(),day,day,30)),{days:30,loggedDays:0,confirmedDays:0,entryCount:0,metrics:null,confirmedMetrics:null});
 console.log("Period coverage and hidden numeric preference passed");
