@@ -60,6 +60,9 @@ try {
     assert.ok(await page.locator('.foundation-editorial-shortcut').isVisible(),'home workout shortcut');
     assert.equal(await page.locator('.foundation-editorial-workout').isVisible(),false,'no duplicate workout shortcut on home');
     assert.equal(await page.locator('.foundation-editorial-tools').getAttribute('open'),null);
+    assert.equal(await page.locator('#guide-contents a[href="#full-guide"]').isVisible(),false,'full guide utility collapsed');
+    assert.equal(await page.getByLabel('Show fitness term definitions').isVisible(),false,'glossary setting collapsed');
+    assert.equal(await page.locator('#guide-contents [data-book-print]').isVisible(),false,'print utility collapsed');
     assert.equal(await page.locator('#guide-contents a[href="#calorie-estimate"]').isVisible(),false);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Foundation entry reflow');
     await page.locator('#guide-contents .experience-primary').click();
@@ -109,7 +112,8 @@ try {
      assert.equal(await workoutLink.getAttribute('href'),'#book-chapter-3');
      assert.ok(await workoutLink.isVisible(),'workout shortcut remains available while reading');
      assert.ok((await workoutLink.boundingBox()).height>=44,'workout shortcut touch target');
-     await page.screenshot({path:'qa-screenshots/free-guides/foundation-'+hash.slice(1)+'-'+width+'.png',fullPage:true});
+     await page.locator('.week-table:visible').evaluateAll((tables,width)=>{if(width>640)return;for(const region of tables){const table=region.querySelector('table');if(!table||table.getBoundingClientRect().width<480||getComputedStyle(region).overflowX!=='auto'||region.scrollWidth<=region.clientWidth)throw Error('Narrow Foundation table must scroll without compressing columns');if(!region.previousElementSibling?.classList.contains('foundation-table-hint'))throw Error('Missing table scroll hint');if(getComputedStyle(table.querySelector('th')).overflowWrap!=='normal')throw Error('Fragmented table words');}},width);
+    await page.screenshot({path:'qa-screenshots/free-guides/foundation-'+hash.slice(1)+'-'+width+'.png',fullPage:true});
     }
     const choice=page.locator(hash+' .book-choice a');
     const options=await choice.evaluateAll(as=>as.map(a=>a.hash));
@@ -119,7 +123,11 @@ try {
      if(await page.locator(option).getAttribute('data-book-option')!==null)assert.equal(await page.locator(hash+' [data-book-option]:visible').count(),1,'only selected example article');
      assert.ok(await page.locator(hash+' .book-choice a[href="'+option+'"]').getAttribute('aria-current'));
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' option overflow '+width);
-     if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count())await page.screenshot({path:'qa-screenshots/free-guides/foundation-example-'+option.slice(1)+'-'+width+'.png',fullPage:true});
+     if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
+      await page.locator('.week-table:visible').evaluateAll((tables,width)=>{if(width>640)return;for(const region of tables){const table=region.querySelector('table');if(!table||table.getBoundingClientRect().width<480||getComputedStyle(region).overflowX!=='auto'||region.scrollWidth<=region.clientWidth)throw Error('Narrow Foundation table must scroll without compressing columns');if(!region.previousElementSibling?.classList.contains('foundation-table-hint'))throw Error('Missing table scroll hint');if(getComputedStyle(table.querySelector('th')).overflowWrap!=='normal')throw Error('Fragmented table words');}},width);
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:'qa-screenshots/free-guides/foundation-example-'+option.slice(1)+'-'+width+'.png',fullPage:true});
+     }
     }
     if(width===390&&hash===links[0])await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-chapter.png',fullPage:false});
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
@@ -174,6 +182,8 @@ try {
    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
    await page.locator('[data-book-safety-directory]').click();await page.locator('#manual-safety select').waitFor();
    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
+   const utilityDisclosure=page.locator('[data-book-utility-disclosure]');
+   if(await utilityDisclosure.count()&&await utilityDisclosure.getAttribute('open')===null)await utilityDisclosure.locator('summary').click();
    await page.locator('#guide-contents a[href="#full-guide"]').click();await page.locator('#full-guide').waitFor();
    assert.equal(await page.locator('[data-book-chapter]:visible').count(),await page.locator('[data-book-chapter]').count(),'explicit full-guide mode');
    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
@@ -273,7 +283,10 @@ try {
   const term=p.locator('#mobility-methods-example a[data-bfit-term="eccentric"]');await term.click();
   await p.getByRole('button',{name:'Close definition'}).waitFor();await p.keyboard.press('Escape');
   assert.equal(await p.locator('.bfit-ref-panel').count(),0);assert.ok(await term.evaluate(el=>document.activeElement===el));
-  await p.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await p.getByLabel('Show fitness term definitions').waitFor({state:'visible'});
+  await p.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+  const glossaryHost=p.locator('[data-book-utility-disclosure]');
+  if(await glossaryHost.count()&&await glossaryHost.getAttribute('open')===null)await glossaryHost.locator('summary').click();
+  await p.getByLabel('Show fitness term definitions').waitFor({state:'visible'});
   await p.getByLabel('Show fitness term definitions').uncheck();
   await p.goto(root+'/guides/mobility/example-week.html#mobility-methods-example');assert.equal(await term.getAttribute('tabindex'),'-1');
   assert.deepEqual(errors,[],'optional value features runtime errors');await ctx.close();
