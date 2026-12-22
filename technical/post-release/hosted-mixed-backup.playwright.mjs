@@ -4,19 +4,34 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { chromium, webkit } from "playwright";
+import { resolve, sep } from "node:path";
 import { decryptPortableMigrationBundle } from "../personal-migration/encrypted-portable-migration.mjs";
 import { inspectPortableMigrationBundle } from "../personal-migration/portable-migration.mjs";
 
 const origin="https://bfit-app.trainwithbfit.workers.dev";
 const base=origin+"/bfit/app/";
-const expectedSeal="74b33d2cd38e3f9ee36b6285a5384969090dcb1a90053131a7ea3b51b0553e0b";
+const parentSeal="74b33d2cd38e3f9ee36b6285a5384969090dcb1a90053131a7ea3b51b0553e0b";
+const reviewRoot=process.env.BFIT_BACKUP_REVIEW_ROOT?resolve(process.env.BFIT_BACKUP_REVIEW_ROOT):null;
+const expectedSeal=reviewRoot?process.env.BFIT_BACKUP_REVIEW_SEAL:parentSeal;
+assert.match(expectedSeal,/^[a-f0-9]{64}$/);
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const browserName=process.env.BFIT_IMPORT_BROWSER==="webkit"?"webkit":"chromium";
-const report={browser:browserName,expectedSeal,stage:"initial",passed:false,restoreTested:false};
+const report={browser:browserName,mode:reviewRoot?"isolated-package-review":"live-host",expectedSeal,stage:"initial",passed:false,restoreTested:false};
 const out="artifacts/hosted-mixed-backup";
 mkdirSync(out,{recursive:true});
 const browser=await (browserName==="webkit"?webkit:chromium).launch({headless:true,timeout:20000});
-const context=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},serviceWorkers:"allow"});
+const context=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},serviceWorkers:reviewRoot?"block":"allow"});
+// Serve only exact packaged bytes in a disposable browser context. No request
+// escapes to the production host or another origin during candidate review.
+if(reviewRoot)await context.route("**/*",async route=>{
+ const u=new URL(route.request().url());
+ if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
+ const path=resolve(reviewRoot,decodeURIComponent(u.pathname.slice("/bfit/app/".length)));
+ if(!path.startsWith(reviewRoot+sep))return route.abort();
+ const ext=path.split(".").pop();
+ const type=({html:"text/html",js:"text/javascript",mjs:"text/javascript",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp"})[ext]??"application/octet-stream";
+ try{await route.fulfill({status:200,contentType:type,body:readFileSync(path)});}catch{await route.fulfill({status:404,body:"Not found"});}
+});
 const page=await context.newPage();
 page.setDefaultTimeout(20000);
 const goto=async path=>{
@@ -25,6 +40,7 @@ const goto=async path=>{
  assert.equal(new URL(page.url()).origin,origin);
 };
 const seal=async()=>{
+ if(reviewRoot)return hash(readFileSync(resolve(reviewRoot,"app/package-inventory.json")));
  const response=await context.request.get(base+"app/package-inventory.json",{headers:{"Cache-Control":"no-cache"}});
  assert.equal(response.status(),200);
  return hash(await response.body());
