@@ -1,10 +1,9 @@
 // Read-only review. Never imports IndexedDB, writes records, or admits restore.
-import { inspectPortableMigrationBundle, sha256, canonicalJson } from "./portable-migration.mjs";
+import { inspectPortableMigrationBundle, sha256 } from "./portable-migration.mjs";
 import { decryptPortableMigrationBundle } from "./encrypted-portable-migration.mjs";
 
 const AUTH="legacy.indexeddb.bfit-guest-records-v1.authority";
 const exact=(v,keys)=>v && typeof v==="object" && !Array.isArray(v) && Object.keys(v).sort().join(",")===keys.slice().sort().join(",");
-const same=(a,b)=>canonicalJson(a)===canonicalJson(b);
 const knownSidecars=new Set(["authority-admission-v1","authority-external-conflict-v1"]);
 const receiptPrefix="bfit-fixture-receipt:";
 const hold=(reason)=>({ready:false,restoreAuthorized:false,reason,insertCount:0,unchangedCount:0,conflicts:[],deferred:[],reviewDigest:null});
@@ -31,23 +30,27 @@ export async function reviewAuthorityBackup(bundle,{targetOrigin,destination,val
   // Sidecar admission is destination-specific, never transferred. All other
   // exported collections are explicitly deferred, not silently discarded.
   const deferred=source.records.filter(r=>r.collection!==AUTH).map(r=>({collection:r.collection,id:r.id}));
+  const excludedAdmissionCount=auth.filter(r=>r.payload.key==="authority-admission-v1").length;
+  let insertedReceiptCount=0;
   const rows=new Map(target.rows), conflicts=[];let unchangedCount=0,insertCount=0;
   for(const [key,value] of incoming.rows){
     if(rows.has(key)){
       if(rows.get(key)===value)unchangedCount++;
       else conflicts.push({key,reason:"same-row-different-content"});
-    }else if(key.startsWith(receiptPrefix)){
-      deferred.push({collection:AUTH,id:key});
     }else{
+      // Preserve historical idempotency receipts, not just visible workout data.
+      // Receipt revisions remain valid because the proposed revision exceeds both snapshots.
+      if(key.startsWith(receiptPrefix))insertedReceiptCount++;
       rows.set(key,value);insertCount++;
     }
   }
-  if(target.revision===Number.MAX_SAFE_INTEGER)return hold("destination-revision-exhausted");
-  const candidate={schema:1,revision:target.revision+1,quarantined:false,rows:[...rows]};
+  const baselineRevision=Math.max(target.revision,incoming.revision);
+  if(baselineRevision===Number.MAX_SAFE_INTEGER)return hold("destination-revision-exhausted");
+  const candidate={schema:1,revision:baselineRevision+1,quarantined:false,rows:[...rows]};
   let semanticValid=false;
   if(!conflicts.length){try{validateSnapshot(candidate);semanticValid=true;}catch{}}
   const ready=semanticValid&&!conflicts.length&&!deferred.length;
-  const result={ready,restoreAuthorized:false,reason:conflicts.length?"conflicts":deferred.length?"deferred-records":!semanticValid?"invalid-combined-snapshot":"review-only",insertCount,unchangedCount,conflicts,deferred,sourceRevision:incoming.revision,destinationRevision:target.revision,semanticValid,reviewDigest:await sha256({sourceDigest:source.integrity.digest,destinationDigest:await sha256(target),candidateDigest:await sha256(candidate)})};
+  const result={ready,restoreAuthorized:false,reason:conflicts.length?"conflicts":deferred.length?"deferred-records":!semanticValid?"invalid-combined-snapshot":"review-only",insertCount,unchangedCount,insertedReceiptCount,excludedAdmissionCount,proposedRevision:candidate.revision,conflicts,deferred,sourceRevision:incoming.revision,destinationRevision:target.revision,semanticValid,reviewDigest:await sha256({policy:"authority-insert-only-v2",sourceDigest:source.integrity.digest,destinationDigest:await sha256(target),candidateDigest:await sha256(candidate)})};
   return result;
 }
 export async function reviewEncryptedAuthorityBackup(envelope,passphrase,options){
