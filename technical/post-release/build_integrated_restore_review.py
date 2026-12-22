@@ -7,6 +7,7 @@ W="install-worker.js"
 I="install/download-info.json"
 R="runtime/guest-record-authority.mjs"
 H="app/data-transfer.html"
+L="exercise-library/index.html"
 P="technical/personal-migration/"
 PINS={
  "normal":("41d74ff374e657cbb25a62d936e66cef7bd34f35a10033941ca6d91e6541af9a",231,176),
@@ -58,16 +59,24 @@ def build(source,output,mode):
   p.write_bytes(pathlib.Path(name).read_bytes())
  html=(source/H).read_text()
  assert html.count("</main>")==1
+ stale="This first step backs up and verifies data from your current BFit browser. Importing into another host will be enabled only after the destination storage and restore process are qualified. Your current app and records remain unchanged."
+ assert html.count(stale)==1
+ html=html.replace(stale,"Keep your encrypted backup and passphrase in separate safe places. You can review a backup from this BFit app address on another device. Different or unsupported records require review; existing records will not be overwritten.")
  # Link only within the private review package; no public admission.
  (output/H).write_text(html.replace("</main>",'<section class="panel"><h2>Review and restore a backup</h2><p>Add compatible saved records without overwriting existing ones.</p><a href="../technical/personal-migration/restore-review.html">Review a backup for restoration</a></section></main>'))
- changed={R,H,W,I,M}
+ library=(source/L).read_text()
+ assert library.count("</head>")==1 and "Choosing a replacement exercise" in library
+ css="<style id=\"bfit-library-touch-targets\">main details>summary, #retry, #reset{box-sizing:border-box;min-height:44px} main details>summary{padding-block:8px}</style>"
+ assert "bfit-library-touch-targets" not in library
+ (output/L).write_text(library.replace("</head>",css+"</head>"))
+ changed={R,H,L,W,I,M}
  def row(path):
   b=(output/path).read_bytes()
   return {"path":path,"bytes":len(b),"sha256":sha(b)}
  def replace(entries,paths):
   return [row(r["path"]) if r["path"] in paths else r for r in entries]
- assert {R,H} <= {r["path"] for r in cohort["entries"]}
- cohort["entries"]=replace(cohort["entries"],{R,H})+[row(p) for p in NEW]
+ assert {R,H,L} <= {r["path"] for r in cohort["entries"]}
+ cohort["entries"]=replace(cohort["entries"],{R,H,L})+[row(p) for p in NEW]
  cohort["entries"].sort(key=lambda r:r["path"])
  cohort["id"]=sha(compact(cohort["entries"]))
  (output/W).write_bytes(b"const COHORT="+compact(cohort)+b";\n"+rest)
