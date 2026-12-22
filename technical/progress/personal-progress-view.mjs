@@ -33,8 +33,15 @@ function nutritionBasics(host,n){
  if(!n.overview.loggedDays&&!n.habits.done)p(s,"No food or completed habit check-ins in this period.");
  link(s,"Open nutrition","../nutrition/full-session-preview.html");
 }
-function renderTraining(host,t,catalog){
- trainingBasics(host,t);if(t.status!=="ready")return;
+function renderTraining(host,t,catalog,filter=null){
+ if(filter){
+  const s=section(host,"Exercise history from library","Showing saved results that match this exact library reference.");link(s,"Return to exercise instructions","../exercise-library/index.html#"+filter);link(s,"Show all progress","./index.html#progress");
+  if(t.status!=="ready"){problem(s,"Training",t.status);return;}
+  const exercises=t.exercises.filter(g=>g.reference===filter),typed=t.typedByExercise[filter];
+  if(!exercises.length&&!typed){p(s,"No reliably matched results for this exercise in the selected period.");return;}
+  t={...t,exercises,typed:typed?.recent??[],typedResults:typed?.count??0,comparableResults:t.comparableResults.filter(x=>x.reference===filter)};
+ }else{trainingBasics(host,t);if(t.status!=="ready")return;}
+ if(!filter){
  if(t.active||t.nativeSets||t.typedResults||t.skipped){
   const s=section(host,"Recorded workout details");
   if(t.active)p(s,t.active+" in-progress workout"+(t.active===1?"":"s"));
@@ -44,6 +51,7 @@ function renderTraining(host,t,catalog){
   if(t.unmeasured)p(s,t.unmeasured+" structured results without a numeric measurement");
  }
  if(t.programs.length){const s=section(host,"By program");for(const g of t.programs){const a=el("div");a.append(el("h3",g.name));p(a,[g.completed?g.completed+" completed":null,g.partial?g.partial+" partial":null,g.active?g.active+" in progress":null].filter(Boolean).join(" · "));s.append(a);}}
+ }
  if(t.exercises.length){
   const s=section(host,"Exercise history","Actual recorded repetitions and loads. Different load units, implement bases and sides remain separate.");
   for(const g of t.exercises){const d=details(s,g.name+" · "+g.sets+" sets");p(d,g.reps+" recorded repetitions");if(g.reference)link(d,"View exercise in library","../exercise-library/index.html#"+g.reference);if(g.match!=="matched")p(d,"Library reference not confirmed: "+g.match.replaceAll("-"," ")+".");
@@ -51,7 +59,7 @@ function renderTraining(host,t,catalog){
    if(g.match==="changed-identity")p(d,"The saved movement label has changed. Earlier results may refer to its prior exercise.");
    for(const l of g.loads){p(d,"Highest logged load in this period: "+number(l.highest)+" "+l.unit+" · "+l.basis+" · "+l.side+"; load × repetitions: "+number(l.volume)+" "+l.unit+"·reps ("+l.sets+" sets)");
     for(const series of l.series){const trend=details(d,series.reps+" reps · comparable recorded loads · "+l.unit+" · "+l.basis+" · "+l.side);
-     p(trend,"Highest logged load on each recorded day at the same repetition count. This is not a measured strength gain.");
+     const best=series.points.reduce((a,b)=>b.load>a.load?b:a);p(trend,"Best recorded at "+series.reps+" reps: "+number(best.load)+" "+l.unit+" on "+best.date+". Highest logged load on each recorded day at the same repetition count. This is not a measured strength gain.");
      bars(trend,series.points.map(x=>({label:x.date,value:x.load,text:number(x.load)+" "+l.unit})));
     }
    }
@@ -60,7 +68,7 @@ function renderTraining(host,t,catalog){
    if(g.sets>g.recent.length)p(recent,"Open your workout history to see all recorded sets.");
   }
  }
- if(t.nativeSets||t.typedStrengthSets){
+ if(!filter&&(t.nativeSets||t.typedStrengthSets)){
   const s=section(host,"Primary muscle references","Counts of matched recorded resistance repetition sets from native and structured workouts. A set can reference several muscles; these are not percentages or estimates of muscle growth. Secondary references are shown separately.");
   if(catalog!=="ready")p(s,"Exercise metadata is unavailable. No muscle attribution has been inferred.");
   else if(t.muscles.length){const d=details(s,"View muscle references");bars(d,t.muscles.map(m=>({label:m.name,value:m.sets,text:m.sets+" set"+(m.sets===1?"":"s")})));}
@@ -69,6 +77,11 @@ function renderTraining(host,t,catalog){
   if(t.nativeSets)p(s,(t.coverage.matched??0)+" of "+t.nativeSets+" repetition sets have a unique exact library-name or alias match. Unmatched, ambiguous and changed exercise identities are excluded from muscle counts.");
   if(t.typedStrengthSets)p(s,(t.typedMuscleCoverage.matched??0)+" of "+t.typedStrengthSets+" structured resistance repetition sets have a unique recorded exercise match.");
   link(s,"Find an exercise","../exercise-library/index.html");
+ }
+ if(t.comparableResults.length){
+  const s=section(host,"Comparable sprint results","Fastest recorded time at the same distance and source workout prescription, with the same time unit. Timing method and conditions may still differ.");
+  const d=details(s,"View fastest recorded times");for(const x of t.comparableResults.slice(0,100))p(d,x.name+" · "+x.program+" · "+x.distance+" "+x.distanceUnit+": "+x.time+" "+x.timeUnit+" on "+x.date+" ("+x.count+" comparable results)");
+  if(t.comparableResults.length>100)p(d,"More results are available in workout history.");
  }
  if(t.typed.length){
   const s=section(host,"Recent timed, distance and other structured results","Actual results are shown in their original units, not combined into one score.");
@@ -105,14 +118,15 @@ function renderNutrition(host,n,end){
 export function renderUnifiedProgress(host,periods,controls,renderGuides=()=>{}){
  const nav=el("div");nav.className="progress-subnav";nav.setAttribute("role","group");nav.setAttribute("aria-label","Progress views");host.append(nav);
  const rangeLabel=el("label","Date range"),range=el("select");range.id="unified-progress-range";rangeLabel.htmlFor=range.id;
- for(const [value,label] of [[7,"Last 7 days"],[30,"Last 30 days"]]){const o=el("option",label);o.value=String(value);range.append(o);}host.append(rangeLabel,range);
+ for(const [value,label] of [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]]){const o=el("option",label);o.value=String(value);range.append(o);}host.append(rangeLabel,range);
  const panel=el("div");panel.id="unified-progress-panel";host.append(panel);
- let selected="Basics";const buttons=["Basics","Training","Nutrition"].map(label=>{const b=el("button",label);b.type="button";b.dataset.progressView=label;b.onclick=()=>{selected=label;draw();};nav.append(b);return b;});
+ const filter=/^#progress\/(BFIT-\d{5})$/.exec(location.hash)?.[1]??null;
+ let selected=filter?"Training":"Basics";if(filter&&periods[90])range.value="90";const buttons=["Basics","Training","Nutrition"].map(label=>{const b=el("button",label);b.type="button";b.dataset.progressView=label;b.onclick=()=>{selected=label;draw();};nav.append(b);return b;});
  function draw(){for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.progressView===selected));panel.replaceChildren();const data=periods[range.value];
   if(!data){p(panel,"Progress records are unavailable. Check your saved records before retrying.");return;}
   p(panel,data.start+" to "+data.end);
   if(selected==="Basics"){trainingBasics(panel,data.training);nutritionBasics(panel,data.nutrition);const s=section(panel,"Training guides","Guide visits, check-ins and practice records have different meanings. Review them separately in Training.");const b=el("button","View guide progress");b.type="button";b.className="action secondary-action";b.onclick=()=>{selected="Training";draw();buttons[1].focus();};s.append(b);}
-  else if(selected==="Training"){renderTraining(panel,data.training,data.catalog);renderGuides(panel);}
+  else if(selected==="Training"){renderTraining(panel,data.training,data.catalog,filter);if(!filter)renderGuides(panel);}
   else renderNutrition(panel,data.nutrition,data.end);
  }
  range.onchange=draw;draw();

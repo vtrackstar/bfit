@@ -48,3 +48,7 @@ assert.equal(completedProgress.overview.confirmedDays,2);assert.deepEqual(comple
 completed=transition(completed,owner,completed.revision,{type:"diary",action:{type:"show-numbers",value:false}},{today:"2026-12-21"});progressInput.snapshot.rows[0][1]=encodeBundle(completed,owner);
 const hidden=derivePersonalProgress(progressInput,catalog,"2026-12-21",30).nutrition;assert.equal(hidden.overview.confirmedDays,2);assert.equal(hidden.overview.confirmedMetrics,null);assert.equal(hidden.overview.metrics,null);assert.ok(hidden.days.every(d=>d.summary===null));
 console.log("PASS confirmed-only Progress metrics with unknown nutrient coverage and numbers hidden");
+
+const quarter=derivePersonalProgress(progressInput,catalog,"2026-12-21",90).nutrition;
+assert.equal(quarter.overview.days,90);assert.equal(quarter.days.length,90);assert.equal(new Set(quarter.days.map(d=>d.date)).size,90);assert.equal(quarter.overview.loggedDays,2);assert.equal(quarter.overview.confirmedDays,2);assert.equal(quarter.overview.metrics,null);
+console.log("PASS 90-day nutrition disjoint range, confirmed coverage and privacy");

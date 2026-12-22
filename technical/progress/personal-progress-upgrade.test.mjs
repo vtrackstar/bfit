@@ -69,10 +69,10 @@ function testAuthorityBytes(bytes){
 }
 
 let disconnected=false;
-const disconnectedServerRequests=[];
+const disconnectedServerRequests=[],blockedWorkerChecks=[];
 const served=[];
 const server=createServer((req,res)=>{
- if(disconnected){disconnectedServerRequests.push(req.url);req.socket.destroy();return;}
+ if(disconnected){if(req.url===basePath+'install-worker.js'&&(req.headers['service-worker']==='script'||req.headers['sec-fetch-dest']==='serviceworker'))blockedWorkerChecks.push(req.url);else disconnectedServerRequests.push(req.url);req.socket.destroy();return;}
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
  const rel=decodeURIComponent(pathname.slice(basePath.length));
@@ -199,7 +199,12 @@ try{
  assert.equal(libraryReadback.catalog.entries.length,264);
  assert.equal(await snapshot(upgraded),oldSnapshot,"Opening library does not modify records");
  await upgraded.screenshot({path:resolve(evidenceDir,"linked-library-offline-390.png"),fullPage:true});
- await upgraded.getByRole("link",{name:"Back to BFit App",exact:true}).click();
+ await upgraded.locator("#BFIT-00001").getByRole("link",{name:"View my exercise history",exact:true}).click();
+ await upgraded.locator("#unified-progress-panel").getByText("Exercise history from library",{exact:true}).waitFor();
+ assert.equal(await upgraded.locator("#unified-progress-range").inputValue(),"90");
+ await upgraded.locator("#unified-progress-panel").getByText("Goblet Squat · 1 sets",{exact:true}).waitFor();
+ assert.equal(await snapshot(upgraded),oldSnapshot);
+ await upgraded.getByRole("link",{name:"Show all progress",exact:true}).click();
  await upgraded.locator('nav.navigation button[data-tab="Progress"]').waitFor();
  assert.deepEqual(disconnectedServerRequests,[]);
  disconnected=false;await context.setOffline(false);
@@ -254,6 +259,6 @@ try{
  disconnected=false;await context.setOffline(false);
  console.log("PASS confirmation-compatible recovery activation, unchanged legacy records, writable diary and offline reload");
  assert.deepEqual(pageErrors,[]);
- writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({oldCohort:oldCaches[0],retainedCohorts:await cacheNames(recovered),compatibleRecovery:true,interruptedRequests,previousRevision:oldState.revision,confirmedRevision:newState.revision,unchangedLegacyRecords:true,confirmedReload:true,releaseAdmission:false},null,2));
+ writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({oldCohort:oldCaches[0],retainedCohorts:await cacheNames(recovered),compatibleRecovery:true,interruptedRequests,blockedWorkerUpdateChecks:blockedWorkerChecks.length,previousRevision:oldState.revision,confirmedRevision:newState.revision,unchangedLegacyRecords:true,confirmedReload:true,releaseAdmission:false},null,2));
  console.log("BFIT_PROGRESS_UPGRADE_PASS interrupted install, old cohort retained, waiting activation, byte-identical legacy records, confirmed-day upgrade/readback");
 }finally{await context.close();await browser.close();server.closeAllConnections();await new Promise(resolveClose=>server.close(resolveClose));}

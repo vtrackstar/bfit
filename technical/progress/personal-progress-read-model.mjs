@@ -54,8 +54,8 @@ function personalRows(observed,index,start,end){
  if(!rows.has(PROGRAMS))throw Error("Missing programs");
  const programs=validatePersonalProgramsRow(PROGRAMS,rows.get(PROGRAMS));
  const history=rows.has(HISTORY)?validatePersonalHistoryRow(HISTORY,rows.get(HISTORY),programs):{attempts:[]};
- const result={status:"ready",completed:0,partial:0,active:0,dates:[],nativeSets:0,typedResults:0,skipped:0,unmeasured:0,coverage:{},typedMuscleCoverage:{},typedStrengthSets:0,muscles:[],secondaryMuscles:[],exercises:[],typed:[],programs:[]};
- const dates=new Set(),groups=new Map(),muscles=new Map(),secondaryMuscles=new Map(),programCounts=new Map();
+ const result={status:"ready",completed:0,partial:0,active:0,dates:[],nativeSets:0,typedResults:0,skipped:0,unmeasured:0,coverage:{},typedMuscleCoverage:{},typedStrengthSets:0,muscles:[],secondaryMuscles:[],exercises:[],typed:[],typedByExercise:{},comparableResults:[],programs:[]};
+ const dates=new Set(),groups=new Map(),muscles=new Map(),secondaryMuscles=new Map(),programCounts=new Map(),typedGroups=new Map(),comparable=new Map();
  const addMuscles=match=>{if(match.status!=="matched"||match.domain!=="Strength & resistance")return;for(const [list,counts] of [[match.primary,muscles],[match.secondary,secondaryMuscles]])for(const name of list)counts.set(name,(counts.get(name)??0)+1);};
  const pById=new Map(programs.programs.map(p=>[p.id,p]));
  for(const a of history.attempts){
@@ -103,15 +103,24 @@ function personalRows(observed,index,start,end){
    // The engine persists per-result movementName/kind/substitution context.
    // Do not count a typed result in a mixed legacy/typed attempt (possible duplicate).
    // Only measured resistance repetition sets count, never sprint contacts/holds.
-   let reference=null;
+   const recorded=e.context?.movementName,sub=e.context?.substitution;
+   const match=typeof recorded==="string"&&recorded.trim()&&(!sub||key(sub.selectedExercise)===key(recorded))?classifyExercise(index,recorded):{status:"changed-identity"};
+   const reference=match.status==="matched"?match.id:null;
    if(!a.entries.length&&e.context?.kind==="strength"&&e.measure==="reps"&&values.some(v=>v.label==="reps"&&Number.isInteger(v.value)&&v.value>0)){
     result.typedStrengthSets++;
-    const recorded=e.context.movementName,sub=e.context.substitution;
-    const match=typeof recorded==="string"&&recorded.trim()&&(!sub||key(sub.selectedExercise)===key(recorded))?classifyExercise(index,recorded):{status:"changed-identity"};
-    result.typedMuscleCoverage[match.status]=(result.typedMuscleCoverage[match.status]??0)+1;
-    addMuscles(match);if(match.status==="matched")reference=match.id;
+    result.typedMuscleCoverage[match.status]=(result.typedMuscleCoverage[match.status]??0)+1;addMuscles(match);
    }
-   result.typed.push({name,reference,date:d,recordedAt:e.recordedAt,measure:e.measure,values,source:{attempt:a.id,workIndex:e.workIndex}});
+   const item={name,reference,date:d,recordedAt:e.recordedAt,measure:e.measure,values,source:{attempt:a.id,workIndex:e.workIndex}};
+   result.typed.push(item);
+   if(reference){const rows=typedGroups.get(reference)??[];rows.push(item);typedGroups.set(reference,rows);}
+   // Compare only same source movement and exact prescription, actual distance,
+   // time unit, and segment/station context; no inferred pace or universal PR.
+   const distance=values.find(v=>v.label==="distance"),time=values.find(v=>v.label==="time");
+   if(!a.entries.length&&reference&&!sub&&e.context?.kind==="sprint"&&e.measure==="distance-and-time"&&distance?.value>0&&time?.value>0&&["s","sec","ms","min"].includes(time.unit)&&distance.unit){
+    const k=JSON.stringify([p.id,s.id,e.movementIndex,reference,e.target,e.context.protocolSegmentIndex??null,e.context.circuitStationNumber??null,distance.value,distance.unit,time.unit]);
+    const best=comparable.get(k)??{reference,name,program:p.name,distance:distance.value,distanceUnit:distance.unit,timeUnit:time.unit,time:time.value,date:d,count:0};
+    best.count++;if(time.value<best.time){best.time=time.value;best.date=d;}comparable.set(k,best);
+   }
   }
  }
  result.dates=[...dates].sort();
@@ -122,6 +131,8 @@ function personalRows(observed,index,start,end){
  result.typed.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt));
  // Keep all counted totals, with only a bounded recent display list.
  result.typed=result.typed.slice(0,100);
+ result.typedByExercise=Object.fromEntries([...typedGroups].map(([id,rows])=>[id,{count:rows.length,recent:rows.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).slice(0,100)}]));
+ result.comparableResults=[...comparable.values()].sort((a,b)=>b.date.localeCompare(a.date));
  return result;
 }
 function nutritionRows(observed,end,days){
@@ -129,11 +140,18 @@ function nutritionRows(observed,end,days){
  if(!identity)return unavailable("missing");
  const owner=identity.owner,projection=projectNutrition(observed.snapshot,{owner,actor:owner,nutritionEnabled:true,namespaceAdmitted:true,verified:true,fresh:true,deletionPending:false,favoriteSchemaAdmitted:true});
  if(!projection.bundle)return unavailable("missing");
- const bundle=projection.bundle,report=history(bundle.nutrition.diary,end,end,days),overview=periodOverview(report);
- return {status:"ready",overview,days:report.rows.map(r=>({date:r.date,entries:r.entryCount,confirmed:r.confirmed===true,summary:r.summary})),habits:habitReview(bundle.habits,report.start,end,end)};
+ const bundle=projection.bundle,rows=[],habits={done:0,skip:0,"not-recorded":0};
+ // Reuse the bounded diary and habit readers; combine disjoint date blocks,
+ // then compute averages from individual days (never averages of averages).
+ for(let offset=0;offset<days;offset+=30){
+  const last=begin(end,offset+1),count=Math.min(30,days-offset),block=history(bundle.nutrition.diary,last,end,count);
+  rows.unshift(...block.rows);const h=habitReview(bundle.habits,block.start,last,end);for(const k of Object.keys(habits))habits[k]+=h[k];
+ }
+ const report={rows,start:rows[0].date,end},overview=periodOverview(report);
+ return {status:"ready",overview,days:rows.map(r=>({date:r.date,entries:r.entryCount,confirmed:r.confirmed===true,summary:r.summary})),habits};
 }
 export function derivePersonalProgress(observed,catalog,end,days=7){
- if(![7,30].includes(days)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||new Date(end+"T00:00:00Z").toISOString().slice(0,10)!==end)throw Error("Invalid progress range");
+ if(![7,30,90].includes(days)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||new Date(end+"T00:00:00Z").toISOString().slice(0,10)!==end)throw Error("Invalid progress range");
  const start=begin(end,days);
  if(observed?.status!=="ready"||observed.snapshot?.quarantined!==false)return {start,end,days,training:unavailable(observed?.status==="missing"?"missing":"review-required"),nutrition:unavailable(observed?.status==="missing"?"missing":"review-required"),catalog:"unavailable"};
  let index=null;try{index=exerciseIndex(catalog);}catch{}
@@ -144,7 +162,7 @@ export function derivePersonalProgress(observed,catalog,end,days=7){
 }
 export async function readPersonalProgress(observed,today){
  let catalog=null;try{const r=await fetch("../exercise-library/catalog.json");if(r.ok)catalog=await r.json();}catch{}
- return {7:derivePersonalProgress(observed,catalog,today,7),30:derivePersonalProgress(observed,catalog,today,30)};
+ return {7:derivePersonalProgress(observed,catalog,today,7),30:derivePersonalProgress(observed,catalog,today,30),90:derivePersonalProgress(observed,catalog,today,90)};
 }
 
 // Display-only values: absent days and partial nutrient values are never numeric zero.
