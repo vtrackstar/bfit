@@ -174,7 +174,7 @@ function syncTrainingPlanMappingBlockers(){
   if(!trainingPlanMappingItems.length)return;
   trainingPlanMappingItems=trainingPlanMappingItems.map(row=>{
     const source=trainingPlanReviewItems.find(item=>item.sourceRow===row.sourceRow);
-    if(source?.status==="rejected")return {...row,blockers:["Source row rejected from preservation; mapping excluded"],status:"rejected",sourceExcluded:true};
+    if(source?.status==="rejected")return {...row,blockers:["Source row rejected from preservation; mapping excluded"],status:"rejected",sourceExcluded:true,manualBlockAccepted:false};
     const classificationBlockers=row.requiresExplicitUnclassifiedDisposition&&row.status==="pending"?["Explicitly confirm that this content stays unclassified"]:[];
     if(source?.status==="approved")return {...row,blockers:classificationBlockers,status:row.sourceExcluded?"pending":row.status,sourceExcluded:false};
     return {...row,blockers:["Approve the source row for preservation first",...classificationBlockers],status:row.sourceExcluded?"pending":row.status,sourceExcluded:false};
@@ -186,6 +186,7 @@ function renderTrainingPlanMappingReview(candidateResult){
   const candidate=candidateResult?.candidate;
   trainingPlanProgramCandidate=candidateResult;
   if(!candidate){status("Training Plan source was interpreted, but the separate mapping candidate is unavailable. No mapping approval is possible.");return;}
+  const dailyManualBlocks=candidate.source?.profile==="daily-column-training-plan-v1";
   const rows=[];
   for(const day of candidate.days??[]){
     for(const [kind,items] of [["exercise",day.exerciseCandidates??[]],["mobility",day.mobilityCandidates??[]],["unclassified",day.unclassified??[]]]){
@@ -209,7 +210,7 @@ function renderTrainingPlanMappingReview(candidateResult){
     counts.textContent="Mapping candidates: "+trainingPlanMappingItems.length+" · Approved: "+approved+" · Rejected: "+rejected+" · Pending: "+pending;
     for(const row of trainingPlanMappingItems){
       const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+'-'+row.kind+'"]');
-      if(node)node.textContent=row.sourceExcluded?"Excluded because source row was rejected":row.kind==="unclassified"&&row.status==="rejected"?"Confirmed to keep unclassified":row.status==="approved"?"Category approved for review":row.status==="rejected"?"Candidate rejected":"Pending category review";
+      if(node)node.textContent=row.sourceExcluded?"Excluded because source row was rejected":row.kind==="unclassified"&&row.status==="rejected"?"Confirmed to keep unclassified":row.manualBlockAccepted&&row.status==="approved"?"Manual workout block approved for review":row.status==="approved"?"Category approved for review":row.status==="rejected"?"Candidate rejected":"Pending category review";
     }
     for(const row of trainingPlanMappingItems){const node=panel.querySelector('[data-training-plan-mapping-status="'+row.sourceRow+"-"+row.kind+'"]');if(node&&row.blockers.length&&row.status==="pending"&&!row.sourceExcluded)node.textContent="Blocked: "+row.blockers.join(", ");}
     if(trainingPlanMappingConfirmed)for(const control of panel.querySelectorAll("[data-training-plan-mapping-control]"))control.disabled=true;
@@ -225,18 +226,31 @@ function renderTrainingPlanMappingReview(candidateResult){
   for(const control of [approveSelected,rejectSelected,approveAll,keepSelected,confirm])control.dataset.trainingPlanMappingControl="true";
   actions.append(approveSelected,rejectSelected,approveAll,keepSelected,confirm);panel.append(actions);
   const selectedIds=()=>[...panel.querySelectorAll("[data-training-plan-mapping-select]:checked")].map(input=>input.dataset.trainingPlanMappingSelect);
+  if(dailyManualBlocks){
+    const acceptBlocks=element("button","Use selected days as manual workout blocks");acceptBlocks.type="button";
+    acceptBlocks.dataset.trainingPlanMappingControl="true";actions.append(acceptBlocks);
+    acceptBlocks.addEventListener("click",()=>{
+      if(trainingPlanMappingConfirmed||!trainingPlanReviewConfirmed){status("Confirm source preservation before choosing manual workout blocks.");return;}
+      const ids=new Set(selectedIds());
+      const eligible=trainingPlanMappingItems.filter(row=>ids.has(row.id)&&row.kind==="unclassified"&&!row.sourceExcluded&&trainingPlanReviewItems.some(item=>item.sourceRow===row.sourceRow&&item.status==="approved"));
+      if(!eligible.length){status("Select the retained training days you want to track manually. Leave full rest days as source-only.");return;}
+      const acceptedIds=new Set(eligible.map(row=>row.id));
+      trainingPlanMappingItems=trainingPlanMappingItems.map(row=>acceptedIds.has(row.id)?{...row,status:"approved",manualBlockAccepted:true,blockers:[]}:row);
+      refresh();status("Selected days approved as manual workout blocks. No individual exercise targets are inferred; rest and optional work remain as written.");
+    });
+  }
   approveSelected.addEventListener("click",()=>{
     try{syncTrainingPlanMappingBlockers();trainingPlanMappingItems=approveSelectedReviewItems(trainingPlanMappingItems,selectedIds());refresh();status("Selected category mappings approved for review only.");}
     catch(error){status("Select one or more mapping candidates first: "+String(error?.message??error));}
   });
   rejectSelected.addEventListener("click",()=>{
-    try{trainingPlanMappingItems=rejectSelectedReviewItems(trainingPlanMappingItems,selectedIds());refresh();status("Selected category mappings rejected.");}
+    try{trainingPlanMappingItems=rejectSelectedReviewItems(trainingPlanMappingItems,selectedIds()).map(row=>row.status==="rejected"?{...row,manualBlockAccepted:false}:row);refresh();status("Selected category mappings rejected.");}
     catch(error){status("Select one or more mapping candidates first: "+String(error?.message??error));}
   });
   approveAll.addEventListener("click",()=>{syncTrainingPlanMappingBlockers();trainingPlanMappingItems=approveAllEligibleReviewItems(trainingPlanMappingItems);refresh();status("All eligible exercise and mobility category mappings approved for review only. Unclassified content still needs an explicit disposition.");});
   keepSelected.addEventListener("click",()=>{
     const ids=selectedIds().filter(id=>id.includes("-unclassified-"));
-    try{trainingPlanMappingItems=rejectSelectedReviewItems(trainingPlanMappingItems,ids);refresh();status("Selected rows confirmed to remain unclassified source content; they will not become exercises or mobility.");}
+    try{trainingPlanMappingItems=rejectSelectedReviewItems(trainingPlanMappingItems,ids).map(row=>row.status==="rejected"?{...row,manualBlockAccepted:false}:row);refresh();status("Selected rows confirmed to remain unclassified source content; they will not become exercises or mobility.");}
     catch(error){status("Select one or more unclassified rows first: "+String(error?.message??error));}
   });
   confirm.addEventListener("click",()=>{
@@ -279,7 +293,8 @@ function renderTrainingPlanMappingReview(candidateResult){
     }
     panel.append(preview);
     const personalCandidate=createTrainingPlanPersonalProgramCandidate(trainingPlanProgramCandidate,{
-      name:programName.value.trim(),sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow
+      name:programName.value.trim(),sourceReviewByRow,categoryReviewBySourceRow,movementMappingBySourceRow,
+      manualBlockAcceptedSourceRows:trainingPlanMappingItems.filter(row=>row.manualBlockAccepted&&row.status==="approved").map(row=>row.sourceRow)
     });
     trainingPlanPersonalProgramCandidate=personalCandidate.status==="REVIEW_REQUIRED"?personalCandidate:null;
     trainingPlanExecutionMetricBySourceRow=Object.fromEntries(Object.entries(movementMappingBySourceRow).filter(([,mapping])=>mapping.status==="approved").map(([row,mapping])=>[row,mapping.executionMetric]));
@@ -291,7 +306,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       personalPreview.append(element("p","No Personal record was created or saved.","muted"));
     }else{
       const summary=personalCandidate.conversionSummary;
-      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped workout movements · "+summary.nonExecutableSourceRows+" source-only rows ("+summary.mobilityRows+" mobility · "+summary.coachingRows+" coaching · "+summary.unclassifiedRows+" unclassified).","muted"));
+      personalPreview.append(element("p",summary.scheduleDays+" schedule days · "+summary.sourceDetailRows+" retained source rows · "+summary.executableMovements+" mapped standard workout movements · "+(summary.manualWorkoutBlocks??0)+" manually tracked daily blocks · "+summary.nonExecutableSourceRows+" source-only rows ("+summary.mobilityRows+" mobility · "+summary.coachingRows+" coaching · "+summary.unclassifiedRows+" unclassified).","muted"));
       personalPreview.append(element("p","The original schedule and source-only notes are retained separately from executable workout movements. This candidate still needs native record validation and an explicit save action.","muted"));
     }
     panel.append(personalPreview);
@@ -367,7 +382,7 @@ function renderTrainingPlanMappingReview(candidateResult){
   if(unclassifiedRows.length){
     const group=element("section","","training-plan-mapping-group training-plan-unclassified-group");
     group.append(element("h4","Unclassified content requiring a decision"));
-    group.append(element("p",unclassifiedRows.length+" row(s) are not confidently exercise or mobility candidates. You can explicitly keep them as unclassified source content; they will not become executable movements.","muted"));
+    group.append(element("p",dailyManualBlocks?"Select training days to use as manual workout blocks, or keep them as source-only. Full-rest days should stay source-only. Each block keeps the original instructions and is logged as completed or skipped, not as inferred sets or reps.":unclassifiedRows.length+" row(s) are not confidently exercise or mobility candidates. You can explicitly keep them as unclassified source content; they will not become executable movements.","muted"));
     for(const row of unclassifiedRows){
       const card=element("article","","movement");
       card.append(element("strong",row.date+" · "+(row.label??"Unclassified source content")));
@@ -377,7 +392,7 @@ function renderTrainingPlanMappingReview(candidateResult){
       if(row.purpose)card.append(element("p","Purpose: "+row.purpose,"source"));
       const checkLabel=element("label","Select unclassified row");const check=element("input");check.type="checkbox";check.dataset.trainingPlanMappingSelect=row.id;check.dataset.trainingPlanMappingControl="true";checkLabel.append(check);card.append(checkLabel);
       const keep=element("button","Keep unclassified");keep.type="button";keep.dataset.trainingPlanMappingControl="true";
-      keep.addEventListener("click",()=>{if(trainingPlanMappingConfirmed)return;trainingPlanMappingItems=rejectReviewItem(trainingPlanMappingItems,row.id);refresh();status("This row is explicitly retained as unclassified source content, not mapped to a movement.");});
+      keep.addEventListener("click",()=>{if(trainingPlanMappingConfirmed)return;trainingPlanMappingItems=rejectReviewItem(trainingPlanMappingItems,row.id).map(item=>item.id===row.id?{...item,manualBlockAccepted:false}:item);refresh();status("This row is explicitly retained as unclassified source content, not mapped to a movement.");});
       card.append(keep);
       const state=element("p","Pending explicit unclassified decision","muted");state.dataset.trainingPlanMappingStatus=row.sourceRow+"-"+row.kind;card.append(state);
       group.append(card);
