@@ -1,0 +1,96 @@
+name: BFIT qualified Progress local Worker review
+on:
+  pull_request:
+    paths:
+      - 'technical/combined-qualification/prepare-progress-review-host.py'
+      - '.github/workflows/unified-progress-host-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  local-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: normal
+            artifact: bfit-unified-progress-qualified-package
+          - mode: recovery
+            artifact: bfit-unified-progress-compatible-recovery
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check exact successful source run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$(gh api repos/vtrackstar/bfit/actions/runs/50957984298)"
+          test "$(jq -r .conclusion <<<"$run")" = success
+          test "$(jq -r .name <<<"$run")" = "BFIT unified Personal Progress qualification"
+          test "$(jq -r .head_sha <<<"$run")" = aea4686f2e7a1fa6519d388dc60dd60a94155303
+          test "$(jq -r .head_repository.full_name <<<"$run")" = vtrackstar/bfit
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 50957984298
+          repository: vtrackstar/bfit
+          github-token: ${{ github.token }}
+          path: qualified-archive
+      - name: Verify exact artifact and stage local Worker
+        run: python3 technical/combined-qualification/prepare-progress-review-host.py ${{ matrix.mode }}
+      - name: Wrangler dry-run only
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Rehearse local runtime and verify every asset
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-beta-host/wrangler.jsonc --ip 127.0.0.1 --port 8787 --log-level error > /tmp/bfit-progress-worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:8787/bfit/app/app/index.html -o /tmp/bfit-progress-index.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          node technical/combined-qualification/check-unified-guest-host.mjs | tee local-beta-host/runtime-review.log
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          const base="http://127.0.0.1:8787";
+          for(const path of ["app/index.html","exercise-library/index.html","app/package-inventory.json","app/programs.html","nutrition/full-session-preview.html","install-worker.js"]){
+            const r=await fetch(base+"/bfit/app/"+path,{redirect:"manual"});
+            assert.equal(r.status,200,path);
+            assert.equal(r.headers.get("cache-control"),"no-store",path);
+            assert.equal(r.headers.get("x-content-type-options"),"nosniff",path);
+            const csp=r.headers.get("content-security-policy");
+            assert(csp.includes("connect-src 'self'")&&csp.includes("object-src 'none'"),path);
+            assert(csp.includes(path.startsWith("nutrition/")?"frame-ancestors 'self'":"frame-ancestors 'none'"),path);
+          }
+          for(const path of ["/bfit/api/guest-release-check","/bfit/api/auth","/bfit/api/sync","/bfit/api/entitlements"]){
+            const r=await fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}",redirect:"manual"});
+            assert.equal(r.status,503,path);
+            assert.equal(r.headers.get("cache-control"),"no-store",path);
+          }
+          console.log("PASS exact local guest host CSP, API denial and cache-control");
+          JS
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: bfit-progress-${{ matrix.mode }}-local-host-review
+          path: |
+            local-beta-host/host-layout-review.json
+            local-beta-host/runtime-review.log
+          if-no-files-found: error
+          retention-days: 14
