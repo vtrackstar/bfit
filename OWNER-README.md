@@ -245,3 +245,6 @@ Use the report's seven-day workload before taking on more work. Start with overd
 When the report shows evidence missing from the workbook, use the listed Stripe payment or Forms response reference to find the original record. Confirm the order and resolve duplicates before adding a payment or linking an intake.
 
 Keep both current Zapier notifications active. Until cross-event claiming is verified in the actual email workflow, check Sent against the order reference before retrying an ambiguous acknowledgement. For missing paid questionnaires, use the private report's optional 72-hour reminder list. Recheck Stripe, the response record and Sent before sending one manual reminder, and record its date in the workbook. You still decide safety, fit, coaching acceptance, final programming, delivery and refunds.
+
+## Connected growth roadmap — December 22, 2026
+Owner direction: business-first reinvestment and adequate reserves before discretionary draws; pricing review and paid sync/reporting roadmap. Existing catalog terms unchanged. See [connected growth roadmap](docs/BFIT-CONNECTED-GROWTH-ROADMAP.md).
