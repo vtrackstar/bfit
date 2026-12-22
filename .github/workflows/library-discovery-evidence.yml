@@ -44,3 +44,28 @@ jobs:
               z.extractall(root)
           PY
           node technical/library-release/verify-authentic-library-evidence.mjs evidence/archive.zip evidence/metadata.json evidence/extracted
+      - name: Rebuild exact qualified library source in isolated worktree
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin fc6db47d0a70238bb6f7d1d90beb47fbb19da2a7
+          git worktree add --detach "$RUNNER_TEMP/library-qualified-source" fc6db47d0a70238bb6f7d1d90beb47fbb19da2a7
+          cd "$RUNNER_TEMP/library-qualified-source"
+          python3 scripts/check-exercise-library-app-package.py --stage-private-candidate
+          node scripts/build-exercise-library-app-candidate.mjs
+          mkdir -p athlete-first-package
+          cp -R "$RUNNER_TEMP/bfit-library-private-candidate" athlete-first-package/candidate
+          mv athlete-first-package/candidate/review.json athlete-first-package/review.json
+          BFIT_HOST_TARGET=rehearsal python3 technical/combined-qualification/prepare-exercise-library-host.py
+          cd "$GITHUB_WORKSPACE"
+          cp -R "$RUNNER_TEMP/library-qualified-source/local-beta-host" .
+          python3 technical/library-release/prepare-library-production-layout.py
+          WRANGLER_SEND_METRICS=false npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir library-production-dry-run
+      - name: Retain production-shaped review only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-production-layout-review
+          path: |
+            local-beta-host/production-layout-review.json
+            local-beta-host/wrangler.jsonc
+          if-no-files-found: error
+          retention-days: 14
