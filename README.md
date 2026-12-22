@@ -75,3 +75,6 @@ Use BFIT-EIS v1.0 in [cross-guide information standard](docs/BFIT-CROSS-GUIDE-IN
 The hub and discovery now target the new educational pages in this candidate. Original public URLs remain unchanged and directly accessible; no redirects or storage migrations. Legacy lesson links remain intentional. See [the source archive](docs/audit/free-guide-source-archive-2026-12-04.json), [standard](docs/BFIT-FREE-EXAMPLE-WEEK-STANDARD.md), and [release checkpoint](docs/BFIT-FREE-GUIDE-SIMPLIFICATION-2026-12-04.md). The new routes are not verified public deployments until merge and Pages checks complete.
 
 **Owner phaseout direction:** The old builders are no longer a supported parallel user journey. Remove their hub promotion and search sitemap entries; retain pinned programming source and necessary direct references temporarily. Do not delete browser data or remove the six Your First resources. Release checks still required.
+
+## Connected growth roadmap — December 22, 2026
+Future connected products, analytics, pricing research and infrastructure funding are planning only. See [connected growth roadmap](docs/BFIT-CONNECTED-GROWTH-ROADMAP.md).
