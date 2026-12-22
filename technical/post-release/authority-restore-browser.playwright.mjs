@@ -24,10 +24,11 @@ const browser=await (browserName==="webkit"?webkit:chromium).launch({headless:tr
 const context=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},serviceWorkers:reviewRoot?"block":"allow"});
 // Serve only exact packaged bytes in a disposable browser context. No request
 // escapes to the production host or another origin during candidate review.
-if(reviewRoot)await context.route("**/*",async route=>{
+const transactionMode=process.env.BFIT_RESTORE_TRANSACTION==="1";
+const serveReview=async route=>{
  const u=new URL(route.request().url());
  if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
- const testPrefix="/bfit/app/__restore-review/";
+ const testPrefix=u.pathname.startsWith("/bfit/app/technical/personal-migration/")?"/bfit/app/technical/personal-migration/":"/bfit/app/__restore-review/";
  if(u.pathname.startsWith(testPrefix)){
   const file=u.pathname.slice(testPrefix.length);
   if(!["authority-restore-review.mjs","portable-migration.mjs","encrypted-portable-migration.mjs"].includes(file))return route.abort();
@@ -35,10 +36,18 @@ if(reviewRoot)await context.route("**/*",async route=>{
  }
  const path=resolve(reviewRoot,decodeURIComponent(u.pathname.slice("/bfit/app/".length)));
  if(!path.startsWith(reviewRoot+sep))return route.abort();
+ if(transactionMode&&u.pathname==="/bfit/app/runtime/guest-record-authority.mjs"){
+  const marker="// Private restoration candidate:";
+  const source=readFileSync("runtime/guest-record-authority.mjs","utf8");
+  assert.ok(source.includes(marker));
+  const addition=source.slice(source.indexOf(marker));
+  return route.fulfill({status:200,contentType:"text/javascript",body:readFileSync(path,"utf8")+"\n"+addition});
+ }
  const ext=path.split(".").pop();
  const type=({html:"text/html",js:"text/javascript",mjs:"text/javascript",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp"})[ext]??"application/octet-stream";
  try{await route.fulfill({status:200,contentType:type,body:readFileSync(path)});}catch{await route.fulfill({status:404,body:"Not found"});}
-});
+};
+await context.route("**/*",serveReview);
 const page=await context.newPage();
 page.setDefaultTimeout(20000);
 const goto=async path=>{
@@ -191,6 +200,53 @@ try{
  assert.deepEqual(await snapshot(),before);
  report.restoreReview={same:{unchanged:reviews.same.unchangedCount,deferred:reviews.same.deferred.length},fresh:{insert:reviews.fresh.insertCount,deferred:reviews.fresh.deferred.length,receipts:reviews.fresh.insertedReceiptCount,excludedAdmission:reviews.fresh.excludedAdmissionCount,proposedRevision:reviews.fresh.proposedRevision},writes:false};
  console.log("BFIT_REAL_AUTHORITY_RESTORE_REVIEW_PASS",JSON.stringify(report.restoreReview));
+ if(transactionMode){
+  report.stage="private-atomic-restore";
+  const destContext=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844}});
+  try{
+   await destContext.route("**/*",serveReview);
+   const destPage=await destContext.newPage();
+   await destPage.goto(base+"app/programs.html",{waitUntil:"domcontentloaded"});
+   const outcome=await destPage.evaluate(async({envelope,phrase,before})=>{
+    const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+    const {reviewEncryptedAuthorityBackup}=await import("/bfit/app/__restore-review/authority-restore-review.mjs");
+    const {createLegacyBrowserExport}=await import("/bfit/app/shared/personal-migration/browser-legacy-export.mjs");
+    const {encryptPortableMigrationBundle}=await import("/bfit/app/shared/personal-migration/encrypted-portable-migration.mjs");
+    const ensure=(condition,message)=>{if(!condition)throw Error(message);};
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    await runtime.admitFreshFixture(indexedDB,{confirmed:true,initialRows:[]});
+    const initial=await runtime.inspectAdmissionFixture(indexedDB);
+    ensure(initial.snapshot.rows.length===0,"Destination must be empty");
+    const checkpoint=async()=>encryptPortableMigrationBundle((await createLegacyBrowserExport()).bundle,phrase);
+    const review=async snapshot=>reviewEncryptedAuthorityBackup(envelope,phrase,{targetOrigin:location.origin,destination:snapshot,validateSnapshot:runtime.validateGuestSnapshot});
+    const approved=await review(initial.snapshot);
+    ensure(approved.ready,"Real backup must be ready");
+    const preRestoreEnvelope=await checkpoint();
+    const params={incomingEnvelope:envelope,incomingPassphrase:phrase,preRestoreEnvelope,preRestorePassphrase:phrase,approvedReviewDigest:approved.reviewDigest,confirmed:true};
+    for(const change of [{confirmed:false},{approvedReviewDigest:"a".repeat(64)},{preRestoreEnvelope:envelope}]){
+     let rejected=false;try{await runtime.reviewOnlyRestoreTransactionCandidate(indexedDB,{...params,...change});}catch{rejected=true;}
+     ensure(rejected,"Unsafe restoration must reject");
+     ensure(equal(await runtime.inspectAdmissionFixture(indexedDB),initial),"Rejected restoration changed records");
+    }
+    const applied=await runtime.reviewOnlyRestoreTransactionCandidate(indexedDB,params);
+    ensure(applied.ok&&!applied.noOp,"Atomic candidate must restore");
+    const after=await runtime.inspectAdmissionFixture(indexedDB);
+    ensure(equal(after.snapshot.rows,before.rows),"Restored rows differ");
+    ensure(after.snapshot.revision>before.revision,"Revision did not advance");
+    ensure(equal(after.admission,initial.admission)&&equal(after.conflict,initial.conflict),"Destination sidecars changed");
+    let staleRejected=false;try{await runtime.reviewOnlyRestoreTransactionCandidate(indexedDB,params);}catch{staleRejected=true;}
+    ensure(staleRejected,"Old review must reject after commit");
+    const repeated=await review(after.snapshot);
+    const noOp=await runtime.reviewOnlyRestoreTransactionCandidate(indexedDB,{...params,preRestoreEnvelope:await checkpoint(),approvedReviewDigest:repeated.reviewDigest});
+    ensure(noOp.ok&&noOp.noOp&&noOp.revision===after.snapshot.revision,"Repeated approved review must be a no-op");
+    ensure(equal(await runtime.inspectAdmissionFixture(indexedDB),after),"No-op changed records");
+    return {inserted:applied.insertCount,revision:after.snapshot.revision,staleRejected,noOp:true,sidecarsPreserved:true};
+   },{envelope,phrase,before});
+   report.atomicRestore=outcome;
+   assert.deepEqual(await snapshot(),before,"Source authority changed");
+   console.log("BFIT_PRIVATE_ATOMIC_RESTORE_PASS",JSON.stringify(outcome));
+  }finally{await destContext.close();}
+ }
  report.stage="complete";
  report.passed=true;
 }finally{
