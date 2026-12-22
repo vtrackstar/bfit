@@ -42,3 +42,6 @@ See technical/SCALABILITY_AUDIT_CLOSEOUT.md for synthetic evidence, defect corre
 
 ## Universal product lifecycle (extension proposed Dec 5)
 See technical/PRODUCT_LIFECYCLE.md. Prefer stable catalog identity, versioned configuration, immutable accepted terms, explicit review gates and retirement only after verified existing obligations. Compare prospective revenue models using actual owner-time requirements, including setup, support, maintenance and exception handling. This extension remains synthetic and cannot activate products or change real agreements. New model adapters and private product-management interface require separate implementation and verification.
+
+## Connected growth roadmap — December 22, 2026
+Apply the connected capacity qualification, report data contracts and budget review gates before paid sync; earlier synthetic backend tests do not qualify hosted production. See [connected growth roadmap](BFIT-CONNECTED-GROWTH-ROADMAP.md).
