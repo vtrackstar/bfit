@@ -1,0 +1,46 @@
+name: BFIT hosted mixed guest backup qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/post-release/hosted-mixed-backup.playwright.mjs'
+      - 'technical/personal-migration/**'
+      - '.github/workflows/bfit-hosted-mixed-backup.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked browser QA dependencies
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+      - name: Install browser
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Test exact hosted mixed guest records (synthetic browser profile only)
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+        run: node technical/post-release/hosted-mixed-backup.playwright.mjs
+      - name: Retain synthetic diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-mixed-backup-${{ matrix.browser }}
+          path: artifacts/hosted-mixed-backup/*.json
+          if-no-files-found: warn
+          retention-days: 7
