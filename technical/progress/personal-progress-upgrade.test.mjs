@@ -186,7 +186,7 @@ try{
  assert.equal(await snapshot(upgraded),oldSnapshot,"Upgrade is byte-for-byte read-only for old saved records");
  await upgraded.locator('[data-progress-view="Training"]').click();
  const training=upgraded.locator("#unified-progress-panel");
- await training.getByText("Goblet Squat · 1 sets",{exact:true}).click();
+ await training.getByText("Goblet Squat · 1 set",{exact:true}).click();
  const drilldown=training.getByRole("link",{name:"View exercise in library",exact:true});
  assert.equal(await drilldown.getAttribute("href"),"../exercise-library/index.html#BFIT-00001");
  await context.setOffline(true);disconnected=true;
@@ -203,11 +203,15 @@ try{
  await upgraded.locator("#unified-progress-panel").getByText("Exercise history from library",{exact:true}).waitFor();
  assert.equal(await upgraded.locator("#unified-progress-range").inputValue(),"90");
  await upgraded.locator("#unified-progress-range").selectOption("all");await upgraded.locator("#unified-progress-panel").getByText(/^All saved training through /).waitFor();
- await upgraded.locator("#unified-progress-panel").getByText("Goblet Squat · 1 sets",{exact:true}).waitFor();
+ await upgraded.locator("#unified-progress-panel").getByText("Goblet Squat · 1 set",{exact:true}).waitFor();
  await upgraded.locator('[data-progress-view="Nutrition"]').click();assert.equal(await upgraded.locator("#unified-progress-range").inputValue(),"90");await upgraded.locator("#unified-progress-panel").getByText("1 of 90 days with food entries",{exact:true}).waitFor();
  assert.equal(await snapshot(upgraded),oldSnapshot);
  await upgraded.getByRole("link",{name:"Show all progress",exact:true}).click();
- await upgraded.locator('nav.navigation button[data-tab="Progress"]').waitFor();
+ await upgraded.locator('[data-progress-view="Basics"][aria-pressed="true"]').waitFor();
+ await upgraded.locator("#unified-progress-panel").getByText("1 completed workout",{exact:true}).waitFor();
+ assert.equal(new URL(upgraded.url()).hash,"#progress");
+ assert.equal(await upgraded.getByRole("link",{name:"Show all progress",exact:true}).count(),0);
+ assert.equal(await snapshot(upgraded),oldSnapshot);
  assert.deepEqual(disconnectedServerRequests,[]);
  disconnected=false;await context.setOffline(false);
  console.log("PASS exact library exercise drilldown from training history while offline; unchanged authority");

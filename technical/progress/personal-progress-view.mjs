@@ -6,6 +6,7 @@ const p=(host,text)=>host.append(el("p",text));
 const link=(host,text,href)=>{const a=el("a",text);a.className="action secondary-action";a.href=href;host.append(a);};
 const details=(host,label)=>{const d=el("details");d.append(el("summary",label));host.append(d);return d;};
 const number=x=>Number(x.toFixed(1)).toLocaleString("en-US");
+const measured=x=>x.toLocaleString("en-US",{maximumFractionDigits:12});
 const problem=(host,name,status)=>p(host,status==="review-required"?name+" records need review. Nothing has been changed.": "No "+name.toLowerCase()+" records saved yet.");
 // A visually comparable bar always carries a visible value and label. No colour-only meaning.
 function bars(host,rows){
@@ -35,7 +36,7 @@ function nutritionBasics(host,n){
 }
 function renderTraining(host,t,catalog,filter=null){
  if(filter){
-  const s=section(host,"Exercise history from library","Showing saved results that match this exact library reference.");link(s,"Return to exercise instructions","../exercise-library/index.html#"+filter);link(s,"Show all progress","./index.html#progress");
+  const s=section(host,"Exercise history from library","Showing saved results that match this exact library reference.");link(s,"Return to exercise instructions","../exercise-library/index.html#"+filter);
   if(t.status!=="ready"){problem(s,"Training",t.status);return;}
   const exercises=t.exercises.filter(g=>g.reference===filter),typed=t.typedByExercise[filter];
   if(!exercises.length&&!typed){p(s,"No reliably matched results for this exercise in the selected period.");return;}
@@ -54,14 +55,15 @@ function renderTraining(host,t,catalog,filter=null){
  }
  if(t.exercises.length){
   const s=section(host,"Exercise history","Actual recorded repetitions and loads. Different load units, implement bases and sides remain separate.");
-  for(const g of t.exercises){const d=details(s,g.name+" · "+g.sets+" sets");p(d,g.reps+" recorded repetitions");if(g.reference)link(d,"View exercise in library","../exercise-library/index.html#"+g.reference);if(g.match!=="matched")p(d,"Library reference not confirmed: "+g.match.replaceAll("-"," ")+".");
+  for(const g of t.exercises){const d=details(s,g.name+" · "+g.sets+" "+(g.sets===1?"set":"sets"));p(d,g.reps+" recorded repetitions");if(g.reference)link(d,"View exercise in library","../exercise-library/index.html#"+g.reference);if(g.match!=="matched")p(d,"Library reference not confirmed: "+g.match.replaceAll("-"," ")+".");
    if(g.last)p(d,"Latest set: "+g.last.reps+" reps"+(g.last.load!==null?" at "+g.last.load+" "+g.last.unit+" ("+g.last.basis+", "+g.last.side+")":""));
    if(g.match==="changed-identity")p(d,"The saved movement label has changed. Earlier results may refer to its prior exercise.");
-   for(const l of g.loads){p(d,"Highest logged load in this period: "+number(l.highest)+" "+l.unit+" · "+l.basis+" · "+l.side+"; load × repetitions: "+number(l.volume)+" "+l.unit+"·reps ("+l.sets+" sets)");
-    const bests=details(d,"Best recorded loads by repetition count");for(const b of l.bestByReps.slice(0,20))p(bests,b.reps+" reps: "+number(b.load)+" "+l.unit+" on "+b.date+" · "+l.basis+" · "+l.side);if(l.bestByReps.length>20)p(bests,"More repetition counts are available in workout history.");
+   for(const l of g.loads){p(d,"Highest logged load in this period: "+measured(l.highest)+" "+l.unit+" · "+l.basis+" · "+l.side+"; load × repetitions: "+number(l.volume)+" "+l.unit+"·reps ("+l.sets+" sets)");
+    const bests=details(d,"Best recorded loads by repetition count");for(const b of l.bestByReps.slice(0,20))p(bests,b.reps+" reps: "+measured(b.load)+" "+l.unit+" on "+b.date+" · "+l.basis+" · "+l.side);if(l.bestByReps.length>20)p(bests,"More repetition counts are available in workout history.");
     for(const series of l.series){const trend=details(d,series.reps+" reps · comparable recorded loads · "+l.unit+" · "+l.basis+" · "+l.side);
-     const best=series.points.reduce((a,b)=>b.load>a.load?b:a);p(trend,"Best recorded at "+series.reps+" reps: "+number(best.load)+" "+l.unit+" on "+best.date+". Highest logged load on each recorded day at the same repetition count. This is not a measured strength gain.");
-     bars(trend,series.points.map(x=>({label:x.date,value:x.load,text:number(x.load)+" "+l.unit})));
+     const best=series.points.reduce((a,b)=>b.load>a.load?b:a);p(trend,"Best recorded at "+series.reps+" reps: "+measured(best.load)+" "+l.unit+" on "+best.date+". Highest logged load on each recorded day at the same repetition count. This is not a measured strength gain.");
+     const recentPoints=series.points.slice(-30);if(recentPoints.length<series.points.length)p(trend,"Showing the latest 30 recorded days of "+series.points.length+". The best recorded load above uses the entire selected period.");
+     bars(trend,recentPoints.map(x=>({label:x.date,value:x.load,text:measured(x.load)+" "+l.unit})));
     }
    }
    const recent=details(d,"Recent recorded sets");
@@ -126,6 +128,7 @@ export function renderUnifiedProgress(host,periods,controls,renderGuides=()=>{})
  for(const [value,label] of [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"],["all","All saved training"]]){const o=el("option",label);o.value=String(value);range.append(o);}host.append(rangeLabel,range);
  const panel=el("div");panel.id="unified-progress-panel";host.append(panel);
  const filter=/^#progress\/(BFIT-\d{5})$/.exec(location.hash)?.[1]??null;
+ if(filter){const context=el("section");context.setAttribute("aria-label","Exercise history navigation");p(context,"You opened an exercise from the library. Training shows that exercise; Basics and Nutrition show your usual summaries.");link(context,"Show all progress","./index.html#progress");host.insertBefore(context,panel);}
  let selected=filter?"Training":"Basics";if(filter&&periods[90])range.value="90";let previousRange=range.value;const buttons=["Basics","Training","Nutrition"].map(label=>{const b=el("button",label);b.type="button";b.dataset.progressView=label;b.onclick=()=>{selected=label;draw();};nav.append(b);return b;});
  function draw(){const all=range.querySelector('option[value="all"]');all.hidden=selected!=="Training";all.disabled=selected!=="Training";if(selected!=="Training"&&range.value==="all")range.value=previousRange;if(range.value!=="all")previousRange=range.value;for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.progressView===selected));panel.replaceChildren();const data=periods[range.value];
   if(!data){p(panel,"Progress records are unavailable. Check your saved records before retrying.");return;}
