@@ -8,6 +8,8 @@ on:
       - 'scripts/exercise-library-app-browser-test.mjs'
       - '.github/workflows/exercise-library-app-preflight.yml'
       - 'exercise-library/**'
+      - 'technical/combined-qualification/prepare-personal-import-host.py'
+      - 'technical/combined-qualification/check-personal-import-host.mjs'
 permissions:
   contents: read
 jobs:
@@ -38,6 +40,37 @@ jobs:
         env:
           BFIT_LIBRARY_BROWSER: webkit
         run: node scripts/exercise-library-app-browser-test.mjs
+      - name: Prepare existing Worker layout for local library rehearsal
+        env:
+          BFIT_HOST_TARGET: rehearsal
+        run: |
+          mkdir -p athlete-first-package
+          cp -R "$RUNNER_TEMP/bfit-library-private-candidate" athlete-first-package/candidate
+          mv athlete-first-package/candidate/review.json athlete-first-package/review.json
+          python3 technical/combined-qualification/prepare-personal-import-host.py
+      - name: Validate Worker layout without deployment
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-beta-dry-run
+      - name: Verify exact library bytes and guest API boundaries on local Worker
+        env:
+          HOST_TARGET: rehearsal
+          HOST_ORIGIN: http://127.0.0.1:8787
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler dev --config local-beta-host/wrangler.jsonc --ip 127.0.0.1 --port 8787 --log-level error > /tmp/bfit-library-worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8787/bfit/app/app/index.html -o /tmp/bfit-library-worker-index.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = "1"
+          node technical/combined-qualification/check-personal-import-host.mjs
+          cp local-beta-host/host-layout-review.json artifacts/exercise-library-app-preflight/library-host-layout-review.json
       - name: Retain preflight evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

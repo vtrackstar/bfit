@@ -65,7 +65,7 @@ assert(changed.every(e=>allowed.has(e.path)),"Unrelated asset changed");
 assert.equal(final.length,229);assert(old.entries.every(e=>files.has(e.path)),"Existing asset removed");
 const stats={files:final.length,bytes:final.reduce((n,e)=>n+e.bytes,0)};
 const next=Buffer.from(JSON.stringify({...old,stats,entries:final,releaseAdmission:false},null,2));
-const review={kind:"private-exercise-library-candidate",parentSeal,candidateSeal:hash(next),parentCohort:previous.id,cohort,stats,changed,origin:"https://bfit-app.trainwithbfit.workers.dev",basePath:"/bfit/app/",releaseAdmission:false,deploy:false,accountSync:false,baselineReviewRequired:true};
+const review={kind:"private-exercise-library-candidate",parentSeal,candidateSeal:hash(next),parentCohort:previous.id,cohort,stats,changed,origin:"https://bfit-app.trainwithbfit.workers.dev",stagingOrigin:"https://bfit-host-rehearsal.trainwithbfit.workers.dev",allowedOrigins:["https://bfit-app.trainwithbfit.workers.dev","https://bfit-host-rehearsal.trainwithbfit.workers.dev"],basePath:"/bfit/app/",releaseAdmission:false,deploy:false,accountSync:false,paidEntitlements:false,baselineReviewRequired:true};
 for(const [p,b] of files){const path=join(dest,p);mkdirSync(dirname(path),{recursive:true});write(path,b);}
 write(join(dest,inv),next);write(join(dest,"review.json"),JSON.stringify(review,null,2)+"\n");
 const evidence="artifacts/exercise-library-app-preflight";mkdirSync(evidence,{recursive:true});write(join(evidence,"private-candidate-review.json"),JSON.stringify(review,null,2)+"\n");
