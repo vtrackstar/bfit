@@ -1,0 +1,68 @@
+name: BFIT real authority restoration review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/personal-migration/**'
+      - 'technical/post-release/authority-restore-browser.playwright.mjs'
+      - '.github/workflows/bfit-authority-restore-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: backup-fix-review-${{ matrix.browser }}
+          repository: vtrackstar/bfit
+          run-id: 51122187955
+          github-token: ${{ github.token }}
+          path: qualified-backup
+      - name: Verify exact package inventory and assets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path("qualified-backup/review-candidate")
+          raw=(root/"app/package-inventory.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="41d74ff374e657cbb25a62d936e66cef7bd34f35a10033941ca6d91e6541af9a"
+          rows=json.loads(raw)["entries"]
+          assert len(rows)==len({r["path"] for r in rows})==231
+          for r in rows:
+              p=(root/r["path"]).resolve()
+              assert p.is_relative_to(root.resolve())
+              b=p.read_bytes()
+              assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"],r["path"]
+          PY
+      - name: Install locked QA tooling
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Review actual mixed-record backup using production snapshot validator
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_REVIEW_ROOT: qualified-backup/review-candidate
+        run: node technical/post-release/authority-restore-browser.playwright.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authority-restore-review-${{ matrix.browser }}
+          path: artifacts/authority-restore-browser/
+          if-no-files-found: warn
+          retention-days: 14
