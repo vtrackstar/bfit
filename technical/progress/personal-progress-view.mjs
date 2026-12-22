@@ -46,7 +46,7 @@ function renderTraining(host,t,catalog){
  if(t.programs.length){const s=section(host,"By program");for(const g of t.programs){const a=el("div");a.append(el("h3",g.name));p(a,[g.completed?g.completed+" completed":null,g.partial?g.partial+" partial":null,g.active?g.active+" in progress":null].filter(Boolean).join(" · "));s.append(a);}}
  if(t.exercises.length){
   const s=section(host,"Exercise history","Actual recorded repetitions and loads. Different load units, implement bases and sides remain separate.");
-  for(const g of t.exercises){const d=details(s,g.name+" · "+g.sets+" sets");p(d,g.reps+" recorded repetitions");if(g.match!=="matched")p(d,"Library reference not confirmed: "+g.match.replaceAll("-"," ")+".");
+  for(const g of t.exercises){const d=details(s,g.name+" · "+g.sets+" sets");p(d,g.reps+" recorded repetitions");if(g.reference)link(d,"View exercise in library","../exercise-library/index.html#"+g.reference);if(g.match!=="matched")p(d,"Library reference not confirmed: "+g.match.replaceAll("-"," ")+".");
    if(g.last)p(d,"Latest set: "+g.last.reps+" reps"+(g.last.load!==null?" at "+g.last.load+" "+g.last.unit+" ("+g.last.basis+", "+g.last.side+")":""));
    if(g.match==="changed-identity")p(d,"The saved movement label has changed. Earlier results may refer to its prior exercise.");
    for(const l of g.loads){p(d,"Highest logged load in this period: "+number(l.highest)+" "+l.unit+" · "+l.basis+" · "+l.side+"; load × repetitions: "+number(l.volume)+" "+l.unit+"·reps ("+l.sets+" sets)");
@@ -60,16 +60,19 @@ function renderTraining(host,t,catalog){
    if(g.sets>g.recent.length)p(recent,"Open your workout history to see all recorded sets.");
   }
  }
- if(t.nativeSets){
-  const s=section(host,"Primary muscle references","Counts of matched native repetition sets that reference each primary muscle. Structured workout results are listed separately and not included in these counts. A set can reference several muscles; these are not percentages or estimates of muscle growth.");
+ if(t.nativeSets||t.typedStrengthSets){
+  const s=section(host,"Primary muscle references","Counts of matched recorded resistance repetition sets from native and structured workouts. A set can reference several muscles; these are not percentages or estimates of muscle growth. Secondary references are shown separately.");
   if(catalog!=="ready")p(s,"Exercise metadata is unavailable. No muscle attribution has been inferred.");
   else if(t.muscles.length){const d=details(s,"View muscle references");bars(d,t.muscles.map(m=>({label:m.name,value:m.sets,text:m.sets+" set"+(m.sets===1?"":"s")})));}
   else p(s,"No eligible primary-muscle references in this period.");
-  p(s,(t.coverage.matched??0)+" of "+t.nativeSets+" repetition sets have a unique exact library-name or alias match. Unmatched, ambiguous and changed exercise identities are excluded from muscle counts.");
+  if(t.secondaryMuscles.length){const d=details(s,"View secondary muscle references");bars(d,t.secondaryMuscles.map(m=>({label:m.name,value:m.sets,text:m.sets+" set"+(m.sets===1?"":"s")})));}
+  if(t.nativeSets)p(s,(t.coverage.matched??0)+" of "+t.nativeSets+" repetition sets have a unique exact library-name or alias match. Unmatched, ambiguous and changed exercise identities are excluded from muscle counts.");
+  if(t.typedStrengthSets)p(s,(t.typedMuscleCoverage.matched??0)+" of "+t.typedStrengthSets+" structured resistance repetition sets have a unique recorded exercise match.");
+  link(s,"Find an exercise","../exercise-library/index.html");
  }
  if(t.typed.length){
   const s=section(host,"Recent timed, distance and other structured results","Actual results are shown in their original units, not combined into one score.");
-  const d=details(s,"View recent results");for(const e of t.typed){p(d,e.date+" · "+e.name+" · "+e.measure+": "+(e.values.length?e.values.map(q=>q.label+" "+q.value.toLocaleString("en-US",{maximumFractionDigits:12})+(q.unit?" "+q.unit:"")).join(" · "):"Recorded without measurement"));}
+  const d=details(s,"View recent results");for(const e of t.typed){const row=el("div");p(row,e.date+" · "+e.name+" · "+e.measure+": "+(e.values.length?e.values.map(q=>q.label+" "+q.value.toLocaleString("en-US",{maximumFractionDigits:12})+(q.unit?" "+q.unit:"")).join(" · "):"Recorded without measurement"));if(e.reference)link(row,"View "+e.name+" in library","../exercise-library/index.html#"+e.reference);d.append(row);}
   if(t.typedResults>t.typed.length)p(d,"Open your workout history to see the remaining results.");
  }
 }

@@ -29,7 +29,7 @@ jobs:
         with:
           ref: 06da5254eacea7701d1b8325780926bcc27af8b0
           path: .progress-library
-          sparse-checkout: exercise-library/catalog.json
+          sparse-checkout: exercise-library
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/checkout@v4

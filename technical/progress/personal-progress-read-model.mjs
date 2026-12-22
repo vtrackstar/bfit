@@ -27,7 +27,7 @@ export function classifyExercise(index,name,{changed=false}={}){
  if(hits.length!==1)return {status:hits.length?"ambiguous":"unmatched"};
  const e=hits[0];
  if(e.id==="BFIT-00265"||/^withheld\b/i.test(e.readiness??""))return {status:"withheld"};
- return {status:"matched",id:e.id,name:e.name,domain:e.domain,primary:[...new Set(e.muscles_primary)]};
+ return {status:"matched",id:e.id,name:e.name,domain:e.domain,primary:[...new Set(e.muscles_primary)],secondary:[...new Set(e.muscles_secondary)].filter(m=>!e.muscles_primary.includes(m))};
 }
 const localDate=value=>{const d=new Date(value);if(!Number.isFinite(+d))return null;return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const begin=(end,days)=>new Date(Date.parse(end+"T00:00:00Z")-(days-1)*86400000).toISOString().slice(0,10);
@@ -54,8 +54,9 @@ function personalRows(observed,index,start,end){
  if(!rows.has(PROGRAMS))throw Error("Missing programs");
  const programs=validatePersonalProgramsRow(PROGRAMS,rows.get(PROGRAMS));
  const history=rows.has(HISTORY)?validatePersonalHistoryRow(HISTORY,rows.get(HISTORY),programs):{attempts:[]};
- const result={status:"ready",completed:0,partial:0,active:0,dates:[],nativeSets:0,typedResults:0,skipped:0,unmeasured:0,coverage:{},muscles:[],exercises:[],typed:[],programs:[]};
- const dates=new Set(),groups=new Map(),muscles=new Map(),programCounts=new Map();
+ const result={status:"ready",completed:0,partial:0,active:0,dates:[],nativeSets:0,typedResults:0,skipped:0,unmeasured:0,coverage:{},typedMuscleCoverage:{},typedStrengthSets:0,muscles:[],secondaryMuscles:[],exercises:[],typed:[],programs:[]};
+ const dates=new Set(),groups=new Map(),muscles=new Map(),secondaryMuscles=new Map(),programCounts=new Map();
+ const addMuscles=match=>{if(match.status!=="matched"||match.domain!=="Strength & resistance")return;for(const [list,counts] of [[match.primary,muscles],[match.secondary,secondaryMuscles]])for(const name of list)counts.set(name,(counts.get(name)??0)+1);};
  const pById=new Map(programs.programs.map(p=>[p.id,p]));
  for(const a of history.attempts){
   const p=pById.get(a.programId),s=p.sessions.find(s=>s.id===a.sessionId);
@@ -76,9 +77,7 @@ function personalRows(observed,index,start,end){
    const changed=!!(m.substitution||m.sourceDetails?.additionalFields?.bfitSubstitution);
    const match=classifyExercise(index,m.name,{changed});
    result.coverage[match.status]=(result.coverage[match.status]??0)+1;
-   if(match.status==="matched"&&match.domain==="Strength & resistance"){
-    for(const primary of match.primary)muscles.set(primary,(muscles.get(primary)??0)+1);
-   }
+   addMuscles(match);
    // Unlinked names stay separated by source program/session/movement.
    const identity=match.status==="matched"?match.id:[p.id,s.id,m.id].join(":");
    const g=groups.get(identity)??{name:match.status==="matched"?match.name:m.name,reference:match.status==="matched"?match.id:null,match:match.status,sets:0,reps:0,last:null,loads:new Map(),recent:[]};
@@ -101,13 +100,25 @@ function personalRows(observed,index,start,end){
    const name=e.context?.substitution?.selectedExercise??e.context?.movementName??plan?.name??"Movement";
    const values=structuredValues(e.actual,e.measure);
    if(!values.length)result.unmeasured++;
-   result.typed.push({name,date:d,recordedAt:e.recordedAt,measure:e.measure,values,source:{attempt:a.id,workIndex:e.workIndex}});
+   // The engine persists per-result movementName/kind/substitution context.
+   // Do not count a typed result in a mixed legacy/typed attempt (possible duplicate).
+   // Only measured resistance repetition sets count, never sprint contacts/holds.
+   let reference=null;
+   if(!a.entries.length&&e.context?.kind==="strength"&&e.measure==="reps"&&values.some(v=>v.label==="reps"&&Number.isInteger(v.value)&&v.value>0)){
+    result.typedStrengthSets++;
+    const recorded=e.context.movementName,sub=e.context.substitution;
+    const match=typeof recorded==="string"&&recorded.trim()&&(!sub||key(sub.selectedExercise)===key(recorded))?classifyExercise(index,recorded):{status:"changed-identity"};
+    result.typedMuscleCoverage[match.status]=(result.typedMuscleCoverage[match.status]??0)+1;
+    addMuscles(match);if(match.status==="matched")reference=match.id;
+   }
+   result.typed.push({name,reference,date:d,recordedAt:e.recordedAt,measure:e.measure,values,source:{attempt:a.id,workIndex:e.workIndex}});
   }
  }
  result.dates=[...dates].sort();
  result.programs=[...programCounts.values()].sort((a,b)=>a.name.localeCompare(b.name));
  result.exercises=[...groups.values()].map(g=>({...g,recent:g.recent.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).slice(0,20),loads:[...g.loads.values()].map(({byReps,...l})=>({...l,series:[...byReps].map(([reps,points])=>({reps,points:[...points].sort(([a],[b])=>a.localeCompare(b)).map(([date,load])=>({date,load}))})).filter(s=>s.points.length>=2).sort((a,b)=>b.points.length-a.points.length||a.reps-b.reps).slice(0,10)}))})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
- result.muscles=[...muscles].map(([name,sets])=>({name,sets})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
+ const counts=map=>[...map].map(([name,sets])=>({name,sets})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
+ result.muscles=counts(muscles);result.secondaryMuscles=counts(secondaryMuscles);
  result.typed.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt));
  // Keep all counted totals, with only a bounded recent display list.
  result.typed=result.typed.slice(0,100);
