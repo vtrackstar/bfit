@@ -1,0 +1,98 @@
+// Local-only Chromium journey. Production hostname is a synthetic TLS origin
+// behind a deny-by-default CONNECT proxy; no connection to the real host.
+import assert from "node:assert/strict";
+import {createServer as httpServer,request as httpRequest} from "node:http";
+import {createServer as httpsServer} from "node:https";
+import {connect} from "node:net";
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {execFileSync} from "node:child_process";
+import {chromium} from "playwright";
+const host="bfit-app.trainwithbfit.workers.dev",origin="https://"+host,base=origin+"/bfit/app/";
+const cohortId="7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b";
+const listen=s=>new Promise((ok,fail)=>{s.once("error",fail);s.listen(0,"127.0.0.1",ok);});
+export async function runBrowser(port,label,cohort){
+ const scratch=mkdtempSync(join(tmpdir(),"bfit-local-tls-"));
+ execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN="+host,"-addext","subjectAltName=DNS:"+host,"-keyout",join(scratch,"key.pem"),"-out",join(scratch,"cert.pem")],{stdio:"ignore"});
+ const requests=[];let phase="setup";const sockets=new Set();
+ const tls=httpsServer({key:readFileSync(join(scratch,"key.pem")),cert:readFileSync(join(scratch,"cert.pem"))},(req,res)=>{
+  if(req.headers.host!==host||!req.url?.startsWith("/")){res.writeHead(403);res.end();return;}
+  const p=phase;
+  const upstream=httpRequest({host:"127.0.0.1",port,path:req.url,method:req.method,headers:{...req.headers,host:"127.0.0.1:"+port}},r=>{
+   const h={...r.headers,"x-bfit-local-tls":"1"};
+   requests.push({phase:p,path:req.url.split("?")[0],status:r.statusCode,worker:h["x-bfit-local-worker-invoked"]==="1"});
+   res.writeHead(r.statusCode,h);r.pipe(res);
+  });upstream.on("error",()=>{res.writeHead(502);res.end();});req.pipe(upstream);
+ });
+ const proxy=httpServer((req,res)=>{res.writeHead(403);res.end();});
+ proxy.on("connect",(req,socket,head)=>{
+  if(req.url!==host+":443"){socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");return;}
+  const dest=connect(tls.address().port,"127.0.0.1");
+  sockets.add(socket);sockets.add(dest);socket.on("close",()=>sockets.delete(socket));dest.on("close",()=>sockets.delete(dest));
+  dest.once("connect",()=>{socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");if(head.length)dest.write(head);socket.pipe(dest);dest.pipe(socket)});
+  dest.on("error",()=>socket.destroy());socket.on("error",()=>dest.destroy());
+ });
+ let browser;
+ try{
+  await listen(tls);await listen(proxy);
+  browser=await chromium.launch({headless:true,proxy:{server:"http://127.0.0.1:"+proxy.address().port},args:["--ignore-certificate-errors","--disable-quic","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
+  const ctx=await browser.newContext({serviceWorkers:"allow",ignoreHTTPSErrors:true,viewport:{width:390,height:844},timezoneId:"UTC",acceptDownloads:true});
+  const page=await ctx.newPage();page.setDefaultTimeout(30000);const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+  const go=async p=>{const r=await page.goto(base+p,{waitUntil:"domcontentloaded"});assert.equal(r.status(),200,p);return r};
+  const r=await go("app/programs.html");assert.equal(r.headers()["x-bfit-local-tls"],"1");
+  assert.equal(await page.evaluate(()=>({origin:location.origin,secure:isSecureContext})).then(x=>x.secure&&x.origin===origin),true);
+  const admitted=await page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return a.admitFreshFixture(indexedDB)});
+  assert.equal(admitted.status,"fresh-guest-ready");
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("0 saved workout(s) available on this device."));
+  await page.locator("#manual-workout-name").fill("Routing QA fictional workout");
+  const inputs=page.locator("#manual-movements .manual-movement input");
+  await inputs.nth(0).fill("Goblet squat");await inputs.nth(1).fill("1");await inputs.nth(2).fill("5");await inputs.nth(4).fill("5");
+  await page.locator("#save-manual-workout").click();await page.getByText("One workout saved to your Personal library on this device.").waitFor();
+  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
+  await page.locator("#actual-reps").fill("5");await page.locator("#runner button").filter({hasText:"Save set"}).click();
+  await page.locator("#runner").getByText("Session completed and saved.",{exact:true}).last().waitFor();
+  await go("nutrition/full-session-preview.html");await page.locator("#workspace").waitFor({state:"visible"});
+  const diary=page.frameLocator("#diary-frame");await diary.locator("#start-log").click();await diary.locator("#mode").selectOption("note");await diary.locator("#note-name").fill("Routing QA fictional food");
+  await diary.locator("#save-entry").click();await diary.locator("#history").getByText("Routing QA fictional food",{exact:true}).waitFor();
+  const snapshot=()=>page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");const v=await a.inspectAuthority(indexedDB);if(v.status!=="ready")throw Error("Authority not ready: "+v.status);return JSON.stringify(v.snapshot)});
+  const before=await snapshot();
+  await go("install/download.html");await page.getByText("Training is not downloaded on this device.",{exact:true}).waitFor();
+  phase="install";await page.locator("#download").click();await page.getByText("Saved download verified.",{exact:true}).waitFor({timeout:90000});
+  assert.equal(await snapshot(),before);
+  const counts=()=>requests.filter(x=>x.phase==="install"&&cohort.entries.some(e=>"/bfit/app/"+e.path===x.path));
+  const got=counts();assert.equal(new Set(got.map(x=>x.path)).size,181,"actual download reached local proxy for every cohort asset");
+  const installWorker=got.filter(x=>x.worker).length;
+  assert.equal(installWorker,label==="baseline"?got.length:got.filter(x=>x.path.startsWith("/bfit/app/nutrition/")).length);
+  phase="repair";await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const cacheName="bfit-mobile-training-v1-"+cohortId;
+  const cacheCheck=()=>page.evaluate(async({cacheName,entries})=>{
+   const c=await caches.open(cacheName),keys=await c.keys();if(keys.length!==entries.length)return false;
+   for(const e of entries){const r=await c.match("/bfit/app/"+e.path);if(!r)return false;const b=await r.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");if(b.byteLength!==e.bytes||hash!==e.sha256)return false;}return true;
+  },{cacheName,entries:cohort.entries});
+  assert(await cacheCheck());
+  const damaged=["app/index.html","nutrition/full-session-preview.html"];for(const p of damaged)assert(cohort.entries.some(e=>e.path===p));
+  await page.evaluate(async({cacheName,damaged})=>{const c=await caches.open(cacheName);for(const p of damaged)if(!await c.delete("/bfit/app/"+p))throw Error("Expected cached asset missing");},{cacheName,damaged});
+  await page.locator("#check").click();await page.getByText("Saved download needs attention. Reconnect and check your download; your training records are separate.",{exact:true}).waitFor();
+  await page.locator("#repair").click();await page.getByText("Saved download verified.",{exact:true}).waitFor({timeout:90000});assert(await cacheCheck());
+  for(const p of damaged)assert(requests.some(r=>r.phase==="repair"&&r.path==="/bfit/app/"+p&&r.status===200));
+  assert.equal(await snapshot(),before);
+  phase="offline";await ctx.setOffline(true);
+  await go("app/index.html#progress");await page.locator("#unified-progress-panel").getByText("1 completed workout",{exact:true}).waitFor();
+  await page.locator("#unified-progress-panel").getByText("1 of 7 days with food entries",{exact:true}).waitFor();
+  await page.locator('[data-progress-view="Training"]').click();await page.locator("#unified-progress-panel").getByText("Goblet Squat · 1 set",{exact:true}).click();
+  await page.locator("#unified-progress-panel").getByRole("link",{name:"View exercise in library",exact:true}).click();await page.locator("#BFIT-00001").waitFor({state:"visible"});
+  assert.equal(await snapshot(),before);
+  await go("nutrition/full-session-preview.html");await page.locator("#workspace").waitFor({state:"visible"});await page.frameLocator("#diary-frame").locator("#history").getByText("Routing QA fictional food",{exact:true}).waitFor();
+  assert.equal(await snapshot(),before);
+  assert.equal(requests.filter(r=>r.phase==="offline").length,0,"offline journey must use no network");
+  await ctx.setOffline(false);phase="reconnect";await go("app/programs.html");await page.locator("#library").getByText("Routing QA fictional workout",{exact:true}).waitFor();assert.equal(await snapshot(),before);
+  assert.deepEqual(errors,[]);
+  await ctx.close();
+  const result={label,cohort:181,installAssetRequests:got.length,installWorker,repairFiles:damaged.length,offlineNetworkRequests:0,workoutAndFoodPersisted:true,exactOrigin:true,productionTraffic:false};
+  console.log("BFIT_ROUTING_BROWSER_PASS "+JSON.stringify(result));return result;
+ }finally{
+  await browser?.close();for(const s of sockets)s.destroy();proxy.closeAllConnections?.();tls.closeAllConnections?.();await Promise.all([new Promise(r=>proxy.close(r)),new Promise(r=>tls.close(r))]);rmSync(scratch,{recursive:true,force:true});
+ }
+}
