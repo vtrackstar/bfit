@@ -3,12 +3,13 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'technical/post-release/hosted-mixed-backup.playwright.mjs'
+      - 'technical/post-release/**'
       - 'technical/personal-migration/**'
       - '.github/workflows/bfit-hosted-mixed-backup.yml'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   backup:
     runs-on: ubuntu-24.04
@@ -42,5 +43,55 @@ jobs:
         with:
           name: hosted-mixed-backup-${{ matrix.browser }}
           path: artifacts/hosted-mixed-backup/*.json
+          if-no-files-found: warn
+          retention-days: 7
+  review-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-unified-progress-qualified-package
+          repository: vtrackstar/bfit
+          run-id: 50957984298
+          github-token: ${{ github.token }}
+          path: exact-parent
+      - name: Build and verify exact review package
+        run: |
+          node technical/personal-migration/browser-legacy-export.test.mjs
+          python technical/post-release/build_backup_fix.py exact-parent/candidate technical/personal-migration/browser-legacy-export.mjs review-candidate | tee backup-review-receipt.txt
+          echo "BFIT_BACKUP_REVIEW_SEAL=$(sha256sum review-candidate/app/package-inventory.json | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Install locked browser QA dependencies
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+      - name: Install browser
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Run corrected mixed-record backup regression with isolated package bytes
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_REVIEW_ROOT: review-candidate
+        run: node technical/post-release/hosted-mixed-backup.playwright.mjs
+      - name: Retain private review package and synthetic diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-fix-review-${{ matrix.browser }}
+          path: |
+            review-candidate/
+            backup-review-receipt.txt
+            artifacts/hosted-mixed-backup/*.json
           if-no-files-found: warn
           retention-days: 7
