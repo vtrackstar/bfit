@@ -6,9 +6,12 @@ import { createServer } from "node:http";
 import { readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { chromium, webkit } from "playwright";
+import { decryptPortableMigrationBundle } from "../personal-migration/encrypted-portable-migration.mjs";
+import { inspectPortableMigrationBundle } from "../personal-migration/portable-migration.mjs";
+const backupReview=process.env.BFIT_BACKUP_UPGRADE==="1";
 const engine=process.env.BFIT_PROGRESS_BROWSER??"chromium";assert(["chromium","webkit"].includes(engine));
 
-const nextRoot=resolve("artifacts/unified-progress/candidate"),oldRoot=resolve("parent-package/candidate"),recoveryRoot=resolve("artifacts/progress-compatible-recovery/candidate");
+const nextRoot=resolve(backupReview?"review-candidate":"artifacts/unified-progress/candidate"),oldRoot=resolve(backupReview?"exact-parent/candidate":"parent-package/candidate"),recoveryRoot=resolve("artifacts/progress-compatible-recovery/candidate");
 let root=oldRoot,interrupt=false,interruptedRequests=0;
 const basePath="/bfit/app/";
 const evidenceDir=resolve("artifacts/unified-progress/browser",engine,"upgrade");
@@ -124,7 +127,7 @@ await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
 const browser=await ({chromium,webkit}[engine]).launch({headless:true,timeout:30000});
 
 const origin="http://127.0.0.1:"+server.address().port,url=path=>origin+basePath+path;
-const context=await browser.newContext({serviceWorkers:"allow",viewport:{width:390,height:844},timezoneId:"UTC"});
+const context=await browser.newContext({serviceWorkers:"allow",viewport:{width:390,height:844},timezoneId:"UTC",acceptDownloads:true});
 const pageErrors=[];
 const open=async path=>{const p=await context.newPage();p.setDefaultTimeout(25000);p.on("pageerror",e=>pageErrors.push(String(e)));await p.goto(url(path),{waitUntil:"domcontentloaded"});return p;};
 const snapshot=page=>page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");const v=await a.inspectAuthority(indexedDB);if(v.status!=="ready")throw Error("Authority not ready: "+v.status);return JSON.stringify(v.snapshot);});
@@ -148,7 +151,7 @@ try{
  await diary.locator("#start-log").click();await diary.locator("#mode").selectOption("note");await diary.locator("#note-name").fill("Previous version food");
  await diary.locator("#save-entry").click();await diary.locator("#history").getByText("Previous version food",{exact:true}).waitFor();
  const oldSnapshot=await snapshot(page);
- assert.equal(JSON.parse(JSON.parse(oldSnapshot).rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"))[1]).nutrition.diary.schema,1);
+ if(!backupReview)assert.equal(JSON.parse(JSON.parse(oldSnapshot).rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"))[1]).nutrition.diary.schema,1);
  // Keep an uncontrolled stale page alive with the old authority module graph.
  const stale=await open("app/programs.html");await stale.evaluate(async()=>{window.oldAuthority=await import("/bfit/app/runtime/guest-record-authority.mjs");});
  await page.goto(url("install/download.html"),{waitUntil:"domcontentloaded"});
@@ -214,6 +217,44 @@ try{
  assert.equal(new URL(upgraded.url()).hash,"#progress");
  assert.equal(await upgraded.getByRole("link",{name:"Show all progress",exact:true}).count(),0);
  assert.equal(await snapshot(upgraded),oldSnapshot);
+ if(backupReview){
+  // The localhost-only library cache key differs from production. Seed the exact
+  // public cache key from the catalog bytes already verified above; do not alter
+  // the candidate exporter's production key or any authoritative record.
+  await upgraded.evaluate(({catalog})=>{
+   const liveKey="bfit-approved-feed-v1.1:https://bfit-app.trainwithbfit.workers.dev/bfit/app/exercise-library/catalog.json";
+   const testKey="bfit-approved-feed-v1.1:"+location.origin+"/bfit/app/exercise-library/catalog.json";
+   const cached=localStorage.getItem(testKey);
+   if(cached!==null)localStorage.removeItem(testKey);
+   localStorage.setItem(liveKey,cached??JSON.stringify({checked:Date.now(),data:catalog}));
+  },{catalog:libraryReadback.catalog});
+  await upgraded.goto(url("app/data-transfer.html"),{waitUntil:"domcontentloaded"});
+  await upgraded.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("read successfully"));
+  const phrase="BFit synthetic offline upgrade backup phrase";
+  await upgraded.locator("#passphrase").fill(phrase);
+  await upgraded.locator("#passphrase-confirm").fill(phrase);
+  await upgraded.locator("#export").click();
+  await upgraded.locator("#download-ready a").waitFor({state:"visible"});
+  const waiting=upgraded.waitForEvent("download");
+  await upgraded.locator("#download-ready a").click();
+  const file=await (await waiting).path();
+  const envelope=JSON.parse(readFileSync(file,"utf8"));
+  const bundle=await decryptPortableMigrationBundle(envelope,phrase);
+  assert.equal((await inspectPortableMigrationBundle(bundle,{targetOrigin:origin})).valid,true);
+  const stored=bundle.records.find(r=>r.collection==="legacy.indexeddb.bfit-guest-records-v1.authority"&&r.id==="s:snapshot");
+  assert.deepEqual(stored?.payload.value,JSON.parse(oldSnapshot));
+  await assert.rejects(decryptPortableMigrationBundle(envelope,"wrong synthetic phrase"));
+  const corrupt=structuredClone(envelope);
+  // Change a valid base64 ciphertext character rather than a metadata field.
+  assert.equal(typeof corrupt.ciphertext,"string");
+  corrupt.ciphertext=(corrupt.ciphertext[0]==="A"?"B":"A")+corrupt.ciphertext.slice(1);
+  await assert.rejects(decryptPortableMigrationBundle(corrupt,phrase));
+  assert.equal(await snapshot(upgraded),oldSnapshot);
+  assert.deepEqual(disconnectedServerRequests,[]);
+  assert.deepEqual(pageErrors,[]);
+  writeFileSync(resolve(evidenceDir,"backup-upgrade-report.json"),JSON.stringify({engine,interruptedRequests,offlineBackup:true,wrongPassphraseRejected:true,corruptionRejected:true,unchangedAuthority:true,releaseAdmission:false,deploy:false},null,2));
+  console.log("BFIT_BACKUP_UPGRADE_PASS interrupted update, saved records, offline encrypted backup, wrong passphrase and corruption rejection");
+ } else {
  assert.deepEqual(disconnectedServerRequests,[]);
  disconnected=false;await context.setOffline(false);
  console.log("PASS exact library exercise drilldown from training history while offline; unchanged authority");
@@ -269,4 +310,5 @@ try{
  assert.deepEqual(pageErrors,[]);
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({engine,oldCohort:oldCaches[0],retainedCohorts:await cacheNames(recovered),compatibleRecovery:true,interruptedRequests,blockedWorkerUpdateChecks:blockedWorkerChecks.length,previousRevision:oldState.revision,confirmedRevision:newState.revision,unchangedLegacyRecords:true,confirmedReload:true,releaseAdmission:false},null,2));
  console.log("BFIT_PROGRESS_UPGRADE_PASS interrupted install, old cohort retained, waiting activation, byte-identical legacy records, confirmed-day upgrade/readback");
+ }
 }finally{await context.close();await browser.close();server.closeAllConnections();await new Promise(resolveClose=>server.close(resolveClose));}
