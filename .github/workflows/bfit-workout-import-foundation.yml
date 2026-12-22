@@ -190,7 +190,7 @@ jobs:
         with:
           name: bfit-current-guest-source-readback
           repository: vtrackstar/bfit
-          run-id: 51123229922
+          run-id: 51123887474
           github-token: ${{ github.token }}
           path: historical-importer-source
       - name: Syntax-check and verify the historical guest source capture
@@ -372,7 +372,7 @@ jobs:
         with:
           name: bfit-current-guest-source-readback
           repository: vtrackstar/bfit
-          run-id: 51123229922
+          run-id: 51123887474
           github-token: ${{ github.token }}
           path: historical-importer-source
       - name: Verify the historical public guest package source
