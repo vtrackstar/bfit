@@ -1,5 +1,7 @@
 # Continuity, contractor acceptance and documentation upkeep
 
+For the comprehensive post-release archive audit, follow the [research-backed execution framework](../archive/AUDIT-FRAMEWORK.md): scope-complete inventory, independent challenge, evidence ladder, compatible recovery and reversible disposition.
+
 **Archive lifecycle:** Apply the [archive index and post-deployment audit](../archive/README.md) to obsolete branches, reports, handoffs, workflows and artifacts. Prefer non-destructive indexing, preserve unique future work, verify recovery and dependencies before moving or retiring anything. After the combined guest app is actually deployed, complete the documented comprehensive disposition audit; no automatic background process or new cost.
 
 [Packet index](README.md) | **[Canonical living continuity document](https://github.com/vtrackstar/bfit/blob/main/docs/BFIT-CURRENT-STATE.md)**

@@ -1,5 +1,7 @@
 # December 21, 2026 — handoff reconciliation (latest observed evidence)
 
+**Archive audit preparation (December 21 ET):** [Research trio and comprehensive execution framework](archive/AUDIT-FRAMEWORK.md) added, with preliminary exact-tree counts and evidence-based disposition gates. Full post-deployment audit remains pending actual verified release; no app changes or retirement beyond existing indexed entries.
+
 **Repository archive checkpoint (December 21 ET):** Nine retired PRs are indexed in the [archive index](archive/README.md) with original head/branch, reason and retained evidence. No refs or files deleted. Owner requested comprehensive archival audit following actual verified deployment of the combined app; phase 2 remains pending. Preserve exact live and compatible recovery artifacts, existing records and deferred unique work. This maintenance checkpoint does not alter release status or active feature source.
 
 This entry supersedes conflicting dated status statements below; those entries are retained as historical evidence. Repository main checked at `947f10a9dd113a70e9cbb338e12ce066a929f0df`. Re-fetch refs and provider state before work or publication. See [START_HERE](../START_HERE.md) and [human handoff procedure](developer/HANDOFF-AND-MAINTENANCE.md).
