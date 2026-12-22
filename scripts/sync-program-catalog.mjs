@@ -12,7 +12,8 @@ function renderCatalog(catalog,hub,source){
  if(all.length!==28||new Set(all.map(p=>p.id)).size!==28||!all.every(p=>["description","details","focus","choice"].every(k=>typeof p[k]==="string"&&p[k].trim())))throw Error("Review catalog copy coverage before generating.");
  const byId=new Map(all.map(p=>[p.id,p]));
  if(!all.every(p=>Array.isArray(p.related)&&p.related.length>0&&new Set(p.related).size===p.related.length&&p.related.every(k=>k!==p.id&&byId.has(k))))throw Error("Invalid related programs.");
- const minimum=price(catalog.groups.reduce((a,b)=>a.priceCents<=b.priceCents?a:b));
+ // Public storefront pricing is independent of the historical closed preview catalog.
+ const minimum="$59.99";
  const newHub=`<div class="legacy-service-anchors" hidden><span class="legacy-service-anchor" id="guides"></span><span class="legacy-service-anchor" id="your-first"></span><span class="legacy-service-anchor" id="exercise-library"></span><span class="legacy-service-anchor" id="video-reviews"></span><span class="legacy-service-anchor" id="individual-coaching"></span>${catalog.groups.map(g=>'<span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'"></span><span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'-title"></span>').join("")}</div>`;
  const servicesPage=`<!doctype html>
 <html lang="en" data-bfit-resource="hub" data-bfit-surface="dark">
@@ -94,16 +95,16 @@ function renderCatalog(catalog,hub,source){
 <p class="eyebrow">Feedback on your technique</p>
 <h2>Video Reviews</h2>
 <p>Share a video of a movement you’re working on and get feedback from me. This is a way to get help with your technique without signing up for ongoing coaching.</p>
-<p class="price">From $30</p>
-<p class="meta">Individual reviews and review packages</p>
+<p class="price">From $35</p>
+<p class="meta">Individual reviews and review packages · schedule confirmed before payment</p>
 <a class="bubble primary" href="${shop}#video-reviews">View video review options</a>
 </article>
 <article class="service" id="individual-coaching">
 <p class="eyebrow">Ongoing support from Coach Bryan</p>
 <h2>Individual Coaching</h2>
 <p>I build your plan, review your training and help you decide what to keep or change. We also work on practical eating habits alongside your training.</p>
-<p class="price">From $199 every 30 days</p>
-<p class="meta">Premium $199 · Elite $499 · each every 30 days</p>
+<p class="price">From $249 every 30 days</p>
+<p class="meta">Premium $249 · Elite $599 · each every 30 days</p>
 <a class="bubble primary" href="${shop}#coaching">Explore individual coaching</a>
 <a class="bubble" href="../coaching/">See how coaching works</a>
 </article>
@@ -123,7 +124,7 @@ function renderCatalog(catalog,hub,source){
 <p>Both coaching plans include weekly reviews. Elite adds a midweek review and more opportunities for technique feedback.</p>
 <div class="compare-wrap" role="region" aria-label="Premium and Elite coaching comparison. Scroll horizontally on a narrow screen." tabindex="0">
 <table class="compare">
-<thead><tr><th scope="col">Support included</th><th scope="col">Premium · $199 / 30 days</th><th scope="col">Elite · $499 / 30 days</th></tr></thead>
+<thead><tr><th scope="col">Support included</th><th scope="col">Premium · $249 / 30 days</th><th scope="col">Elite · $599 / 30 days</th></tr></thead>
 <tbody>
 <tr><th scope="row">Training reviews</th><td>Weekly review</td><td>Weekly review plus a midweek review</td></tr>
 <tr><th scope="row">Exercise video feedback</th><td>Up to 2 short clips each week</td><td>Up to 4 short clips each week, including follow-up attempts</td></tr>
@@ -144,7 +145,7 @@ function renderCatalog(catalog,hub,source){
 <h2 id="getting-started-title">How to get started</h2>
 <div class="steps">
 <div class="step"><strong>Personalized programs</strong>Choose the program you want in the storefront, complete your purchase, then fill out the questionnaire so I can build your plan.</div>
-<div class="step"><strong>Video reviews</strong>Choose the review option in the storefront, complete your purchase, then follow the instructions to send the information needed for your review.</div>
+<div class="step"><strong>Video reviews</strong>Choose a review package in the storefront and request availability. I’ll confirm the schedule and terms before sending payment instructions.</div>
 <div class="step"><strong>Individual coaching</strong>Start with the inquiry form. I’ll review your goals and availability, then follow up with the next steps before you pay.</div>
 </div>
 </section>

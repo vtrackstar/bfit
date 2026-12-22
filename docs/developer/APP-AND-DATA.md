@@ -68,3 +68,9 @@ The staged technical/app-integration/PRODUCTION-WRITER-HANDOFF-CHECKLIST.md requ
 
 ## Future integration pattern
 For wearables/coach-team/competitions: separate proposal, owner-approved data minimization and permissions, stable external-to-BFit ID mapping, adapter boundary, source/provenance and units, duplicate event handling, rate limits, offline and delete/export contracts, synthetic test and separate hosted admission. Preserve original records and explain data transformations. Do not treat a roadmap as implementation authority.
+
+## Connected growth roadmap — December 22, 2026
+Preserve data granularity for adaptive reports, free exports, secure entitlements, sync and production capacity testing; no change to guest release gates. See [connected growth roadmap](../BFIT-CONNECTED-GROWTH-ROADMAP.md).
+
+## December 22 — approved balanced pricing and Personal release boundary
+Finish integrated guest Personal before paid feature implementation. Preserve data contracts for future analytics; do not add paywalls, account activation or paid dependencies to current release. See [decision and cutover gates](../BFIT-BALANCED-PRICE-CUTOVER.md).

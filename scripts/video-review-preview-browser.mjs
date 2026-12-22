@@ -58,7 +58,7 @@ try{
   const serviceCopy=await section.innerText();
   assert.match(serviceCopy,/Share a video of a movement you’re working on and get feedback from me/i);
   assert.match(serviceCopy,/Individual reviews and review packages/i);
-  assert.match(serviceCopy,/From \$30/);
+  assert.match(serviceCopy,/From \$35/);
   const reviewLink=section.getByRole('link',{name:'View video review options'});
   assert.equal(await reviewLink.getAttribute('href'),'https://bfittraining.tiiny.site/#video-reviews');
   await reviewLink.focus();
