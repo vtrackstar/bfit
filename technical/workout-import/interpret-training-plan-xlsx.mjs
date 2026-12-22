@@ -41,6 +41,16 @@ function rowCells(sheet, rowNumber, start, end, rowIndex = null) {
     return { column, address: cell?.address ?? null, value: cell?.value ?? null, rawType: cell?.rawType ?? null, formula: cell?.formula ?? null, kind: cell?.formula != null ? "formula" : cell?.rawType === "e" ? "error" : "literal" };
   });
 }
+export function isTwoTableTrainingPlanSheet(sheet) {
+  if (!sheet || !Array.isArray(sheet.rows)) return false;
+  const rowIndex = new Map(sheet.rows.map(row => [row.row, row]));
+  const headers = rowCells(sheet, 4, 1, 8, rowIndex).map(cell => text(cell.value));
+  const detailHeaders = rowCells(sheet, 4, 10, 17, rowIndex).map(cell => text(cell.value));
+  const expectedMaster = ["Date", "Day", "Training Week", "Phase", "Main Session", "Hip / PM", "Madden / Football IQ", "Guardrail"];
+  const expectedDetail = ["Date", "Order", "Section", "Exercise / Drill", "Prescription", "Key cue", "Purpose", "Lookup key"];
+  return JSON.stringify(headers) === JSON.stringify(expectedMaster) &&
+    JSON.stringify(detailHeaders) === JSON.stringify(expectedDetail);
+}
 
 export function interpretTrainingPlanWorkbookSheet(sheet) {
   if (!sheet || sheet.hidden || !Array.isArray(sheet.rows)) return hold("visible Training Plan worksheet required");
@@ -247,6 +257,8 @@ export function trainingPlanInterpreterTests() {
   };
   const tests = [];
   const check = (name, fn) => { try { tests.push({ name, pass: !!fn() }); } catch (error) { tests.push({ name, pass:false, error:String(error) }); } };
+  check("detects the exact two-table Training Plan layout for browser routing", () => isTwoTableTrainingPlanSheet(makeSheet()));
+  check("does not confuse an unrelated sheet with the two-table profile", () => !isTwoTableTrainingPlanSheet({name:"Jumpers",rows:[]}));
   check("recognizes two-table layout and resolves only safe date formulas", () => {
     const result=interpretTrainingPlanWorkbookSheet(makeSheet());
     return result.status==="REVIEW_REQUIRED"&&result.masterSchedule.length===56&&result.dailyDetails.length===592&&result.dailyDetails[1].date==="2026-11-23"&&result.dailyDetails[1].rowKind==="exercise-candidate";

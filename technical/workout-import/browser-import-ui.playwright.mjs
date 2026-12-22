@@ -41,7 +41,7 @@ function trainingPlanFixture(extended=false){
  const numberCell=(r,c,v)=>put(r,c,'<c r="'+col(c)+r+'"><v>'+v+'</v></c>');
  const formulaCell=(r,c,d)=>put(r,c,'<c r="'+col(c)+r+'"><f>\'Training Plan\'!$S$2+'+d+'</f><v></v></c>');
  const lookupFormulaCell=(r,c)=>put(r,c,'<c r="'+col(c)+r+'"><f>J'+r+'*100+K'+r+'</f><v></v></c>');
- if(!extended)textCell(2,19,"2026-11-23");
+ if(!extended)numberCell(2,19,46349);
  ["Date","Day","Training Week","Phase","Main Session","Hip / PM","Madden / Football IQ","Guardrail"].forEach((v,i)=>textCell(4,i+1,v));
  ["Date","Order","Section","Exercise / Drill","Prescription","Key cue","Purpose","Lookup key"].forEach((v,i)=>textCell(4,i+10,v));
  if(extended)["Plyometric Prescription","Primer / Low Contacts","Development Contacts","Bilateral Contacts","Unilateral Contacts","Moderate+ Contacts","Total Contacts"].forEach((v,i)=>textCell(4,i+18,v));
@@ -55,10 +55,10 @@ function trainingPlanFixture(extended=false){
    const count=day<32?11:10;
    for(let order=1;order<=count;order++,detail++){
     formulaCell(detail,10,day);numberCell(detail,11,order);
-    if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");numberCell(detail,17,7000000+detail);}
+    if(order===1){textCell(detail,12,"Focus");textCell(detail,13,"Session focus");textCell(detail,16,"Main session focus");lookupFormulaCell(detail,17);}
     else if(day===0&&order===2){textCell(detail,12,"Main");textCell(detail,13,"Mixed field instruction");textCell(detail,16,"Requires coach classification");lookupFormulaCell(detail,17);}
     else if(day===0&&order===3){textCell(detail,12,"Main");textCell(detail,13,"RPE instruction");textCell(detail,16,"Session instruction / progression detail");lookupFormulaCell(detail,17);}
-    else if(day<51&&order===count){textCell(detail,12,"Hip / PM");textCell(detail,13,"Hip flow");textCell(detail,14,"2×30 sec");textCell(detail,15,"Controlled range");textCell(detail,16,"Mobility");numberCell(detail,17,7000000+detail);}
+    else if(day<51&&order===count){textCell(detail,12,"Hip / PM");textCell(detail,13,"Hip flow");textCell(detail,14,"2×30 sec");textCell(detail,15,"Controlled range");textCell(detail,16,"Mobility");lookupFormulaCell(detail,17);}
     else{textCell(detail,12,"Main");textCell(detail,13,"Squat");textCell(detail,14,"3×5");textCell(detail,15,"Brace");textCell(detail,16,"Strength");lookupFormulaCell(detail,17);}
    }
   }else{
@@ -412,6 +412,13 @@ try{
  assert.match(await sixth.locator("#review-content").textContent(),/56-day master schedule/);
  assert.match(await sixth.locator("#review-content").textContent(),/592 daily detail rows/);
  assert.equal(await sixth.locator("#review-content section.panel").filter({hasText:"Daily detail source rows"}).locator("article.movement").count(),592);
+ const formulaReviewText=await sixth.locator("#review-content").textContent();
+ assert.ok(formulaReviewText.includes("Formula source cells are disclosed below"));
+ assert.ok(formulaReviewText.includes("Master date formula provenance (56)"));
+ assert.ok(formulaReviewText.includes("A5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(formulaReviewText.includes("J5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(formulaReviewText.includes("Q5: =J5*100+K5 · no cached result"));
+ assert.equal(await sixth.locator("#review-content article.movement details").filter({hasText:"Formula provenance (2)"}).count(),592);
  await sixth.locator("button").filter({hasText:"Approve source row for preservation"}).first().click();
  await sixth.locator("button").filter({hasText:"Approve all eligible source rows for preservation"}).click();
  await sixth.locator('[data-training-plan-review-select="8"]').check();
@@ -491,20 +498,37 @@ try{
  assert.match(savedTrainingPlan,/mobility-candidate/);
  assert.match(savedTrainingPlan,/(instruction|focus|guardrail)/i);
  assert.match(await sixth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
- const sourceDetailsText=await sixth.evaluate(async saved=>{
+ const sourceDetailsResult=await sixth.evaluate(async saved=>{
    const snapshot=JSON.parse(saved);
    const programsRow=new Map(snapshot.rows).get("bfit-personal-programs-v1");
    const programCollection=JSON.parse(programsRow);
    const program=programCollection.programs.find(item=>item.source?.trainingPlan);
    if(!program)throw new Error("saved Training Plan record is missing");
    const renderer=await import("/shared/workout-import/training-plan-source-details.mjs");
-   const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan);
+   const details=renderer.createTrainingPlanSourceDetails(document,program.source.trainingPlan,program.sessions);
    document.body.append(details);
-   return details.textContent;
+   return {
+     text:details.textContent,
+     debug:{
+       masterFormulaCount:program.source.trainingPlan.schedule.reduce((n,day)=>n+(day.source??[]).filter(cell=>cell.formula!=null).length,0),
+       sessionCount:program.sessions.length,
+       sessionSourceRowCount:program.sessions.reduce((n,session)=>n+(session.sourceRows??[]).length,0),
+       sessionFormulaCount:program.sessions.reduce((n,session)=>n+(session.sourceRows??[]).reduce((m,row)=>(m+(row.cells??row.source??[]).filter(cell=>cell.formula!=null).length),0),0),
+       firstMasterSource:program.source.trainingPlan.schedule[0].source?.slice(0,1),
+       firstSessionSource:(program.sessions[0]?.sourceRows?.[0]?.cells??program.sessions[0]?.sourceRows?.[0]?.source)?.slice(0,2)
+     }
+   };
  },savedTrainingPlan);
+ const sourceDetailsText=sourceDetailsResult.text;
+ console.log("SAVED_TRAINING_PLAN_FORMULA_DEBUG "+JSON.stringify(sourceDetailsResult.debug));
  assert.match(sourceDetailsText,/Original 56-day schedule, mobility and coaching notes/);
  assert.match(sourceDetailsText,/mobility/i);
  assert.match(sourceDetailsText,/Source row/);
+ assert.ok(sourceDetailsText.includes("Original formula provenance (1238)"),JSON.stringify(sourceDetailsResult.debug));
+ assert.ok(sourceDetailsText.includes("These formulas are retained as source provenance."));
+ assert.ok(sourceDetailsText.includes("A5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(sourceDetailsText.includes("J5: ='Training Plan'!$S$2+0 · no cached result"));
+ assert.ok(sourceDetailsText.includes("Q5: =J5*100+K5 · no cached result"));
  console.log("PASS Training Plan browser UI: full source preview renders all 56 schedule days and 592 detail rows; save and execution remain disabled");
 
  await sixth.close();
@@ -560,6 +584,11 @@ try{
   await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach(input=>{input.checked=true;input.dispatchEvent(new Event("change",{bubbles:true}));}));
   await eighth.locator("#review-content button").filter({hasText:"Keep selected unclassified rows"}).click();
   assert.match(await eighth.locator('[data-training-plan-mapping-status="7-unclassified"]').textContent(),/Confirmed to keep unclassified/);
+  // Revisit two explicitly selected source days; the other 54 remain source-only.
+  await dailyUnclassified.locator("input[data-training-plan-mapping-select]").evaluateAll(inputs=>inputs.forEach((input,index)=>{input.checked=index<2;input.dispatchEvent(new Event("change",{bubbles:true}));}));
+  await eighth.locator("#review-content button").filter({hasText:"Use selected days as manual workout blocks"}).click();
+  assert.match(await eighth.locator('[data-training-plan-mapping-status="7-unclassified"]').textContent(),/Manual workout block approved/);
+  assert.match(await eighth.locator('[data-training-plan-mapping-status="9-unclassified"]').textContent(),/Confirmed to keep unclassified/);
   await eighth.locator("#review-content button").filter({hasText:"Confirm mapping review"}).click();
   const dailyPersonalPreview=eighth.locator(".training-plan-personal-program-preview");
   await dailyPersonalPreview.waitFor({state:"visible"});
@@ -567,6 +596,7 @@ try{
   assert.match(dailyPreviewText,/56 schedule days/);
   assert.match(dailyPreviewText,/56 retained source rows/);
   assert.match(dailyPreviewText,/0 mapped workout movements/);
+  assert.match(dailyPreviewText,/2 manually tracked daily blocks/);
   assert.match(dailyPreviewText,/56 source-only rows/);
   assert.match(dailyPreviewText,/56 unclassified/);
   assert.equal(await eighth.locator("#prepare-program").isDisabled(),false);
@@ -580,7 +610,47 @@ try{
   assert.match(dailySaved,/planned-prescription-only/);
   assert.match(dailySaved,/preserved-unclassified-source/);
   assert.match(await eighth.locator("#status").textContent(),/Saved to this device|Saved successfully/);
-  console.log("PASS daily-column College Jumper browser UI: 2 re-entry days and 56 program days reviewed, retained as 56 source-only sessions, saved locally without executable movements");
+  const readDaily=()=>eighth.evaluate(async()=>{
+    const m=await import("/runtime/common-transaction.fixture.mjs");
+    const rows=new Map(m.mockSnapshot().rows);
+    return {programs:JSON.parse(rows.get("bfit-personal-programs-v1")).programs,
+      attempts:JSON.parse(rows.get("bfit-personal-session-history-v1")??'{"attempts":[]}').attempts};
+  });
+  const initial=await readDaily(),dailyProgram=initial.programs.find(p=>p.name==="College Jumper 56-Day Foundation");
+  assert.ok(dailyProgram);
+  assert.equal(dailyProgram.sessions.length,56);
+  assert.equal(dailyProgram.source.enginePlan.sessions.filter(s=>s.movements.length>0).length,2);
+  assert.equal(initial.attempts.filter(a=>a.programId===dailyProgram.id).length,0,"saved prescriptions are not completed training");
+  await eighth.goto(base+"/app/programs.html");
+  const starts=eighth.locator("#library button").filter({hasText:"Start typed workout"});
+  await starts.first().waitFor({state:"visible"});
+  assert.equal(await starts.count(),2);
+  await starts.first().click();
+  await eighth.locator("#runner button").filter({hasText:"Mark completed as written"}).waitFor({state:"visible"});
+  assert.match(await eighth.locator("#runner").textContent(),/Optional standing jumps/);
+  await eighth.reload();
+  await eighth.locator("#library button").filter({hasText:"Resume typed workout"}).click();
+  await eighth.locator("#runner button").filter({hasText:"Mark completed as written"}).click();
+  await eighth.waitForFunction(()=>/Workout completed and saved to Personal history/.test(document.querySelector("#status")?.textContent??""));
+  await eighth.reload();
+  await eighth.locator("#library button").filter({hasText:"Start typed workout"}).last().click();
+  await eighth.locator("#runner button").filter({hasText:"Skip this work item"}).click();
+  await eighth.waitForFunction(()=>/Workout finished with skipped work/.test(document.querySelector("#status")?.textContent??""));
+  await eighth.reload();
+  await eighth.locator("#library button").filter({hasText:"Start typed workout"}).first().waitFor({state:"visible"});
+  const observed=(await readDaily()).attempts.filter(a=>a.programId===dailyProgram.id);
+  assert.equal(observed.length,2);
+  const completed=observed.find(a=>a.status==="completed"),skipped=observed.find(a=>a.status==="completed-with-skips");
+  assert.ok(completed&&skipped);
+  assert.notEqual(completed.sessionId,skipped.sessionId);
+  for(const [attempt,status] of [[completed,"completed"],[skipped,"skipped"]]){
+    assert.equal(attempt.engineEntries.length,1);
+    assert.equal(attempt.engineEntries[0].status,status);
+    assert.equal(attempt.engineEntries[0].target,null);
+    assert.equal(attempt.engineEntries[0].actual,null,"manual and skipped work must not create measured progress");
+    assert.ok(Number.isFinite(Date.parse(attempt.engineEntries[0].recordedAt)));
+  }
+  console.log("PASS daily-column College Jumper browser UI: source-only days, manual block approval, explicit save, reload/resume, completed and skipped history without fabricated performance");
   const builder=await browser.newPage();
   await builder.goto(base+"/app/programs.html");
   await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("saved workout(s) available on this device"),{timeout:10000});

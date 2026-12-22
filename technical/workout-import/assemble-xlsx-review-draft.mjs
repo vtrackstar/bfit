@@ -14,7 +14,7 @@ const personalSourceDetails = (value, fields) => {
   return {
     section:typeof value.sectionTitle==="string"?value.sectionTitle:null,
     sourceLabel:typeof fields.exercise==="string"?fields.exercise:null,
-    plannedPrescription:typeof fields.notes==="string"?fields.notes:null,
+    plannedPrescription:typeof fields.notes==="string"&&fields.notes.trim()?fields.notes:null,
     keyCue:null,
     purpose:typeof fields.purpose==="string"?fields.purpose:null,
     lookupKey:null,

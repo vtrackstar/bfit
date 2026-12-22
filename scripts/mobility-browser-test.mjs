@@ -1,7 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const expectedLibraryCount=JSON.parse(fs.readFileSync(new URL('../exercise-library/catalog.json',import.meta.url),'utf8')).entries.length;
+const libraryEntries=JSON.parse(fs.readFileSync(new URL('../exercise-library/catalog.json',import.meta.url),'utf8')).entries;
+const expectedLibraryCount=libraryEntries.filter(e=>!/^WITHHELD from self-guided beta/i.test(e.readiness)).length;
 const browser=await chromium.launch({headless:true});
 try {
 const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -111,44 +112,26 @@ for(const width of [320,390,1366]){
 const integrated=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
 const integratedErrors=[]; integrated.on('pageerror',e=>integratedErrors.push(e.message));
 await integrated.route('**/*',route=>route.request().url().startsWith(base)||route.request().url().startsWith('data:')?route.continue():route.abort());
-for(const width of [320,390,1366]){
- await integrated.setViewportSize({width,height:844});
- await integrated.goto(base+'/');
- assert.equal(await integrated.locator('#guides > .cards > .card').count(),8);
- assert.equal(await integrated.locator('#paid-program-disclosure').getAttribute('open'),null);
- // The Hub is free-first. Its paid section links directly to the approved storefront;
- // the local Services overview is independently reachable from the primary navigation.
- assert.equal(await integrated.locator('#more-training-plans [data-paid-program]').count(),0);
- const storefront=integrated.locator('#more-training-plans a[href="https://bfittraining.tiiny.site/"]');
- assert.equal(await storefront.count(),1);assert.ok(await storefront.isVisible());
- assert.equal(await integrated.locator('#more-training-plans a[href="services/"]').count(),0);
- const service=integrated.getByRole('link',{name:'Personalized Services',exact:true}).first();
- assert.equal(await service.getAttribute('href'),'services/');await service.click();
- await integrated.waitForURL('**/services/');
- for(const fragment of ['programs','video-reviews','coaching','how-it-works'])assert.equal(await integrated.locator('a[href="https://bfittraining.tiiny.site/#'+fragment+'"]').count(),1);
- assert.equal(await integrated.locator('a[href="../coaching/"]').count(),1);
- assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'services overflow at '+width);
- await integrated.goto(base+'/');
- assert.ok(await integrated.evaluate(()=>Boolean(document.getElementById('your-first').compareDocumentPosition(document.getElementById('more-training-plans')) & Node.DOCUMENT_POSITION_FOLLOWING)));
- assert.equal(await integrated.locator('#your-first .cards .card').count(),6);
- assert.equal(await integrated.locator('#your-first a[href="guides/build-your-conditioning/"] h2').innerText(),"Your First Conditioning Workout");
- assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-conditioning/"]').count(),0);
- assert.equal(await integrated.locator('#more-training-plans a[href="guides/build-your-mobility/"]').count(),0);
- assert.equal(await integrated.locator('#your-first a[href="guides/build-your-mobility/"] h2').innerText(),"Your First Mobility Routine");
- assert.equal(await integrated.locator('#guides > .cards > .card').first().getAttribute('href'),'guides/foundation/example-week.html');
- assert.ok(await integrated.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'hub overflow at '+width);
- if(width===1366)assert.notEqual(await integrated.locator('#guides > .cards > .card--featured').evaluate(el=>getComputedStyle(el).gridColumnEnd),'-1','Even guide count must retain consistent card widths');
- assert.equal(await integrated.locator('#guides > .cards > .card[href="guides/understanding-macros/"]').count(),1);
- await integrated.locator('#guides > .cards a[href="guides/mobility/example-week.html"]').click();
- await integrated.waitForURL('**/guides/mobility/example-week.html');
- assert.ok(await integrated.locator('a[href="../build-your-mobility/"]').count()>0);
- await integrated.goto(base+'/');
- await integrated.locator('#your-first a[href="guides/build-your-mobility/"]').click();
- await integrated.waitForURL('**/guides/build-your-mobility/');
-}
 await integrated.goto(base+'/exercise-library/#BFIT-00229');
 await integrated.waitForFunction(()=>document.querySelector('#feed-status').textContent.startsWith('Exercise list checked'));
+await integrated.evaluate(()=>location.hash='BFIT-99999');
+assert.match(await integrated.locator('#route-status').innerText(),/ask Coach Bryan before choosing a replacement/i);
+assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount,'Unavailable deep link must not substitute another exercise');
+await integrated.evaluate(()=>location.hash='BFIT-00229');
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld reference excluded from normal browsing');
+await integrated.evaluate(()=>location.hash='BFIT-00265');
+const withheldCard=integrated.locator('#BFIT-00265');
+await withheldCard.waitFor();
+assert.equal(await withheldCard.getAttribute('data-publication-status'),'withheld');
+assert.equal(await withheldCard.locator('span.badge').filter({hasText:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
+assert.match(await withheldCard.innerText(),/displayed for review only\. Do not use it as a self-guided workout/i);
+await integrated.locator('#level').selectOption('Beginner');
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld swimming must not appear in beginner exercise results');
+await integrated.locator('#level').selectOption('Intermediate');
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Withheld swimming must not appear in intermediate exercise results');
+await integrated.locator('#reset').click();
+assert.equal(await integrated.locator('#BFIT-00265').count(),0,'Clearing filters must not expose a withheld workout');
 // Multiword search and equipment-free filter must not mistake a floor or bench for absence of required weights.
 await integrated.locator('#search').fill('goblet chest');
 assert.ok(await integrated.locator('#BFIT-00001').isVisible());
@@ -161,7 +144,7 @@ await integrated.locator('#reset').click();
 assert.equal(await integrated.locator('#cards article').count(),expectedLibraryCount);
 
 // Retain every filter on deep links, reload and Back.
-const selectors=['#domain','#equipment-filter','#area-filter','#level'];
+const selectors=['#domain','#equipment-filter','#area-filter','#level','#muscle-filter','#pattern-filter'];
 for(const selector of selectors){
  const select=integrated.locator(selector);
  const option=await select.locator('option').evaluateAll(opts=>opts.find(o=>o.value&&!o.disabled)?.value);
@@ -203,6 +186,42 @@ assert.ok(await integrated.locator('#BFIT-00233').isVisible());
 await integrated.locator('#level').selectOption('Beginner');
 assert.ok(await integrated.locator('#BFIT-00233').isVisible());
 await integrated.locator('#reset').click();
+const hubPage=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+await hubPage.route('**/*',route=>route.request().url().startsWith(base)||route.request().url().startsWith('data:')?route.continue():route.abort());
+for(const width of [320,390,1366]){
+ await hubPage.setViewportSize({width,height:844});
+ const response=await hubPage.goto(base+'/',{waitUntil:'domcontentloaded'});
+ assert.equal(response.status(),200,'Hub must load successfully');
+ const paths=hubPage.locator('header .discovery-paths a.start-discovery');
+ await paths.first().waitFor({state:'visible'});
+ assert.equal(await paths.count(),3,'Hub should present its three primary pathways');
+ assert.equal(await hubPage.locator('header .learn-discovery').getAttribute('href'),'learn/');
+ assert.equal(await hubPage.locator('#training-app').getAttribute('href'),'app-guide/');
+ assert.equal(await hubPage.locator('#training-app').getAttribute('data-app-guide'),'available');
+ assert.match(await hubPage.locator('#training-app').innerText(),/Public beta/);
+ assert.equal(await hubPage.locator('header .personalized-discovery').getAttribute('href'),'services/');
+ assert.equal(await hubPage.locator('nav[aria-label="Training Hub navigation"] a[href="start/"]').count(),1);
+ assert.equal(await hubPage.locator('nav[aria-label="Training Hub navigation"] a[href="learn/"]').count(),1);
+ assert.equal(await hubPage.locator('nav[aria-label="Training Hub navigation"] a[href="#training-app"]').count(),1);
+ assert.equal(await hubPage.locator('nav[aria-label="Training Hub navigation"] a[href="services/"]').count(),1);
+ assert.equal(await hubPage.locator('#coaching h2').innerText(),'Meet your coach');
+ assert.match(await hubPage.locator('#coaching').innerText(),/Coach Bryan/);
+ assert.ok(await hubPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Hub overflow at '+width);
+ await hubPage.locator('header .learn-discovery').click();
+ await hubPage.waitForURL('**/learn/');
+ assert.equal(await hubPage.locator('h1').innerText(),'Learn at your own pace.');
+ await hubPage.goto(base+'/',{waitUntil:'domcontentloaded'});
+ await hubPage.locator('#training-app').click();
+ await hubPage.waitForURL('**/app-guide/');
+ assert.equal(await hubPage.locator('h1').innerText(),'The BFit App');
+ await hubPage.goto(base+'/',{waitUntil:'domcontentloaded'});
+ await hubPage.locator('header .personalized-discovery').click();
+ await hubPage.waitForURL('**/services/');
+ assert.equal(await hubPage.locator('h1').innerText(),'Personalized Training Support');
+ assert.ok(await hubPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Services overflow at '+width);
+}
+await hubPage.close();
+
 const {movements}=await import('../guides/build-your-mobility/engine.mjs');
 await integrated.goto(workout);
 await integrated.locator('#setup select[name=mode]').selectOption('targeted');

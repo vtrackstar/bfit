@@ -132,16 +132,29 @@ try{
  await test('Exercise library rejects conflicting cached and fetched safety snapshots',width,async p=>{
    const current=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8')),old=JSON.parse(JSON.stringify(current));
    old.entries[0].safety='Synthetic stale safety text';old.entries.pop();
+   const available=current.entries.filter(e=>!/^WITHHELD from self-guided beta/i.test(e.readiness)).length;
+   const incomplete=structuredClone(current);incomplete.published_at=new Date(Date.parse(current.published_at)+1000).toISOString();incomplete.entries[0].movement_pattern='';
+   const missing=structuredClone(current);missing.published_at=incomplete.published_at;missing.entries.pop();
+   const cleared=structuredClone(current);cleared.published_at=incomplete.published_at;cleared.entries.find(e=>e.id==='BFIT-00265').readiness='Beginner';
    await p.addInitScript(({old,key})=>{if(location.pathname.startsWith('/exercise-library/'))localStorage.setItem(key,JSON.stringify({checked:Date.now(),data:old}));},{old,key:'bfit-approved-feed-v1.1:'+host+'/exercise-library/catalog.json'});
-   let stale=true;
-   await p.route('**/exercise-library/catalog.json',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(stale?old:current)}));
+   let responseCatalog=old;
+   await p.route('**/exercise-library/catalog.json',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(responseCatalog)}));
    await open(p,'/exercise-library/#'+current.entries[0].id);
    await p.locator('#feed-status').getByText(/Live updates are unavailable/).waitFor();
-   assert.match(await p.locator('#total').innerText(),new RegExp('^'+current.entries.length+' '));
+   assert.match(await p.locator('#total').innerText(),new RegExp('^'+available+' available '));
    assert.ok((await p.locator('#'+current.entries[0].id).innerText()).includes(current.entries[0].safety));
    assert.equal(await p.getByText('Synthetic stale safety text',{exact:true}).count(),0);
-   stale=false;await click(p,'#retry');await p.locator('#feed-status').getByText(/Exercise list checked/).waitFor();
-   assert.match(await p.locator('#total').innerText(),new RegExp('^'+current.entries.length+' '));
+   for(const rejected of [incomplete,missing,cleared]){
+    responseCatalog=rejected;
+    await click(p,'#retry');
+    await p.locator('#retry').waitFor({state:'visible'});
+    await p.waitForFunction(()=>!document.querySelector('#retry').disabled);
+    assert.match(await p.locator('#feed-status').innerText(),/Live updates are unavailable/);
+    assert.match(await p.locator('#total').innerText(),new RegExp('^'+available+' available '));
+    assert.equal(await p.locator('#BFIT-00265').count(),0);
+   }
+   responseCatalog=current;await click(p,'#retry');await p.locator('#feed-status').getByText(/Exercise list checked/).waitFor();
+   assert.match(await p.locator('#total').innerText(),new RegExp('^'+available+' available '));
  });
  await test('404 recovery',width,async p=>{
    await open(p,'/404.html');await text(p,'main h1',/page isn't here/i);const href=await p.getByRole('link',{name:'Back to BFit Training Hub'}).getAttribute('href');assert.equal(href,'https://vtrackstar.github.io/bfit/');assert.equal(await p.evaluate(()=>localStorage.length),0);
