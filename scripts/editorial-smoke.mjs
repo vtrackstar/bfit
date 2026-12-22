@@ -16,7 +16,7 @@ for(const [path,html] of Object.entries(pages)){
 }
 const services=fs.readFileSync('services/index.html','utf8');
 assert.ok(services.includes('href="../coaching/"')&&services.includes('Start with the inquiry form.')&&services.includes('before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and direct visitors to an inquiry before payment');
-assert.ok(services.includes('complete your purchase, then fill out the questionnaire')&&services.includes('complete your purchase, then follow the instructions')&&services.includes('paid in advance every 30 days'),'Services page must distinguish one-time program and video checkout from recurring coaching');
+assert.ok(services.includes('complete your purchase, then fill out the questionnaire')&&services.includes('request availability')&&services.includes('before sending payment instructions')&&services.includes('paid in advance every 30 days'),'Services page must distinguish one-time program checkout and inquiry-first video reviews from recurring coaching');
 assert.ok(hub.includes('Why pay for coaching if the guides are free?')&&hub.includes('explore personalized services')&&!hub.includes('data-paid-program='),'Home must keep the Coach Bryan / Why pay for coaching section concise and together');
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
@@ -44,7 +44,7 @@ const coachingPage=fs.readFileSync('coaching/index.html','utf8');
 const coachingOrder=['id="coaching-dashboard"','id="nutrition-section-title"','id="nutrition-coaching"','id="nutrition-example"','id="nutrition-qualifications"','What happens when we start?','id="coaching-options"','id="coach-qualifications"'];
 for(let i=0;i<coachingOrder.length;i++){assert.ok(coachingPage.includes(coachingOrder[i]),'Missing coaching section '+coachingOrder[i]);if(i)assert.ok(coachingPage.indexOf(coachingOrder[i-1])<coachingPage.indexOf(coachingOrder[i]),'Coaching section order changed');}
 for(const id of ['demoRows','demoOutput','demoCharts','demoTargets','nutrition-example','nutrition-coaching','nutrition-qualifications'])assert.equal(coachingPage.split('id="'+id+'"').length-1,1,'Duplicate or missing coaching anchor '+id);
-assert.ok(coachingPage.includes('$199 every 30 days')&&coachingPage.includes('$499 every 30 days'));
+assert.ok(coachingPage.includes('$249 every 30 days')&&coachingPage.includes('$599 every 30 days'));
 assert.equal((coachingPage.match(/data-billing-option="/g)||[]).length,2);
 assert.ok(!/data-billing-option="[^"]+_[136]m"|Three- and six-month plans/.test(coachingPage));
 console.log('PASS coaching nutrition sequence, example anchors and prices');

@@ -8,7 +8,14 @@ import {fileURLToPath} from 'node:url';
 import {splitStorefront,checkStorefront} from './split-paid-storefront.mjs';
 import {packageCommercialPages,verifyCommercialPages} from './package-commercial-storefront.mjs';
 import {singleFileStorefront,checkSingleFile} from './single-file-storefront.mjs';
-const coaching=readFileSync(new URL('../coaching/index.html',import.meta.url),'utf8');
+// The closed commercial preview is a historical fixture, not the live Tiiny catalog.
+// Only closed previews and synthetic packaging tests are available; --build remains disabled.
+// Keep its coaching prices aligned with the legacy closed billing config, independently of public Hub prices.
+const hubCoaching=readFileSync(new URL('../coaching/index.html',import.meta.url),'utf8');
+const previewBilling=JSON.parse(readFileSync(new URL('../config/bfit-coaching-billing-options.json',import.meta.url),'utf8'));
+if(previewBilling.productionEnabled!==false||previewBilling.tiers.find(t=>t.key==='coaching_premium')?.monthlyCents!==19900||previewBilling.tiers.find(t=>t.key==='coaching_elite')?.monthlyCents!==49900)throw Error('Review closed coaching price fixture');
+if((hubCoaching.match(/\$249\b/g)||[]).length!==3||(hubCoaching.match(/\$599\b/g)||[]).length!==3)throw Error('Review Hub coaching price projection');
+const coaching=hubCoaching.replace(/\$249\b/g,'$199').replace(/\$599\b/g,'$499');
 const trainingDemo=readFileSync(new URL('../coaching/training-demo.js',import.meta.url),'utf8');
 function packageStorefront(source,closed){const base=splitStorefront(source);checkStorefront(base,closed);const pages=packageCommercialPages(base,coaching,trainingDemo);verifyCommercialPages(pages,closed);const single=singleFileStorefront(pages);checkSingleFile(single);return {'index.html':single};}
 function assembleCatalog(html,cfg){

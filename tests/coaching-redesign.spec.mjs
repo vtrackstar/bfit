@@ -51,12 +51,12 @@ test('nutrition arithmetic, independent modes and reset',async({page})=>{
 test('pricing, roles, anchors, keyboard and viewport',async({page})=>{
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:900});await page.goto('about:blank');await page.goto(url);
-  await expect(page.locator('header')).toContainText('Premium $199 every 30 days · Elite $499 every 30 days');
+  await expect(page.locator('header')).toContainText('Premium $249 every 30 days · Elite $599 every 30 days');
   await page.locator('header a[href="#coaching-options"]').click();
   await expect(page.locator('#coaching-options')).toHaveAttribute('open','');
   await expect(page.locator('[data-billing-option]')).toHaveCount(2);
-  await expect(page.locator('[data-billing-option="coaching_premium_30d"]')).toContainText('$199.00');
-  await expect(page.locator('[data-billing-option="coaching_elite_30d"]')).toContainText('$499.00');
+  await expect(page.locator('[data-billing-option="coaching_premium_30d"]')).toContainText('$249.00');
+  await expect(page.locator('[data-billing-option="coaching_elite_30d"]')).toContainText('$599.00');
   await expect(page.locator('[data-billing-option$="_3m"], [data-billing-option$="_6m"]')).toHaveCount(0);
   await expect(page.locator('.coaching-table')).toContainText('Up to two short exercise clips');
   await expect(page.locator('.coaching-table')).toContainText('Up to four short clips');
