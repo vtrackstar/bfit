@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
-      - run: node --test technical/library-release/library-discovery-evidence.test.mjs
+      - run: node --test technical/library-release/*.test.mjs
       - name: Download pinned artifact and validate real reports (read-only)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,3 +101,19 @@ jobs:
           path: library-recovery-browser/
           if-no-files-found: error
           retention-days: 14
+      - name: Retain exact normal and recovery deployable bytes for future owner review
+        run: |
+          set -euo pipefail
+          mkdir -p sealed-library-release/normal sealed-library-release/recovery
+          for pair in normal:local-beta-host recovery:library-recovery-host; do
+            mode="${pair%%:*}"; src="${pair#*:}"
+            cp -R "$src/assets" "$src/worker.mjs" "$src/wrangler.jsonc" "sealed-library-release/$mode/"
+          done
+          cp local-beta-host/production-layout-review.json sealed-library-release/normal/
+          cp library-recovery-host/recovery-layout-review.json sealed-library-release/recovery/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: library-exact-normal-and-recovery-packages
+          path: sealed-library-release/
+          if-no-files-found: error
+          retention-days: 30
