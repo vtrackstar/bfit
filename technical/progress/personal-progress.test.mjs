@@ -52,3 +52,6 @@ console.log("PASS confirmed-only Progress metrics with unknown nutrient coverage
 const quarter=derivePersonalProgress(progressInput,catalog,"2026-12-21",90).nutrition;
 assert.equal(quarter.overview.days,90);assert.equal(quarter.days.length,90);assert.equal(new Set(quarter.days.map(d=>d.date)).size,90);assert.equal(quarter.overview.loggedDays,2);assert.equal(quarter.overview.confirmedDays,2);assert.equal(quarter.overview.metrics,null);
 console.log("PASS 90-day nutrition disjoint range, confirmed coverage and privacy");
+
+const lifetime=derivePersonalProgress(progressInput,catalog,"2026-12-21","all");assert.equal(lifetime.nutrition.status,"training-only");assert.equal(lifetime.training.status,"missing");
+console.log("PASS all-time training range does not expose lifetime nutrition metrics");

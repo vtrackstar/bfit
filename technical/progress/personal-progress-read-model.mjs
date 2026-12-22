@@ -54,8 +54,8 @@ function personalRows(observed,index,start,end){
  if(!rows.has(PROGRAMS))throw Error("Missing programs");
  const programs=validatePersonalProgramsRow(PROGRAMS,rows.get(PROGRAMS));
  const history=rows.has(HISTORY)?validatePersonalHistoryRow(HISTORY,rows.get(HISTORY),programs):{attempts:[]};
- const result={status:"ready",completed:0,partial:0,active:0,dates:[],nativeSets:0,typedResults:0,skipped:0,unmeasured:0,coverage:{},typedMuscleCoverage:{},typedStrengthSets:0,muscles:[],secondaryMuscles:[],exercises:[],typed:[],typedByExercise:{},comparableResults:[],programs:[]};
- const dates=new Set(),groups=new Map(),muscles=new Map(),secondaryMuscles=new Map(),programCounts=new Map(),typedGroups=new Map(),comparable=new Map();
+ const result={status:"ready",completed:0,partial:0,active:0,dates:[],nativeSets:0,typedResults:0,skipped:0,unmeasured:0,coverage:{},typedMuscleCoverage:{},typedStrengthSets:0,muscles:[],secondaryMuscles:[],exercises:[],typed:[],typedByExercise:{},comparableResults:[],comparableHeights:[],programs:[]};
+ const dates=new Set(),groups=new Map(),muscles=new Map(),secondaryMuscles=new Map(),programCounts=new Map(),typedGroups=new Map(),comparable=new Map(),heights=new Map();
  const addMuscles=match=>{if(match.status!=="matched"||match.domain!=="Strength & resistance")return;for(const [list,counts] of [[match.primary,muscles],[match.secondary,secondaryMuscles]])for(const name of list)counts.set(name,(counts.get(name)??0)+1);};
  const pById=new Map(programs.programs.map(p=>[p.id,p]));
  for(const a of history.attempts){
@@ -116,6 +116,15 @@ function personalRows(observed,index,start,end){
    // Compare only same source movement and exact prescription, actual distance,
    // time unit, and segment/station context; no inferred pace or universal PR.
    const distance=values.find(v=>v.label==="distance"),time=values.find(v=>v.label==="time");
+   // Only the explicitly named countermovement vertical jump has an
+   // unambiguous athlete-height interpretation here. Do not turn a box,
+   // hurdle or drop height into an athlete's vertical jump record.
+   const height=values.find(v=>v.label==="height");
+   if(!a.entries.length&&reference==="BFIT-00201"&&!sub&&["jump","plyometric"].includes(e.context?.kind)&&height?.value>0&&["cm","m","in","ft"].includes(height.unit)){
+    const k=JSON.stringify([p.id,s.id,e.movementIndex,reference,plan?.prescription??null,e.target,e.context.protocolSegmentIndex??null,e.context.circuitStationNumber??null,height.unit]);
+    const best=heights.get(k)??{reference,name,program:p.name,height:height.value,unit:height.unit,date:d,count:0};
+    best.count++;if(height.value>best.height||height.value===best.height&&d<best.date){best.height=height.value;best.date=d;}heights.set(k,best);
+   }
    if(!a.entries.length&&reference&&!sub&&e.context?.kind==="sprint"&&e.measure==="distance-and-time"&&distance?.value>0&&time?.value>0&&["s","sec","ms","min"].includes(time.unit)&&distance.unit){
     const k=JSON.stringify([p.id,s.id,e.movementIndex,reference,e.target,e.context.protocolSegmentIndex??null,e.context.circuitStationNumber??null,distance.value,distance.unit,time.unit]);
     const best=comparable.get(k)??{reference,name,program:p.name,distance:distance.value,distanceUnit:distance.unit,timeUnit:time.unit,time:time.value,date:d,count:0};
@@ -133,6 +142,7 @@ function personalRows(observed,index,start,end){
  result.typed=result.typed.slice(0,100);
  result.typedByExercise=Object.fromEntries([...typedGroups].map(([id,rows])=>[id,{count:rows.length,recent:rows.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).slice(0,100)}]));
  result.comparableResults=[...comparable.values()].sort((a,b)=>b.date.localeCompare(a.date));
+ result.comparableHeights=[...heights.values()].sort((a,b)=>b.date.localeCompare(a.date));
  return result;
 }
 function nutritionRows(observed,end,days){
@@ -151,18 +161,18 @@ function nutritionRows(observed,end,days){
  return {status:"ready",overview,days:rows.map(r=>({date:r.date,entries:r.entryCount,confirmed:r.confirmed===true,summary:r.summary})),habits};
 }
 export function derivePersonalProgress(observed,catalog,end,days=7){
- if(![7,30,90].includes(days)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||new Date(end+"T00:00:00Z").toISOString().slice(0,10)!==end)throw Error("Invalid progress range");
- const start=begin(end,days);
+ if(![7,30,90,"all"].includes(days)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||new Date(end+"T00:00:00Z").toISOString().slice(0,10)!==end)throw Error("Invalid progress range");
+ const start=days==="all"?"0001-01-01":begin(end,days);
  if(observed?.status!=="ready"||observed.snapshot?.quarantined!==false)return {start,end,days,training:unavailable(observed?.status==="missing"?"missing":"review-required"),nutrition:unavailable(observed?.status==="missing"?"missing":"review-required"),catalog:"unavailable"};
  let index=null;try{index=exerciseIndex(catalog);}catch{}
  let training,nutrition;
  try{training=personalRows(observed,index,start,end);}catch{training=unavailable("review-required");}
- try{nutrition=nutritionRows(observed,end,days);}catch{nutrition=unavailable("review-required");}
+ if(days==="all")nutrition=unavailable("training-only");else try{nutrition=nutritionRows(observed,end,days);}catch{nutrition=unavailable("review-required");}
  return {start,end,days,revision:observed.snapshot.revision,training,nutrition,catalog:index?"ready":"unavailable"};
 }
 export async function readPersonalProgress(observed,today){
  let catalog=null;try{const r=await fetch("../exercise-library/catalog.json");if(r.ok)catalog=await r.json();}catch{}
- return {7:derivePersonalProgress(observed,catalog,today,7),30:derivePersonalProgress(observed,catalog,today,30),90:derivePersonalProgress(observed,catalog,today,90)};
+ return {7:derivePersonalProgress(observed,catalog,today,7),30:derivePersonalProgress(observed,catalog,today,30),90:derivePersonalProgress(observed,catalog,today,90),all:derivePersonalProgress(observed,catalog,today,"all")};
 }
 
 // Display-only values: absent days and partial nutrient values are never numeric zero.

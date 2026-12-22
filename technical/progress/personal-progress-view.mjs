@@ -39,7 +39,7 @@ function renderTraining(host,t,catalog,filter=null){
   if(t.status!=="ready"){problem(s,"Training",t.status);return;}
   const exercises=t.exercises.filter(g=>g.reference===filter),typed=t.typedByExercise[filter];
   if(!exercises.length&&!typed){p(s,"No reliably matched results for this exercise in the selected period.");return;}
-  t={...t,exercises,typed:typed?.recent??[],typedResults:typed?.count??0,comparableResults:t.comparableResults.filter(x=>x.reference===filter)};
+  t={...t,exercises,typed:typed?.recent??[],typedResults:typed?.count??0,comparableResults:t.comparableResults.filter(x=>x.reference===filter),comparableHeights:t.comparableHeights.filter(x=>x.reference===filter)};
  }else{trainingBasics(host,t);if(t.status!=="ready")return;}
  if(!filter){
  if(t.active||t.nativeSets||t.typedResults||t.skipped){
@@ -78,6 +78,10 @@ function renderTraining(host,t,catalog,filter=null){
   if(t.nativeSets)p(s,(t.coverage.matched??0)+" of "+t.nativeSets+" repetition sets have a unique exact library-name or alias match. Unmatched, ambiguous and changed exercise identities are excluded from muscle counts.");
   if(t.typedStrengthSets)p(s,(t.typedMuscleCoverage.matched??0)+" of "+t.typedStrengthSets+" structured resistance repetition sets have a unique recorded exercise match.");
   link(s,"Find an exercise","../exercise-library/index.html");
+ }
+ if(t.comparableHeights.length){
+  const s=section(host,"Comparable vertical jump results","Highest recorded countermovement jump height, separated by source workout prescription and unit. Measurement methods may differ; no estimated jump height from box or hurdle height.");
+  const d=details(s,"View highest recorded heights");for(const x of t.comparableHeights.slice(0,100))p(d,x.name+" · "+x.program+": "+x.height+" "+x.unit+" on "+x.date+" ("+x.count+" comparable results)");
  }
  if(t.comparableResults.length){
   const s=section(host,"Comparable sprint results","Fastest recorded time at the same distance and source workout prescription, with the same time unit. Timing method and conditions may still differ.");
@@ -119,13 +123,13 @@ function renderNutrition(host,n,end){
 export function renderUnifiedProgress(host,periods,controls,renderGuides=()=>{}){
  const nav=el("div");nav.className="progress-subnav";nav.setAttribute("role","group");nav.setAttribute("aria-label","Progress views");host.append(nav);
  const rangeLabel=el("label","Date range"),range=el("select");range.id="unified-progress-range";rangeLabel.htmlFor=range.id;
- for(const [value,label] of [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"]]){const o=el("option",label);o.value=String(value);range.append(o);}host.append(rangeLabel,range);
+ for(const [value,label] of [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"],["all","All saved training"]]){const o=el("option",label);o.value=String(value);range.append(o);}host.append(rangeLabel,range);
  const panel=el("div");panel.id="unified-progress-panel";host.append(panel);
  const filter=/^#progress\/(BFIT-\d{5})$/.exec(location.hash)?.[1]??null;
- let selected=filter?"Training":"Basics";if(filter&&periods[90])range.value="90";const buttons=["Basics","Training","Nutrition"].map(label=>{const b=el("button",label);b.type="button";b.dataset.progressView=label;b.onclick=()=>{selected=label;draw();};nav.append(b);return b;});
- function draw(){for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.progressView===selected));panel.replaceChildren();const data=periods[range.value];
+ let selected=filter?"Training":"Basics";if(filter&&periods[90])range.value="90";let previousRange=range.value;const buttons=["Basics","Training","Nutrition"].map(label=>{const b=el("button",label);b.type="button";b.dataset.progressView=label;b.onclick=()=>{selected=label;draw();};nav.append(b);return b;});
+ function draw(){const all=range.querySelector('option[value="all"]');all.hidden=selected!=="Training";all.disabled=selected!=="Training";if(selected!=="Training"&&range.value==="all")range.value=previousRange;if(range.value!=="all")previousRange=range.value;for(const b of buttons)b.setAttribute("aria-pressed",String(b.dataset.progressView===selected));panel.replaceChildren();const data=periods[range.value];
   if(!data){p(panel,"Progress records are unavailable. Check your saved records before retrying.");return;}
-  p(panel,data.start+" to "+data.end);
+  p(panel,data.days==="all"?"All saved training through "+data.end:data.start+" to "+data.end);
   if(selected==="Basics"){trainingBasics(panel,data.training);nutritionBasics(panel,data.nutrition);const s=section(panel,"Training guides","Guide visits, check-ins and practice records have different meanings. Review them separately in Training.");const b=el("button","View guide progress");b.type="button";b.className="action secondary-action";b.onclick=()=>{selected="Training";draw();buttons[1].focus();};s.append(b);}
   else if(selected==="Training"){renderTraining(panel,data.training,data.catalog,filter);if(!filter)renderGuides(panel);}
   else renderNutrition(panel,data.nutrition,data.end);

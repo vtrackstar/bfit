@@ -22,6 +22,7 @@ mixed.source.enginePlan=createWorkoutEnginePlan({name:mixed.name,sessions:[{labe
  {name:"Running Acceleration",kind:"sprint",prescription:{sets:1,distance:{value:20,unit:"m"},time:{value:3.25,unit:"sec"}}},
  {name:"Isometric hold",kind:"isometric",prescription:{sets:1,hold:{value:30,unit:"sec"}}},
  {name:"Jump contacts",kind:"plyometric",prescription:{sets:1,contacts:5}},
+ {name:"Countermovement Vertical Jump",kind:"jump",prescription:{sets:1,reps:1,height:{value:40,unit:"cm"}}},
  {name:"Mobility practice",kind:"other",prescription:{protocol:"Fictional self-paced mobility practice"}}
 ]}]});
 const programs=[lb,kg,mixed],pk="bfit-personal-programs-v1",hk="bfit-personal-session-history-v1",programJSON=JSON.stringify({schema:1,programs});
@@ -43,6 +44,7 @@ for(let d=0;d<120;d++){
   if(item.movementName==="Mobility practice"){await completePersonalEngineWorkItem(run,"Completed as written",opts);continue;}
   let actual;
   if(item.measure==="distance-and-time")actual={distance:{value:d%7===0?25:20,unit:item.target.distance.unit},time:{value:d%7===0?4.1:(327-d%5)/100,unit:item.target.time.unit}};
+  else if(item.movementName==="Countermovement Vertical Jump")actual={value:1,unit:"reps",height:{value:40+d%8,unit:"cm"}};
   else if(item.measure==="reps")actual={value:8,load:{value:20,unit:"lb"}};
   else actual={value:typeof item.target==="number"?item.target:item.target.value,unit:typeof item.target==="number"?null:item.target.unit};
   await recordPersonalEngineResult(run,actual,opts);
@@ -53,7 +55,7 @@ const historyJSON=JSON.stringify({schema:1,attempts});validatePersonalHistoryRow
 const observed={status:"ready",snapshot:{schema:1,revision:123,quarantined:false,rows:[[pk,programJSON],[hk,historyJSON]]}};
 const before=JSON.stringify(observed),start=performance.now(),month=derivePersonalProgress(observed,catalog,end,30).training,elapsed=performance.now()-start;
 assert.equal(month.status,"ready");assert.equal(month.completed,60);assert.equal(month.nativeSets,120);assert.equal(month.dates.length,30);assert.equal(month.coverage.matched,60);assert.equal(month.coverage.ambiguous,30);assert.equal(month.coverage.unmatched,30);
-assert.equal(month.typedResults,30*6);assert.equal(month.unmeasured,30);assert.equal(month.typed.length,100);
+assert.equal(month.typedResults,30*7);assert.equal(month.unmeasured,30);assert.equal(month.typed.length,100);
 const g=month.exercises.find(x=>x.reference==="BFIT-00001");assert.equal(g.sets,60);assert.equal(g.reps,480);assert.equal(g.loads.length,2);
 for(const l of g.loads){const e=totals.get(l.unit);assert.equal(l.sets,e.sets);assert.equal(l.volume,e.volume);assert.equal(l.highest,e.high);assert.equal(l.series[0].reps,8);assert.equal(l.series[0].points.length,15);assert.equal(l.bestByReps[0].reps,8);assert.equal(l.bestByReps[0].load,e.high);}
 const primary=catalog.entries.find(x=>x.id==="BFIT-00001").muscles_primary;
@@ -67,7 +69,8 @@ assert.equal(month.comparableResults.length,2);const twenty=month.comparableResu
 const strength=month.typed.find(x=>x.name==="Goblet Squat");assert.ok(strength.values.some(x=>x.label==="reps"&&x.value===8));assert.ok(strength.values.some(x=>x.label==="load"&&x.value===20&&x.unit==="lb"));assert.equal(strength.reference,"BFIT-00001");
 assert.deepEqual(structuredValues({value:0,unit:null},"contacts"),[{label:"contacts",value:0,unit:"contacts"}]);assert.deepEqual(structuredValues({value:12,unit:"s",recovery:{value:3,unit:"min"}},"interval"),[{label:"interval",value:12,unit:"s"},{label:"recovery",value:3,unit:"min"}]);
 assert.deepEqual(structuredValues(null,"duration"),[]);assert.deepEqual(structuredValues({value:-1,unit:"m"},"distance"),[]);
-const week=derivePersonalProgress(observed,catalog,end,7).training;assert.equal(week.completed,14);assert.equal(week.nativeSets,28);assert.equal(week.typedResults,42);assert.equal(week.unmeasured,7);
-const quarter=derivePersonalProgress(observed,catalog,end,90).training;assert.equal(quarter.completed,180);assert.equal(quarter.nativeSets,360);assert.equal(quarter.typedResults,540);assert.equal(quarter.typedStrengthSets,90);assert.equal(quarter.typedByExercise["BFIT-00001"].count,90);assert.equal(quarter.typedByExercise["BFIT-00001"].recent.length,90);
+const week=derivePersonalProgress(observed,catalog,end,7).training;assert.equal(week.completed,14);assert.equal(week.nativeSets,28);assert.equal(week.typedResults,49);assert.equal(week.unmeasured,7);
+const quarter=derivePersonalProgress(observed,catalog,end,90).training;assert.equal(quarter.completed,180);assert.equal(quarter.nativeSets,360);assert.equal(quarter.typedResults,630);assert.equal(quarter.typedStrengthSets,90);assert.equal(quarter.typedByExercise["BFIT-00001"].count,90);assert.equal(quarter.typedByExercise["BFIT-00001"].recent.length,90);
+const all=derivePersonalProgress(observed,catalog,end,"all");assert.equal(all.training.completed,240);assert.equal(all.training.nativeSets,480);assert.equal(all.training.typedResults,840);assert.equal(all.training.typedByExercise["BFIT-00001"].count,120);assert.equal(all.training.typedByExercise["BFIT-00001"].recent.length,100);assert.equal(all.nutrition.status,"training-only");assert.equal(all.training.comparableHeights.length,1);const jump=all.training.comparableHeights[0];assert.equal(jump.reference,"BFIT-00201");assert.equal(jump.height,47);assert.equal(jump.unit,"cm");assert.equal(jump.count,120);
 assert.equal(JSON.stringify(observed),before);
 console.log("BFIT_WORKOUT_PROGRESS_STRESS "+JSON.stringify({source:"synthetic validated records, actual structured runner",historyDays:120,attempts:attempts.length,nativeSets:attempts.reduce((n,a)=>n+a.entries.length,0),structuredResults:attempts.reduce((n,a)=>n+(a.engineEntries?.length??0),0),month:{completed:month.completed,nativeSets:month.nativeSets,structured:month.typedResults,unmeasured:month.unmeasured,matched:month.coverage.matched,typedStrengthSets:month.typedStrengthSets,typedMatched:month.typedMuscleCoverage.matched,primaryReferences:month.muscles,secondaryReferences:month.secondaryMuscles,loads:g.loads.map(({unit,sets,volume,highest})=>({unit,sets,volume,highest}))},projectionMs:Math.round(elapsed),readOnly:true}));

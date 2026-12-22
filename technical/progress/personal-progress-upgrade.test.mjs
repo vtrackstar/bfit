@@ -202,7 +202,9 @@ try{
  await upgraded.locator("#BFIT-00001").getByRole("link",{name:"View my exercise history",exact:true}).click();
  await upgraded.locator("#unified-progress-panel").getByText("Exercise history from library",{exact:true}).waitFor();
  assert.equal(await upgraded.locator("#unified-progress-range").inputValue(),"90");
+ await upgraded.locator("#unified-progress-range").selectOption("all");await upgraded.locator("#unified-progress-panel").getByText(/^All saved training through /).waitFor();
  await upgraded.locator("#unified-progress-panel").getByText("Goblet Squat · 1 sets",{exact:true}).waitFor();
+ await upgraded.locator('[data-progress-view="Nutrition"]').click();assert.equal(await upgraded.locator("#unified-progress-range").inputValue(),"90");await upgraded.locator("#unified-progress-panel").getByText("1 of 90 days with food entries",{exact:true}).waitFor();
  assert.equal(await snapshot(upgraded),oldSnapshot);
  await upgraded.getByRole("link",{name:"Show all progress",exact:true}).click();
  await upgraded.locator('nav.navigation button[data-tab="Progress"]').waitFor();
