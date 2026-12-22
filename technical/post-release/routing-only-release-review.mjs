@@ -14,7 +14,7 @@ export const pins=Object.freeze({
  headers:"d715446a1f37507d7216239ac8d8403b5e14bad0c3fb0a068473f3f9af18e744",
  config:"d086bb7f624c8d53b99efbf89ac738ff2179420618fa6e67d5c49ce08fea4c71",
  artifact:17592656108,artifactDigest:"sha256:39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc",
- qualificationRun:51165611812,combinedRun:51164341025
+ qualificationRun:51168629741,combinedRun:51164341025
 });
 const broad=["/bfit/api/*","/bfit/app/*"];
 const selective=["/bfit/api","/bfit/api/*","/bfit/app/nutrition","/bfit/app/nutrition/*"];
