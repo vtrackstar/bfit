@@ -24,6 +24,9 @@ const words=s=>s?s.split(" "):[];
 const queryText=s=>clean(s).replace(/\bchickfila\b/g,"chick fil a");
 function score(food,q,tokens){
  const name=searchableName(food);
+ // A copied full USDA source name must still find its exact record, even when
+ // the archival suffix is deliberately omitted from ordinary keyword search.
+ if(q&&food.source.kind==="reference"&&/^usda-\d+$/.test(food.id)&&q===clean(food.name))return {rank:0,missingExact:0};
  const alias=food.source.kind==="reference"&&Object.hasOwn(aliases,food.id)?aliases[food.id]:[];
  // A source badge or generic "not specified" metadata is not a food search term.
  const state=food.state==="unknown"?"":states[food.state];
