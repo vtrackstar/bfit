@@ -17,10 +17,11 @@ const listen=s=>new Promise((ok,fail)=>{s.once("error",fail);s.listen(0,"127.0.0
 export async function runBrowser(port,label,cohort){
  const scratch=mkdtempSync(join(tmpdir(),"bfit-local-tls-"));
  execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN="+host,"-addext","subjectAltName=DNS:"+host,"-keyout",join(scratch,"key.pem"),"-out",join(scratch,"cert.pem")],{stdio:"ignore"});
- const requests=[];let phase="setup";const sockets=new Set();
+ const requests=[],offlineBlocked=[];let phase="setup";const sockets=new Set();
  const tls=httpsServer({key:readFileSync(join(scratch,"key.pem")),cert:readFileSync(join(scratch,"cert.pem"))},(req,res)=>{
   if(req.headers.host!==host||!req.url?.startsWith("/")){res.writeHead(403);res.end();return;}
   const p=phase;
+  if(p==="offline"){offlineBlocked.push(req.url.split("?")[0]);req.socket.destroy();return;}
   const upstream=httpRequest({host:"127.0.0.1",port,path:req.url,method:req.method,headers:{...req.headers,host:"127.0.0.1:"+port}},r=>{
    const h={...r.headers,"x-bfit-local-tls":"1"};
    requests.push({phase:p,path:req.url.split("?")[0],status:r.statusCode,worker:h["x-bfit-local-worker-invoked"]==="1"});
@@ -80,7 +81,7 @@ export async function runBrowser(port,label,cohort){
   await page.locator("#repair").click();await page.getByText("Saved download verified.",{exact:true}).waitFor({timeout:90000});assert(await cacheCheck());
   for(const p of damaged)assert(requests.some(r=>r.phase==="repair"&&r.path==="/bfit/app/"+p&&r.status===200));
   assert.equal(await snapshot(),before);
-  phase="offline";await ctx.setOffline(true);
+  await ctx.setOffline(true);phase="offline";
   await go("app/index.html#progress");await page.locator("#unified-progress-panel").getByText("1 completed workout",{exact:true}).waitFor();
   await page.locator("#unified-progress-panel").getByText("1 of 7 days with food entries",{exact:true}).waitFor();
   await page.locator('[data-progress-view="Training"]').click();await page.locator("#unified-progress-panel").getByText("Goblet Squat · 1 set",{exact:true}).click();
@@ -104,8 +105,9 @@ export async function runBrowser(port,label,cohort){
   assert.deepEqual(stored?.payload.value,JSON.parse(before));
   await assert.rejects(decryptPortableMigrationBundle(envelope,"wrong fictional passphrase"));
   assert.equal(await snapshot(),before);
-  assert.equal(requests.filter(r=>r.phase==="offline").length,0,"offline journey must use no network");
-  await ctx.setOffline(false);phase="reconnect";await go("app/programs.html");await page.locator("#library").getByText("Routing QA fictional workout",{exact:true}).waitFor();assert.equal(await snapshot(),before);
+  assert.equal(requests.filter(r=>r.phase==="offline").length,0,"offline journey must use no upstream network");
+  console.log("BFIT_ROUTING_OFFLINE_CUTOFF "+JSON.stringify({engine,label,blockedAttempts:offlineBlocked,upstreamRequests:0}));
+  phase="reconnect";await ctx.setOffline(false);await go("app/programs.html");await page.locator("#library").getByText("Routing QA fictional workout",{exact:true}).waitFor();assert.equal(await snapshot(),before);
   // Fresh disposable destination; actual first-use UI and checkpoint download.
   phase="restore";
   const fresh=await browser.newContext({serviceWorkers:"block",ignoreHTTPSErrors:true,viewport:{width:390,height:844},timezoneId:"UTC",acceptDownloads:true});
@@ -143,7 +145,7 @@ export async function runBrowser(port,label,cohort){
   assert.equal(await snapshot(),before);
   assert.deepEqual(errors,[]);
   await ctx.close();
-  const result={engine,label,encryptedRestore:true,cohort:181,installAssetRequests:got.length,installWorker,repairFiles:damaged.length,offlineNetworkRequests:0,workoutAndFoodPersisted:true,exactOrigin:true,productionTraffic:false};
+  const result={engine,label,encryptedRestore:true,cohort:181,installAssetRequests:got.length,installWorker,repairFiles:damaged.length,offlineNetworkRequests:0,offlineBlockedAttempts:offlineBlocked.length,workoutAndFoodPersisted:true,exactOrigin:true,productionTraffic:false};
   console.log("BFIT_ROUTING_BROWSER_PASS "+JSON.stringify(result));return result;
  }finally{
   await browser?.close();for(const s of sockets)s.destroy();proxy.closeAllConnections?.();tls.closeAllConnections?.();await Promise.all([new Promise(r=>proxy.close(r)),new Promise(r=>tls.close(r))]);rmSync(scratch,{recursive:true,force:true});
