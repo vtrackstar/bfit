@@ -96,10 +96,30 @@ jobs:
           config=json.loads(p.read_text())
           assert config["name"]=="bfit-integrated-local-review" and "account_id" not in config
           config["workers_dev"]=False
+          assert not missing and supported==desired, "All intended monitoring/privacy fields required"
           config["observability"]=supported
+          assert config["assets"]["run_worker_first"]==["/bfit/api/*","/bfit/app/*"]
+          config["assets"]["run_worker_first"]=["/bfit/api","/bfit/api/*","/bfit/app/nutrition","/bfit/app/nutrition/*"]
           p.write_text(json.dumps(config,indent=2)+"\n")
           print("BFIT_OBSERVABILITY_SCHEMA_REVIEW "+json.dumps({"supported":supported,"missing":missing,"privacyRedactionSupported":supported.get("redact_query_string") is True,"deploy":False,"releaseAdmission":False}))
           PY
           npm exec --offline --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-observability-dry-run 2>&1 | tee observability-dry-run.log
           if grep -Ei 'unexpected fields|unknown field|unrecognized key' observability-dry-run.log; then exit 1; fi
           echo 'BFIT_OBSERVABILITY_DRY_RUN_PASS deploy=false productionChanged=false'
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path("local-beta-host")
+          c=json.loads((root/"wrangler.jsonc").read_text())
+          assert c["name"]=="bfit-integrated-local-review" and not c["workers_dev"] and "account_id" not in c
+          receipt={"kind":"routing-only-combined-review","seal":hashlib.sha256((root/"assets/bfit/app/app/package-inventory.json").read_bytes()).hexdigest(),"workerSha256":hashlib.sha256((root/"worker.mjs").read_bytes()).hexdigest(),"headersSha256":hashlib.sha256((root/"assets/_headers").read_bytes()).hexdigest(),"configSha256":hashlib.sha256((root/"wrangler.jsonc").read_bytes()).hexdigest(),"routing":c["assets"]["run_worker_first"],"observability":c["observability"],"deploy":False,"releaseAdmission":False}
+          assert receipt["seal"]=="0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6"
+          pathlib.Path("routing-review").mkdir()
+          pathlib.Path("routing-review/receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          pathlib.Path("routing-review/local-review-config.json").write_bytes((root/"wrangler.jsonc").read_bytes())
+          print("BFIT_ROUTING_MONITORING_COMBINED_REVIEW_PASS "+json.dumps(receipt))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routing-monitoring-local-review-only
+          path: routing-review/
+          retention-days: 7
