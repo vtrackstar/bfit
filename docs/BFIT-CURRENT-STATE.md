@@ -1,10 +1,10 @@
 ## December 22 — approved balanced pricing and Personal release boundary
-Dec 22 strategic handoff: verified GitHub metadata shows PRs #238 (importer), #243 (library), and #249 (landing/install) merged; this does not verify live deployment. Next dedicated assignment is final integrated guest Personal release qualification, not paid-app development or commercial repricing. Balanced prices are owner-approved targets, not live prices. See [decision and cutover gates](BFIT-BALANCED-PRICE-CUTOVER.md).
+Dec 22 strategic handoff: verified GitHub metadata shows PRs #238 (importer), #243 (library), and #249 (landing/install) merged; this does not verify live deployment. Next dedicated assignment is final integrated guest Personal release qualification, not paid-app development or commercial repricing. Balanced replacement Stripe prices/links and acknowledgment workflow are live; owner confirmed Tiiny upload; Hub pricing PR #253 merged and main coaching/site checks passed. Independent hosted checks remain blocked. Plus $4.99 and assessment services are planning only; no paid app activation. See [decision and cutover gates](BFIT-BALANCED-PRICE-CUTOVER.md).
 
 ---
 
 ## Connected growth roadmap — December 22, 2026
-December 22 strategic direction only: connected paid services, free basic tracking and raw exports, advanced reports and reserve-first infrastructure. No release status change. See [connected growth roadmap](BFIT-CONNECTED-GROWTH-ROADMAP.md).
+December 22 strategic direction only: connected paid services, free basic tracking and raw exports, advanced reports included in Plus, human interpretation separate, fair assessment compensation and reserve-first infrastructure. No app release status change. See [connected growth roadmap](BFIT-CONNECTED-GROWTH-ROADMAP.md).
 
 ---
 
