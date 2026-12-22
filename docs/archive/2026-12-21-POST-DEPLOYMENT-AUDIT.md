@@ -1,5 +1,7 @@
 # December 21–22, 2026 — post-deployment archive audit, initial evidence and disposition screening
 
+**Release safety candidate:** [PR #247](https://github.com/vtrackstar/bfit/pull/247), exact head `fa56bb968f5edf81d91748e5dc7b1f4864efa8e9`, implements a no-provider fail-closed retirement notice for the older importer production workflow and a negative regression exercising its shell block. Existing expected-version guard already rejects the active combined version; no active production incident. Original source remains in main history; current combined production and recovery contracts unchanged. CI pending; no deployment or merge.
+
 **Status:** Phase 2 started. Inventory and exact changed-path screening completed for the observed GitHub scope; semantic dependency, recovery restore, full workflow/runtime, private-system and physical-device acceptance remain open. No retirement is authorized by this report alone. Follow [the audit framework](AUDIT-FRAMEWORK.md) and [archive index](README.md). All observations refer to the exact accepted release, not a claim about later revisions.
 
 ## Pass 0 — production baseline and recovery

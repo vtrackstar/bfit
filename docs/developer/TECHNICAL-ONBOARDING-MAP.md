@@ -1,5 +1,7 @@
 # BFit technical onboarding and change map
 
+**Release entrypoint reconciliation:** current protected combined normal/recovery workflow is authoritative for the deployed combined release. The obsolete importer deployment entrypoint retirement is isolated in [PR #247](https://github.com/vtrackstar/bfit/pull/247); no new release authority, and no production change. Fresh development requires a newly qualified exact candidate.
+
 **Post-deployment update:** Combined #246, importer #238, library #243 and Nutrition #139 are merged; see actual release evidence in [current state](../BFIT-CURRENT-STATE.md) and [post-deployment audit](../archive/2026-12-21-POST-DEPLOYMENT-AUDIT.md). Older workstream status below is historical. No connected-role activation.
 
 **Archive / technical debt:** [archive index and post-deployment disposition audit](../archive/README.md). Use for retired branches and historical documents; follow the dependency, source-fingerprint, old-reader and rollback checks before moving or removing files.
