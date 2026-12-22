@@ -6,6 +6,7 @@ on:
       - 'technical/personal-migration/**'
       - 'runtime/guest-record-authority.mjs'
       - 'technical/post-release/authority-restore-browser.playwright.mjs'
+      - 'technical/post-release/build_integrated_restore_review.py'
       - '.github/workflows/bfit-authority-restore-review.yml'
 permissions:
   contents: read
@@ -61,10 +62,28 @@ jobs:
           BFIT_BACKUP_REVIEW_ROOT: qualified-backup/review-candidate
           BFIT_RESTORE_TRANSACTION: '1'
         run: node technical/post-release/authority-restore-browser.playwright.mjs
+      - name: Build integrated normal and compatible recovery review packages
+        run: |
+          python technical/post-release/build_integrated_restore_review.py qualified-backup/review-candidate integrated-normal | tee integrated-normal-receipt.txt
+          python technical/post-release/build_integrated_restore_review.py qualified-backup/review-recovery integrated-recovery --mode recovery | tee integrated-recovery-receipt.txt
+          echo "BFIT_INTEGRATED_RESTORE_SEAL=$(sha256sum integrated-normal/app/package-inventory.json | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Qualify the sealed integrated application without development overrides
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_REVIEW_ROOT: integrated-normal
+          BFIT_RESTORE_TRANSACTION: '1'
+          BFIT_INTEGRATED_RESTORE: '1'
+        run: node technical/post-release/authority-restore-browser.playwright.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: authority-restore-review-${{ matrix.browser }}
-          path: artifacts/authority-restore-browser/
+          path: |
+            artifacts/authority-restore-browser/
+            artifacts/integrated-restore-browser/
+            integrated-normal/
+            integrated-recovery/
+            integrated-normal-receipt.txt
+            integrated-recovery-receipt.txt
           if-no-files-found: warn
           retention-days: 14
