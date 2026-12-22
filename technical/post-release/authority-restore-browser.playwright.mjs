@@ -13,12 +13,13 @@ const base=origin+"/bfit/app/";
 const parentSeal="41d74ff374e657cbb25a62d936e66cef7bd34f35a10033941ca6d91e6541af9a";
 const reviewRoot=process.env.BFIT_BACKUP_REVIEW_ROOT?resolve(process.env.BFIT_BACKUP_REVIEW_ROOT):null;
 assert.ok(reviewRoot,"Private review package required");
-const expectedSeal=parentSeal;
+const integratedMode=process.env.BFIT_INTEGRATED_RESTORE==="1";
+const expectedSeal=integratedMode?process.env.BFIT_INTEGRATED_RESTORE_SEAL:parentSeal;
 assert.match(expectedSeal,/^[a-f0-9]{64}$/);
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const browserName=process.env.BFIT_IMPORT_BROWSER==="webkit"?"webkit":"chromium";
-const report={browser:browserName,mode:reviewRoot?"isolated-package-review":"live-host",expectedSeal,stage:"initial",passed:false,restoreTested:false};
-const out="artifacts/authority-restore-browser";
+const report={browser:browserName,mode:integratedMode?"sealed-integrated-package":"isolated-package-review",expectedSeal,stage:"initial",passed:false,restoreTested:false};
+const out=integratedMode?"artifacts/integrated-restore-browser":"artifacts/authority-restore-browser";
 mkdirSync(out,{recursive:true});
 const browser=await (browserName==="webkit"?webkit:chromium).launch({headless:true,timeout:20000});
 const context=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},serviceWorkers:reviewRoot?"block":"allow"});
@@ -29,14 +30,14 @@ const serveReview=async route=>{
  const u=new URL(route.request().url());
  if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
  const testPrefix=u.pathname.startsWith("/bfit/app/technical/personal-migration/")?"/bfit/app/technical/personal-migration/":"/bfit/app/__restore-review/";
- if(u.pathname.startsWith(testPrefix)){
+ if(!integratedMode&&u.pathname.startsWith(testPrefix)){
   const file=u.pathname.slice(testPrefix.length);
   if(!["authority-restore-review.mjs","portable-migration.mjs","encrypted-portable-migration.mjs","restore-review.html","restore-review-page.mjs"].includes(file))return route.abort();
   return route.fulfill({status:200,contentType:file.endsWith(".html")?"text/html":"text/javascript",body:readFileSync(resolve("technical/personal-migration",file))});
  }
  const path=resolve(reviewRoot,decodeURIComponent(u.pathname.slice("/bfit/app/".length)));
  if(!path.startsWith(reviewRoot+sep))return route.abort();
- if(transactionMode&&u.pathname==="/bfit/app/runtime/guest-record-authority.mjs"){
+ if(transactionMode&&!integratedMode&&u.pathname==="/bfit/app/runtime/guest-record-authority.mjs"){
   const marker="// Private restoration candidate:";
   const source=readFileSync("runtime/guest-record-authority.mjs","utf8");
   assert.ok(source.includes(marker));
@@ -175,7 +176,7 @@ try{
  assert.equal(await seal(),expectedSeal,"Production changed during test");
  report.stage="restore-review-real-validator";
  const reviews=await page.evaluate(async({envelope,phrase,before})=>{
-  const {reviewEncryptedAuthorityBackup}=await import("/bfit/app/__restore-review/authority-restore-review.mjs");
+  const {reviewEncryptedAuthorityBackup}=await import("/bfit/app/technical/personal-migration/authority-restore-review.mjs");
   const {validateGuestSnapshot}=await import("/bfit/app/runtime/guest-record-authority.mjs");
   const options={targetOrigin:location.origin,validateSnapshot:validateGuestSnapshot};
   const same=await reviewEncryptedAuthorityBackup(envelope,phrase,{...options,destination:before});
@@ -209,7 +210,7 @@ try{
    await destPage.goto(base+"app/programs.html",{waitUntil:"domcontentloaded"});
    const outcome=await destPage.evaluate(async({envelope,phrase,before})=>{
     const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
-    const {reviewEncryptedAuthorityBackup}=await import("/bfit/app/__restore-review/authority-restore-review.mjs");
+    const {reviewEncryptedAuthorityBackup}=await import("/bfit/app/technical/personal-migration/authority-restore-review.mjs");
     const {createLegacyBrowserExport}=await import("/bfit/app/shared/personal-migration/browser-legacy-export.mjs");
     const {encryptPortableMigrationBundle}=await import("/bfit/app/shared/personal-migration/encrypted-portable-migration.mjs");
     const ensure=(condition,message)=>{if(!condition)throw Error(message);};
@@ -248,7 +249,8 @@ try{
   }finally{await destContext.close();}
  }
  report.stage="read-only-review-ui";
- await goto("technical/personal-migration/restore-review.html");
+ if(integratedMode){await goto("app/data-transfer.html");await page.getByRole("link",{name:"Review a backup for restoration"}).click();await page.getByRole("heading",{name:"Review a BFit backup",exact:true}).waitFor();}
+ else await goto("technical/personal-migration/restore-review.html");
  const reviewButton=page.getByRole("button",{name:"Review backup"});
  assert.equal(await reviewButton.isDisabled(),true);
  await page.locator("#restore-file").setInputFiles({name:"synthetic-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(envelope))});
