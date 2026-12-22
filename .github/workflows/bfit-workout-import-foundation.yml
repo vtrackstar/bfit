@@ -190,7 +190,7 @@ jobs:
         with:
           name: bfit-current-guest-source-readback
           repository: vtrackstar/bfit
-          run-id: 50942757519
+          run-id: 51123229922
           github-token: ${{ github.token }}
           path: historical-importer-source
       - name: Syntax-check and verify the historical guest source capture
@@ -233,13 +233,13 @@ jobs:
           path: artifacts/personal-import-package
           if-no-files-found: error
           retention-days: 1
-      - name: Retain selected current guest source for reconciliation
+      - name: Retain verified historical source for reconciliation
         uses: actions/upload-artifact@v4
         with:
           name: bfit-current-guest-source-readback
           path: bfit-current-guest-source.zip
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 90
 
   personal-import-browser-qualification:
     needs: bounded-import-parsers
@@ -372,7 +372,7 @@ jobs:
         with:
           name: bfit-current-guest-source-readback
           repository: vtrackstar/bfit
-          run-id: 50942757519
+          run-id: 51123229922
           github-token: ${{ github.token }}
           path: historical-importer-source
       - name: Verify the historical public guest package source
