@@ -39,6 +39,16 @@ const selective=["/bfit/api","/bfit/api/*","/bfit/app/nutrition","/bfit/app/nutr
 assert.deepEqual(config.assets,{directory:"./assets",binding:"ASSETS",html_handling:"none",not_found_handling:"none",run_worker_first:broad});
 assert.equal(config.compatibility_date,"2026-12-08");
 assert(existsSync(join(source,"assets/_headers")));
+const recovery=resolve(process.env.BFIT_ROUTING_RECOVERY_ROOT??"qualified-chromium/integrated-recovery");
+const recoveryInventory=readFileSync(join(recovery,"app/package-inventory.json"));
+assert.equal(sha(recoveryInventory),"d9c840124d49f40dfe7a6d1ef3b59d15965e7a3661275bce28ae0b610d4d7fb5");
+const recoveryEntries=JSON.parse(recoveryInventory).entries;assert.equal(recoveryEntries.length,234);
+const recoveryLine=readFileSync(join(recovery,"install-worker.js"),"utf8").split("\n")[0];
+assert(recoveryLine.startsWith("const COHORT=")&&recoveryLine.endsWith(";"));
+const recoveryCohort=JSON.parse(recoveryLine.slice("const COHORT=".length,-1));
+assert.equal(recoveryCohort.id,"63179be56b00265d198f28e8819a664442f075e007ad392cf09b093913ae6efb");
+assert.equal(recoveryCohort.entries.length,179);assert.equal(recoveryCohort.entries.reduce((s,e)=>s+e.bytes,0),4460841);
+for(const e of [...recoveryEntries,...recoveryCohort.entries]){assert(!e.path.startsWith("/")&&!e.path.split("/").includes("..")&&!/[\\%?#]/.test(e.path));const b=readFileSync(join(recovery,e.path));assert.equal(b.length,e.bytes);assert.equal(sha(b),e.sha256,e.path);}
 const work=mkdtempSync(join(tmpdir(),"bfit-routing-only-"));
 const importantHeaders=["content-security-policy","cache-control","referrer-policy","x-content-type-options","x-robots-tag","service-worker-allowed","content-type","location"];
 const probes=[
@@ -78,7 +88,22 @@ async function run(label,patterns,port){
     for(const e of entries){const result=await request(BASE+e.path);assert.equal(result.status,200,e.path);assert.equal(result.hash,e.sha256,e.path);const csp=result.headers["content-security-policy"]??"";assert(csp.includes(e.path.startsWith("nutrition/")&&e.path.endsWith(".html")?"frame-ancestors 'self'":"frame-ancestors 'none'"),e.path);assert.equal(result.headers["cache-control"],"no-store",e.path);if(e.path==="install-worker.js")assert.equal(result.headers["service-worker-allowed"],BASE);assets.set(e.path,result)}
     const checks=[];
     for(const [path,expected,method] of probes){const result=await request(path,method);assert((Array.isArray(expected)?expected:[expected]).includes(result.status),path+" status "+result.status);if(path.startsWith("/bfit/api"))assert(result.invoked,path+" must invoke denial Worker");checks.push(result)}
-    const browser=process.env.BFIT_ROUTING_BROWSER==="1"?await (await import("./qualify-selective-static-routing-browser.mjs")).runBrowser(port,label,cohort):null;
+    let browser=null;
+    if(process.env.BFIT_ROUTING_BROWSER==="1"){
+      const test=await import("./qualify-selective-static-routing-browser.mjs");
+      if(process.env.BFIT_ROUTING_RECOVERY==="1"){
+        const recDir=join(work,label+"-recovery");cpSync(dir,recDir,{recursive:true,filter:p=>!p.includes("/.wrangler")});
+        rmSync(join(recDir,"assets/bfit/app"),{recursive:true,force:true});cpSync(recovery,join(recDir,"assets/bfit/app"),{recursive:true});
+        const recPort=port+10;
+        const child=spawn("npm",["exec","--offline","--yes","--package=wrangler@4.171.1","--","wrangler","dev","--local","--config","wrangler.jsonc","--ip","127.0.0.1","--port",String(recPort),"--log-level","error"],{cwd:recDir,env,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});
+        let recLogs="",recError;child.on("error",e=>recError=e);for(const stream of [child.stdout,child.stderr])stream.on("data",b=>recLogs=(recLogs+b.toString()).slice(-12000));
+        try{
+          let ok=false;for(let i=0;i<80;i++){if(recError)throw recError;if(child.exitCode!==null)throw Error("Recovery runtime exited: "+recLogs);try{const r=await fetch("http://127.0.0.1:"+recPort+BASE+"app/package-inventory.json",{signal:AbortSignal.timeout(1000)});if(r.ok&&sha(Buffer.from(await r.arrayBuffer()))===sha(recoveryInventory)){ok=true;break}}catch{}await delay(500)}
+          assert(ok,"Recovery runtime not ready: "+recLogs);
+          browser=await test.runBrowser(port,label,cohort,{port:recPort,cohort:recoveryCohort,seal:sha(recoveryInventory)});
+        }finally{if(child.pid){try{if(process.platform==="win32")child.kill();else process.kill(-child.pid,"SIGTERM")}catch{}}await delay(500);if(child.pid&&child.exitCode===null){try{if(process.platform==="win32")child.kill("SIGKILL");else process.kill(-child.pid,"SIGKILL")}catch{}}}
+      }else browser=await test.runBrowser(port,label,cohort);
+    }
     return {browser,assets,checks,invocations:[...assets.values()].filter(r=>r.invoked).length,offlineInvocations:cohort.entries.filter(e=>assets.get(e.path)?.invoked).length};
   }finally{
     if(proc.pid){try{if(process.platform==="win32")proc.kill();else process.kill(-proc.pid,"SIGTERM")}catch{}}
