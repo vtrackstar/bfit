@@ -30,12 +30,59 @@ try {
    await page.locator('html[data-book-mode="contents"]').waitFor();
    assert.equal(await page.locator('[data-book-chapter]:visible').count(),0,'contents must not expose all lessons');
    assert.equal(await page.locator('h1').count(),1);
+   const contentsDisclosure=page.locator('details[data-book-contents-disclosure]');
+   const collapsible=await contentsDisclosure.count()>0;
+   if(collapsible){
+    const summary=contentsDisclosure.locator('summary');
+    assert.equal(await contentsDisclosure.getAttribute('open'),null,'contents closed on fresh entry');
+    assert.equal(await page.locator('nav[aria-label="Contents"] a').first().isVisible(),false);
+    assert.ok((await summary.boundingBox()).height>=44,'contents disclosure target');
+    assert.ok(await page.locator('[data-book-safety-directory]').isVisible(),'safety outside disclosure');
+    await summary.focus();await page.keyboard.press('Enter');
+    assert.notEqual(await contentsDisclosure.getAttribute('open'),null,'keyboard expands contents');
+    await page.locator('nav[aria-label="Contents"] a').first().waitFor({state:'visible'});
+    await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-contents-open-'+width+'.png',fullPage:true});
+   }
    const firstCard=page.locator('nav[aria-label="Contents"] a').first();
    const geometry=await firstCard.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,viewport:innerHeight}));
    assert.equal(geometry.columns,3,item.slug+' chapter arrow must retain its own grid column');
    if(width<=390)assert.ok(geometry.bottom<=geometry.viewport,item.slug+' first chapter should fit in initial phone viewport');
    for(const button of await page.locator('[data-book-print]').all())assert.ok(await button.evaluate(el=>Boolean(el.closest('#guide-contents'))),item.slug+' print utility follows reading choices');
+   if(collapsible){
+    await contentsDisclosure.locator('summary').click();
+    assert.equal(await contentsDisclosure.getAttribute('open'),null);
+   }
    await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-entry-'+width+'.png',fullPage:false});
+   if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
+    assert.equal(await page.locator('#guide-contents .experience-primary:visible').count(),1);
+    assert.equal(await page.locator('#guide-contents .experience-primary').innerText(),'Begin reading');
+    assert.equal(await page.locator('.foundation-editorial-shortcut').getAttribute('href'),'#book-chapter-3');
+    assert.ok(await page.locator('.foundation-editorial-shortcut').isVisible(),'home workout shortcut');
+    assert.equal(await page.locator('.foundation-editorial-workout').isVisible(),false,'no duplicate workout shortcut on home');
+    assert.equal(await page.locator('.foundation-editorial-tools').getAttribute('open'),null);
+    assert.equal(await page.locator('#guide-contents a[href="#full-guide"]').isVisible(),false,'full guide utility collapsed');
+    assert.equal(await page.getByLabel('Show fitness term definitions').isVisible(),false,'glossary setting collapsed');
+    assert.equal(await page.locator('#guide-contents [data-book-print]').isVisible(),false,'print utility collapsed');
+    assert.equal(await page.locator('#guide-contents a[href="#calorie-estimate"]').isVisible(),false);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Foundation entry reflow');
+    await page.locator('#guide-contents .experience-primary').click();
+    await page.locator('#learn').waitFor({state:'visible'});
+    assert.ok(await page.locator('#learn h3').count()>=4);
+    await page.screenshot({path:'qa-screenshots/free-guides/foundation-editorial-lesson-'+width+'.png',fullPage:true});
+    const readingWorkout=page.locator('[data-book-toolbar] .foundation-editorial-workout');
+    await page.locator('#learn').evaluate(el=>el.scrollIntoView({block:'end'}));
+    assert.ok(await readingWorkout.isVisible());
+    const bounds=await readingWorkout.boundingBox();assert.ok(bounds&&bounds.y>=-1&&bounds.y+bounds.height<=844,'workout shortcut reachable in scrolled chapter');
+    await readingWorkout.click();await page.locator('#book-chapter-3').waitFor({state:'visible'});
+    assert.equal(await page.locator('#book-chapter-3 > section:visible').count(),0,'opens existing example choices, does not start a workout');
+    await page.goBack();await page.locator('#learn').waitFor({state:'visible'});
+    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+    await page.locator('#guide-contents').waitFor({state:'visible'});
+    if(collapsible){
+     assert.notEqual(await contentsDisclosure.getAttribute('open'),null,'return to contents opens disclosure');
+     assert.ok(await contentsDisclosure.locator('summary').evaluate(el=>document.activeElement===el),'return focuses contents summary');
+    }
+   }
    await page.keyboard.press('Tab');
    // Verify the skip target is keyboard-focusable, independently of the initial focus order.
    await page.locator('a.skip').focus();await page.keyboard.press('Enter');
@@ -57,6 +104,17 @@ try {
     assert.equal(new URL(page.url()).hash,hash);assert.equal(await page.locator('[data-book-chapter]:visible').count(),1,'only selected chapter visible');
     assert.equal(await page.locator('#guide-contents').isVisible(),false);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' chapter overflow '+width+' '+hash);
+    if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
+     assert.equal(await page.locator('[data-book-toolbar] a[href="https://vtrackstar.github.io/bfit/"]:visible').count(),0,'no duplicate Hub route in reading toolbar');
+     assert.equal(await page.locator('[data-book-toolbar] a[href="#safety"]:visible').count(),1,'persistent safety navigation');
+     assert.equal(await page.locator('.foundation-editorial-shortcut').isVisible(),false,'no duplicate header workout shortcut while reading');
+     const workoutLink=page.locator('[data-book-toolbar] .foundation-editorial-workout');
+     assert.equal(await workoutLink.getAttribute('href'),'#book-chapter-3');
+     assert.ok(await workoutLink.isVisible(),'workout shortcut remains available while reading');
+     assert.ok((await workoutLink.boundingBox()).height>=44,'workout shortcut touch target');
+     await page.locator('.week-table:visible').evaluateAll((tables,width)=>{if(width>640)return;for(const region of tables){const table=region.querySelector('table');if(!table||table.getBoundingClientRect().width<480||getComputedStyle(region).overflowX!=='auto'||region.scrollWidth<=region.clientWidth)throw Error('Narrow Foundation table must scroll without compressing columns');if(!region.previousElementSibling?.classList.contains('foundation-table-hint'))throw Error('Missing table scroll hint');if(getComputedStyle(table.querySelector('th')).overflowWrap!=='normal')throw Error('Fragmented table words');}},width);
+    await page.screenshot({path:'qa-screenshots/free-guides/foundation-'+hash.slice(1)+'-'+width+'.png',fullPage:true});
+    }
     const choice=page.locator(hash+' .book-choice a');
     const options=await choice.evaluateAll(as=>as.map(a=>a.hash));
     for(const option of options){
@@ -65,6 +123,11 @@ try {
      if(await page.locator(option).getAttribute('data-book-option')!==null)assert.equal(await page.locator(hash+' [data-book-option]:visible').count(),1,'only selected example article');
      assert.ok(await page.locator(hash+' .book-choice a[href="'+option+'"]').getAttribute('aria-current'));
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),item.slug+' option overflow '+width);
+     if(item.slug==='foundation'&&await page.locator('html[data-editorial-pilot="foundation"]').count()){
+      await page.locator('.week-table:visible').evaluateAll((tables,width)=>{if(width>640)return;for(const region of tables){const table=region.querySelector('table');if(!table||table.getBoundingClientRect().width<480||getComputedStyle(region).overflowX!=='auto'||region.scrollWidth<=region.clientWidth)throw Error('Narrow Foundation table must scroll without compressing columns');if(!region.previousElementSibling?.classList.contains('foundation-table-hint'))throw Error('Missing table scroll hint');if(getComputedStyle(table.querySelector('th')).overflowWrap!=='normal')throw Error('Fragmented table words');}},width);
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:'qa-screenshots/free-guides/foundation-example-'+option.slice(1)+'-'+width+'.png',fullPage:true});
+     }
     }
     if(width===390&&hash===links[0])await page.screenshot({path:'qa-screenshots/free-guides/'+item.slug+'-chapter.png',fullPage:false});
     await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
@@ -119,6 +182,8 @@ try {
    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
    await page.locator('[data-book-safety-directory]').click();await page.locator('#manual-safety select').waitFor();
    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
+   const utilityDisclosure=page.locator('[data-book-utility-disclosure]');
+   if(await utilityDisclosure.count()&&await utilityDisclosure.getAttribute('open')===null)await utilityDisclosure.locator('summary').click();
    await page.locator('#guide-contents a[href="#full-guide"]').click();await page.locator('#full-guide').waitFor();
    assert.equal(await page.locator('[data-book-chapter]:visible').count(),await page.locator('[data-book-chapter]').count(),'explicit full-guide mode');
    await page.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await page.locator('#guide-contents').waitFor();
@@ -183,6 +248,8 @@ try {
   await p.goto(root+'/guides/foundation/example-week.html#not-an-existing-section');
   await p.locator('#guide-contents').waitFor({state:'visible'});
   assert.equal(await p.locator('[data-book-chapter]:visible').count(),0);
+  const referenceTools=p.locator('.foundation-editorial-tools');
+  if(await referenceTools.count()&&!(await referenceTools.getAttribute('open')!==null))await referenceTools.locator('summary').click();
   await p.locator('#guide-contents a[href="#calorie-estimate"]').click();
   const d=p.locator('#calorie-estimate');await p.locator('#calorie-estimate[open]').waitFor({state:'visible'});assert.equal(await d.getAttribute('open'),'');
   assert.equal(await p.locator('#energy-fields').isEnabled(),true);
@@ -216,7 +283,10 @@ try {
   const term=p.locator('#mobility-methods-example a[data-bfit-term="eccentric"]');await term.click();
   await p.getByRole('button',{name:'Close definition'}).waitFor();await p.keyboard.press('Escape');
   assert.equal(await p.locator('.bfit-ref-panel').count(),0);assert.ok(await term.evaluate(el=>document.activeElement===el));
-  await p.locator('[data-book-toolbar] a[href="#guide-contents"]').click();await p.getByLabel('Show fitness term definitions').waitFor({state:'visible'});
+  await p.locator('[data-book-toolbar] a[href="#guide-contents"]').click();
+  const glossaryHost=p.locator('[data-book-utility-disclosure]');
+  if(await glossaryHost.count()&&await glossaryHost.getAttribute('open')===null)await glossaryHost.locator('summary').click();
+  await p.getByLabel('Show fitness term definitions').waitFor({state:'visible'});
   await p.getByLabel('Show fitness term definitions').uncheck();
   await p.goto(root+'/guides/mobility/example-week.html#mobility-methods-example');assert.equal(await term.getAttribute('tabindex'),'-1');
   assert.deepEqual(errors,[],'optional value features runtime errors');await ctx.close();
