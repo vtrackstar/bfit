@@ -78,7 +78,8 @@ async function run(label,patterns,port){
     for(const e of entries){const result=await request(BASE+e.path);assert.equal(result.status,200,e.path);assert.equal(result.hash,e.sha256,e.path);const csp=result.headers["content-security-policy"]??"";assert(csp.includes(e.path.startsWith("nutrition/")&&e.path.endsWith(".html")?"frame-ancestors 'self'":"frame-ancestors 'none'"),e.path);assert.equal(result.headers["cache-control"],"no-store",e.path);if(e.path==="install-worker.js")assert.equal(result.headers["service-worker-allowed"],BASE);assets.set(e.path,result)}
     const checks=[];
     for(const [path,expected,method] of probes){const result=await request(path,method);assert((Array.isArray(expected)?expected:[expected]).includes(result.status),path+" status "+result.status);if(path.startsWith("/bfit/api"))assert(result.invoked,path+" must invoke denial Worker");checks.push(result)}
-    return {assets,checks,invocations:[...assets.values()].filter(r=>r.invoked).length,offlineInvocations:cohort.entries.filter(e=>assets.get(e.path)?.invoked).length};
+    const browser=process.env.BFIT_ROUTING_BROWSER==="1"?await (await import("./qualify-selective-static-routing-browser.mjs")).runBrowser(port,label,cohort):null;
+    return {browser,assets,checks,invocations:[...assets.values()].filter(r=>r.invoked).length,offlineInvocations:cohort.entries.filter(e=>assets.get(e.path)?.invoked).length};
   }finally{
     if(proc.pid){try{if(process.platform==="win32")proc.kill();else process.kill(-proc.pid,"SIGTERM")}catch{}}
     await delay(500);
@@ -91,5 +92,6 @@ try{
   for(const e of entries){const {invoked:ai,...ar}=a.assets.get(e.path);const {invoked:bi,...br}=b.assets.get(e.path);assert.deepEqual(ar,br,e.path);assert.equal(ai,true,e.path);assert.equal(bi,e.path.startsWith("nutrition/"),e.path)}
   for(let i=0;i<probes.length;i++){const {invoked:ai,...ar}=a.checks[i];const {invoked:bi,...br}=b.checks[i];assert.deepEqual(ar,br,probes[i][0])}
   assert.equal(a.invocations,236);assert.equal(b.invocations,22);assert.equal(a.offlineInvocations,181);assert.equal(b.offlineInvocations,22);
+  if(process.env.BFIT_ROUTING_BROWSER==="1"){assert(a.browser&&b.browser);assert(b.browser.installWorker<a.browser.installWorker);console.log("BFIT_ROUTING_BROWSER_COMPARISON_PASS "+JSON.stringify({baseline:a.browser,selective:b.browser,deploy:false}));}
   console.log("BFIT_LOCAL_SELECTIVE_ROUTING_PASS "+JSON.stringify({candidateSeal:sha(inventoryBytes),assets:236,offline:181,broad:a.invocations,selective:b.invocations,broadOffline:a.offlineInvocations,selectiveOffline:b.offlineInvocations,probes:probes.length,deploy:false,productionChanged:false,releaseAdmission:false}));
 }finally{rmSync(work,{recursive:true,force:true})}
