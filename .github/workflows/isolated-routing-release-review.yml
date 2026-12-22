@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api repos/vtrackstar/bfit/actions/artifacts/17592656108 | jq -e '.name=="routing-monitoring-local-review-only" and .digest=="sha256:39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc" and .expired==false and .workflow_run.id==51164341025' >/dev/null
-          for run in 51164284865 51164341025; do
+          for run in 51165611812 51164341025; do
             gh api "repos/vtrackstar/bfit/actions/runs/$run" | jq -e '.status=="completed" and .conclusion=="success"' >/dev/null
           done
           node technical/post-release/routing-only-release-review.mjs
@@ -47,12 +47,25 @@ jobs:
           c["name"]="bfit-integrated-local-review"
           p.write_text(json.dumps(c,indent=2)+"\n")
           PY
-      - uses: actions/download-artifact@v4
-        with:
-          name: routing-monitoring-local-review-only
-          run-id: 51164341025
-          github-token: ${{ github.token }}
-          path: combined-routing-evidence
+      - name: Authenticate combined review archive bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/artifacts/17592656108/zip > combined-routing.zip
+          echo '39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc  combined-routing.zip' | sha256sum -c
+          python3 - <<'PY'
+          import pathlib,zipfile
+          out=pathlib.Path("combined-routing-evidence")
+          assert not out.exists()
+          with zipfile.ZipFile("combined-routing.zip") as z:
+              files=z.infolist()
+              assert len(files)==2 and {e.filename for e in files}=={"receipt.json","local-review-config.json"}
+              assert sum(e.file_size for e in files)<16384
+              out.mkdir()
+              for e in files:
+                  (out/e.filename).write_bytes(z.read(e))
+          PY
       - name: Verify candidate and exact combined configuration without admission
         run: node technical/post-release/routing-only-release-review.mjs --review local-beta-host combined-routing-evidence
       - uses: actions/upload-artifact@v4
