@@ -23,6 +23,9 @@ function render(moveFocus=false){
  const mode=all?'full':selected?'chapter':'contents';
  root.dataset.bookReady='true';root.dataset.bookMode=mode;
  placeUtilities(mode);
+ // Opt-in native contents disclosure: explicit Contents navigation opens it; a fresh unfragmented entry does not.
+ const contentsDisclosure=directory.querySelector('details[data-book-contents-disclosure]');
+ if(mode==='contents'&&dest===directory&&contentsDisclosure)contentsDisclosure.open=true;
  hide(directory,mode!=='contents');hide(full,mode==='contents');for(const extra of extras)hide(extra,mode==='chapter');
  for(const group of groups){
   hide(group,!all&&group!==selected);
@@ -41,7 +44,7 @@ function render(moveFocus=false){
  // A bookmarked optional lesson must expose its actual disclosure, not just its chapter.
  if(selected&&dest){for(let node=dest;node&&node!==selected;node=node.parentElement)if(node.matches('details.value-depth'))node.open=true;}
  document.title=selected?selected.dataset.bookTitle+' | '+name:originalTitle;
- const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):directory.querySelector('h2'));
+ const heading=selected?.querySelector('.book-chapter-title')||(all?full.querySelector('h2'):contentsDisclosure?.querySelector('summary')||directory.querySelector('h2'));
  // For an example selected inside a shared section, begin with its common
  // safety and preparation instructions rather than jumping past them.
  const entry=dest?.hasAttribute('data-book-option')?dest.closest('section'):dest;
