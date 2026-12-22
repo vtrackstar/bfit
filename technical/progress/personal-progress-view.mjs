@@ -1,4 +1,5 @@
 // Native HTML, existing design tokens, no new persistence or analytics writer.
+import {nutrientSeries} from "./personal-progress-read-model.mjs";
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 const section=(host,title,description)=>{const s=el("section");s.append(el("h2",title));if(description)s.append(el("p",description));host.append(s);return s;};
 const p=(host,text)=>host.append(el("p",text));
@@ -6,6 +7,15 @@ const link=(host,text,href)=>{const a=el("a",text);a.className="action secondary
 const details=(host,label)=>{const d=el("details");d.append(el("summary",label));host.append(d);return d;};
 const number=x=>Number(x.toFixed(1)).toLocaleString("en-US");
 const problem=(host,name,status)=>p(host,status==="review-required"?name+" records need review. Nothing has been changed.": "No "+name.toLowerCase()+" records saved yet.");
+// A visually comparable bar always carries a visible value and label. No colour-only meaning.
+function bars(host,rows){
+ const max=Math.max(1,...rows.flatMap(r=>r.value===null?[]:[r.value]));
+ const list=el("ul");list.className="progress-bars";
+ for(const row of rows){const li=el("li");const label=el("span",row.label+" — "+row.text);li.append(label);
+  if(row.value!==null){const meter=el("meter");meter.min=0;meter.max=max;meter.value=row.value;meter.setAttribute("aria-hidden","true");li.append(meter);}
+  list.append(li);
+ }host.append(list);
+}
 function trainingBasics(host,t){
  const s=section(host,"Training","Your saved Personal workouts, separate from guide check-ins.");
  if(t.status!=="ready"){problem(s,"Training",t.status);link(s,"Open my workouts","./programs.html");return;}
@@ -38,13 +48,22 @@ function renderTraining(host,t,catalog){
   const s=section(host,"Exercise history","Actual recorded repetitions and loads. Different load units, implement bases and sides remain separate.");
   for(const g of t.exercises){const d=details(s,g.name+" · "+g.sets+" sets");p(d,g.reps+" recorded repetitions");if(g.match!=="matched")p(d,"Library reference not confirmed: "+g.match.replaceAll("-"," ")+".");
    if(g.last)p(d,"Latest set: "+g.last.reps+" reps"+(g.last.load!==null?" at "+g.last.load+" "+g.last.unit+" ("+g.last.basis+", "+g.last.side+")":""));
-   for(const l of g.loads)p(d,"Highest logged load in this period: "+number(l.highest)+" "+l.unit+" · "+l.basis+" · "+l.side+"; load × repetitions: "+number(l.volume)+" "+l.unit+"·reps ("+l.sets+" sets)");
+   if(g.match==="changed-identity")p(d,"The saved movement label has changed. Earlier results may refer to its prior exercise.");
+   for(const l of g.loads){p(d,"Highest logged load in this period: "+number(l.highest)+" "+l.unit+" · "+l.basis+" · "+l.side+"; load × repetitions: "+number(l.volume)+" "+l.unit+"·reps ("+l.sets+" sets)");
+    for(const series of l.series){const trend=details(d,series.reps+" reps · comparable recorded loads · "+l.unit+" · "+l.basis+" · "+l.side);
+     p(trend,"Highest logged load on each recorded day at the same repetition count. This is not a measured strength gain.");
+     bars(trend,series.points.map(x=>({label:x.date,value:x.load,text:number(x.load)+" "+l.unit})));
+    }
+   }
+   const recent=details(d,"Recent recorded sets");
+   for(const e of g.recent)p(recent,e.date+" · "+e.reps+" reps"+(Number.isFinite(e.load)?" at "+e.load+" "+e.unit+" ("+e.basis+", "+e.side+")":""));
+   if(g.sets>g.recent.length)p(recent,"Open your workout history to see all recorded sets.");
   }
  }
  if(t.nativeSets){
   const s=section(host,"Primary muscle references","Counts of matched resistance sets that reference each primary muscle. A set can reference several muscles; these are not percentages or estimates of muscle growth.");
   if(catalog!=="ready")p(s,"Exercise metadata is unavailable. No muscle attribution has been inferred.");
-  else if(t.muscles.length){const d=details(s,"View muscle references");for(const m of t.muscles)p(d,m.name+": "+m.sets+" set"+(m.sets===1?"":"s"));}
+  else if(t.muscles.length){const d=details(s,"View muscle references");bars(d,t.muscles.map(m=>({label:m.name,value:m.sets,text:m.sets+" set"+(m.sets===1?"":"s")})));}
   else p(s,"No eligible primary-muscle references in this period.");
   p(s,(t.coverage.matched??0)+" of "+t.nativeSets+" repetition sets have a unique exact library-name or alias match. Unmatched, ambiguous and changed exercise identities are excluded from muscle counts.");
  }
@@ -54,10 +73,20 @@ function renderTraining(host,t,catalog){
   if(t.typedResults>t.typed.length)p(d,"Open your workout history to see the remaining results.");
  }
 }
-function renderNutrition(host,n){
+function renderNutrition(host,n,end){
  nutritionBasics(host,n);if(n.status!=="ready")return;
- if(n.overview.metrics){const s=section(host,"Average logged amounts","Each average uses only logged days with all values available for that nutrient. It is not total daily intake.");
+ if(n.overview.metrics){const s=section(host,"Average logged amounts","Each average uses only logged days with all values available for that nutrient. Today is included if logged and may still be in progress. This is not total daily intake.");
   for(const [key,label,unit] of [["kcal","Calories","kcal"],["protein_g","Protein","g"],["carbs_g","Carbs","g"],["fat_g","Fat","g"]]){const m=n.overview.metrics[key];p(s,label+": "+(m.average===null?"Not available":number(m.average)+" "+unit)+" ("+m.days+" of "+n.overview.loggedDays+" logged days with known values)");}
+  const trend=details(s,"View daily nutrient amounts");
+  p(trend,"Today may still be in progress. Unlogged days and unknown totals have no bar. A known subtotal is not the day's total.");
+  const label=el("label","Nutrient"),choice=el("select");choice.id="progress-nutrient-choice";label.htmlFor=choice.id;
+  const fields=[["kcal","Calories","kcal"],["protein_g","Protein","g"],["carbs_g","Carbs","g"],["fat_g","Fat","g"]];
+  for(const [key,name] of fields){const o=el("option",name);o.value=key;choice.append(o);}trend.append(label,choice);
+  const chart=el("div");chart.id="progress-nutrient-bars";trend.append(chart);
+  const draw=()=>{chart.replaceChildren();const [,name,unit]=fields.find(f=>f[0]===choice.value);
+   chart.append(el("h3",name+" by recorded day"));
+   bars(chart,nutrientSeries(n.days,choice.value,end).map(r=>({label:r.date+(r.today?" (today)":""),value:r.value,text:r.status==="unlogged"?"No entries":r.status==="known"?number(r.value)+" "+unit:r.status==="partial"?number(r.subtotal)+" "+unit+" known; total unknown":"Not available"})));
+  };choice.onchange=draw;draw();
  }else if(n.overview.loggedDays)p(host,"Calorie and macro tracking is off. You can change this in the food diary.");
  if(n.overview.loggedDays){const s=section(host,"Food history","A day without entries is not a day without food.");const d=details(s,"View daily food entries");for(const row of n.days){const line=el("div");line.append(el("h3",row.date));p(line,row.entries?row.entries+" food entries":"No entries");
   if(row.summary){const v=row.summary.nutrients.kcal;p(line,v.total!==null?number(v.total)+" kcal":v.missingItems===row.summary.entryCount?"Calories not available":number(v.knownSubtotal)+" kcal from known entries; total unknown");}d.append(line);}}
@@ -74,7 +103,7 @@ export function renderUnifiedProgress(host,periods,controls,renderGuides=()=>{})
   p(panel,data.start+" to "+data.end);
   if(selected==="Basics"){trainingBasics(panel,data.training);nutritionBasics(panel,data.nutrition);const s=section(panel,"Training guides","Guide visits, check-ins and practice records have different meanings. Review them separately in Training.");const b=el("button","View guide progress");b.type="button";b.className="action secondary-action";b.onclick=()=>{selected="Training";draw();buttons[1].focus();};s.append(b);}
   else if(selected==="Training"){renderTraining(panel,data.training,data.catalog);renderGuides(panel);}
-  else renderNutrition(panel,data.nutrition);
+  else renderNutrition(panel,data.nutrition,data.end);
  }
  range.onchange=draw;draw();
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const root="../../artifacts/unified-progress/candidate/";
-const {exerciseIndex,classifyExercise,derivePersonalProgress}=await import(root+"app/personal-progress-read-model.mjs");
+const {exerciseIndex,classifyExercise,derivePersonalProgress,nutrientSeries}=await import(root+"app/personal-progress-read-model.mjs");
 const catalog=JSON.parse(readFileSync(new URL(root+"exercise-library/catalog.json",import.meta.url)));
 const index=exerciseIndex(catalog);
 assert.equal(classifyExercise(index,"Goblet Squat").id,"BFIT-00001");
@@ -32,3 +32,9 @@ assert.equal(derivePersonalProgress(observed,catalog,"2026-12-21",30).nutrition.
 observed.snapshot.rows.push(["bfit-personal-programs-v1","invalid"]);
 const isolated=derivePersonalProgress(observed,catalog,"2026-12-21",7);assert.equal(isolated.training.status,"review-required");assert.equal(isolated.nutrition.status,"ready");
 console.log("PASS unified progress metadata, ambiguity, missing/quarantined, nutrient coverage, privacy preference and domain isolation");
+
+const plotted=nutrientSeries(v.nutrition.days,"kcal","2026-12-21");
+assert.equal(plotted.length,7);assert.deepEqual(plotted.at(-1),{date:"2026-12-21",today:true,status:"known",value:100,subtotal:null});assert.equal(plotted.at(-2).status,"unavailable");assert.equal(plotted.at(-2).value,null);assert.equal(plotted[0].status,"unlogged");assert.equal(plotted[0].value,null);
+assert.equal(nutrientSeries([{date:"2026-12-21",entries:2,summary:{nutrients:{kcal:{total:null,knownSubtotal:100,missingItems:1}}}}],"kcal","2026-12-21")[0].subtotal,100);
+assert.equal(nutrientSeries([{date:"2026-12-21",entries:1,summary:{nutrients:{kcal:{total:0,knownSubtotal:0,missingItems:0}}}}],"kcal","2026-12-21")[0].value,0);
+console.log("PASS chart series distinguishes zero, unknown, unlogged and current day");

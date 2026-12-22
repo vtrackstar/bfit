@@ -67,12 +67,14 @@ function personalRows(observed,index,start,end){
    }
    // Unlinked names stay separated by source program/session/movement.
    const identity=match.status==="matched"?match.id:[p.id,s.id,m.id].join(":");
-   const g=groups.get(identity)??{name:match.status==="matched"?match.name:m.name,reference:match.status==="matched"?match.id:null,match:match.status,sets:0,reps:0,last:null,loads:new Map()};
+   const g=groups.get(identity)??{name:match.status==="matched"?match.name:m.name,reference:match.status==="matched"?match.id:null,match:match.status,sets:0,reps:0,last:null,loads:new Map(),recent:[]};
    g.sets++;g.reps+=e.reps;
+   g.recent.push({date:d,recordedAt:e.recordedAt,reps:e.reps,load:e.load,unit:e.loadUnit,basis:e.loadBasis,side:e.sideBasis});
    if(g.last===null||e.recordedAt>g.last.recordedAt)g.last={recordedAt:e.recordedAt,reps:e.reps,load:e.load,unit:e.loadUnit,basis:e.loadBasis,side:e.sideBasis};
    if(Number.isFinite(e.load)&&["kg","lb"].includes(e.loadUnit)&&e.loadBasis&&e.sideBasis&&!changed){
-    const k=[e.loadUnit,e.loadBasis,e.sideBasis].join("|"),load=g.loads.get(k)??{unit:e.loadUnit,basis:e.loadBasis,side:e.sideBasis,sets:0,highest:null,volume:0};
-    load.sets++;load.highest=load.highest===null?e.load:Math.max(load.highest,e.load);load.volume+=e.load*e.reps;g.loads.set(k,load);
+    const k=[e.loadUnit,e.loadBasis,e.sideBasis].join("|"),load=g.loads.get(k)??{unit:e.loadUnit,basis:e.loadBasis,side:e.sideBasis,sets:0,highest:null,volume:0,byReps:new Map()};
+    load.sets++;load.highest=load.highest===null?e.load:Math.max(load.highest,e.load);load.volume+=e.load*e.reps;
+    const days=load.byReps.get(e.reps)??new Map(),highest=days.get(d);days.set(d,highest===undefined?e.load:Math.max(highest,e.load));load.byReps.set(e.reps,days);g.loads.set(k,load);
    }
    groups.set(identity,g);
   }
@@ -90,7 +92,7 @@ function personalRows(observed,index,start,end){
  }
  result.dates=[...dates].sort();
  result.programs=[...programCounts.values()].sort((a,b)=>a.name.localeCompare(b.name));
- result.exercises=[...groups.values()].map(g=>({...g,loads:[...g.loads.values()]})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
+ result.exercises=[...groups.values()].map(g=>({...g,recent:g.recent.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)).slice(0,20),loads:[...g.loads.values()].map(({byReps,...l})=>({...l,series:[...byReps].map(([reps,points])=>({reps,points:[...points].sort(([a],[b])=>a.localeCompare(b)).map(([date,load])=>({date,load}))})).filter(s=>s.points.length>=2).sort((a,b)=>b.points.length-a.points.length||a.reps-b.reps).slice(0,10)}))})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
  result.muscles=[...muscles].map(([name,sets])=>({name,sets})).sort((a,b)=>b.sets-a.sets||a.name.localeCompare(b.name));
  result.typed.sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt));
  // Keep all counted totals, with only a bounded recent display list.
@@ -119,3 +121,6 @@ export async function readPersonalProgress(observed,today){
  let catalog=null;try{const r=await fetch("../exercise-library/catalog.json");if(r.ok)catalog=await r.json();}catch{}
  return {7:derivePersonalProgress(observed,catalog,today,7),30:derivePersonalProgress(observed,catalog,today,30)};
 }
+
+// Display-only values: absent days and partial nutrient values are never numeric zero.
+export function nutrientSeries(days,key,end){return days.map(row=>{const n=row.summary?.nutrients?.[key];return {date:row.date,today:row.date===end,status:!row.entries?"unlogged":!n?"hidden":n.total!==null?"known":n.missingItems===row.entries?"unavailable":"partial",value:n?.total??null,subtotal:n&&n.total===null&&n.missingItems<row.entries?n.knownSubtotal:null};});}
