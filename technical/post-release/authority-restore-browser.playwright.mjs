@@ -267,6 +267,59 @@ try{
  assert.deepEqual(await snapshot(),before);
  report.reviewUI={wrongPassphraseRejected:true,noOpExplained:true,passphraseCleared:true,mobileWidth:true,sourceUnchanged:true};
  console.log("BFIT_RESTORE_REVIEW_UI_PASS",JSON.stringify(report.reviewUI));
+ if(transactionMode){
+  report.stage="approval-ui-restore";
+  const uiContext=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844}});
+  try{
+   await uiContext.route("**/*",serveReview);
+   const ui=await uiContext.newPage();
+   await ui.goto(base+"technical/personal-migration/restore-review.html",{waitUntil:"domcontentloaded"});
+   const initial=await ui.evaluate(async phrase=>{
+    const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+    const {createLegacyBrowserExport}=await import("/bfit/app/shared/personal-migration/browser-legacy-export.mjs");
+    const {encryptPortableMigrationBundle}=await import("/bfit/app/shared/personal-migration/encrypted-portable-migration.mjs");
+    await runtime.admitFreshFixture(indexedDB,{confirmed:true,initialRows:[]});
+    return {state:await runtime.inspectAdmissionFixture(indexedDB),checkpoint:await encryptPortableMigrationBundle((await createLegacyBrowserExport()).bundle,phrase)};
+   },phrase);
+   const state=()=>ui.evaluate(async()=> (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectAdmissionFixture(indexedDB));
+   const fileData=(name,value)=>({name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify(value))});
+   const begin=async()=>{
+    await ui.locator("#restore-file").setInputFiles(fileData("source.json",envelope));
+    await ui.locator("#restore-passphrase").fill(phrase);
+    await ui.locator("#review-button").click();
+    await ui.locator("#restore-approval").waitFor({state:"visible"});
+    assert.equal(await ui.locator("#new-count").innerText(),String(before.rows.length));
+   };
+   const approve=async checkpoint=>{
+    await ui.locator("#checkpoint-file").setInputFiles(fileData("checkpoint.json",checkpoint));
+    await ui.locator("#checkpoint-passphrase").fill(phrase);
+    await ui.locator("#incoming-passphrase").fill(phrase);
+    assert.equal(await ui.locator("#apply-restore").isDisabled(),true);
+    await ui.locator("#restore-confirm").check();
+    assert.equal(await ui.locator("#apply-restore").isEnabled(),true);
+    await ui.locator("#apply-restore").click();
+   };
+   await begin();
+   await ui.locator("#cancel-restore").click();
+   assert.deepEqual(await state(),initial.state);
+   await begin();
+   await approve(envelope);
+   await ui.waitForFunction(()=>document.querySelector("#restore-status")?.textContent.includes("Restoration could not be completed"));
+   assert.deepEqual(await state(),initial.state);
+   await begin();
+   await approve(initial.checkpoint);
+   await ui.waitForFunction(()=>document.querySelector("#restore-status")?.textContent.includes("Restoration complete."));
+   const restored=await state();
+   assert.deepEqual(restored.snapshot.rows,before.rows);
+   assert.deepEqual(restored.admission,initial.state.admission);
+   assert.equal(await ui.locator("#incoming-passphrase").inputValue(),"");
+   assert.equal(await ui.locator("#checkpoint-passphrase").inputValue(),"");
+   await ui.reload({waitUntil:"domcontentloaded"});
+   assert.deepEqual(await state(),restored);
+   report.approvalUI={cancelPreserved:true,wrongCheckpointRejected:true,explicitApproval:true,recordsRestored:restored.snapshot.rows.length,reloadPreserved:true};
+   console.log("BFIT_RESTORE_APPROVAL_UI_PASS",JSON.stringify(report.approvalUI));
+  }finally{await uiContext.close();}
+ }
  report.stage="complete";
  report.passed=true;
 }finally{
