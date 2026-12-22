@@ -32,7 +32,21 @@ export function classifyExercise(index,name,{changed=false}={}){
 const localDate=value=>{const d=new Date(value);if(!Number.isFinite(+d))return null;return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const begin=(end,days)=>new Date(Date.parse(end+"T00:00:00Z")-(days-1)*86400000).toISOString().slice(0,10);
 const inPeriod=(d,start,end)=>typeof d==="string"&&d>=start&&d<=end;
-const qty=value=>value&&typeof value==="object"&&Number.isFinite(value.value)&&typeof value.unit==="string"?{value:value.value,unit:value.unit}:null;
+const qty=value=>value&&typeof value==="object"&&Number.isFinite(value.value)&&value.value>=0&&(value.unit===null||typeof value.unit==="string")?{value:value.value,unit:value.unit??""}:null;
+// The shared execution engine emits {value,unit}, paired distance/time,
+// and optional nested load/height/recovery quantities. Preserve recorded
+// measurements and units without inventing a value for unmeasured work.
+export function structuredValues(actual,measure){
+ const countUnit=["reps","contacts"].includes(measure)?measure:"";
+ if(typeof actual==="number"&&Number.isFinite(actual)&&actual>=0)return [{label:measure,value:actual,unit:countUnit}];
+ if(!actual||typeof actual!=="object"||Array.isArray(actual))return [];
+ const scalar=qty(actual),values=scalar?[{label:measure,...scalar,unit:scalar.unit||countUnit}]:[];
+ for(const [label,value] of Object.entries(actual)){
+  if(label==="value"||label==="unit")continue;
+  const q=qty(value);if(q)values.push({label,...q});
+ }
+ return values;
+}
 const unavailable=status=>({status});
 function personalRows(observed,index,start,end){
  const rows=new Map(observed.snapshot.rows);
@@ -85,7 +99,7 @@ function personalRows(observed,index,start,end){
    dates.add(d);result.typedResults++;
    const plan=p.source?.enginePlan?.sessions?.[s.order]?.movements?.[e.movementIndex];
    const name=e.context?.substitution?.selectedExercise??e.context?.movementName??plan?.name??"Movement";
-   const values=typeof e.actual==="number"&&Number.isFinite(e.actual)?[{label:"actual",value:e.actual,unit:""}]:Object.entries(e.actual??{}).flatMap(([label,v])=>{const q=qty(v);return q?[{label,...q}]:[];});
+   const values=structuredValues(e.actual,e.measure);
    if(!values.length)result.unmeasured++;
    result.typed.push({name,date:d,recordedAt:e.recordedAt,measure:e.measure,values,source:{attempt:a.id,workIndex:e.workIndex}});
   }

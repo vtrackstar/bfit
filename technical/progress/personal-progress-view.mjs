@@ -61,7 +61,7 @@ function renderTraining(host,t,catalog){
   }
  }
  if(t.nativeSets){
-  const s=section(host,"Primary muscle references","Counts of matched resistance sets that reference each primary muscle. A set can reference several muscles; these are not percentages or estimates of muscle growth.");
+  const s=section(host,"Primary muscle references","Counts of matched native repetition sets that reference each primary muscle. Structured workout results are listed separately and not included in these counts. A set can reference several muscles; these are not percentages or estimates of muscle growth.");
   if(catalog!=="ready")p(s,"Exercise metadata is unavailable. No muscle attribution has been inferred.");
   else if(t.muscles.length){const d=details(s,"View muscle references");bars(d,t.muscles.map(m=>({label:m.name,value:m.sets,text:m.sets+" set"+(m.sets===1?"":"s")})));}
   else p(s,"No eligible primary-muscle references in this period.");
@@ -69,7 +69,7 @@ function renderTraining(host,t,catalog){
  }
  if(t.typed.length){
   const s=section(host,"Recent timed, distance and other structured results","Actual results are shown in their original units, not combined into one score.");
-  const d=details(s,"View recent results");for(const e of t.typed){p(d,e.date+" · "+e.name+" · "+e.measure+": "+(e.values.length?e.values.map(q=>q.label+" "+number(q.value)+" "+q.unit).join(" · "):"Recorded without measurement"));}
+  const d=details(s,"View recent results");for(const e of t.typed){p(d,e.date+" · "+e.name+" · "+e.measure+": "+(e.values.length?e.values.map(q=>q.label+" "+q.value.toLocaleString("en-US",{maximumFractionDigits:12})+(q.unit?" "+q.unit:"")).join(" · "):"Recorded without measurement"));}
   if(t.typedResults>t.typed.length)p(d,"Open your workout history to see the remaining results.");
  }
 }

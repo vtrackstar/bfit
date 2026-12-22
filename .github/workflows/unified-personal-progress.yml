@@ -46,6 +46,7 @@ jobs:
           persist-credentials: false
       - run: node technical/progress/build-private-progress.mjs
       - run: node technical/progress/personal-progress.test.mjs
+      - run: node technical/progress/personal-progress-workout-stress.test.mjs
       - name: Use existing locked browser qualification tools
         run: |
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
