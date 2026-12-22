@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "scope": "discovery-only private qualification; not production admission",
+  "sourcePR": 258,
+  "sourceHead": "fdca1d638e619f805e7e5e9220616fc4f7db690f",
+  "preflightRun": 51155234498,
+  "artifact": {
+    "id": 17585914937,
+    "name": "exercise-library-app-preflight",
+    "digest": "sha256:5f3ff3587bd50f4b324141234f6d1ce1d972cd55e05ed30cc446bf98200e9d7a",
+    "expiresAt": "2027-01-05T19:58:42Z"
+  },
+  "parent": {
+    "seal": "0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6",
+    "providerVersion": "b019ee97-33d7-449f-b55a-db23403d2f7e"
+  },
+  "candidate": {
+    "seal": "192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca",
+    "listedAssets": 236,
+    "includingInventory": 237,
+    "offlineAssets": 181,
+    "offlineBytes": 4496973,
+    "changed": [
+      "exercise-library/app.js",
+      "exercise-library/index.html",
+      "install-worker.js",
+      "install/download-info.json"
+    ]
+  },
+  "browserAssertions": {
+    "chromiumFresh": 50,
+    "webkitFresh": 50,
+    "chromiumUpgrade": 28,
+    "webkitUpgrade": 28
+  },
+  "localWorkerExactBytes": true,
+  "accountApiDenied": true,
+  "releaseAdmission": false,
+  "deploy": false,
+  "physicalDeviceAccepted": false,
+  "editorialApproval": false
+}
