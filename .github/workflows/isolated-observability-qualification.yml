@@ -1,0 +1,132 @@
+name: Isolated observability configuration qualification (no deployment)
+on:
+  push:
+    branches:
+      - infra/static-routing-qualification-2026-12-22
+    paths:
+      - '.github/workflows/isolated-observability-qualification.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  local-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Authenticate exact library release archive and stage local-only configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51159773357 | jq -e '.conclusion=="success" and .head_sha=="73ff79f6a48d678c771ce8a49de468937f963421"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098 | jq -e '.expired==false and .workflow_run.id==51159773357 and .digest=="sha256:963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+          cp -R exact-packages/normal local-beta-host
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          c=json.loads(p.read_text())
+          assert c["name"]=="bfit-app"
+          c.pop("account_id")
+          c["name"]="bfit-integrated-local-review"
+          p.write_text(json.dumps(c,indent=2)+"\n")
+          PY
+      - name: Inspect pinned Wrangler schema and qualify a non-deployable diagnostic configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler --version
+          SCHEMA="$(npm exec --offline --yes --package=wrangler@4.171.1 -- sh -c 'dirname "$(readlink -f "$(command -v wrangler)")"')/../config-schema.json"
+          export SCHEMA
+          python3 - <<'PY'
+          import json,os,pathlib
+          schema=json.loads(pathlib.Path(os.environ["SCHEMA"]).resolve().read_text())
+          def resolve(s):
+              while "$ref" in s:
+                  key=s["$ref"]
+                  assert key.startswith("#/")
+                  s=schema
+                  for part in key[2:].split("/"):
+                      s=s[part.replace("~1","/").replace("~0","~")]
+              return s
+          def objects(s):
+              if isinstance(s,dict):
+                  yield s
+                  for v in s.values():
+                      yield from objects(v)
+              elif isinstance(s,list):
+                  for v in s:
+                      yield from objects(v)
+          def properties(s):
+              s=resolve(s)
+              p=dict(s.get("properties",{}))
+              for k in ("allOf","oneOf","anyOf"):
+                  for part in s.get(k,[]):
+                      p.update(properties(part))
+              return p
+          candidates=[x["properties"]["observability"] for x in objects(schema) if "observability" in x.get("properties",{})]
+          assert candidates, "Observability field not found anywhere in pinned config schema"
+          candidates=[properties(x) for x in candidates]
+          matches=[x for x in candidates if {"enabled","head_sampling_rate","logs","traces","redact_query_string","issues"}<=set(x) and "assets" not in x]
+          assert matches, "No Worker observability object found"
+          props=matches[0]
+          print("BFIT_OBSERVABILITY_SCHEMA_FIELDS "+json.dumps({"candidateKeys":[sorted(x) for x in candidates],"chosen":sorted(props)}))
+          desired={"enabled":True,"head_sampling_rate":0.01,"redact_query_string":True,"logs":{"enabled":True,"head_sampling_rate":0.01,"invocation_logs":True,"persist":True},"traces":{"enabled":False},"issues":{"enabled":False}}
+          supported={}
+          missing=[]
+          for k,v in desired.items():
+              if k not in props:
+                  missing.append(k)
+                  continue
+              if isinstance(v,dict):
+                  sub=properties(props[k])
+                  supported[k]={n:a for n,a in v.items() if n in sub}
+                  missing.extend(k+"."+n for n in v if n not in sub)
+              else:
+                  supported[k]=v
+          # Older Wrangler supports top-level enabled and sampling. This is a
+          # schema experiment, not approval to omit privacy controls in production.
+          top=supported.get("enabled") is True and supported.get("head_sampling_rate")==0.01
+          nested=supported.get("logs",{}).get("enabled") is True and supported.get("logs",{}).get("head_sampling_rate")==0.01
+          assert top or nested, "No verified pinned 1 percent logging syntax"
+          assert supported.get("traces",{}).get("enabled") is not True
+          assert supported.get("issues",{}).get("enabled") is not True
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          config=json.loads(p.read_text())
+          assert config["name"]=="bfit-integrated-local-review" and "account_id" not in config
+          config["workers_dev"]=False
+          assert not missing and supported==desired, "All intended monitoring/privacy fields required"
+          config["observability"]=supported
+          assert config["assets"]["run_worker_first"]==["/bfit/api/*","/bfit/app/*"]
+          config["assets"]["run_worker_first"]=["/bfit/api","/bfit/api/*","/bfit/app/nutrition","/bfit/app/nutrition/*"]
+          p.write_text(json.dumps(config,indent=2)+"\n")
+          print("BFIT_OBSERVABILITY_SCHEMA_REVIEW "+json.dumps({"supported":supported,"missing":missing,"privacyRedactionSupported":supported.get("redact_query_string") is True,"deploy":False,"releaseAdmission":False}))
+          PY
+          npm exec --offline --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.jsonc --outdir local-observability-dry-run 2>&1 | tee observability-dry-run.log
+          if grep -Ei 'unexpected fields|unknown field|unrecognized key' observability-dry-run.log; then exit 1; fi
+          echo 'BFIT_OBSERVABILITY_DRY_RUN_PASS deploy=false productionChanged=false'
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path("local-beta-host")
+          c=json.loads((root/"wrangler.jsonc").read_text())
+          assert c["name"]=="bfit-integrated-local-review" and not c["workers_dev"] and "account_id" not in c
+          receipt={"kind":"routing-only-combined-review","seal":hashlib.sha256((root/"assets/bfit/app/app/package-inventory.json").read_bytes()).hexdigest(),"workerSha256":hashlib.sha256((root/"worker.mjs").read_bytes()).hexdigest(),"headersSha256":hashlib.sha256((root/"assets/_headers").read_bytes()).hexdigest(),"configSha256":hashlib.sha256((root/"wrangler.jsonc").read_bytes()).hexdigest(),"routing":c["assets"]["run_worker_first"],"observability":c["observability"],"deploy":False,"releaseAdmission":False}
+          assert receipt["seal"]=="192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca"
+          receipt["cohort"]=json.loads((root/"assets/bfit/app/install-worker.js").read_text().splitlines()[0][len("const COHORT="):-1])["id"]
+          pathlib.Path("routing-review").mkdir()
+          pathlib.Path("routing-review/receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          pathlib.Path("routing-review/local-review-config.json").write_bytes((root/"wrangler.jsonc").read_bytes())
+          print("BFIT_ROUTING_MONITORING_COMBINED_REVIEW_PASS "+json.dumps(receipt))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routing-monitoring-local-review-only
+          path: routing-review/
+          retention-days: 7

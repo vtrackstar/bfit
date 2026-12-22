@@ -1,0 +1,165 @@
+name: BFIT routing-only release (owner protected)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/bfit-routing-only-production.yml'
+      - 'technical/post-release/routing-only-*.mjs'
+  workflow_dispatch:
+    inputs:
+      release_confirmation:
+        description: DEPLOY-BFIT-STATIC-ROUTING
+        type: string
+        required: true
+      expected_main_sha:
+        description: Exact reviewed merged main commit
+        type: string
+        required: true
+      expected_current_version:
+        description: Exact pre-change provider version
+        type: string
+        required: true
+      plan:
+        description: Confirm existing Free plan, no new spend
+        type: choice
+        options: [not-confirmed, free]
+        default: not-confirmed
+        required: true
+      device_decision:
+        type: choice
+        options: [not-reviewed, physical-device-accepted, owner-approved-closed-beta-device-checks-after-release]
+        default: not-reviewed
+        required: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'bfit-personal-import-production-release' || format('bfit-routing-contract-{0}', github.run_id) }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check technical/post-release/routing-only-production.mjs
+          node technical/post-release/routing-only-release-review.mjs
+  production:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'vtrackstar' && github.triggering_actor == 'vtrackstar' && inputs.release_confirmation == 'DEPLOY-BFIT-STATIC-ROUTING' && inputs.plan == 'free' && inputs.device_decision != 'not-reviewed'
+    needs: contract
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BFIT_CONFIRMATION: ${{ inputs.release_confirmation }}
+      BFIT_EXPECTED_MAIN: ${{ inputs.expected_main_sha }}
+      BFIT_EXPECTED_VERSION: ${{ inputs.expected_current_version }}
+      BFIT_PLAN: ${{ inputs.plan }}
+      BFIT_DEVICE_DECISION: ${{ inputs.device_decision }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify owner-selected main, merged review and retained qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Explicit hold until both-engine rerun and new exact review are pinned.
+          test 'v21-release-review-pending' = 'v21-release-review-approved'
+          test "$BFIT_EXPECTED_MAIN" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          test "$BFIT_EXPECTED_VERSION" = b6501c87-2b2b-49d1-b778-f4aff288ab9c
+          pr="$(gh api repos/vtrackstar/bfit/pulls/261)"
+          jq -e '.merged==true and .base.ref=="main"' <<<"$pr" >/dev/null
+          git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
+          git diff --quiet 056307e4a3f546bc42a1458630d6c50ec9532df1 HEAD -- technical/post-release/qualify-selective-static-routing.mjs technical/post-release/qualify-selective-static-routing-browser.mjs .github/workflows/isolated-static-routing-qualification.yml
+          git diff --quiet 1ba2c925731a8f13dba5b5e536caf6e1237d28d8 HEAD -- .github/workflows/isolated-observability-qualification.yml
+          git diff --quiet ab018353167a6996efe415fbb589daba6072bb00 HEAD -- technical/post-release/routing-only-release-review.mjs .github/workflows/isolated-routing-release-review.yml
+          for pair in 51164855503:056307e4a3f546bc42a1458630d6c50ec9532df1 51164341025:1ba2c925731a8f13dba5b5e536caf6e1237d28d8 51157127414:ab018353167a6996efe415fbb589daba6072bb00; do
+            gh api "repos/vtrackstar/bfit/actions/runs/${pair%%:*}" | jq -e --arg head "${pair#*:}" '.status=="completed" and .conclusion=="success" and .head_sha==$head and .head_repository.full_name=="vtrackstar/bfit"' >/dev/null
+          done
+          for tuple in '17590687098|library-exact-normal-and-recovery-packages|51159773357|963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892' '17592656108|routing-monitoring-local-review-only|51164341025|39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc' '17588933613|verified-routing-release-review-only|51157127414|fe711f9ae6257e64108f0fe3ee3aa29e6ba39b3d9c2059543608a47fd02684c3'; do
+            IFS='|' read -r id name run digest <<<"$tuple"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" | jq -e --arg name "$name" --argjson run "$run" --arg digest "sha256:$digest" '.name==$name and .expired==false and .workflow_run.id==$run and .digest==$digest' >/dev/null
+          done
+          gh api repos/vtrackstar/bfit/environments/production > production-environment.json
+          jq -e '.name=="production" and any(.protection_rules[]?; .type=="required_reviewers" and ((.reviewers|length)>0))' production-environment.json >/dev/null
+      - name: Authenticate exact library release archive and stage local-only configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51159773357 | jq -e '.conclusion=="success" and .head_sha=="73ff79f6a48d678c771ce8a49de468937f963421"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098 | jq -e '.expired==false and .workflow_run.id==51159773357 and .digest=="sha256:963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+          cp -R exact-packages/normal local-beta-host
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          c=json.loads(p.read_text())
+          assert c["name"]=="bfit-app"
+          c.pop("account_id")
+          c["name"]="bfit-integrated-local-review"
+          p.write_text(json.dumps(c,indent=2)+"\n")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: routing-monitoring-local-review-only
+          run-id: 51164341025
+          github-token: ${{ github.token }}
+          path: combined-routing-evidence
+      - name: Recreate and verify exact application and configuration
+        run: |
+          set -euo pipefail
+          node technical/post-release/routing-only-release-review.mjs --review local-beta-host combined-routing-evidence
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler --version
+      - name: Protected preflight, baseline verification and final dry-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
+          node technical/post-release/routing-only-production.mjs prepare
+          npm exec --yes --offline --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config local-beta-host/wrangler.routing-production.jsonc --outdir local-routing-dry-run
+      - name: Publish only exact reviewed routing and monitoring configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
+          node technical/post-release/routing-only-production.mjs verify-before
+          printf '%s\n' 'Publication attempted. Hold wider distribution until actual readback. No automatic rollback.' > routing-production-evidence/incident.txt
+          npm exec --yes --offline --package=wrangler@4.171.1 -- wrangler deploy --keep-vars --config local-beta-host/wrangler.routing-production.jsonc
+      - name: Verify actual deployed version, routing, monitoring and bounded HTTPS smoke
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          export BFIT_REMOTE_MAIN="$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)"
+          node technical/post-release/routing-only-production.mjs verify-after
+          printf '%s\n' 'Exact configuration and bounded live readback passed. Physical-device and capacity measurement remain separate.' > routing-production-evidence/incident.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: routing-only-production-evidence
+          path: routing-production-evidence/
+          if-no-files-found: warn
+          retention-days: 30

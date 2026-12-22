@@ -1,0 +1,75 @@
+name: Isolated routing release review (no deployment)
+on:
+  push:
+    branches:
+      - infra/static-routing-qualification-2026-12-22
+    paths:
+      - '.github/workflows/isolated-routing-release-review.yml'
+      - 'technical/post-release/routing-only-release-review.mjs'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate retained evidence identity and expiry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/artifacts/17592656108 | jq -e '.name=="routing-monitoring-local-review-only" and .digest=="sha256:39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc" and .expired==false and .workflow_run.id==51164341025' >/dev/null
+          for run in 51168629741 51164341025; do
+            gh api "repos/vtrackstar/bfit/actions/runs/$run" | jq -e '.status=="completed" and .conclusion=="success"' >/dev/null
+          done
+          node technical/post-release/routing-only-release-review.mjs
+      - name: Authenticate exact library release archive and stage local-only configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51159773357 | jq -e '.conclusion=="success" and .head_sha=="73ff79f6a48d678c771ce8a49de468937f963421"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098 | jq -e '.expired==false and .workflow_run.id==51159773357 and .digest=="sha256:963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+          cp -R exact-packages/normal local-beta-host
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          c=json.loads(p.read_text())
+          assert c["name"]=="bfit-app"
+          c.pop("account_id")
+          c["name"]="bfit-integrated-local-review"
+          p.write_text(json.dumps(c,indent=2)+"\n")
+          PY
+      - name: Authenticate combined review archive bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/artifacts/17592656108/zip > combined-routing.zip
+          echo '39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc  combined-routing.zip' | sha256sum -c
+          python3 - <<'PY'
+          import pathlib,zipfile
+          out=pathlib.Path("combined-routing-evidence")
+          assert not out.exists()
+          with zipfile.ZipFile("combined-routing.zip") as z:
+              files=z.infolist()
+              assert len(files)==2 and {e.filename for e in files}=={"receipt.json","local-review-config.json"}
+              assert sum(e.file_size for e in files)<16384
+              out.mkdir()
+              for e in files:
+                  (out/e.filename).write_bytes(z.read(e))
+          PY
+      - name: Verify candidate and exact combined configuration without admission
+        run: node technical/post-release/routing-only-release-review.mjs --review local-beta-host combined-routing-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-routing-release-review-only
+          path: routing-release-review/
+          retention-days: 7

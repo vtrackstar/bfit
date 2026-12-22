@@ -1,0 +1,62 @@
+name: Isolated static routing qualification (no deployment)
+on:
+  push:
+    branches:
+      - infra/static-routing-qualification-2026-12-22
+    paths:
+      - '.github/workflows/isolated-static-routing-qualification.yml'
+      - 'technical/post-release/qualify-selective-static-routing.mjs'
+      - 'technical/post-release/qualify-selective-static-routing-browser.mjs'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  local-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Authenticate exact library release archive and stage local-only configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51159773357 | jq -e '.conclusion=="success" and .head_sha=="73ff79f6a48d678c771ce8a49de468937f963421"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098 | jq -e '.expired==false and .workflow_run.id==51159773357 and .digest=="sha256:963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+          cp -R exact-packages/normal local-beta-host
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          c=json.loads(p.read_text())
+          assert c["name"]=="bfit-app"
+          c.pop("account_id")
+          c["name"]="bfit-integrated-local-review"
+          p.write_text(json.dumps(c,indent=2)+"\n")
+          PY
+      - name: Cache existing pinned Wrangler toolchain
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler --version
+      - name: Install existing locked browser toolchain
+        timeout-minutes: 18
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.engine }}
+      - name: Compare loopback Worker and exact-origin browser journeys
+        timeout-minutes: 5
+        env:
+          BFIT_ROUTING_BROWSER: '1'
+          BFIT_ROUTING_RECOVERY: '1'
+          BFIT_ROUTING_ENGINE: ${{ matrix.engine }}
+        run: node technical/post-release/qualify-selective-static-routing.mjs local-beta-host
