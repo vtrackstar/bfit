@@ -19,3 +19,10 @@ assert.throws(()=>old.decodeEnvelope(JSON.stringify(upgraded.nutrition),owner),/
 assert.deepEqual(validateEnvelope(upgraded.nutrition,owner).diary,legacy.nutrition.diary);
 assert.deepEqual(decodeBundle(raw,owner).nutrition.favorites,[{id:"sample-rice",version:"v1"}]);
 console.log("PASS actual pinned legacy storage reader: identical v1 bytes, explicit v2 refusal, current reader retains original diary");
+
+const confirmed=transition(legacy,owner,legacy.revision,{type:"diary",action:{type:"confirm-day",date,value:true}},{today:date});
+assert.equal(confirmed.nutrition.schema,1);assert.equal(confirmed.nutrition.diary.schema,2);
+assert.throws(()=>old.validateEnvelope(confirmed.nutrition,owner),/invalid-diary/);
+assert.throws(()=>old.encodeEnvelope(confirmed.nutrition,owner),/invalid-diary/);
+assert.deepEqual(decodeBundle(encodeBundle(confirmed,owner),owner).nutrition.diary.confirmedDays,[date]);
+console.log("PASS legacy reader rejects new diary confirmation schema without discarding food entries");

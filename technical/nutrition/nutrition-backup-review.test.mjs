@@ -26,3 +26,10 @@ const favoriteRaw=await createBackup(favorite,owner);
 assert.equal((await inspectBackup(favoriteRaw,owner,favorite)).favorites,1);
 assert.equal((await inspectBackup(raw,owner)).favorites,0);
 assert.equal((await inspectBackup(favoriteRaw,owner,a)).status,"newer-copy-review-required");
+
+const confirmed=transition(a,owner,a.revision,{type:"diary",action:{type:"confirm-day",date:"2026-12-11",value:true}},{today:"2026-12-11"});
+const confirmedRaw=await createBackup(confirmed,owner);
+assert.equal((await inspectBackup(confirmedRaw,owner,confirmed)).status,"identical");
+assert.equal((await inspectBackup(confirmedRaw,owner,a)).status,"newer-copy-review-required");
+assert.deepEqual(JSON.parse(JSON.parse(confirmedRaw).payload.bundle).nutrition.diary.confirmedDays,["2026-12-11"]);
+console.log("PASS confirmed-day data preserved in canonical backup");
