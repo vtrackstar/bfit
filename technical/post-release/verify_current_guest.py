@@ -9,8 +9,6 @@ import importlib.util
 import json
 import pathlib
 import re
-import urllib.error
-import urllib.request
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -24,7 +22,6 @@ REQUIRED = {
     "app/combined-local-archive.html", "runtime/guest-record-authority.mjs",
     "install-worker.js", "install/download-info.json",
 }
-ORIGIN = "https://bfit-app.trainwithbfit.workers.dev"
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
@@ -87,38 +84,34 @@ def verify(get, pin=PIN):
     require(get(INVENTORY) == raw, "Live inventory changed during readback")
     return {INVENTORY: raw, **files}
 
-def verify_boundaries():
-    # Read only: no credentials, no user-record endpoints or mutations.
-    for path, allowed in [
-        ("/bfit/api/guest-release-check", {503}), ("/bfit/api/auth", {503}),
-        ("/bfit/api/sync", {503}), ("/bfit/api/entitlements", {503}),
-        ("/bfit/%2561pi/guest-release-check", {404, 503}),
-        ("/bfit/app/this-path-must-not-exist.txt", {404}),
-    ]:
-        req = urllib.request.Request(ORIGIN + path, headers={"Cache-Control": "no-cache"})
-        try:
-            with urllib.request.urlopen(req, timeout=20) as response:
-                status = response.status
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-        require(status in allowed, "Guest route boundary changed: " + path)
-
 def main():
     fetch_path = HERE.parent / "workout-import" / "fetch-current-guest-source.py"
     spec = importlib.util.spec_from_file_location("guest_fetch", fetch_path)
     fetch = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fetch)
     files = verify(fetch.get)
-    verify_boundaries()
-    require(fetch.get(INVENTORY) == files[INVENTORY], "Live source changed after boundary checks")
+    # Materialize a local exact snapshot for the existing production HTTPS verifier.
+    # This is not a build or an admissible deployment layout.
+    layout = pathlib.Path("local-beta-host")
+    root = layout / "assets/bfit/app"
+    root.mkdir(parents=True, exist_ok=False)
+    for path, body in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
+    (layout / "production-layout-review.json").write_text(json.dumps({
+        "kind": "post-release-readback-only", "mode": "normal",
+        "candidateSeal": PIN["seal"], "files": PIN["files"],
+        "releaseAdmission": False, "deploy": False,
+    }, indent=2) + "\n")
     with zipfile.ZipFile("bfit-current-combined-guest-source.zip", "x", compression=zipfile.ZIP_DEFLATED) as archive:
         for path, body in sorted(files.items()):
             archive.writestr(path, body)
-    report = {**PIN, "verified": True, "guestBoundariesVerified": True,
+    report = {**PIN, "inventoryAndCohortVerified": True, "guestBoundaryEvidence": "separate production-host-readback.json required",
               "providerVersionIsHistoricalReceipt": True, "releaseAdmission": False,
               "deploy": False, "physicalDeviceAcceptance": False}
     pathlib.Path("bfit-current-combined-guest-readback.json").write_text(json.dumps(report, indent=2) + "\n")
-    print("BFIT_CURRENT_COMBINED_GUEST_READBACK_PASS", json.dumps(report))
+    print("BFIT_CURRENT_COMBINED_GUEST_INVENTORY_PASS", json.dumps(report))
 
 if __name__ == "__main__":
     main()
