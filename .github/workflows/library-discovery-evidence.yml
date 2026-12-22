@@ -18,6 +18,12 @@ jobs:
         with:
           node-version: '22'
       - run: node --test technical/library-release/*.test.mjs
+      - name: Verify retained exact release and recovery package bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
       - name: Download pinned artifact and validate real reports (read-only)
         env:
           GH_TOKEN: ${{ github.token }}
