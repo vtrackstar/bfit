@@ -1,10 +1,10 @@
 // Read-only evidence validation. No deploy action, credentials or release permission.
 import assert from "node:assert/strict";
 export const PIN=Object.freeze({
- source:"fdca1d638e619f805e7e5e9220616fc4f7db690f",
- run:51155234498, artifact:17585914937,
- digest:"sha256:5f3ff3587bd50f4b324141234f6d1ce1d972cd55e05ed30cc446bf98200e9d7a",
- expires:"2027-01-05T19:58:42Z",
+ source:"fc6db47d0a70238bb6f7d1d90beb47fbb19da2a7",
+ run:51156586136, artifact:17589527198,
+ digest:"sha256:d6a22063d36479aa7f6ed2f1d3b6b1d5e2b266c0cf1b882391c711fd6e554352",
+ expires:"2027-01-05T20:06:07Z",
  parent:"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6",
  candidate:"192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca",
  version:"b019ee97-33d7-449f-b55a-db23403d2f7e"

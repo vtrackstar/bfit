@@ -24,11 +24,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence/extracted
-          gh api repos/vtrackstar/bfit/actions/runs/51155234498 > evidence/run.json
-          gh api repos/vtrackstar/bfit/actions/artifacts/17585914937 > evidence/artifact.json
+          gh api repos/vtrackstar/bfit/actions/runs/51156586136 > evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/artifacts/17589527198 > evidence/artifact.json
           jq -n --slurpfile run evidence/run.json --slurpfile artifact evidence/artifact.json '{run:$run[0],artifact:$artifact[0]}' > evidence/metadata.json
-          gh api repos/vtrackstar/bfit/actions/artifacts/17585914937/zip > evidence/archive.zip
-          echo '5f3ff3587bd50f4b324141234f6d1ce1d972cd55e05ed30cc446bf98200e9d7a  evidence/archive.zip' | sha256sum -c -
+          gh api repos/vtrackstar/bfit/actions/artifacts/17589527198/zip > evidence/archive.zip
+          echo 'd6a22063d36479aa7f6ed2f1d3b6b1d5e2b266c0cf1b882391c711fd6e554352  evidence/archive.zip' | sha256sum -c -
           python3 - <<'PY'
           import pathlib, zipfile, stat
           root=pathlib.Path('evidence/extracted')
