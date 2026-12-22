@@ -120,7 +120,8 @@ export async function runBrowser(port,label,cohort,recovery=null){
    await page.locator("#update").click();
    await page.getByText("Download could not be confirmed. Keep your saved records and try again when connected.",{exact:true}).waitFor({timeout:90000});
    assert(interruptedRequests>0,"New cohort must hit injected failure");
-   await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return !!r?.active&&!r.installing&&!r.waiting;});
+   // WebKit may report the failed registration settled before its CacheStorage cleanup is observable. Require both, without deleting anything in the harness.
+   await page.waitForFunction(async expected=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");const names=(await caches.keys()).filter(n=>n.startsWith("bfit-mobile-training-v1-")).sort();return !!r?.active&&!r.installing&&!r.waiting&&JSON.stringify(names)===JSON.stringify(expected);},oldCaches,{timeout:15000});
    assert.deepEqual(await page.evaluate(async()=> (await caches.keys()).filter(n=>n.startsWith("bfit-mobile-training-v1-")).sort()),oldCaches);
    assert.equal(await snapshot(),before);assert(await cacheCheck());
    interrupt=false;
