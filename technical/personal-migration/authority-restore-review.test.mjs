@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {createPortableMigrationBundle} from "./portable-migration.mjs";
 import {encryptPortableMigrationBundle} from "./encrypted-portable-migration.mjs";
-import {reviewAuthorityBackup,reviewEncryptedAuthorityBackup} from "./authority-restore-review.mjs";
+import {reviewAuthorityBackup,reviewEncryptedAuthorityBackup,prepareAuthorityRestore} from "./authority-restore-review.mjs";
 import {createGuestAuthoritySnapshotValidator,GUEST_AUTHORITY_ROW_KEYS} from "../workout-import/guest-authority-snapshot-validator.mjs";
 const origin="https://bfit-app.trainwithbfit.workers.dev";
 const AUTH="legacy.indexeddb.bfit-guest-records-v1.authority";
@@ -62,3 +62,28 @@ const damaged={...encrypted,ciphertext:(encrypted.ciphertext[0]==="A"?"B":"A")+e
 await assert.rejects(()=>reviewEncryptedAuthorityBackup(damaged,passphrase,opts));
 assert.equal(JSON.stringify(destination),destBefore);
 console.log("BFIT_AUTHORITY_RESTORE_REVIEW_PASS synthetic validator seams; no writes or restore admission");
+
+const checkpoint=await encryptPortableMigrationBundle(await bundle(destination),passphrase);
+const preparation={incomingEnvelope:encrypted,incomingPassphrase:passphrase,preRestoreEnvelope:checkpoint,preRestorePassphrase:passphrase,destination,targetOrigin:origin,validateSnapshot:validate,approvedReviewDigest:result.reviewDigest,confirmed:true};
+const prepared=await prepareAuthorityRestore(preparation);
+assert.equal(prepared.restoreAuthorized,false);
+assert.equal(prepared.expectedRevision,0);
+assert.deepEqual(prepared.expectedSnapshot,destination);
+assert.deepEqual(prepared.candidate,snap([nutrition],2));
+assert.equal(prepared.insertCount,1);
+assert.equal(prepared.noOp,false);
+assert.equal(JSON.stringify(destination),destBefore);
+for(const change of [
+ {confirmed:false},{approvedReviewDigest:"a".repeat(64)},
+ {destination:snap([],1)},{preRestoreEnvelope:encrypted},
+ {incomingEnvelope:damaged},{preRestorePassphrase:"wrong qualification passphrase"}
+]) await assert.rejects(()=>prepareAuthorityRestore({...preparation,...change}));
+const otherDest=snap([["bfit-first-pushup-v1","{}"]],0);
+const otherCheckpoint=await encryptPortableMigrationBundle(await bundle(otherDest),passphrase);
+await assert.rejects(()=>prepareAuthorityRestore({...preparation,preRestoreEnvelope:otherCheckpoint}));
+const noOpReview=await check(b,source);
+const noOp=await prepareAuthorityRestore({...preparation,destination:source,preRestoreEnvelope:encrypted,approvedReviewDigest:noOpReview.reviewDigest});
+assert.equal(noOp.noOp,true);
+assert.equal(noOp.insertCount,0);
+assert.equal(noOp.restoreAuthorized,false);
+console.log("BFIT_AUTHORITY_RESTORE_PREPARATION_PASS exact checkpoint, explicit approval, stale review and no-op guards");
