@@ -37,7 +37,18 @@ try{
   for(const [hash,id] of [['screen-movement','gaming-workstation'],['gaming-application','screen-day-rhythm']]){
    await p.goto(origin+route+'#'+hash);
    await checkFigure(p,id);
-   await p.locator('[data-bfit-figure="'+id+'"]').screenshot({path:out+'/'+id+'-'+width+'.png'});
+   const fig=p.locator('[data-bfit-figure="'+id+'"]');
+   // Verify the graphic itself is readable below the real sticky toolbar at normal viewport size.
+   await fig.evaluate(e=>{const t=document.querySelector('[data-book-toolbar]');const bottom=t&&getComputedStyle(t).display!=='none'?Math.max(0,t.getBoundingClientRect().bottom):0;window.scrollBy(0,e.getBoundingClientRect().top-bottom-12);});
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const clear=await fig.locator('svg').evaluate(e=>{const b=e.getBoundingClientRect(),t=document.querySelector('[data-book-toolbar]');const bottom=t&&getComputedStyle(t).display!=='none'?Math.max(0,t.getBoundingClientRect().bottom):0;const hit=document.elementFromPoint(b.left+b.width/2,b.top+3);return {top:b.top,bottom:b.bottom,toolbarBottom:bottom,hit:!!hit&&(e.contains(hit)||hit===e)};});
+   assert.ok(clear.top>=clear.toolbarBottom-1&&clear.bottom<=844&&clear.hit,JSON.stringify(clear)+' graphic obscured during reading at '+width);
+   await p.screenshot({path:out+'/'+id+'-reading-'+width+'.png'});
+   // The 320px caption is tall; capture the complete figure in a taller viewport so screenshot auto-scroll cannot place it under the sticky toolbar.
+   await p.setViewportSize({width,height:1100});
+   await fig.evaluate(e=>{const t=document.querySelector('[data-book-toolbar]');const bottom=t&&getComputedStyle(t).display!=='none'?Math.max(0,t.getBoundingClientRect().bottom):0;window.scrollBy(0,e.getBoundingClientRect().top-bottom-12);});
+   await fig.screenshot({path:out+'/'+id+'-'+width+'.png'});
+   await p.setViewportSize({width,height:844});
   }
   await p.goto(origin+route+'#gaming-session-card');assert.ok(await p.locator('#gaming-session-card').isVisible());assert.equal(await p.locator('#gaming-session-card').evaluate(e=>e.open),true);
   await p.emulateMedia({media:'print'});assert.ok(await p.locator('[data-bfit-figure="gaming-workstation"] figcaption').isVisible());assert.ok(await p.locator('[data-bfit-figure="screen-day-rhythm"] figcaption').isVisible());
