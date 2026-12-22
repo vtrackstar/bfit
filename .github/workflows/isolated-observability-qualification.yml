@@ -50,11 +50,26 @@ jobs:
                   for part in key[2:].split("/"):
                       s=s[part.replace("~1","/").replace("~0","~")]
               return s
-          root=resolve(schema)
-          fields=root.get("properties",{})
-          assert "observability" in fields, "Observability not supported by pinned schema"
-          ob=resolve(fields["observability"])
-          props=ob["properties"]
+          def objects(s):
+              if isinstance(s,dict):
+                  yield s
+                  for v in s.values():
+                      yield from objects(v)
+              elif isinstance(s,list):
+                  for v in s:
+                      yield from objects(v)
+          def properties(s):
+              s=resolve(s)
+              p=dict(s.get("properties",{}))
+              for k in ("allOf","oneOf","anyOf"):
+                  for part in s.get(k,[]):
+                      p.update(properties(part))
+              return p
+          candidates=[x["properties"]["observability"] for x in objects(schema) if "observability" in x.get("properties",{})]
+          assert candidates, "Observability field not found anywhere in pinned config schema"
+          candidates=[properties(x) for x in candidates]
+          props=max(candidates,key=len)
+          assert "logs" in props and "traces" in props, "Pinned observability schema is incomplete"
           desired={"enabled":True,"head_sampling_rate":0.01,"redact_query_string":True,"logs":{"enabled":True,"head_sampling_rate":0.01,"invocation_logs":True,"persist":True},"traces":{"enabled":False},"issues":{"enabled":False}}
           supported={}
           missing=[]
@@ -63,7 +78,7 @@ jobs:
                   missing.append(k)
                   continue
               if isinstance(v,dict):
-                  sub=resolve(props[k]).get("properties",{})
+                  sub=properties(props[k])
                   supported[k]={n:a for n,a in v.items() if n in sub}
                   missing.extend(k+"."+n for n in v if n not in sub)
               else:
