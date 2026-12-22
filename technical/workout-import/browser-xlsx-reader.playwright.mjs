@@ -608,8 +608,8 @@ try {
     const week=row-1,iso=new Date(Date.UTC(2025,4,5+(week-1)*7)).toISOString().slice(0,10);
     const cells=[inlineCell("A",row,"I / Summer"),inlineCell("B",row,"Microcycle "+Math.ceil(week/4)),
       '<c r="C'+row+'"><v>'+((week-1)%4+1)+'</v></c>',
-      '<c r="D'+row+'"><f>D'+(row-1)+'+1</f><v></v></c>',
-      '<c r="E'+row+'"><f>E'+(row-1)+'+7</f><v></v></c>'];
+      '<c r="D'+row+'"><f t="shared" si="1"'+(row===3?' ref="D3:D79">D2+1':'>')+'</f><v>'+(row%2===0?week:'')+'</v></c>',
+      '<c r="E'+row+'"><f t="shared" si="2"'+(row===3?' ref="E3:E79">E2+7':'>')+'</f><v>'+(row%2===0?Math.round(Date.parse(iso+"T00:00:00Z")/86400000+25569):'')+'</v></c>'];
     if(row===3){
       for(let day=0;day<7;day++)cells.push(inlineCell(String.fromCharCode(70+day),row,ethanDays[day]));
     }else if(row<=74){
