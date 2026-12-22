@@ -19,19 +19,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: authority-restore-review-chromium
-          run-id: 51138084816
-          github-token: ${{ github.token }}
-          path: qualified-chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: authority-restore-review-webkit
-          run-id: 51138084816
-          github-token: ${{ github.token }}
-          path: qualified-webkit
-      - run: python3 technical/post-release/prepare_integrated_restore_host.py normal
+      - name: Authenticate exact library release archive and stage local-only configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51159773357 | jq -e '.conclusion=="success" and .head_sha=="73ff79f6a48d678c771ce8a49de468937f963421"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098 | jq -e '.expired==false and .workflow_run.id==51159773357 and .digest=="sha256:963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17590687098/zip > exact-packages.zip
+          python3 technical/library-release/verify-retained-library-packages.py exact-packages.zip exact-packages
+          cp -R exact-packages/normal local-beta-host
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("local-beta-host/wrangler.jsonc")
+          c=json.loads(p.read_text())
+          assert c["name"]=="bfit-app"
+          c.pop("account_id")
+          c["name"]="bfit-integrated-local-review"
+          p.write_text(json.dumps(c,indent=2)+"\n")
+          PY
       - name: Inspect pinned Wrangler schema and qualify a non-deployable diagnostic configuration
         shell: bash
         run: |
@@ -112,7 +118,8 @@ jobs:
           c=json.loads((root/"wrangler.jsonc").read_text())
           assert c["name"]=="bfit-integrated-local-review" and not c["workers_dev"] and "account_id" not in c
           receipt={"kind":"routing-only-combined-review","seal":hashlib.sha256((root/"assets/bfit/app/app/package-inventory.json").read_bytes()).hexdigest(),"workerSha256":hashlib.sha256((root/"worker.mjs").read_bytes()).hexdigest(),"headersSha256":hashlib.sha256((root/"assets/_headers").read_bytes()).hexdigest(),"configSha256":hashlib.sha256((root/"wrangler.jsonc").read_bytes()).hexdigest(),"routing":c["assets"]["run_worker_first"],"observability":c["observability"],"deploy":False,"releaseAdmission":False}
-          assert receipt["seal"]=="0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6"
+          assert receipt["seal"]=="192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca"
+          receipt["cohort"]=json.loads((root/"assets/bfit/app/install-worker.js").read_text().splitlines()[0][len("const COHORT="):-1])["id"]
           pathlib.Path("routing-review").mkdir()
           pathlib.Path("routing-review/receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
           pathlib.Path("routing-review/local-review-config.json").write_bytes((root/"wrangler.jsonc").read_bytes())
