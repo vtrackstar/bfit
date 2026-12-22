@@ -68,7 +68,9 @@ jobs:
           candidates=[x["properties"]["observability"] for x in objects(schema) if "observability" in x.get("properties",{})]
           assert candidates, "Observability field not found anywhere in pinned config schema"
           candidates=[properties(x) for x in candidates]
-          props=max(candidates,key=len)
+          matches=[x for x in candidates if {"enabled","head_sampling_rate","logs","traces","redact_query_string","issues"}<=set(x) and "assets" not in x]
+          assert matches, "No Worker observability object found"
+          props=matches[0]
           print("BFIT_OBSERVABILITY_SCHEMA_FIELDS "+json.dumps({"candidateKeys":[sorted(x) for x in candidates],"chosen":sorted(props)}))
           desired={"enabled":True,"head_sampling_rate":0.01,"redact_query_string":True,"logs":{"enabled":True,"head_sampling_rate":0.01,"invocation_logs":True,"persist":True},"traces":{"enabled":False},"issues":{"enabled":False}}
           supported={}
