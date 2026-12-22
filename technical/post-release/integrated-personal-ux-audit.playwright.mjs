@@ -4,8 +4,9 @@ import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {resolve,sep} from "node:path";
 import {createHash} from "node:crypto";
 import {chromium,webkit} from "playwright";
-const root=resolve("qualified-chromium/integrated-normal");
-const seal="0e31164d824c3ec4ef60f3fe09f091675c676558b1b85a93468cf453249fbddd";
+const root=resolve(process.env.BFIT_UX_ROOT??"qualified-chromium/integrated-normal");
+const seal=process.env.BFIT_INTEGRATED_RESTORE_SEAL??"0e31164d824c3ec4ef60f3fe09f091675c676558b1b85a93468cf453249fbddd";
+assert.match(seal,/^[a-f0-9]{64}$/);
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const raw=readFileSync(resolve(root,"app/package-inventory.json"));
 assert.equal(hash(raw),seal);
@@ -66,5 +67,7 @@ try{
   }finally{await context.close();}
  }
  assert.deepEqual(errors,[]);
+ for(const finding of findings)console.log("BFIT_UX_FINDING "+JSON.stringify(finding));
+ if(process.env.BFIT_UX_REQUIRE_CLEAN==="1")assert.deepEqual(findings,[],"Unresolved usability findings in corrected sealed candidate");
  console.log("BFIT_INTEGRATED_UX_AUDIT",JSON.stringify({engine,seal,checks:checks.length,findings:findings.length,errors:errors.length}));
 }finally{writeFileSync(resolve(out,"report.json"),JSON.stringify({engine,seal,checks,findings,errors,releaseAdmission:false},null,2));await browser.close();}
