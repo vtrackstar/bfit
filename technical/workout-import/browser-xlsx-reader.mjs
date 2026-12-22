@@ -69,7 +69,7 @@ function readDateStyleIndexes(zip) {
   for (const [index, xf] of direct(xfs, "xf").entries()) {
     const id = Number(attr(xf, "numFmtId") ?? 0);
     const format = customFormats.get(id) ?? "";
-    const cleaned = format.replace(/"[^"]*"|\\\\.|_.|\\*./g, "").toLowerCase();
+    const cleaned = format.replace(/"[^"]*"|\\.|_.|\*./g, "").toLowerCase();
     if (builtInDateFormats.has(id) || /(^|[^a-z])[ymdhis]+([^a-z]|$)/.test(cleaned)) indexes.add(index);
   }
   return indexes;
