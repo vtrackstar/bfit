@@ -2,7 +2,7 @@
 import ast,hashlib,json,pathlib,shutil,sys
 from build_integrated_restore_review import verify
 mode=sys.argv[1];assert mode in ("normal","recovery")
-pins={"normal":("0e31164d824c3ec4ef60f3fe09f091675c676558b1b85a93468cf453249fbddd","2d6f8bbf1728f3b887fcf8a7adfbf7615de52b271f74fe51a0dd34528a6dbf21",236,181,4493885),"recovery":("cec6d57493e196e676ebb8c6eb134f61dde2904a559bfee33f1ab39e6288be57","0a62b4450ba03cc9cfbb887177e5586cc0c2259808e14ce4c3c39810fb338c2b",234,179,4460612)}
+pins={"normal":("0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6","7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b",236,181,4494114),"recovery":("d9c840124d49f40dfe7a6d1ef3b59d15965e7a3661275bce28ae0b610d4d7fb5","63179be56b00265d198f28e8819a664442f075e007ad392cf09b093913ae6efb",234,179,4460841)}
 seal,cohort_id,count,offline,offline_bytes=pins[mode]
 roots=[pathlib.Path("qualified-"+engine) for engine in ("chromium","webkit")]
 for root,engine in zip(roots,("chromium","webkit")):
@@ -14,6 +14,10 @@ for root,engine in zip(roots,("chromium","webkit")):
  browser=json.loads((root/"artifacts/integrated-restore-browser"/(engine+".json")).read_text())
  assert browser["passed"] is True and browser["expectedSeal"]==pins["normal"][0]
  assert browser["approvalUI"]["recordsRestored"]==7 and browser["approvalUI"]["reloadPreserved"] is True
+ assert browser["firstUseRestore"]["actualOnboarding"] is True and browser["firstUseRestore"]["downloadedCheckpoint"] is True and browser["firstUseRestore"]["admissionPreserved"] is True
+ ux=json.loads((root/"artifacts/integrated-ux"/engine/"report.json").read_text())
+ assert ux["seal"]==pins["normal"][0] and ux["engine"]==engine and len(ux["checks"])==52 and ux["findings"]==[] and ux["errors"]==[]
+ assert {(v["screen"],v["width"]) for v in ux["checks"]}=={(screen,width) for screen in ("today","train","progress-Basics","progress-Training","progress-Nutrition","more","import","workouts","nutrition","library","download","backup","restore") for width in (320,390,768,1440)}
  evidence=json.loads((root/"artifacts/integrated-restore-offline"/engine/"offline-restore-report.json").read_text())
  assert evidence["offline"] and evidence["sourcePreserved"] and evidence["sidecarsPreserved"] and evidence["workoutVisible"] and evidence["nutritionVisible"] and evidence["releaseAdmission"] is False
 src=pathlib.Path("technical/combined-qualification/prepare-personal-import-host.py").read_bytes()
@@ -36,6 +40,6 @@ config={"name":"bfit-integrated-local-review","main":"worker.mjs","compatibility
 (out/"wrangler.jsonc").write_text(json.dumps(config,indent=2)+"\n")
 stage=pathlib.Path("athlete-first-package");shutil.copytree(candidate,stage/"candidate")
 (stage/"review.json").write_text(json.dumps({"stats":manifest["stats"],"cohort":cohort}))
-receipt={"kind":"integrated-local-review-only","mode":mode,"qualificationRun":51134036915,"candidateSeal":seal,"cohort":cohort_id,"files":count,"offlineFiles":offline,"releaseAdmission":False,"deploy":False,"physicalDeviceAcceptance":False}
+receipt={"kind":"integrated-local-review-only","mode":mode,"qualificationRun":51138084816,"candidateSeal":seal,"cohort":cohort_id,"files":count,"offlineFiles":offline,"releaseAdmission":False,"deploy":False,"physicalDeviceAcceptance":False}
 (out/"host-layout-review.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print("BFIT_INTEGRATED_HOST_LAYOUT "+json.dumps(receipt))
