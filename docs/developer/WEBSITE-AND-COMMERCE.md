@@ -37,3 +37,6 @@ The commercial source of truth is not one public JSON file. Public catalogs can 
 
 ## SEO and analytics
 Use current sitemap, canonical metadata, robots/indexing decisions and existing search-console accounts. Check current published scope before submitting URLs. Preserve route continuity; don't index closed previews, personal data, admin or diagnostic paths. Confirm response, canonical, sitemap and mobile rendering; indexing is not guaranteed. Use existing infrastructure audit; no paid services or extra tracking without approval.
+
+## December 22 — approved balanced pricing and Personal release boundary
+Use verified commercial catalog and exact current private storefront for coordinated approved balanced cutover; do not use closed public catalog as sole authority. See [decision and cutover gates](../BFIT-BALANCED-PRICE-CUTOVER.md).
