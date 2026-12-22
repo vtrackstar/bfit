@@ -1,0 +1,70 @@
+// Exact sealed candidate UX audit. No network outside the isolated package.
+import assert from "node:assert/strict";
+import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
+import {resolve,sep} from "node:path";
+import {createHash} from "node:crypto";
+import {chromium,webkit} from "playwright";
+const root=resolve("qualified-chromium/integrated-normal");
+const seal="0e31164d824c3ec4ef60f3fe09f091675c676558b1b85a93468cf453249fbddd";
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const raw=readFileSync(resolve(root,"app/package-inventory.json"));
+assert.equal(hash(raw),seal);
+for(const row of JSON.parse(raw).entries){const p=resolve(root,row.path);assert(p.startsWith(root+sep));const b=readFileSync(p);assert.equal(b.length,row.bytes);assert.equal(hash(b),row.sha256);}
+const engine=process.env.BFIT_UX_BROWSER??"chromium";
+const browser=await ({chromium,webkit}[engine]).launch({headless:true});
+const origin="https://bfit-app.trainwithbfit.workers.dev",base=origin+"/bfit/app/";
+const out=resolve("artifacts/integrated-ux",engine);mkdirSync(out,{recursive:true});
+const findings=[],checks=[],errors=[];
+const add=(screen,width,kind,detail)=>findings.push({screen,width,kind,detail});
+const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",css:"text/css",json:"application/json",svg:"image/svg+xml",png:"image/png",webp:"image/webp",woff2:"font/woff2"};
+try{
+ for(const width of [320,390,768,1440]){
+  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
+  try{
+   await context.route("**/*",async route=>{
+    const u=new URL(route.request().url());
+    if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
+    const p=resolve(root,decodeURIComponent(u.pathname.slice("/bfit/app/".length)));
+    if(!p.startsWith(root+sep))return route.abort();
+    try{return route.fulfill({status:200,contentType:types[p.split(".").pop()]??"application/octet-stream",body:readFileSync(p)});}catch{return route.fulfill({status:404,body:"not found"});}
+   });
+   const page=await context.newPage();page.setDefaultTimeout(20000);page.on("pageerror",e=>errors.push({width,error:String(e)}));
+   const go=async p=>{assert.equal((await page.goto(base+p,{waitUntil:"domcontentloaded"})).status(),200);};
+   await go("app/programs.html");
+   await page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");await a.admitFreshFixture(indexedDB);});
+   const audit=async screen=>{
+    const data=await page.evaluate(()=>{
+     const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none";};
+     const controls=[...document.querySelectorAll("button,input:not([type=hidden]),select,textarea,a,summary")].filter(visible);
+     return {overflow:document.documentElement.scrollWidth>innerWidth,unlabeled:controls.filter(e=>["INPUT","SELECT","TEXTAREA"].includes(e.tagName)&&!e.labels?.length&&!e.getAttribute("aria-label")&&!e.getAttribute("aria-labelledby")).map(e=>e.id||e.name||e.tagName),small:controls.filter(e=>["BUTTON","INPUT","SELECT","SUMMARY"].includes(e.tagName)&&e.type!=="checkbox"&&e.type!=="radio"&&e.getBoundingClientRect().height<44).map(e=>({id:e.id,text:e.innerText?.slice(0,100),height:Math.round(e.getBoundingClientRect().height)})),text:document.body.innerText.slice(0,18000)};
+    });
+    if(data.overflow)add(screen,width,"horizontal-overflow",true);
+    if(data.unlabeled.length)add(screen,width,"unlabeled-fields",data.unlabeled);
+    if(data.small.length)add(screen,width,"small-controls",data.small);
+    if(/private qualification page|restore process are qualified|diagnostic environment|release admission/i.test(data.text))add(screen,width,"developer-or-stale-copy",data.text.split("\n").filter(x=>/private qualification page|restore process are qualified|diagnostic environment|release admission/i.test(x)).slice(0,8));
+    await page.screenshot({path:resolve(out,width+"-"+screen.replaceAll("/","-")+".png"),fullPage:true});
+    checks.push({screen,width});
+   };
+   await go("app/index.html");
+   await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+   assert.equal(await page.locator("nav.navigation [data-tab]").count(),4);
+   await audit("today");
+   await page.locator('nav.navigation button[data-tab="Train"]').click();
+   for(const name of ["Continue or choose a workout","Create a workout","Import a workout"])await page.getByRole("link",{name,exact:true}).waitFor();
+   await audit("train");
+   await page.locator('nav.navigation button[data-tab="Progress"]').click();
+   for(const view of ["Basics","Training","Nutrition"]){await page.locator('[data-progress-view="'+view+'"]').click();await page.locator('[data-progress-view="'+view+'"][aria-pressed="true"]').waitFor();await audit("progress-"+view);}
+   await page.locator('nav.navigation button[data-tab="More"]').click();await page.getByText("Backup and records",{exact:true}).waitFor();await audit("more");
+   await go("app/import.html");await page.locator("#workout-file").waitFor();await audit("import");
+   await go("app/programs.html");await page.locator("#save-manual-workout").waitFor();await audit("workouts");
+   await go("nutrition/full-session-preview.html");await page.locator("#workspace").waitFor({state:"visible"});await audit("nutrition");
+   await go("exercise-library/index.html");await page.getByRole("searchbox").first().waitFor();await audit("library");
+   await go("install/download.html");await page.locator("#download").waitFor();await audit("download");
+   await go("app/data-transfer.html");await page.waitForFunction(()=>/read successfully|compatibility check/i.test(document.querySelector("#status")?.textContent??""));await audit("backup");
+   await page.getByRole("link",{name:"Review a backup for restoration"}).click();await page.getByRole("heading",{name:"Review a BFit backup",exact:true}).waitFor();await audit("restore");
+   assert.equal(await page.locator("#review-button").isDisabled(),true);
+  }finally{await context.close();}
+ }
+ assert.deepEqual(errors,[]);
+ console.log("BFIT_INTEGRATED_UX_AUDIT",JSON.stringify({engine,seal,checks:checks.length,findings:findings.length,errors:errors.length}));
+}finally{writeFileSync(resolve(out,"report.json"),JSON.stringify({engine,seal,checks,findings,errors,releaseAdmission:false},null,2));await browser.close();}
