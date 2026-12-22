@@ -1,0 +1,192 @@
+// Consume only the exact GitHub artifact, downloaded by the read-only workflow.
+import assert from "node:assert/strict";
+import {readFileSync,readdirSync} from "node:fs";
+import {join} from "node:path";
+import {createHash} from "node:crypto";
+import {PIN,verifyLibraryEvidence} from "./library-discovery-evidence.mjs";
+const [archive,metadata,root]=process.argv.slice(2);
+assert(archive&&metadata&&root&&process.argv.length===5);
+assert.equal("sha256:"+createHash("sha256").update(readFileSync(archive)).digest("hex"),PIN.digest);
+const read=p=>JSON.parse(readFileSync(p,"utf8"));
+const {run,artifact}=read(metadata);
+const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>{assert(!e.isSymbolicLink());const p=join(dir,e.name);return e.isDirectory()?walk(p):[p];});
+const paths=walk(root);
+const one=name=>{const hits=paths.filter(p=>p.endsWith("/"+name));assert.equal(hits.length,1,name);return read(hits[0]);};
+const review=one("private-candidate-review.json");
+const host=one("library-host-layout-review.json");
+const expectedChecks={
+  "chromium": [
+    "validated nonempty fictional workout before lookup",
+    "direct exercise lookup from More 320 offline=false",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 320",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible online",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "direct exercise lookup from More 390 offline=false",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 390",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible online",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "existing worker controls app",
+    "direct exercise lookup from More 390 offline=true",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 390",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible offline",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "zero server requests while disconnected",
+    "reconnect preserves exact records",
+    "no browser script errors"
+  ],
+  "webkit": [
+    "validated nonempty fictional workout before lookup",
+    "direct exercise lookup from More 320 offline=false",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 320",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible online",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "direct exercise lookup from More 390 offline=false",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 390",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible online",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "existing worker controls app",
+    "direct exercise lookup from More 390 offline=true",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 390",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible offline",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "zero server requests while disconnected",
+    "reconnect preserves exact records",
+    "no browser script errors"
+  ],
+  "chromium-upgrade": [
+    "validated nonempty fictional workout before lookup",
+    "existing downloaded cohort retained before update",
+    "old downloaded app retains saved records",
+    "new download waits while old training remains open",
+    "both versions retained during update",
+    "waiting update preserves active training records",
+    "updated cohort verified by existing download manager",
+    "normal activation preserves earlier cache",
+    "updated app retains original records",
+    "existing worker controls app",
+    "direct exercise lookup from More 390 offline=true",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 390",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible offline",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "zero server requests while disconnected",
+    "reconnect preserves exact records",
+    "no browser script errors"
+  ],
+  "webkit-upgrade": [
+    "validated nonempty fictional workout before lookup",
+    "existing downloaded cohort retained before update",
+    "old downloaded app retains saved records",
+    "new download waits while old training remains open",
+    "both versions retained during update",
+    "waiting update preserves active training records",
+    "updated cohort verified by existing download manager",
+    "normal activation preserves earlier cache",
+    "updated app retains original records",
+    "existing worker controls app",
+    "direct exercise lookup from More 390 offline=true",
+    "263 available, withheld excluded",
+    "readiness and safe setup before movement",
+    "technical details initially collapsed",
+    "technical disclosure keyboard focus",
+    "optional technical detail opens by keyboard",
+    "keyboard closes optional detail",
+    "library fits viewport 390",
+    "specific combined filters on actual app",
+    "missing exercise recovery",
+    "withheld direct reference retains warning",
+    "same-origin catalog accessible offline",
+    "return to actual app",
+    "exercise lookup also available from Learn",
+    "library journey does not mutate existing records",
+    "zero server requests while disconnected",
+    "reconnect preserves exact records",
+    "no browser script errors"
+  ]
+};
+const browsers=["chromium","webkit"].flatMap(engine=>[false,true].map(upgrade=>{
+ const report=one("private-app-browser-"+engine+(upgrade?"-upgrade":"")+"-report.json");
+ assert.equal(report.browser,engine);assert.equal(report.upgrade,upgrade);
+ assert.equal(report.candidateSeal,PIN.candidate);assert.equal(report.releaseAdmission,false);
+ assert.deepEqual(report.errors,[]);assert(Array.isArray(report.checks));
+ assert.deepEqual(report.checks,expectedChecks[engine+(upgrade?"-upgrade":"")],"Exact ordered assertion transcript differs");
+ return {...report,checks:report.checks.length};
+}));
+const result=verifyLibraryEvidence({run,artifact,review,browsers,host});
+console.log("BFIT_LIBRARY_AUTHENTIC_EVIDENCE_PASS "+JSON.stringify(result));

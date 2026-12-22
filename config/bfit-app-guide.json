@@ -7,7 +7,7 @@
     "ownerApproval": "Protected production release 51147662492: owner dispatch and production approval passed; physical device checks after closed beta and before wider distribution.",
     "hostVerification": "Worker bfit-app version b019ee97-33d7-449f-b55a-db23403d2f7e. Exact HTTPS readback verified all 236 files, security headers, denied account API including encoded route, missing-route 404 and preserved bindings. Seal 0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6. https://github.com/vtrackstar/bfit/actions/runs/51147662492",
     "installVerification": null,
-    "sourceFingerprint": "b15fcb9e7bd552272d40faf6b2fda35e75eaf1434e4d31c6adaac110eea036a6",
+    "sourceFingerprint": "4cd380f4427f22a445890e27b75c15d20c25a6ed3eb04f35e71edea57974d05c",
     "privacyVerification": "Guest records stay in the browser or home-screen app. Encrypted backup and explicit insert-only restoration of supported local records are published; existing records are not overwritten. Combined local archive is unencrypted and is not a restore file. No accounts or cloud sync. Actual-host Chromium and WebKit backup and first-use restoration acceptance passed: https://github.com/vtrackstar/bfit/actions/runs/51150323275. Physical-device transfer acceptance remains pending.",
     "supportVerification": "Beta activation workflow requires reachable public Hub #connect and Instagram link; existing direct owner feedback route, no external message sent, no public posting of personal records.",
     "notes": [

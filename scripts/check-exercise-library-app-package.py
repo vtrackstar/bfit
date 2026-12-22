@@ -21,25 +21,20 @@ out.mkdir(parents=True, exist_ok=True)
 
 raw = baseline.get(baseline.INVENTORY)
 observed_seal = baseline.sha(raw)
-# Diagnostic only. Do not change the shared release pin or admit these bytes.
-observed_pin = "5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1"
-# The importer and library formerly had different baseline pins. After
-# integration the shared capture pin equals observed_pin. Classify the
-# exact 228-asset live source FIRST, and keep private staging review-only.
-if observed_seal == observed_pin:
-    rows = baseline.inventory(raw) if baseline.SEAL == observed_pin else json.loads(raw)["entries"]
-    expected_count = 228
-    baseline_status = "new_live_inventory_verified_read_only_review_required"
-elif observed_seal == baseline.SEAL and baseline.SEAL == "599e747ddfa30a9408dcef6d5eecc7f57e80ff51438a2fc2b1755245700e79a3":
-    rows = baseline.inventory(raw)
-    expected_count = 218
-    baseline_status = "existing_reviewed_pin"
-else:
+# Exact protected production receipt 51147662492; private review only.
+observed_pin = "0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6"
+expected_count = 236
+baseline_status = "current_live_inventory_verified_read_only_review_required"
+if observed_seal != observed_pin:
     (out / "unexpected-inventory.json").write_text(json.dumps({
-        "expected_existing_seal": baseline.SEAL, "expected_diagnostic_seal": observed_pin,
-        "observed_seal": observed_seal, "release_admission": False
+        "expected_diagnostic_seal": observed_pin, "observed_seal": observed_seal,
+        "release_admission": False
     }, indent=2))
     raise AssertionError("Unexpected live inventory; review required: " + observed_seal)
+manifest = json.loads(raw)
+assert manifest["releaseAdmission"] is False and manifest["localBetaAdmission"] is True
+rows = manifest["entries"]
+assert manifest["stats"] == {"files": expected_count, "bytes": sum(e["bytes"] for e in rows)}
 assert len(rows) == expected_count == len({e["path"] for e in rows})
 assert baseline.INVENTORY not in {e["path"] for e in rows}
 assert set(baseline.SEAMS) <= {e["path"] for e in rows}
@@ -64,12 +59,9 @@ worker = verified["install-worker.js"].decode()
 first = worker.splitlines()[0]
 assert first.startswith("const COHORT=") and first.endswith(";")
 cohort = json.loads(first[len("const COHORT="):-1])
-if baseline_status == "existing_reviewed_pin":
-    assert cohort["id"] == baseline.COHORT and len(cohort["entries"]) == 163
-else:
-    assert cohort["id"] == "df533d84abea509a6a0e6903193144772f16c67cc4e384daf86801b916303380" and len(cohort["entries"]) == 173
-    if baseline.SEAL == observed_pin:
-        assert cohort["id"] == baseline.COHORT
+assert cohort["id"] == "7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b"
+assert len(cohort["entries"]) == 181
+assert sum(e["bytes"] for e in cohort["entries"]) == 4494114
 assert cohort["id"] == baseline.sha(json.dumps(cohort["entries"], separators=(",", ":"), ensure_ascii=False).encode())
 cohort_paths = {entry["path"] for entry in cohort["entries"]}
 assert len(cohort_paths) == len(cohort["entries"]) and cohort_paths <= set(index)

@@ -37,7 +37,7 @@ if(upgrade){
  assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
  const prior=JSON.parse(first.slice("const COHORT=".length,-1));
  assert.equal(prior.id,meta.parentCohort);assert.equal(hash(JSON.stringify(prior.entries)),prior.id);
- assert.equal(prior.entries.length,173);assert(!prior.entries.some(e=>e.path==="exercise-library/catalog.json"));
+ assert.equal(prior.entries.length,181);assert(prior.entries.some(e=>e.path==="exercise-library/catalog.json"));
  parentCohort=adapt(files,prior);
  assert.notEqual(parentCohort.id,cohort.id);
 }
@@ -81,6 +81,11 @@ try{
   await disclosure.press("Enter");
   ck(await card.locator("details.more").getAttribute("open")===null,"keyboard closes optional detail");
   ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"library fits viewport "+width);
+  await p.locator("#reset").click();
+  await p.locator("#muscle-filter").selectOption("frontdelts");
+  await p.locator("#pattern-filter").selectOption("horizontalpush");
+  await p.locator("#equipment-filter").selectOption("barbell");
+  ck(await p.locator("#cards article").count()>0,"specific combined filters on actual app");
   await p.locator("#reset").click();
   await p.evaluate(()=>location.hash="BFIT-99999");await p.locator("#route-status").waitFor({state:"visible"});
   ck(/not available in the current catalog/i.test(await p.locator("#route-status").innerText()),"missing exercise recovery");
@@ -150,7 +155,7 @@ try{
   await p.reload();
   await btn("Check saved download").click();
   await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
-  ck((await p.locator("#details").innerText()).includes("174 saved files"),"updated cohort verified by existing download manager");
+  ck((await p.locator("#details").innerText()).includes(cohort.entries.length+" saved files"),"updated cohort verified by existing download manager");
   ck(await p.evaluate(async names=>(await Promise.all(names.map(n=>caches.has(n)))).every(Boolean),[oldCache,newCache]),"normal activation preserves earlier cache");
   await follow("Open BFit training");await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   ck(JSON.stringify((await readSnapshot()).snapshot)===JSON.stringify(saved),"updated app retains original records");

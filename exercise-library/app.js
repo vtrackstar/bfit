@@ -7,6 +7,21 @@ const equipment=document.getElementById('equipment-filter'),area=document.getEle
 const muscle=document.getElementById('muscle-filter'),pattern=document.getElementById('pattern-filter');
 // Discovery is based on authored metadata, not names, aliases or incidental cues.
 const muscleRules={
+ neck:/\bcervical\b|\bneck\b|\bsplenius capitis\b|\bsternocleidomastoid\b/i,
+ traps:/\btrapezius\b/i,
+ lats:/\blatissimus dorsi\b/i,
+ frontdelts:/\banterior deltoids?\b/i,
+ sidedelts:/\blateral deltoids?\b/i,
+ reardelts:/\bposterior deltoids?\b/i,
+ forearms:/\bforearm\b|\bbrachioradialis\b|\bpronator teres\b|\bsupinator\b|\bwrist (?:flexors|extensors)\b/i,
+ abs:/\brectus abdominis\b/i,
+ obliques:/\bobliques\b/i,
+ trunk:/\btrunk stabilizers\b|\btransverse abdominis\b|\babdominal and spinal stabilizers\b/i,
+ hipflexors:/\bhip flexors\b|\biliopsoas\b|\brectus femoris\b/i,
+ hipabductors:/\bgluteus medius\b|\bgluteus minimus\b|\btensor fasciae latae\b/i,
+ hipadductors:/\bhip adductors?\b|\badductor (?:brevis|longus|magnus)\b|\bpectineus\b|\bgracilis\b/i,
+ anteriorlowerleg:/\btibialis anterior\b/i,
+ foot:/\bintrinsic foot muscles\b|\bfoot intrinsic muscles\b|\btoe (?:flexors|extensors)\b/i,
  chest:/\bpectoralis\b/i,
  back:/\blatissimus dorsi\b|\brhomboids?\b|\btrapezius\b|\berector spinae\b|\bmultifidus\b|\bteres major\b|\bthoracic spinal rotators\b/i,
  shoulders:/\bdeltoids?\b|\bshoulder (?:muscles|stabilizers|and arm muscles)\b|\brotator cuff\b|\bscapular stabilizers\b|\bserratus anterior\b|\binfraspinatus\b|\bsupraspinatus\b|\bteres minor\b/i,
@@ -21,6 +36,12 @@ const muscleRules={
  ankles:/\bfoot\b|\bankle\b|\btibialis\b|\bperoneal\b|\btoe (?:flexor|extensor)\w*/i
 };
 const patternRules={
+ horizontalpush:/\b(?:inclined horizontal|horizontal)\s+(?:push|press)\b/i,
+ verticalpush:/\bvertical\s+(?:push|press)\b|\boverhead press\b/i,
+ horizontalpull:/\bhorizontal\s+pull\b|\bbodyweight row\b/i,
+ verticalpull:/\bvertical\s+pull\b/i,
+ antirotation:/\banti-rotation\b/i,
+ antiextension:/\banti-extension\b/i,
  squat:/\bsquat\b|\bsit.to.stand\b|\bleg press\b/i,
  hinge:/\bhinge\b/i,
  lunge:/\blunge\b|\bsplit squat\b|\bstep.up\b|\bstep.down\b/i,
@@ -46,6 +67,13 @@ function matchesPattern(e,key){
  return rule.test(value)||((key==='mobility'||key==='conditioning')&&rule.test(e.category));
 }
 const equipmentPatterns={
+ barbell:/\bbarbell\b|\btrap bar\b/i,
+ pullupbar:/\bpull-up bar\b/i,
+ suspension:/\bsuspension pulling equipment\b/i,
+ medicineball:/\bmedicine ball\b/i,
+ foamroller:/\bfoam roller\b/i,
+ jumprope:/\bjump rope\b/i,
+ cardio:/\b(?:stationary bike|elliptical|rowing machine|stair machine)\b/i,
  chair:/\bchair\b|\bbench\b|\bnonrolling seat\b|\bseat or purpose-built box\b/i,
  dumbbell:/\bdumbbells?\b|\bkettlebells?\b/i,
  machine:/\bmachine\b|\bcable (?:station|row station|pulley)\b|\b(?:high|low) cable pulley\b|\belliptical\b|\bstationary bike\b|\bergometer\b/i,
