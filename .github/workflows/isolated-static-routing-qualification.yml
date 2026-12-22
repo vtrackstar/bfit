@@ -6,13 +6,14 @@ on:
     paths:
       - '.github/workflows/isolated-static-routing-qualification.yml'
       - 'technical/post-release/qualify-selective-static-routing.mjs'
+      - 'technical/post-release/qualify-selective-static-routing-browser.mjs'
 permissions:
   contents: read
   actions: read
 jobs:
   local-runtime:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:
@@ -36,5 +37,13 @@ jobs:
         run: python3 technical/post-release/prepare_integrated_restore_host.py normal
       - name: Cache existing pinned Wrangler toolchain
         run: npm exec --yes --package=wrangler@4.171.1 -- wrangler --version
-      - name: Compare actual loopback Worker invocations and security headers
+      - name: Install existing locked browser toolchain
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Compare loopback Worker and exact-origin browser journeys
+        env:
+          BFIT_ROUTING_BROWSER: '1'
         run: node technical/post-release/qualify-selective-static-routing.mjs local-beta-host
