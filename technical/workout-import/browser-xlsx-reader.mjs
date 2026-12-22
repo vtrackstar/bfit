@@ -112,6 +112,7 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount, dateSyste
   const sheetData = elements(doc, "sheetData")[0];
   if (!sheetData) fail("worksheet has no sheetData section");
   const rows = [];
+  const sharedSequentialFormulas = new Map();
   let cellCount = 0, lastRow = 0;
   for (const rowNode of direct(sheetData, "row")) {
     const rowNumber = Number(attr(rowNode, "r"));
@@ -128,7 +129,23 @@ function readSheet(zip, path, sharedStrings, name, state, globalCount, dateSyste
       const valueNode = direct(cellNode, "v")[0] ?? null;
       const formulaNode = direct(cellNode, "f")[0] ?? null;
       const inlineNode = direct(cellNode, "is")[0] ?? null;
-      const formula = formulaNode?.textContent ?? null;
+      let formula = formulaNode?.textContent ?? null;
+      // Reconstruct only a shared vertical previous-row-plus-constant expression.
+      // This is source normalization, not formula evaluation. Other shared
+      // expressions remain held by the review adapters.
+      if (formulaNode && attr(formulaNode, "t") === "shared") {
+        const si=attr(formulaNode,"si"),address=attr(cellNode,"r"),range=attr(formulaNode,"ref");
+        const match=/^([A-Z]{1,3})([1-9]\d*)\+([17])$/.exec(formula??"");
+        const vertical=/^([A-Z]{1,3})([1-9]\d*):([A-Z]{1,3})([1-9]\d*)$/.exec(range??"");
+        if(formula && si!==null && match && vertical && vertical[1]===vertical[3] && match[1]===vertical[1] &&
+           address===vertical[1]+vertical[2] && Number(match[2])===rowNumber-1 && Number(vertical[4])>=rowNumber && Number(vertical[4])<=BrowserXlsxLimits.maxRowsPerSheet && !sharedSequentialFormulas.has(si)){
+          sharedSequentialFormulas.set(si,{column:coordinate.column,letters:vertical[1],first:rowNumber,last:Number(vertical[4]),increment:match[3]});
+        }else if(formula){sharedSequentialFormulas.delete(si);}
+        else if(formula==="" && range===null && si!==null){
+          const base=sharedSequentialFormulas.get(si);
+          if(base&&coordinate.column===base.column&&rowNumber>base.first&&rowNumber<=base.last){formula=base.letters+(rowNumber-1)+"+"+base.increment;}
+        }
+      }
       const rawText = valueNode?.textContent ?? null;
       const raw = formula !== null && rawText === "" ? null : rawText;
       let value = raw;
