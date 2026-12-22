@@ -35,3 +35,11 @@ The app-guide configuration differs from base only in its source fingerprint. Th
 - Keep production unchanged until the appropriate app and Hub release qualification and owner deployment authorization are in place. Do not use this document as a new owner approval or hosted deployment record.
 
 Human handoff: use this PR and the exact commits and workflow links above; do not rebuild the library or renumber IDs. Continue with the specific remaining conditions.
+
+## Follow-up: full site regression and master reconciliation
+
+Candidate `dd0251e955cd9cfee5c8e212b6574042809ad009` passed all nine applicable workflows (education boundary skipped); [site smoke 50936379861](https://github.com/vtrackstar/bfit/actions/runs/50936379861) and [mobility/library 50936380232](https://github.com/vtrackstar/bfit/actions/runs/50936380232) passed every job.
+
+The existing Living Master, Canonical Catalog tab, was synchronized in place by stable ID. Verified readback: 264 candidate records, all 14 expanded metadata fields and updated core instructional/safety fields matched the candidate. The original 266 master IDs remain (BFIT-00194 and BFIT-00202 retained as historical, not in candidate). Source provenance, review dates, existing demo fields, and original aliases remain intact. Added candidate release status and commit fields in Y:AN. BFIT-00265 publication status changed from Approved to Draft to prevent approved-only export, with prior status retained in an editor note. Other existing approval labels unchanged; the candidate column explicitly marks these edits as not deployed. Native visual inspection unavailable; wrapping and header formatting verified by metadata. The private approved-only companion remains unchanged pending release approval.
+
+A separate read-only app-package preflight uses the existing pinned guest baseline and verified transport, compares exact library asset hashes, reports presence in the sealed package and offline cohort, and inspects existing navigation context. It makes no provider writes and does not modify the shared app packaging or other workstreams. A successful preflight does not imply app parity, offline journey success, or deployment. Use its evidence to make the next scoped integration changes.

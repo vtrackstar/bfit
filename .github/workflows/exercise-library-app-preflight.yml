@@ -1,0 +1,29 @@
+name: BFit exercise library app package preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/check-exercise-library-app-package.py'
+      - '.github/workflows/exercise-library-app-preflight.yml'
+      - 'exercise-library/**'
+permissions:
+  contents: read
+jobs:
+  inspect-sealed-guest-library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Inspect exact existing sealed guest package
+        run: python3 scripts/check-exercise-library-app-package.py
+      - name: Retain preflight evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exercise-library-app-preflight
+          path: artifacts/exercise-library-package-preflight/
+          if-no-files-found: warn
+          retention-days: 14
