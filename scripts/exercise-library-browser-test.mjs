@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const base=process.env.BFIT_TEST_URL||'http://127.0.0.1:8081';
-const expected=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8')).entries.length;
+const entries=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8')).entries;
+const expected=entries.filter(e=>!/^WITHHELD from self-guided beta/i.test(e.readiness)).length;
 const browser=await chromium.launch({headless:true});
 try{
  for(const width of [320,390,1366]){
@@ -12,10 +13,13 @@ try{
   await page.route('**/*',route=>route.request().url().startsWith(base)||route.request().url().startsWith('data:')?route.continue():route.abort());
   await page.goto(base+'/exercise-library/',{waitUntil:'load'});
   await page.waitForFunction(()=>document.querySelector('#feed-status').textContent.startsWith('Exercise list checked'));
-  assert.equal(await page.locator('#cards article').count(),expected,'All catalog entries should render');
+  assert.equal(await page.locator('#cards article').count(),expected,'All available catalog entries should render');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow at '+width);
 
+  assert.equal(await page.locator('#BFIT-00265').count(),0,'Withheld entries excluded from normal browsing');
+  await page.evaluate(()=>location.hash='BFIT-00265');
   const withheld=page.locator('#BFIT-00265');
+  await withheld.waitFor();
   assert.equal(await withheld.getAttribute('data-publication-status'),'withheld');
   assert.equal(await withheld.locator('span.badge').filter({hasText:'WITHHELD · NOT FOR SELF-GUIDED USE'}).count(),1);
   assert.match(await withheld.innerText(),/displayed for review only\. Do not use it as a self-guided workout/i);
@@ -25,7 +29,7 @@ try{
   await page.locator('#level').selectOption('Intermediate');
   assert.equal(await page.locator('#BFIT-00265').count(),0,'Withheld swimming must not appear in intermediate results');
   await page.locator('#reset').click();
-  assert.equal(await page.locator('#BFIT-00265').getAttribute('data-publication-status'),'withheld');
+  assert.equal(await page.locator('#BFIT-00265').count(),0,'Reset must not list withheld exercises');
 
   await page.locator('#search').fill('goblet');
   assert.ok(await page.locator('#BFIT-00001').isVisible(),'Canonical exercise search');
@@ -53,6 +57,23 @@ try{
   assert.equal(await page.locator('#muscle-filter').inputValue(),'','Clear filters should reset muscle group');
   assert.equal(await page.locator('#pattern-filter').inputValue(),'','Clear filters should reset movement pattern');
 
+  await page.locator('#muscle-filter').selectOption('chest');
+  assert.equal(await page.locator('#BFIT-00134').count(),0,'Chest support is not a chest muscle classification');
+  await page.locator('#muscle-filter').selectOption('back');
+  assert.equal(await page.locator('#BFIT-00056').count(),0,'Region-dependent foam rolling should not be inferred as back');
+  await page.locator('#reset').click();
+  await page.locator('#equipment-filter').selectOption('home');
+  assert.ok(await page.locator('#BFIT-00108').isVisible(),'Optional load must not exclude an unloaded exercise');
+  assert.equal(await page.locator('#BFIT-00153').count(),0,'Required band cannot count as home bodyweight');
+  await page.locator('#equipment-filter').selectOption('dumbbell');
+  assert.ok(await page.locator('#BFIT-00108').isVisible(),'Optional dumbbell variant remains discoverable');
+  await page.locator('#reset').click();
+  await page.locator('#search').fill('swimming');
+  assert.equal(await page.locator('#BFIT-00265').count(),0,'Withheld swimming excluded from search');
+  await page.locator('#reset').click();
+  await page.locator('#pattern-filter').selectOption('jump');
+  assert.equal(await page.locator('#BFIT-00224').count(),0,'Nonjump technical rehearsal is not a jump');
+  await page.locator('#reset').click();
   await page.evaluate(()=>location.hash='BFIT-99999');
   await page.locator('#route-status').waitFor({state:'visible'});
   assert.match(await page.locator('#route-status').innerText(),/ask Coach Bryan before choosing a replacement/i);
@@ -63,9 +84,9 @@ try{
   await page.route('**/exercise-library/catalog.json',route=>route.abort());
   await page.reload({waitUntil:'load'});
   await page.locator('#BFIT-00265').waitFor();
-  assert.equal(await page.locator('#cards article').count(),expected,'Embedded/offline catalog should remain complete');
+  assert.equal(await page.locator('#cards article').count(),expected+1,'Embedded/offline catalog includes available entries and explicitly opened withheld reference');
   assert.deepEqual(errors,[]);
   await page.close();
  }
- console.log('PASS Exercise Library browser: 264-entry catalog, withheld state, filters, search, deep links, offline snapshot and responsive widths');
+ console.log('PASS Exercise Library browser: 264-entry catalog, 263 available entries, direct-link withheld state, filters, search, deep links, offline snapshot and responsive widths');
 }finally{await browser.close();}
