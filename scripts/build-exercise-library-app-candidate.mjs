@@ -11,34 +11,34 @@ const parent=join(process.env.RUNNER_TEMP,"bfit-library-verified-parent"),dest=j
 assert(!existsSync(dest));
 const inv="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex");
 const raw=read(join(parent,inv)),parentSeal=hash(raw),old=JSON.parse(raw);
-assert.equal(parentSeal,"5ad8223014d82b2edd14245066154d1c8e808b4c8ed9cf727ccf7d0dba16c2e1");
-assert.equal(old.entries.length,228);
+assert.equal(parentSeal,"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6");
+assert.equal(old.entries.length,236);
 assert.equal(old.releaseAdmission,false);
 const files=new Map(old.entries.map(e=>{const b=read(join(parent,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
-assert.equal(files.size,228);
+assert.equal(files.size,236);
 const worker=files.get("install-worker.js").toString(),first=worker.split("\n")[0];
 assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
 const previous=JSON.parse(first.slice("const COHORT=".length,-1));
-assert.equal(previous.id,"df533d84abea509a6a0e6903193144772f16c67cc4e384daf86801b916303380");
-assert.equal(previous.entries.length,173);
+assert.equal(previous.id,"7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b");
+assert.equal(previous.entries.length,181);
 assert.equal(hash(JSON.stringify(previous.entries)),previous.id);
 for(const e of previous.entries){const b=files.get(e.path);assert(b);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);}
 const library=["index.html","catalog.json","app.js","catalog-feed.js","feed-config.js","glossary.js"].map(n=>"exercise-library/"+n);
-for(const path of library)files.set(path,read(path));
+assert(library.every(p=>files.has(p)&&previous.entries.some(e=>e.path===p)),"Current parent must already contain the library");
+const liveHtml=files.get("exercise-library/index.html").toString();
+// Only update the two discovery assets; preserve app-specific feed, catalog, navigation and all other bytes.
+assert.deepEqual(JSON.parse(files.get("exercise-library/catalog.json")),JSON.parse(read("exercise-library/catalog.json")));
+for(const path of ["exercise-library/index.html","exercise-library/app.js"])files.set(path,read(path));
 assert(files.has("shared/guide-navigation.js"),"Retain existing app-specific shared navigation");
 const catalog=JSON.parse(files.get("exercise-library/catalog.json"));
 assert.equal(catalog.entries.length,264);
 assert.equal(new Set(catalog.entries.map(e=>e.id)).size,264);
 assert.equal(catalog.entries.filter(e=>/^WITHHELD/.test(e.readiness)).length,1);
 const exact=(s,a,b)=>{assert.equal(s.split(a).length,2,"Reviewed seam changed: "+a);return s.replace(a,b);};
-// Add one direct, plain-language link to each existing learning card. The
-// app shell, records, Train, nutrition and importer are otherwise untouched.
-let shell=files.get("app/shell.mjs").toString();
-const learn='external(intro,"Visit BFit Training Hub (website)","https://vtrackstar.github.io/bfit/");';
-const more='action(learning,"Open learning resources",()=>navigate("Learn"));';
-shell=exact(shell,learn,'external(intro,"Find an exercise","../exercise-library/index.html");'+learn);
-shell=exact(shell,more,'external(learning,"Find an exercise","../exercise-library/index.html");'+more);
-files.set("app/shell.mjs",Buffer.from(shell));
+// The current deployed shell already contains both links. Preserve its bytes.
+const shell=files.get("app/shell.mjs").toString();
+assert.equal(shell.split('"Find an exercise","../exercise-library/index.html"').length,3);
+assert(liveHtml.includes("Back to BFit App"));
 // Only the app copy receives a local return link. The Hub's HTML, embedded
 // catalog and all other library asset bytes remain the same.
 let html=files.get("exercise-library/index.html").toString();
@@ -49,20 +49,21 @@ assert(embedded);assert.deepEqual(JSON.parse(embedded[1]),catalog);
 files.set("exercise-library/index.html",Buffer.from(html));
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
 const paths=[...new Set([...previous.entries.map(e=>e.path),...library])];
-assert.equal(paths.length,174);
+assert.equal(paths.length,181);
 assert(paths.includes("shared/guide-navigation.js"));
 const pre=Buffer.from(JSON.stringify({releaseAdmission:false,entries:entries()})),preSeal=hash(pre);
 const cohort=buildMobileCohort({inventory:pre,inventorySha256:preSeal,review:{inventorySha256:preSeal,releaseAdmission:false,paths},readBytes:p=>files.get(p),maxBytes:5000000});
-assert.equal(cohort.entries.length,174);assert(cohort.bytes<=5000000);
+assert.equal(cohort.entries.length,181);assert(cohort.bytes<=5000000);
 assert(!paths.includes("install-worker.js")&&!paths.includes("install/download-info.json"));
 files.set("install-worker.js",Buffer.from("const COHORT="+JSON.stringify({id:cohort.id,entries:cohort.entries})+";"+worker.slice(first.length)));
 const oldDownload=JSON.parse(files.get("install/download-info.json"));
 files.set("install/download-info.json",Buffer.from(JSON.stringify({...oldDownload,files:cohort.entries.length,bytes:cohort.bytes,releaseAdmission:false})));
 const final=entries(),before=new Map(old.entries.map(e=>[e.path,e]));
 const changed=final.filter(e=>e.sha256!==before.get(e.path)?.sha256);
-const allowed=new Set([...library,"app/shell.mjs","install-worker.js","install/download-info.json"]);
+const allowed=new Set(["exercise-library/index.html","exercise-library/app.js","install-worker.js","install/download-info.json"]);
+assert(changed.some(e=>e.path==="exercise-library/app.js")&&changed.some(e=>e.path==="exercise-library/index.html"));
 assert(changed.every(e=>allowed.has(e.path)),"Unrelated asset changed");
-assert.equal(final.length,229);assert(old.entries.every(e=>files.has(e.path)),"Existing asset removed");
+assert.equal(final.length,236);assert(old.entries.every(e=>files.has(e.path)),"Existing asset removed");
 const stats={files:final.length,bytes:final.reduce((n,e)=>n+e.bytes,0)};
 const next=Buffer.from(JSON.stringify({...old,stats,entries:final,releaseAdmission:false},null,2));
 const review={kind:"private-exercise-library-candidate",parentSeal,candidateSeal:hash(next),parentCohort:previous.id,cohort,stats,changed,origin:"https://bfit-app.trainwithbfit.workers.dev",stagingOrigin:"https://bfit-host-rehearsal.trainwithbfit.workers.dev",allowedOrigins:["https://bfit-app.trainwithbfit.workers.dev","https://bfit-host-rehearsal.trainwithbfit.workers.dev"],basePath:"/bfit/app/",releaseAdmission:false,deploy:false,accountSync:false,paidEntitlements:false,baselineReviewRequired:true};
