@@ -1,0 +1,51 @@
+name: BFIT integrated Personal UX audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/post-release/integrated-personal-ux-audit.playwright.mjs'
+      - '.github/workflows/bfit-integrated-personal-ux.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: authority-restore-review-chromium
+          repository: vtrackstar/bfit
+          run-id: 51134036915
+          github-token: ${{ github.token }}
+          path: qualified-chromium
+      - name: Install locked browser tools
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Audit exact Personal app across mobile tablet and desktop
+        env:
+          BFIT_UX_BROWSER: ${{ matrix.browser }}
+        run: node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-personal-ux-${{ matrix.browser }}
+          path: artifacts/integrated-ux/
+          if-no-files-found: error
+          retention-days: 14
