@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import {createPortableMigrationBundle} from "./portable-migration.mjs";
+import {encryptPortableMigrationBundle} from "./encrypted-portable-migration.mjs";
+import {reviewAuthorityBackup,reviewEncryptedAuthorityBackup} from "./authority-restore-review.mjs";
+import {createGuestAuthoritySnapshotValidator,GUEST_AUTHORITY_ROW_KEYS} from "../workout-import/guest-authority-snapshot-validator.mjs";
+const origin="https://bfit-app.trainwithbfit.workers.dev";
+const AUTH="legacy.indexeddb.bfit-guest-records-v1.authority";
+const stamp="2026-12-22T00:00:00.000Z";
+const snap=(rows=[],revision=0)=>({schema:1,revision,quarantined:false,rows});
+const row=(key,value)=>({collection:AUTH,id:"s:"+key,schemaVersion:1,updatedAt:stamp,payload:{key,value}});
+const validate=createGuestAuthoritySnapshotValidator({
+  validateNutritionRow(key,value){if(value!=="valid")throw Error("synthetic invalid nutrition row");},
+  reviewNativeSnapshot(s){return {guides:["first-push-up","first-pull-up","first-pistol-squat","first-5k"].map((guide,i)=>({guide,status:s.rows.some(([key])=>key===GUEST_AUTHORITY_ROW_KEYS.native[i])?"native-valid":"absent"})),attempt:"absent"};},
+  reviewRoutineSemantics(s){return {records:GUEST_AUTHORITY_ROW_KEYS.routines.map(key=>({key,semanticStatus:s.rows.some(([k])=>k===key)?"semantic-checks-passed":"absent"}))};},
+  validateSafetyRows(rows){return rows.length===0;}
+});
+const bundle=(source,extra=[],opts={})=>createPortableMigrationBundle({sourceOrigin:origin,sourceRevision:source.revision,exportedAt:stamp,records:[row("snapshot",source),...extra],...opts});
+const nutrition=["bfit-nutrition-v1:synthetic","valid"];
+const check=async(b,destination=snap(),opts={})=>reviewAuthorityBackup(b,{targetOrigin:origin,destination,validateSnapshot:validate,...opts});
+const source=snap([nutrition],1);
+const destination=snap();
+const b=await bundle(source);
+const sourceBefore=JSON.stringify(b),destBefore=JSON.stringify(destination);
+let result=await check(b,destination);
+assert.equal(result.ready,true);assert.equal(result.restoreAuthorized,false);assert.equal(result.insertCount,1);assert.match(result.reviewDigest,/^[a-f0-9]{64}$/);
+assert.equal(JSON.stringify(b),sourceBefore);assert.equal(JSON.stringify(destination),destBefore);
+assert.equal((await check(b,destination)).reviewDigest,result.reviewDigest);
+assert.notEqual((await check(b,snap([],1))).reviewDigest,result.reviewDigest);
+assert.equal((await check(b,snap([nutrition],2))).unchangedCount,1);
+let conflict=await check(await bundle(snap([["bfit-first-pushup-v1","{\"a\":1}"]],1)),snap([["bfit-first-pushup-v1","{\"a\":2}"]],2));
+assert.equal(conflict.reason,"conflicts");assert.equal(conflict.conflicts.length,1);assert.equal(conflict.ready,false);
+assert.equal((await check(await bundle(snap([["unknown","{}"]],1)))).reason,"invalid-source-snapshot");
+assert.equal((await check(await bundle(snap([["bfit-nutrition-v1:synthetic","bad"]],1)))).reason,"invalid-source-snapshot");
+assert.equal((await check(b,{...destination,quarantined:true})).reason,"destination-not-ready");
+assert.equal((await check(b,snap([["unknown","{}"]]))).reason,"invalid-destination");
+assert.equal((await check(await bundle({...source,quarantined:true}))).reason,"quarantined-source");
+assert.equal((await check(await bundle(source,[],{sourceRevision:2}))).reason,"source-revision-mismatch");
+assert.equal((await check(b,destination,{targetOrigin:"https://example.com"})).reason,"cross-origin-review-not-admitted");
+assert.equal((await check(await bundle(source,[row("unknown-sidecar",{})]))).reason,"unknown-authority-sidecar");
+assert.equal((await check(await bundle(source,[row("authority-external-conflict-v1",{})]))).reason,"source-external-conflict");
+const sidecar=await check(await bundle(source,[row("authority-admission-v1",{destinationObservation:"old"})]));
+assert.equal(sidecar.ready,true);assert.equal(sidecar.insertCount,1);
+const other={collection:"legacy.localStorage",id:"bfit-library-filters-v1",schemaVersion:1,updatedAt:stamp,payload:{encoding:"utf-8-string",value:"{}"}};
+let deferred=await check(await bundle(source,[other]));assert.equal(deferred.ready,false);assert.equal(deferred.reason,"deferred-records");assert.equal(deferred.deferred.length,1);
+const id="00000000-0000-4000-8000-000000000000";
+deferred=await check(await bundle(snap([nutrition,["bfit-fixture-receipt:"+id,JSON.stringify({id,action:"synthetic",revision:1})]],1)));
+assert.equal(deferred.ready,false);assert.equal(deferred.deferred.length,1);
+const tampered=structuredClone(b);tampered.records[0].payload.value.rows=[];
+assert.equal((await check(tampered)).reason,"invalid-backup");
+assert.equal((await check(b,snap([],Number.MAX_SAFE_INTEGER))).reason,"destination-revision-exhausted");
+const passphrase="synthetic qualification passphrase";
+const encrypted=await encryptPortableMigrationBundle(b,passphrase);
+const opts={targetOrigin:origin,destination,validateSnapshot:validate};
+assert.equal((await reviewEncryptedAuthorityBackup(encrypted,passphrase,opts)).ready,true);
+await assert.rejects(()=>reviewEncryptedAuthorityBackup(encrypted,"wrong qualification passphrase",opts));
+const damaged={...encrypted,ciphertext:(encrypted.ciphertext[0]==="A"?"B":"A")+encrypted.ciphertext.slice(1)};
+await assert.rejects(()=>reviewEncryptedAuthorityBackup(damaged,passphrase,opts));
+assert.equal(JSON.stringify(destination),destBefore);
+console.log("BFIT_AUTHORITY_RESTORE_REVIEW_PASS synthetic validator seams; no writes or restore admission");
