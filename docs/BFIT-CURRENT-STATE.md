@@ -1,3 +1,19 @@
+**Final actual-host acceptance — passed December 22.** [Run 51150323275](https://github.com/vtrackstar/bfit/actions/runs/51150323275), jobs 157968817412 (WebKit) and 157968818263 (Chromium), both completed mixed-record encrypted backup, atomic insert-only restore, wrong passphrase and checkpoint rejection, cancellation preservation, explicit approval, reload and actual fresh onboarding with seven restored records, two existing rows, visible workout and preserved admission. Earlier first-use readiness errors are superseded; no application-code change was required. [Current inventory readback 51150323025](https://github.com/vtrackstar/bfit/actions/runs/51150323025) and [site smoke 51150322988](https://github.com/vtrackstar/bfit/actions/runs/51150322988) passed; all eight workflows passed at `0cad17694e7eafb088d06b8dddda975afaba5068`. PR #257 merged at `fb6ee33ccb19aba1fb1f0a4c85ee802b02691e0f` with zero file delta from the tested head. Physical-device testing and public guide HTTPS readback remain outstanding; do not certify wider distribution yet. Actual-host restoration used disposable browser profiles with service workers blocked, not physical installation/offline acceptance.
+
+---
+
+## December 22 — integrated Personal guest closed beta published
+
+**Live:** protected release [51147662492](https://github.com/vtrackstar/bfit/actions/runs/51147662492) completed successfully at 19:22 UTC on exact main `019c39d26e31590558edc4cb01a944d69d4e9485`. PR #254 and admission-only PR #256 merged after all 38 qualification workflow results passed. Final main checks also passed. Worker version `b019ee97-33d7-449f-b55a-db23403d2f7e`; normal seal `0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6`; 236/236 exact HTTPS assets verified, 181 offline assets qualified; security headers, denied API and encoded API, missing-route 404 and preserved provider bindings passed. Production evidence artifact 17585761934 expires January 21, 2027. The prior release is historical, not current. Compatible recovery remains separately authorized only; do not invoke legacy production paths.
+
+**Scope:** guest Personal closed beta: Today, Train (continue/create/import), exercise library, Nutrition, Progress, offline, encrypted backup and explicit insert-only restoration. No accounts, cloud sync, paid entitlement, Coach or Team activation. Owner approved physical-device checks after closed-beta publication and before wider distribution. Actual-host synthetic browser restoration acceptance and physical device acceptance are still outstanding. Do not call this a general availability or physical-device signoff. Use disposable synthetic records for automated live acceptance, not actual personal records.
+
+[Open the published app](https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html). On an existing installation, use the existing origin and training download update; do not clear storage or uninstall to force an update. Save an encrypted backup before changing browsers or devices.
+
+All below release checkpoints are historical unless explicitly reaffirmed.
+
+---
+
 ## December 22 — Personal guest release: corrected candidate qualified, publication pending
 
 **Live and candidate are different.** The protected combined production run [50971413131](https://github.com/vtrackstar/bfit/actions/runs/50971413131) verified the current live package (231 assets; seal `74b33d2cd38e3f9ee36b6285a5384969090dcb1a90053131a7ea3b51b0553e0b`; Worker version `461fe12e-48a2-42af-b917-86d71adf320b` at last provider readback). The importer, library and unified Progress are deployed. The mixed-record encrypted backup correction and insert-only restoration are not deployed. Physical-device acceptance is not recorded. No new production mutation in this review.

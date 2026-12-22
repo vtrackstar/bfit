@@ -10,9 +10,9 @@ import { inspectPortableMigrationBundle } from "../personal-migration/portable-m
 
 const origin="https://bfit-app.trainwithbfit.workers.dev";
 const base=origin+"/bfit/app/";
-const parentSeal="74b33d2cd38e3f9ee36b6285a5384969090dcb1a90053131a7ea3b51b0553e0b";
+const publishedSeal=JSON.parse(readFileSync(new URL("./verified-release.json",import.meta.url),"utf8")).seal;
 const reviewRoot=process.env.BFIT_BACKUP_REVIEW_ROOT?resolve(process.env.BFIT_BACKUP_REVIEW_ROOT):null;
-const expectedSeal=reviewRoot?process.env.BFIT_BACKUP_REVIEW_SEAL:parentSeal;
+const expectedSeal=reviewRoot?process.env.BFIT_BACKUP_REVIEW_SEAL:publishedSeal;
 assert.match(expectedSeal,/^[a-f0-9]{64}$/);
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const browserName=process.env.BFIT_IMPORT_BROWSER==="webkit"?"webkit":"chromium";

@@ -12,23 +12,26 @@ const origin="https://bfit-app.trainwithbfit.workers.dev";
 const base=origin+"/bfit/app/";
 const parentSeal="41d74ff374e657cbb25a62d936e66cef7bd34f35a10033941ca6d91e6541af9a";
 const reviewRoot=process.env.BFIT_BACKUP_REVIEW_ROOT?resolve(process.env.BFIT_BACKUP_REVIEW_ROOT):null;
-assert.ok(reviewRoot,"Private review package required");
+const liveMode=process.env.BFIT_LIVE_RESTORE==="1";
+assert.ok(liveMode!==Boolean(reviewRoot),"Exactly one of isolated package or live acceptance required");
 const integratedMode=process.env.BFIT_INTEGRATED_RESTORE==="1";
 const expectedSeal=integratedMode?process.env.BFIT_INTEGRATED_RESTORE_SEAL:parentSeal;
 assert.match(expectedSeal,/^[a-f0-9]{64}$/);
+if(liveMode){assert.ok(integratedMode);assert.equal(expectedSeal,"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6");}
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const browserName=process.env.BFIT_IMPORT_BROWSER==="webkit"?"webkit":"chromium";
-const report={browser:browserName,mode:integratedMode?"sealed-integrated-package":"isolated-package-review",expectedSeal,stage:"initial",passed:false,restoreTested:false};
+const report={browser:browserName,mode:liveMode?"actual-host-acceptance":integratedMode?"sealed-integrated-package":"isolated-package-review",expectedSeal,stage:"initial",passed:false,restoreTested:false};
 const out=integratedMode?"artifacts/integrated-restore-browser":"artifacts/authority-restore-browser";
 mkdirSync(out,{recursive:true});
 const browser=await (browserName==="webkit"?webkit:chromium).launch({headless:true,timeout:20000});
-const context=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},serviceWorkers:reviewRoot?"block":"allow"});
+const context=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},serviceWorkers:"block"});
 // Serve only exact packaged bytes in a disposable browser context. No request
 // escapes to the production host or another origin during candidate review.
 const transactionMode=process.env.BFIT_RESTORE_TRANSACTION==="1";
 const serveReview=async route=>{
  const u=new URL(route.request().url());
  if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
+ if(liveMode)return route.continue();
  const testPrefix=u.pathname.startsWith("/bfit/app/technical/personal-migration/")?"/bfit/app/technical/personal-migration/":"/bfit/app/__restore-review/";
  if(!integratedMode&&u.pathname.startsWith(testPrefix)){
   const file=u.pathname.slice(testPrefix.length);
@@ -334,7 +337,24 @@ try{
    await start.click();
    await fresh.locator("#screen h1").filter({hasText:"Today"}).waitFor();
    const state=()=>fresh.evaluate(async()=> (await import("/bfit/app/runtime/guest-record-authority.mjs")).inspectAdmissionFixture(indexedDB));
-   const initial=await state();
+   // Poll from the runner and retain the actual successful snapshot; an async
+   // page predicate can resolve before the admission transaction is stable.
+   let initial=null;
+   const deadline=Date.now()+15000;
+   do{
+    initial=await state();
+    if(initial?.snapshot?.revision===0&&initial?.admission?.kind==="fresh-local")break;
+    await new Promise(resolve=>setTimeout(resolve,200));
+   }while(Date.now()<deadline);
+   if(!(initial?.snapshot?.revision===0&&initial?.admission?.kind==="fresh-local")){
+    report.firstUseDiagnostic=await fresh.evaluate(async()=>{
+     const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");
+     const observed=await runtime.inspectGuestAuthority(indexedDB);
+     return {status:observed?.status,reason:observed?.reason??null,admission:!!(await runtime.inspectAdmissionFixture(indexedDB)),heading:document.querySelector("#screen h1")?.textContent,dbNames:(await indexedDB.databases()).map(d=>d.name)};
+    });
+    console.log("BFIT_FIRST_USE_DIAGNOSTIC",JSON.stringify(report.firstUseDiagnostic));
+    assert.fail("Fresh guest authority failed to become ready");
+   }
    assert.equal(initial.snapshot.revision,0,"First-use UI must initialize a fresh destination");
    const incoming=new Map(before.rows),existing=new Map(initial.snapshot.rows);
    assert.ok([...existing].every(([key,value])=>!incoming.has(key)||incoming.get(key)===value),"Fresh starting rows must not conflict with the synthetic source");
@@ -374,6 +394,7 @@ try{
    console.log("BFIT_FIRST_USE_RESTORE_PASS",JSON.stringify(report.firstUseRestore));
   }finally{await freshContext.close();}
  }
+ assert.equal(await seal(),expectedSeal,"Production changed during restoration test");
  report.stage="complete";
  report.passed=true;
 }finally{
