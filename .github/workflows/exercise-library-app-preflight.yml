@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/check-exercise-library-app-package.py'
+      - 'scripts/build-exercise-library-app-candidate.mjs'
+      - 'scripts/exercise-library-app-browser-test.mjs'
       - '.github/workflows/exercise-library-app-preflight.yml'
       - 'exercise-library/**'
 permissions:
@@ -11,14 +13,27 @@ permissions:
 jobs:
   inspect-sealed-guest-library:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Inspect exact existing sealed guest package
-        run: python3 scripts/check-exercise-library-app-package.py
+        run: python3 scripts/check-exercise-library-app-package.py --stage-private-candidate
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned browser tools
+        run: |
+          cp .github/qa-locks/app/package.json .github/qa-locks/app/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Build and test ephemeral private app integration
+        run: |
+          node scripts/build-exercise-library-app-candidate.mjs
+          node scripts/exercise-library-app-browser-test.mjs
       - name: Retain preflight evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

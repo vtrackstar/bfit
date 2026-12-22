@@ -1,0 +1,99 @@
+// Actual assembled guest app on a loopback worker; fictional training records.
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync as read,mkdirSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {createServer} from "node:http";
+import {chromium} from "playwright";
+import {mobileManager} from "../technical/mobile-offline/mobile-installation-adapter.mjs";
+assert.equal(process.env.CI,"true");
+const dir=join(process.env.RUNNER_TEMP,"bfit-library-private-candidate");
+const meta=JSON.parse(read(join(dir,"review.json"))),raw=read(join(dir,"app/package-inventory.json"));
+const hash=b=>createHash("sha256").update(b).digest("hex");
+assert.equal(hash(raw),meta.candidateSeal);assert.equal(meta.deploy,false);assert.equal(meta.releaseAdmission,false);
+const files=new Map(JSON.parse(raw).entries.map(e=>{const b=read(join(dir,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
+const base=meta.basePath;let disconnected=false;const served=[];
+const mime=p=>p.endsWith(".html")?"text/html; charset=utf-8":/\.m?js$/.test(p)?"text/javascript":p.endsWith(".css")?"text/css":p.endsWith(".json")?"application/json":p.endsWith(".svg")?"image/svg+xml":p.endsWith(".png")?"image/png":p.endsWith(".webmanifest")?"application/manifest+json":"application/octet-stream";
+const server=createServer((req,res)=>{if(disconnected){req.socket.destroy();return;}const u=new URL(req.url,"http://127.0.0.1"),p=u.pathname.slice(base.length);const b=req.method==="GET"&&u.pathname.startsWith(base)&&!u.search?files.get(p):null;served.push(p);res.writeHead(b?200:404,{"Content-Type":mime(p),"Cache-Control":"no-store"});res.end(b||"Not found");});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port;
+for(const [p,b] of files)if(/\.m?js$/.test(p)&&!["install-worker.js","install/download.mjs"].includes(p)){const s=b.toString(),t=s.replaceAll(meta.origin,origin);if(t!==s)files.set(p,Buffer.from(t));}
+const entries=meta.cohort.entries.map(e=>{const b=files.get(e.path);return {path:e.path,bytes:b.length,sha256:hash(b)};});
+const cohort={entries,id:hash(JSON.stringify(entries)),bytes:entries.reduce((a,e)=>a+e.bytes,0),releaseAdmission:false};
+assert(cohort.bytes<=5000000);
+for(const [p,b] of mobileManager({origin,cohort,loopback:true}))files.set(p,b);
+const out="artifacts/exercise-library-app-preflight",checks=[],errors=[];
+mkdirSync(out,{recursive:true});
+const ck=(v,name)=>{assert(v,name);checks.push(name);console.log("BFIT_LIBRARY_APP_PASS "+name);};
+const browser=await chromium.launch();
+try{
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",timezoneId:"America/New_York",reducedMotion:"reduce"});
+ await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+ context.on("page",p=>p.on("pageerror",e=>errors.push(e.message)));
+ let p=await context.newPage();p.setDefaultTimeout(20000);
+ const goto=path=>p.goto(origin+base+path);
+ const btn=name=>p.getByRole("button",{name,exact:true});
+ const readSnapshot=()=>p.evaluate(async()=>{const a=await import("/bfit/app/runtime/common-transaction.fixture.mjs");return a.inspectFixture(indexedDB);});
+ const routine=()=>p.locator("#bfit-routine-transaction-status").filter({hasText:"Records checked and saved on this device."}).waitFor();
+ async function follow(name){
+  const link=p.getByRole("link",{name,exact:true});
+  await link.waitFor();
+  const target=await link.getAttribute("target");
+  if(target==="_blank"){const old=p;const popup=old.waitForEvent("popup");await link.click();p=await popup;await p.waitForLoadState("domcontentloaded");await old.close();}
+  else {await link.click();await p.waitForLoadState("domcontentloaded");}
+ }
+ async function libraryJourney(width,offline){
+  await p.setViewportSize({width,height:844});
+  await goto("app/index.html#more");await btn("More").click();
+  await follow("Find an exercise");
+  ck(new URL(p.url()).pathname===base+"exercise-library/index.html","direct exercise lookup from More "+width+" offline="+offline);
+  await p.locator("#search").waitFor();
+  await p.waitForFunction(()=>/Exercise list checked|Live updates are unavailable/.test(document.querySelector("#feed-status").textContent));
+  ck(await p.locator("#cards article").count()===263,"263 available, withheld excluded");
+  await p.locator("#level").selectOption("Beginner");
+  await p.locator("#search").fill("wall push-up");
+  const card=p.locator("#BFIT-00152");await card.waitFor({state:"visible"});
+  const labels=await card.locator(":scope > .section strong").allTextContents();
+  ck(labels.includes("Starting level")&&labels.includes("Required equipment")&&labels.includes("Before you start")&&labels.includes("Safety")&&labels.includes("How to do it")&&labels.indexOf("Safety")<labels.indexOf("How to do it"),"readiness and safe setup before movement");
+  ck(await card.locator("details.more").getAttribute("open")===null,"technical details initially collapsed");
+  await card.locator("details.more summary").click();ck(await card.getByText("Primary muscles",{exact:true}).isVisible(),"optional technical detail");
+  await card.locator("details.more summary").click();
+  ck(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"library fits viewport "+width);
+  await p.locator("#reset").click();
+  await p.evaluate(()=>location.hash="BFIT-99999");await p.locator("#route-status").waitFor({state:"visible"});
+  ck(/not available in the current catalog/i.test(await p.locator("#route-status").innerText()),"missing exercise recovery");
+  await p.evaluate(()=>location.hash="BFIT-00265");const withheld=p.locator("#BFIT-00265");await withheld.waitFor();
+  ck(await withheld.getAttribute("data-publication-status")==="withheld","withheld direct reference retains warning");
+  await p.locator("#reset").click();
+  const count=await p.evaluate(async()=>{const response=await fetch(new URL("catalog.json",location.href),{cache:"no-store"});return response.ok?(await response.json()).entries.length:0;});
+  ck(count===264,"same-origin catalog accessible "+(offline?"offline":"online"));
+  await follow("Back to BFit App");await btn("More").waitFor();
+  ck(new URL(p.url()).pathname===base+"app/index.html","return to actual app");
+  await btn("More").click();await btn("Open learning resources").click();
+  await p.getByRole("link",{name:"Find an exercise",exact:true}).waitFor();
+  ck(await p.getByRole("link",{name:"Find an exercise",exact:true}).isVisible(),"exercise lookup also available from Learn");
+  await btn("Train").click();
+  ck(JSON.stringify((await readSnapshot()).snapshot)===JSON.stringify(saved),"library journey does not mutate existing records");
+ }
+ await goto("app/index.html#today");
+ await btn("Start saving workouts on this device").click();
+ await goto("guides/build-your-glutes/index.html");await routine();
+ await p.locator("#week").selectOption("4");await routine();
+ await p.locator("#day").selectOption("B");await routine();
+ await p.locator("#note").fill("Fictional exercise library review record");await p.locator("#note").blur();await routine();
+ const saved=(await readSnapshot()).snapshot;
+ ck(saved.rows.some(([k,v])=>k==="bfit-glutes-v1"&&v.includes("Fictional exercise library review record")),"nonempty fictional record before lookup");
+ await libraryJourney(320,false);await libraryJourney(390,false);
+ await goto("app/index.html#more");await btn("More").click();await follow("Manage training downloads");
+ await btn("Download training").click();await p.getByRole("status").filter({hasText:"Saved download verified."}).waitFor({timeout:90000});
+ await follow("Open BFit training");await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ ck(await p.evaluate(()=>navigator.serviceWorker.controller.scriptURL===location.origin+"/bfit/app/install-worker.js"),"existing worker controls app");
+ disconnected=true;await context.setOffline(true);const mark=served.length;
+ await libraryJourney(390,true);
+ ck(served.length===mark,"zero server requests while disconnected");
+ await context.setOffline(false);disconnected=false;
+ await goto("app/index.html#today");
+ ck(JSON.stringify((await readSnapshot()).snapshot)===JSON.stringify(saved),"reconnect preserves exact records");
+ ck(errors.length===0,"no browser script errors");
+ await context.close();
+}finally{disconnected=false;await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));writeFileSync(out+"/private-app-browser-report.json",JSON.stringify({checks,errors,candidateSeal:meta.candidateSeal,loopbackCohort:cohort.id,scope:"ephemeral private Chromium loopback; not physical-device or production admission",releaseAdmission:false},null,2));}
+console.log("BFIT_LIBRARY_APP_DONE "+JSON.stringify({checks:checks.length,releaseAdmission:false}));

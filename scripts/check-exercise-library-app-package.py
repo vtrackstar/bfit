@@ -7,6 +7,8 @@ import concurrent.futures
 import importlib.util
 import json
 import pathlib
+import os
+import sys
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -126,3 +128,17 @@ report = {
 (out / "report.json").write_text(json.dumps(report, indent=2)+"\n")
 print(json.dumps(report, indent=2))
 print("BFIT_LIBRARY_PACKAGE_PREFLIGHT_PASS read-only verification only; release review remains required; no deployment")
+
+# Ephemeral CI fixture only. Never add the captured or assembled package to
+# repository contents or upload it as an artifact.
+if sys.argv[1:] == ["--stage-private-candidate"]:
+    assert os.environ.get("CI") == "true" and os.environ.get("RUNNER_TEMP")
+    assert observed_seal == observed_pin and baseline_status.endswith("review_required")
+    parent = pathlib.Path(os.environ["RUNNER_TEMP"]) / "bfit-library-verified-parent"
+    parent.mkdir(exist_ok=False)
+    for path, body in {**verified, baseline.INVENTORY: raw}.items():
+        dest = parent / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(body)
+else:
+    assert not sys.argv[1:]
