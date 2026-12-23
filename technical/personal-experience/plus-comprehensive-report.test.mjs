@@ -4,6 +4,7 @@ import {buildComprehensiveReport} from "./plus-comprehensive-report.mjs";
 import {renderComprehensivePdf} from "./plus-report-pdf.mjs";
 import {renderComprehensiveXlsx} from "./plus-report-xlsx.mjs";
 import {buildReportEducation,SECTION_GUIDE} from "./plus-report-education.mjs";
+import {buildHistoricalCharts} from "./plus-report-charts.mjs";
 const catalog={entries:[{id:"BFIT-00001",movement_pattern:"Squat; bilateral hip and knee extension"}]};
 const training=(start,end,load)=>({status:"ready",completed:10,partial:2,active:1,dates:[start,end],nativeSets:22,typedResults:8,skipped:2,unmeasured:1,coverage:{matched:22},typedMuscleCoverage:{matched:4},muscles:[{name:"Quadriceps",sets:22}],secondaryMuscles:[{name:"Glutes",sets:12}],programs:[{id:"internal-private-id",name:"Strength and speed",completed:10,partial:2,active:1}],exercises:[{name:"Goblet squat",reference:"BFIT-00001",match:"matched",sets:22,reps:132,last:{recordedAt:end+"T10:00:00Z"},loads:[{unit:"lb",basis:"combined",side:"total",sets:22,highest:load,volume:load*132,bestByReps:[{reps:6,load,date:end}],series:[{reps:6,points:[{date:start,load:load-5},{date:end,load}]}]}]}],typed:[{date:end,name:"Sprint",measure:"distance-and-time",values:[{label:"distance",value:30,unit:"m"},{label:"time",value:4.2,unit:"s"}],source:{attempt:"internal-private-id"}}],comparableResults:[{name:"Sprint",program:"Strength and speed",distance:30,distanceUnit:"m",time:4.2,timeUnit:"s",date:end,count:4}],comparableHeights:[{name:"CMJ",program:"Strength and speed",height:50,unit:"cm",date:end,count:3}]});
 const food=(start)=>({status:"ready",overview:{days:30,loggedDays:12,confirmedDays:10,entryCount:30,confirmedMetrics:{kcal:{days:8,average:2100},protein_g:{days:9,average:130}}},days:[{date:start,entries:3,confirmed:true,summary:{nutrients:{kcal:{total:2100},protein_g:{total:130},carbs_g:{total:null,knownSubtotal:50}}}}],habits:{done:5,skip:1,"not-recorded":12}});
@@ -23,6 +24,22 @@ assert.equal(get("Training summary").rows.find(row=>row[0]==="Completed")[1],10)
 assert.equal(buildComprehensiveReport({...args,derive:()=>({...current,revision:9})}).status,"unavailable");
 const sparse=buildComprehensiveReport({...args,derive:(_o,_c,d)=>({...d===current.end?current:prior,training:{status:"missing"},nutrition:{status:"missing"}})});
 assert.equal(sparse.status,"ready");assert.equal(sparse.tables.find(t=>t.name==="Strength comparison").rows.length,0);assert.equal(sparse.highlights[0][1],"Unavailable");assert.equal(sparse.tables.find(t=>t.name==="Activity calendar").rows[0][1],"Unavailable");
+const history=r.charts.find(c=>c.section==="Strength history");
+assert.deepEqual(history.points,[{date:"2026-12-01",value:55},{date:"2026-12-30",value:60}]);
+assert.equal(history.unit,"lb");assert.equal(history.context,"combined / total");assert.equal(r.charts.filter(c=>c.section==="Nutrition daily").length,0);
+assert.equal(r.charts.filter(c=>c.section==="Muscle coverage").length,2);assert.equal(sparse.charts.length,0);
+const duplicate=structuredClone(current);duplicate.training.exercises.push(structuredClone(duplicate.training.exercises[0]));
+assert.equal(buildHistoricalCharts(duplicate,r.tables).charts.filter(c=>c.section==="Strength history").length,0);
+const mixed=structuredClone(current);mixed.training.exercises[0].loads.push({...structuredClone(mixed.training.exercises[0].loads[0]),unit:"kg"});
+assert.deepEqual(buildHistoricalCharts(mixed,r.tables).charts.filter(c=>c.section==="Strength history").map(c=>c.unit),["lb","kg"]);
+const invalid=structuredClone(current);invalid.training.exercises[0].loads[0].series[0].points[1].date="2026-12-01";
+assert.equal(buildHistoricalCharts(invalid,r.tables).charts.filter(c=>c.section==="Strength history").length,0);
+const rich=structuredClone(r.tables),diary=rich.find(t=>t.name==="Nutrition daily");diary.rows.push(["2026-12-07",2,"Yes",1900,120,"Not available",65,20,1400],["2026-12-15",2,"No",2400,150,250,70,30,1700]);
+const charts=buildHistoricalCharts(current,rich).charts;
+assert.deepEqual(charts.find(c=>c.title==="Recorded protein").points,[{date:"2026-12-01",value:130},{date:"2026-12-07",value:120}]);
+assert(!charts.some(c=>c.title==="Recorded carbohydrate"));
+assert(!JSON.stringify(charts).includes("BFIT-00001"));
+console.log("Historical chart coverage: true dates, identity separation, duplicate refusal, nutrition missing/unfinished days, roles and sparse data passed");
 const education=buildReportEducation(r),sparseEducation=buildReportEducation(sparse);
 assert.equal(Object.keys(SECTION_GUIDE).length,15);assert.equal(education.sections.length,15);
 for(const s of education.sections)assert(s.definition&&s.why&&s.limit&&s.interpretation);
@@ -42,7 +59,7 @@ console.log("Shared report education: exact-value explanations, unknown coverage
 mkdirSync("artifacts/plus-report-candidate",{recursive:true});
 for(const [name,report] of [["comprehensive",r],["comprehensive-sparse",sparse]]){
  const pdf=renderComprehensivePdf(report),xlsx=renderComprehensiveXlsx(report);
- assert.equal(new TextDecoder().decode(pdf.subarray(0,5)),"%PDF-");assert(new TextDecoder().decode(pdf).includes("Professional coach analysis"));assert(new TextDecoder().decode(pdf).includes("What it measures"));assert(new TextDecoder().decode(xlsx).includes("Your recorded result"));assert.equal(new DataView(xlsx.buffer).getUint32(0,true),0x04034b50);assert.deepEqual(pdf,renderComprehensivePdf(report));assert.deepEqual(xlsx,renderComprehensiveXlsx(report));
+ assert.equal(new TextDecoder().decode(pdf.subarray(0,5)),"%PDF-");assert(new TextDecoder().decode(pdf).includes("Professional coach analysis"));assert(new TextDecoder().decode(pdf).includes("What it measures"));if(name==="comprehensive"){assert(new TextDecoder().decode(pdf).includes("First recorded: 55 lb"));assert(new TextDecoder().decode(pdf).includes("Primary muscle coverage"));}assert(new TextDecoder().decode(xlsx).includes("Your recorded result"));assert.equal(new DataView(xlsx.buffer).getUint32(0,true),0x04034b50);assert.deepEqual(pdf,renderComprehensivePdf(report));assert.deepEqual(xlsx,renderComprehensiveXlsx(report));
  writeFileSync("artifacts/plus-report-candidate/"+name+".pdf",pdf);writeFileSync("artifacts/plus-report-candidate/"+name+".xlsx",xlsx);
 }
 console.log("Comprehensive report: 15 sections, 17 workbook sheets, calendar, actual-field coverage, unknown-value and sparse cases passed");
