@@ -22,8 +22,8 @@ jobs:
       - name: Download exact independently qualified Personal parent
         uses: actions/download-artifact@v4
         with:
-          name: bfit-personal-core-ui-package
-          run-id: 50941671434
+          name: nutrition-verified-historical-parent
+          run-id: 51255100086
           github-token: ${{ github.token }}
           path: parent-package
       - name: Reconcile only four Nutrition files and reseal offline inventory
