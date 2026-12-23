@@ -1,3 +1,4 @@
+import {createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,timerPreferences} from "../shared/workout-import/personal-interval-timer.mjs";
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
@@ -39,7 +40,11 @@ let manualSaving=false;
 let current=null;
 let runnerAnnouncement=null;
 let restTimerInterval=null;
-let activeRestEndsAt=null;
+let activeRestTimer=null;
+let restPreferences=timerPreferences();
+let timerAudio=null,wakeLock=null,wakeRequest=0;
+const timerActive=()=>activeRestTimer&&["running","paused"].includes(activeRestTimer.status);
+const restRemaining=()=>timerActive()?timerRemaining(activeRestTimer,Date.now()):null;
 let pendingEngineRecoverySeconds=null;
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
 function restDurationSeconds(rest){
@@ -53,9 +58,52 @@ function restDurationSeconds(rest){
 function formatClock(seconds){
   return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
 }
-function stopRestTimer(){
+function releaseWakeLock(){
+  ++wakeRequest;
+  if(wakeLock){const old=wakeLock;wakeLock=null;void old.release().catch(()=>{});}
+}
+async function syncWakeLock(){
+  if(!restPreferences.keepAwake||activeRestTimer?.status!=="running"||document.hidden||!navigator.wakeLock?.request){releaseWakeLock();return;}
+  if(wakeLock&&!wakeLock.released)return;
+  const request=++wakeRequest;
+  try{
+    const lock=await navigator.wakeLock.request("screen");
+    if(request!==wakeRequest||!restPreferences.keepAwake||activeRestTimer?.status!=="running"||document.hidden){await lock.release();return;}
+    wakeLock=lock;lock.addEventListener("release",()=>{if(wakeLock===lock)wakeLock=null;});
+  }catch{if(request===wakeRequest)status("Screen wake lock unavailable. Keep the workout open for timer alerts.");}
+}
+async function enableTimerAudio(){
+  try{
+    const Context=window.AudioContext??window.webkitAudioContext;
+    if(!Context)return false;
+    timerAudio??=new Context();
+    if(timerAudio.state!=="running")await timerAudio.resume();
+    return timerAudio.state==="running";
+  }catch{return false;}
+}
+function playTimerCue(cue,{preview=false}={}){
+  if(document.hidden)return;
+  if(restPreferences.sound&&timerAudio?.state==="running"){
+    try{
+      const audio=timerAudio,osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+      osc.type="sine";osc.frequency.value=cue.type==="finish"?1047:cue.type==="halfway"?660:880;
+      const amplitude={quiet:0.07,normal:0.17,high:0.32}[restPreferences.volume];
+      gain.gain.setValueAtTime(0.001,t);gain.gain.exponentialRampToValueAtTime(amplitude,t+0.015);gain.gain.exponentialRampToValueAtTime(0.001,t+0.19);
+      osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+0.2);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    }catch{/* Visual countdown remains available. */}
+  }
+  if(restPreferences.vibration&&typeof navigator.vibrate==="function"&&!preview){
+    try{navigator.vibrate(cue.type==="finish"?[120,80,120]:70);}catch{/* unsupported */}
+  }
+}
+function clearRestClock(){
   if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
-  activeRestEndsAt=null;
+  activeRestTimer=null;releaseWakeLock();
+  if(typeof navigator.vibrate==="function")try{navigator.vibrate(0);}catch{}
+}
+function stopRestTimer(){
+  clearRestClock();
   pendingEngineRecoverySeconds=null;
 }
 function leaveWorkout(){
@@ -64,33 +112,71 @@ function leaveWorkout(){
   runner.classList.add("hidden");
   void loadLibrary();
 }
+function updateRestDisplay(finished=false){
+  const active=!!timerActive(),paused=activeRestTimer?.status==="paused";
+  const display=runner.querySelector("#rest-countdown"),start=runner.querySelector("#start-rest-timer"),skip=runner.querySelector("#skip-rest-timer");
+  if(display&&(active||finished))display.textContent=formatClock(active?restRemaining():0);
+  if(start&&(active||finished))start.textContent=active?"Restart rest timer":"Start rest again";
+  if(skip)skip.disabled=!active;
+  const pause=runner.querySelector("#pause-rest-timer");if(pause){pause.disabled=!active;pause.textContent=paused?"Resume":"Pause";}
+  for(const id of ["#subtract-rest-timer","#add-rest-timer"]){const control=runner.querySelector(id);if(control)control.disabled=!active;}
+}
+function tickRestClock(){
+  if(!timerActive())return;
+  const next=tickIntervalTimer(activeRestTimer,Date.now(),{audible:!document.hidden});
+  activeRestTimer=next.state;next.cues.forEach(cue=>playTimerCue(cue));
+  if(activeRestTimer.status==="finished"){
+    clearRestClock();updateRestDisplay(true);status("Rest complete. Get ready for your next set.");
+  }else updateRestDisplay();
+}
 function startRestTimer(seconds){
   const activeState=current?.engineRun?.state??current?.state;
-  if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
-  if(restTimerInterval!==null)clearInterval(restTimerInterval);
-  activeRestEndsAt=Date.now()+seconds*1000;
-  const update=()=>{
-    const remaining=Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000));
-    const display=runner.querySelector("#rest-countdown");
-    const start=runner.querySelector("#start-rest-timer");
-    const skip=runner.querySelector("#skip-rest-timer");
-    if(display)display.textContent=formatClock(remaining);
-    if(remaining===0){
-      clearInterval(restTimerInterval);
-      restTimerInterval=null;activeRestEndsAt=null;
-      if(start)start.textContent="Start rest again";
-      if(skip)skip.disabled=true;
-      status("Rest complete. Get ready for your next set.");
-    }
-  };
-  const start=runner.querySelector("#start-rest-timer");
-  const skip=runner.querySelector("#skip-rest-timer");
-  if(!runner.querySelector("#rest-countdown")||!start||!skip){activeRestEndsAt=null;return;}
-  start.textContent="Restart rest timer";
-  skip.disabled=false;
-  update();
-  restTimerInterval=setInterval(update,250);
+  if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1||seconds>7200||!runner.querySelector("#rest-countdown"))return;
+  clearRestClock();
+  activeRestTimer=createIntervalTimer([{label:"Recovery",seconds,kind:"rest"}],Date.now(),{mode:"rest",preferences:restPreferences});
+  updateRestDisplay();restTimerInterval=setInterval(tickRestClock,250);void syncWakeLock();
 }
+function changeRestClock(action){
+  if(!timerActive())return;
+  const next=controlIntervalTimer(activeRestTimer,action,Date.now());activeRestTimer=next.state;
+  if(!timerActive()){clearRestClock();updateRestDisplay(true);return;}
+  updateRestDisplay();void syncWakeLock();
+}
+function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
+  const timer=el("section","","rest-timer");
+  timer.append(el("strong",typed?"Recovery timer":"Rest timer"));
+  const display=el("output",formatClock(restRemaining()??seconds),"rest-countdown");
+  display.id="rest-countdown";display.setAttribute("aria-label","Rest time remaining");display.setAttribute("aria-live","off");timer.append(display);
+  const controls=el("div","","rest-timer-controls");
+  const start=button(timerActive()?"Restart rest timer":typed?"Start recovery timer":"Start rest timer",()=>{if(restPreferences.sound)void enableTimerAudio();startRestTimer(prescribed??seconds);},true);start.id="start-rest-timer";
+  const skip=button(typed?"Skip recovery":"Skip rest",()=>{
+    clearRestClock();updateRestDisplay(true);
+    const first=runner.querySelector("#actual-reps")??runner.querySelector("#engine-actual-value")??runner.querySelector("#engine-actual-distance")??runner.querySelector("#engine-actual-time");
+    if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
+    status(typed?"Recovery skipped. Continue when ready.":"Rest skipped. Continue when ready.");
+  },true);skip.id="skip-rest-timer";skip.disabled=!timerActive();
+  const pause=button(activeRestTimer?.status==="paused"?"Resume":"Pause",()=>{if(restPreferences.sound)void enableTimerAudio();changeRestClock(activeRestTimer?.status==="paused"?"resume":"pause");},true);pause.id="pause-rest-timer";
+  const minus=button("−15 seconds",()=>changeRestClock("subtract15"),true);minus.id="subtract-rest-timer";
+  const plus=button("+15 seconds",()=>changeRestClock("add15"),true);plus.id="add-rest-timer";
+  for(const control of [pause,minus,plus])control.disabled=!timerActive();
+  controls.append(start,skip,pause,minus,plus);timer.append(controls);
+  const settings=el("details","","rest-timer-settings");settings.append(el("summary","Timer preferences"));
+  const note=el("p","These preferences apply until you reload this page. Keep the app open for alerts. Device volume and browser restrictions apply; locked-screen alerts are not guaranteed.","muted");
+  const update=(key,value)=>{restPreferences=timerPreferences({...restPreferences,[key]:value});if(activeRestTimer)activeRestTimer={...activeRestTimer,preferences:restPreferences};};
+  for(const [key,label] of [["sound","Sound alerts"],["vibration","Vibrate (supported devices)"],["halfway","Halfway beep"],["finalCountdown","Final 3-second countdown"],["autoStart","Start recovery automatically after saving"],["keepAwake","Keep screen awake (supported devices)"]]){
+    const wrap=el("label","","timer-option"),input=el("input");input.type="checkbox";input.checked=restPreferences[key];
+    if(key==="vibration"&&typeof navigator.vibrate!=="function"||key==="keepAwake"&&!navigator.wakeLock?.request){input.checked=false;input.disabled=true;}
+    input.addEventListener("change",()=>{update(key,input.checked);if(key==="sound"&&input.checked)void enableTimerAudio().then(ok=>{if(!ok)note.textContent="Audio unavailable until enabled by a supported browser interaction. The visual timer still works.";});if(key==="keepAwake")void syncWakeLock();});
+    wrap.append(input,document.createTextNode(label));settings.append(wrap);
+  }
+  const volumeLabel=el("label","Alert volume"),volume=el("select");
+  volume.setAttribute("aria-label","Alert volume");
+  for(const value of ["quiet","normal","high"]){const option=el("option",value);option.value=value;volume.append(option);}
+  volume.value=restPreferences.volume;volume.addEventListener("change",()=>update("volume",volume.value));volumeLabel.append(volume);settings.append(volumeLabel);
+  settings.append(button("Preview sound",async()=>{if(!restPreferences.sound){note.textContent="Enable Sound alerts before previewing.";return;}if(await enableTimerAudio())playTimerCue({type:"finish"},{preview:true});else note.textContent="Audio is unavailable. Visual alerts remain available.";},true),note);timer.append(settings);return timer;
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseWakeLock();else{if(timerActive()){const next=tickIntervalTimer(activeRestTimer,Date.now(),{audible:false});activeRestTimer=next.state;if(!timerActive()){clearRestClock();updateRestDisplay(true);status("Recovery completed while away.");}else updateRestDisplay();}void syncWakeLock();}});
+window.addEventListener("pagehide",()=>clearRestClock());
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
@@ -1174,29 +1260,8 @@ function renderEngineRunner(){
     panel.append(next);
   }
   const prescribedRestSeconds=restDurationSeconds(item.rest);
-  const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):(pendingEngineRecoverySeconds??prescribedRestSeconds);
-  if(displayedRestSeconds!==null){
-    const timer=el("section","","rest-timer");
-    timer.append(el("strong","Recovery timer"));
-    const display=el("output",formatClock(displayedRestSeconds),"rest-countdown");
-    display.id="rest-countdown";display.setAttribute("aria-label","Recovery time remaining");display.setAttribute("aria-live","off");
-    timer.append(display);
-    const controls=el("div","","rest-timer-controls");
-    const start=button(activeRestEndsAt!==null?"Restart recovery timer":"Start recovery timer",()=>startRestTimer(prescribedRestSeconds??displayedRestSeconds),true);start.id="start-rest-timer";
-    const skip=button("Skip recovery",()=>{
-      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
-      activeRestEndsAt=null;
-      const output=runner.querySelector("#rest-countdown"),startButton=runner.querySelector("#start-rest-timer"),skipButton=runner.querySelector("#skip-rest-timer");
-      if(output)output.textContent="0:00";
-      if(startButton)startButton.textContent="Start recovery again";
-      if(skipButton)skipButton.disabled=true;
-      const first=runner.querySelector("#engine-actual-value")??runner.querySelector("#engine-actual-distance")??runner.querySelector("#engine-actual-time");
-      if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
-      status("Recovery skipped. Continue when ready.");
-    },true);
-    skip.id="skip-rest-timer";skip.disabled=activeRestEndsAt===null;
-    controls.append(start,skip);timer.append(controls);panel.append(timer);
-  }
+  const displayedRestSeconds=restRemaining()??pendingEngineRecoverySeconds??prescribedRestSeconds;
+  if(displayedRestSeconds!==null)panel.append(createRestTimerPanel(displayedRestSeconds,{typed:true,prescribed:prescribedRestSeconds}));
   const fields={};
   const addNumber=(key,label,target=null,unit=null)=>{
     const wrap=el("label",label+(unit?" ("+unit+")":""));
@@ -1243,11 +1308,12 @@ function renderEngineRunner(){
     save.disabled=true;save.textContent="Saving result…";
     try{
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
+      clearRestClock();
       pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
       renderRunner();
       focusRunnerNextControl();
       const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
-      if(recoveryToStart!==null)startRestTimer(recoveryToStart);
+      if(restPreferences.autoStart&&recoveryToStart!==null)startRestTimer(recoveryToStart);
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout completed and saved to Personal history.":"Typed result saved to Personal history.");
@@ -1294,7 +1360,7 @@ function announceRunnerStep(movementName,target){
   runnerAnnouncement.textContent=movementName?movementName+(target?". "+target:""):String(target??"Workout session updated.");
 }
 function renderRunner(){
-  if(restTimerInterval!==null&&!(current?.engineRun&&current.engineRun.state.status==="active")){clearInterval(restTimerInterval);restTimerInterval=null;activeRestEndsAt=null;}
+  if(timerActive()&&(current?.engineRun?.state??current?.state)?.status!=="active")clearRestClock();
   runner.replaceChildren();
   runnerAnnouncement=null;
   if(!current){runner.classList.add("hidden");return;}
@@ -1421,36 +1487,8 @@ function renderRunner(){
   }
   if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
   const prescribedRestSeconds=restDurationSeconds(target.rest);
-  if(prescribedRestSeconds!==null){
-    const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):prescribedRestSeconds;
-    const timer=el("div","","rest-timer");
-    timer.append(el("strong","Rest timer"));
-    timer.append(el("output",formatClock(displayedRestSeconds),"rest-countdown"));
-    timer.lastChild.id="rest-countdown";
-    timer.lastChild.setAttribute("aria-label","Rest time remaining");
-    timer.lastChild.setAttribute("aria-live","off");
-    const controls=el("div","","rest-timer-controls");
-    const startTimer=button(activeRestEndsAt!==null?"Restart rest timer":"Start rest timer",()=>startRestTimer(prescribedRestSeconds),true);
-    startTimer.id="start-rest-timer";
-    const skipTimer=button("Skip rest",()=>{
-      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
-      activeRestEndsAt=null;
-      const display=runner.querySelector("#rest-countdown");
-      const start=runner.querySelector("#start-rest-timer");
-      const skip=runner.querySelector("#skip-rest-timer");
-      if(display)display.textContent="0:00";
-      if(start)start.textContent="Start rest again";
-      if(skip)skip.disabled=true;
-      const reps=runner.querySelector("#actual-reps");
-      if(reps){try{reps.focus({preventScroll:true});}catch{reps.focus();}}
-      status("Rest skipped. Continue when ready.");
-    },true);
-    skipTimer.id="skip-rest-timer";
-    skipTimer.disabled=activeRestEndsAt===null;
-    controls.append(startTimer,skipTimer);
-    timer.append(controls);
-    panel.append(timer);
-  }
+  const displayedRestSeconds=restRemaining()??prescribedRestSeconds;
+  if(displayedRestSeconds!==null)panel.append(createRestTimerPanel(displayedRestSeconds,{prescribed:prescribedRestSeconds}));
   if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
   const repsLabel=el("label","Reps completed");
   const reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
@@ -1490,7 +1528,7 @@ function renderRunner(){
       status("Saving set to this device…");
       const saved=await persistState(next);
       if(saved)focusRunnerNextControl();
-      if(saved&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);
+      if(saved){clearRestClock();if(restPreferences.autoStart&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);else updateRestDisplay();}
     }catch(error){status(String(error?.message??error));}
     finally{
       if(save.isConnected){save.disabled=false;save.textContent="Save set";}
