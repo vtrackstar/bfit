@@ -102,3 +102,10 @@
  html[data-bfit-launch="local-first"] nav[data-athlete-primary] button[data-tab]>svg{display:block;width:20px;height:20px;flex-shrink:0}
  html[data-bfit-launch="local-first"] nav[data-athlete-primary] button[data-tab][aria-current="page"]{background:var(--bfit-card-raised,#253b33);color:var(--bfit-action,#a7e3aa);border-color:transparent;font-weight:750}
 }
+
+/* Quiet tab-scoped welcome preference; never a competing primary action. */
+html[data-bfit-launch="local-first"] #screen .bfit-entry-preference{border:0;background:transparent;box-shadow:none;margin:0;padding:0 0 8px}
+html[data-bfit-launch="local-first"] #screen .bfit-entry-preference summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.85rem;color:var(--muted,var(--text));font-weight:500}
+html[data-bfit-launch="local-first"] #screen .bfit-entry-preference label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.9rem}
+html[data-bfit-launch="local-first"] #screen .bfit-entry-preference input{width:20px;height:20px;flex:none}
+html[data-bfit-launch="local-first"] #screen .bfit-entry-preference p{font-size:.82rem;margin:4px 0;color:var(--muted,var(--text))}
