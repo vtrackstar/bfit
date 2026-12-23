@@ -1,6 +1,7 @@
 // Disposable real Auth + actual restricted state and control connections.
 // No synthetic BFIT account, no browser-facing route, no live driver or secrets.
 import assert from "node:assert/strict";
+import {qualifyInitialHistoryInventory} from "./real-initial-history-inventory.test.mjs";
 import {qualifyConsentTransaction} from "./real-consent-transaction.test.mjs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -22,7 +23,7 @@ function sql(q){return execFileSync("psql",["-X","-U","postgres","-Atq","-v","ON
 const req=(path,{cookie,body}={})=>new Request(base+path,{method:"POST",headers:{origin,"sec-fetch-site":"same-origin",...(cookie?{cookie}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
 export async function qualifyRealConnected({account,subject,otherSubject,issuer,publishableKey,fetcher,beginEmail,revokeProvider}){
  assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
- for(const file of ["connected-hosted-state.fixture.sql","browser-fence.candidate.sql","control-confirmation-fence.candidate.sql"])execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/"+file],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ for(const file of ["connected-hosted-state.fixture.sql","browser-fence.candidate.sql","control-confirmation-fence.candidate.sql","initial-history-inventory.fixture.sql"])execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/"+file],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
  const config={enabled:true,browserFenceEnabled:true,atomicBrowserPublication:true,origin,key,flowKey,connectLane:connectRealFixtureLane};
  const state=createConnectedHostedState(config),other=createConnectedHostedState(config),{vault,flows,browserFence,confirmations}=state;
@@ -54,6 +55,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const proof=await verifyProvider(saved.authorization.slice(7));assert(proof);
  const claims=Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,proof.claims[k]])));
  const own=await inspectSession({subject,sessionId:claims.session_id},claims);assert.equal(own?.accountId,account);
+ await qualifyInitialHistoryInventory({issuer,trialApprovalDigest:digest,claims,account,otherSubject,sql});
  assert.equal(await inspectSession({subject:otherSubject,sessionId:claims.session_id},Object.freeze({...claims,sub:otherSubject})),null);
  pass("actual control lane rejects mismatched Auth subject");
  const wrongDigest=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest:"b".repeat(64),connectLane:connectRealFixtureLane});
