@@ -36,9 +36,11 @@ export function createManualSetCustomizationCandidate(input,customizations=[]){
    if(set.rir!=null)detail.effort="RIR "+set.rir;
    details.push(detail);
   }
+  // Each customized set owns its recovery; absent recovery cannot inherit the old default.
+  delete p.rest;
   p.setDetails=details;delete metrics[String(m.sourceRow)];
   const source=session.sourceRows.find(row=>row.sourceRow===m.sourceRow);
-  source.cells.push({column:source.cells.length+1,header:"individual set prescriptions",raw:JSON.stringify(details)});
+  for(let offset=0;offset<details.length;offset+=10)source.cells.push({column:source.cells.length+1,header:"individual sets "+(offset+1)+"–"+Math.min(offset+10,details.length),raw:JSON.stringify(details.slice(offset,offset+10))});
  }
  const engine=createExecutionQueueFromProgramContract(candidate);
  if(engine.status!=="REVIEW_REQUIRED"||!engine.queue)return hold(engine.reason??"Review the typed set prescriptions.");

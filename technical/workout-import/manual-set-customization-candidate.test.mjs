@@ -1,3 +1,4 @@
+import {createManualGroupingCandidate} from "./manual-grouping-candidate.mjs";
 import {createManualSetCustomizationCandidate} from "./manual-set-customization-candidate.mjs";
 import {createPersonalProgramRecord,validatePersonalProgramRecord} from "./personal-records-candidate.mjs";
 import {buildPersonalEngineSessionQueue} from "./personal-engine-runner-candidate.mjs";
@@ -12,5 +13,7 @@ export function manualSetCustomizationTests(){
  check("existing draft unchanged and identity survives typed queue",()=>JSON.stringify(input)===original&&result.queue.items.every(x=>x.sourceDetails.additionalFields.bfitLibrarySelection.id==="BFIT-00025"));
  check("saved record restores identical reviewed set queue",()=>{let i=0;const p=createPersonalProgramRecord(result,{name:input.name,createdAt:"2026-12-22T12:00:00Z",idFactory:()=>"set-test-"+String(++i).padStart(8,"0"),executionMetricBySourceRow:result.executionMetricBySourceRow});const restored=JSON.parse(JSON.stringify(p));validatePersonalProgramRecord(restored);return JSON.stringify(buildPersonalEngineSessionQueue(restored,restored.sessions[0]).items)===JSON.stringify(result.queue.items);});
  check("bad counts, duplicate prescriptions, invalid ranges, units and effort rejected",()=>[sets.slice(1),[{...sets[0],repsRange:[5,8]},...sets.slice(1)],[sets[0],{...sets[1],repsRange:[8,5]},...sets.slice(2)],[{...sets[0],unit:"kg"},...sets.slice(1)],[{...sets[0],restSeconds:-1},...sets.slice(1)],[{...sets[0],rpe:8,rir:2},...sets.slice(1)]].every(s=>create(s).status==="HOLD"));
+ check("unspecified custom recovery does not inherit default",()=>create([{...sets[0],restSeconds:null},...sets.slice(1)]).queue.items[0].rest===null);
+ check("groups and customized sets coexist on distinct exercises; overlap is held",()=>{const mixed={...input,movements:[...input.movements,{name:"Row",metric:"repetitions",sets:2,reps:8},{name:"Push-up",metric:"repetitions",sets:2,reps:8}]};const group={type:"superset",members:[1,2],rounds:2,transitionSeconds:0,roundRestSeconds:90,finalRestSeconds:0};const c=[{movementIndex:0,sets}];const both=createManualGroupingCandidate(mixed,[group],c);return both.status==="REVIEW_REQUIRED"&&both.queue.items.length===8&&both.queue.items[0].sourceSetDetail.setType==="warm-up"&&both.queue.items.slice(4).map(x=>x.movementName).join(",")==="Row,Push-up,Row,Push-up"&&createManualGroupingCandidate(mixed,[{...group,members:[0,1],rounds:4}],c).status==="HOLD";});
  return tests;
 }
