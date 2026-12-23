@@ -5,6 +5,7 @@ import {createInterface} from "node:readline";
 import {randomUUID} from "node:crypto";
 const literal=v=>{
  if(v===null)return "NULL";
+ if(typeof v==="boolean")return v?"TRUE":"FALSE";
  if(typeof v==="number"&&Number.isSafeInteger(v))return String(v);
  if(typeof v==="string"&&v.length<=20000&&!/[\u0000\r\n\\]/.test(v))return "'"+v.replaceAll("'","''")+"'";
  // Nested JSON contains backslashes. Encode fixture strings as hex rather

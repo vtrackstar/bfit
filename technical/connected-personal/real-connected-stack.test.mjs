@@ -1,6 +1,7 @@
 // Disposable real Auth + actual restricted state and control connections.
 // No synthetic BFIT account, no browser-facing route, no live driver or secrets.
 import assert from "node:assert/strict";
+import {reviewPartialDeletionInventory} from "./partial-deletion-inventory.mjs";
 import {qualifyScopedSemanticWriter} from "./real-scoped-semantic-writer.test.mjs";
 import {qualifyScopedInitialWriter} from "./real-scoped-initial-writer.test.mjs";
 import {qualifyMixedInitialWriter} from "./real-mixed-initial-writer.test.mjs";
@@ -178,6 +179,10 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal(postInventory(deletion.jobId,"b".repeat(64)).status,"review-required");assert.equal(postInventory("22222222-2222-4222-8222-222222222222").status,"review-required");
  assert.equal(sql("SELECT has_function_privilege('bfit_customer_control_gateway','bfit_account.inspect_deletion_review_inventory(uuid,text)','EXECUTE')"),"f");
  console.log("PASS post-logout inventory is restricted to exact worker job and approval");
+ const partial=await reviewPartialDeletionInventory({enabled:true,readCheckpoint:async()=>checkpoint(),readInventory:async()=>postInventory()});
+ assert.equal(partial.status,"partial-inventory-reviewed");assert.equal(partial.jobId,deletion.jobId);assert.equal(partial.identityRevision,6);assert.deepEqual(partial.observed.provider,observed.provider);assert(partial.unverified.includes("billing")&&partial.unverified.includes("retentionDispositions"));assert.equal(partial.deletionAuthorized,false);
+ console.log("PASS actual post-logout worker inventory feeds partial evidence review without execution admission");
+
 
  assert.equal(checkpoint(deletion.jobId,"b".repeat(64)).status,"review-required");
  assert.equal(checkpoint("22222222-2222-4222-8222-222222222222").status,"review-required");

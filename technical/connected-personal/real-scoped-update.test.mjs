@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {reviewMatchingRecoveryHead} from "./scoped-recovery-match.mjs";
 import {createControlLaneConsentMutation,controlReviewDigest} from "./control-lane-consent.mjs";
 import {transition,encodeBundle} from "../nutrition/nutrition-local-adapter.mjs";
 import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";
@@ -138,6 +139,9 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   pass("revoked nutrition denies history receipt and update without altering training or stored records");
   held(await revoke(rt));held(await revoke(await revokeToken("nutrition")));assert.equal(count(),"4");
   pass("revoked scope cannot be replayed or re-enabled through revocation");
+  // Verify Boolean parameters reach PostgreSQL before counting negative cases.
+  const booleanProbe=await run("history","SELECT jsonb_build_object('trueValue',$1::boolean,'falseValue',$2::boolean) AS result",[true,false]);
+  assert.deepEqual(booleanProbe,{trueValue:true,falseValue:false});pass("fixture transport preserves explicit Boolean confirmation values");
   const recoveryToken=async(domain="nutrition",ir=1)=>{const requestDigest=sha(JSON.stringify(["bfit-scoped-recovery-head-v1",account,domain,ir,2,2,true]));const token=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-recovery-head",requestDigest},{explicit:true,browserToken:input.browserToken});assert(token);return token;};
   const recoveryHead=(token,{domain="nutrition",browser=input.browserToken,ir=1,explicit=true,lane="history",rollback=false}={})=>run(lane,"SELECT bfit_account.customer_scoped_recovery_head($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,domain,ir,sha(token),explicit],rollback);
   const rh=await recoveryToken();held(await recoveryHead(rh,{domain:"training"}));held(await recoveryHead(rh,{browser:"b".repeat(64)}));held(await recoveryHead(rh,{explicit:false}));held(await recoveryHead(rh,{lane:"control"}));
@@ -150,6 +154,19 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal(recoveredHead.consentAuthorized,false);assert.equal(recoveredHead.uploadAuthorized,false);assert(!Object.hasOwn(recoveredHead,"history"));assert(!Object.hasOwn(recoveredHead,"raw"));held(await recoveryHead(rh));
   assert.equal(await read(binding,claims,"nutrition","head"),null);assert.equal(count(),"4");
   pass("one-use recovery summary survives rollback without reactivating sync or exposing payload");
+  const recoveryScope={status:"scope-verified",accountId:account,subject:claims.sub,identityRevision:1,releaseAdmission:false};
+  const recoveryBound={accountId:account,subject:claims.sub,domain:"nutrition"};
+  const recoveryConsent={status:"scope-consent-verified",...recoveryBound,identityRevision:1,revision:2,epoch:2,enabled:false,lifecycle:"active",releaseAdmission:false};
+  const recoveryAttachment={status:"recovery-attachment-verified",...recoveryBound,identityRevision:1,attachmentDigest:sha("fixture attachment proof"),backupVerified:true,releaseAdmission:false};
+  const recoveryBackup={status:"recovery-backup-verified",...recoveryBound,localDigest:recoveredHead.digest,backupDigest:sha("fixture backup proof"),releaseAdmission:false};
+  const recoveryCheckpoint={...recoveryBound,revision:recoveredHead.revision,digest:recoveredHead.digest};
+  const recoveryLocal={...recoveryCheckpoint,raw:sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE domain='nutrition' AND revision=2")};
+  const match=(extra={})=>reviewMatchingRecoveryHead({enabled:true,explicit:true,domain:"nutrition",readScope:async()=>recoveryScope,readConsent:async()=>recoveryConsent,readRecoveryHead:async()=>recoveredHead,readAttachment:async()=>recoveryAttachment,readBackup:async()=>recoveryBackup,readCheckpoint:async()=>recoveryCheckpoint,readLocal:async()=>recoveryLocal,...extra});
+  const matching=await match();assert.equal(matching.status,"matching-recovery-reviewed");assert.equal(matching.baseDigest,recoveredHead.digest);assert.equal(matching.consentAuthorized,false);assert.equal(matching.uploadAuthorized,false);assert.equal(matching.localWriteAuthorized,false);assert(!Object.hasOwn(matching,"raw"));pass("real revoked recovery head feeds matching local review without reconsent");
+  held(await match({readBackup:async()=>({...recoveryBackup,localDigest:sha("wrong")})}));held(await match({readCheckpoint:async()=>({...recoveryCheckpoint,revision:1})}));held(await match({readLocal:async()=>({...recoveryLocal,raw:"[]"})}));held(await match({explicit:false}));
+  let matchReads=0;held(await match({readConsent:async()=>++matchReads===1?recoveryConsent:{...recoveryConsent,enabled:true}}));
+  assert.equal(await read(binding,claims,"nutrition","head"),null);assert.equal(count(),"4");pass("matching recovery holds changed backup checkpoint local data or consent");
+
   // Test actual account-level control and shared lock against populated scopes.
   const legacyEnable=()=>run("control","SELECT bfit_account.customer_consent_control($1::uuid,$2,$3,$4,$5,true) AS result",[account,"enable-sync",1,0,1]);
   held(await legacyEnable());assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);pass("legacy global enable is held when scoped history exists");
