@@ -16,11 +16,14 @@ export function idleAuthorityEvidence({observed,personal,emptyNativeRows}={}){
   if(typeof key!=="string"||typeof value!=="string"||seen.has(key))return false;
   seen.add(key);
   if(seed.has(key)){if(value!==seed.get(key))return false;continue;}
-  if(personalKeys.has(key)||key.startsWith("bfit-nutrition-v1:")||key.startsWith("bfit-fixture-receipt:"))continue;
+  if(personalKeys.has(key)||key.startsWith("bfit-fixture-receipt:"))continue;
+  // Nutrition draft safety is not yet independently observed by this gate.
+  // Restrict automatic entry to the positively reviewed native/Personal subset.
   // Unknown native state, safety/recovery, or any new namespace is a refusal.
   return false;
  }
- return true;
+ // Both exact native seed rows must be observed, not inferred from absence.
+ return [...seed.keys()].every(key=>seen.has(key));
 }
 export function foregroundEligibility({event,location,visible,ready,enabled,soleWindow,canonicalToday,unchangedEpoch,quietSurface,authorityIdle,timerCheckpointAbsent}={}){
  return event?.event==="foreground"&&event.firstVisit===false&&Number.isSafeInteger(event.nowMs)&&Number.isSafeInteger(event.lastExitMs)&&event.lastExitMs>=0&&event.nowMs-event.lastExitMs>=3600000&&
