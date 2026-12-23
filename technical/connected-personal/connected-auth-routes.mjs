@@ -48,6 +48,7 @@ export function createConnectedAuthRoutes({enabled=false,browserFence=null,origi
  // A null vault.get does NOT prove retirement (pending, expired, unavailable).
  // The injected readback must check the exact tombstone and erased ciphertext.
  if(browserFence!==null&&![browserFence.initialize,browserFence.begin,browserFence.claim,browserFence.publish,browserFence.abort,browserFence.logout,browserFence.allows].every(v=>typeof v==="function"))throw Error("private browser fence configuration");
+ if(browserFence?.atomicPublication===true&&![browserFence.verifyPublication,browserFence.abortPublication].every(v=>typeof v==="function"))throw Error("private atomic browser configuration");
  const cancel=async token=>{if(!token)return true;try{await flows.cancel(token);return await verifyFlowAbsent(token)===true;}catch{return false;}};
  async function retire(token){
   try{
@@ -106,11 +107,12 @@ export function createConnectedAuthRoutes({enabled=false,browserFence=null,origi
     const state=u.searchParams.get("state"),code=u.searchParams.get("code");
     if(!c.flow||!hex(state)||!uid(code)||[...u.searchParams.keys()].length!==2||u.searchParams.getAll("state").length!==1||u.searchParams.getAll("code").length!==1)return response(400);
     if(browserFence){generation=await browserFence.claim(browser,c.flow);if(generation===null)return response(409);}
-    const result=await signIn({code,flowRef:state,browserProof:c.flow});
+    const context=browserFence?.atomicPublication===true?Object.freeze({browserToken:browser,flowToken:c.flow,epoch:generation}):null;
+    const result=await signIn({code,flowRef:state,browserProof:c.flow},context);
     minted=typeof result?.cookie==="string"?sessionPattern.exec(result.cookie)?.[1]:null;
     if(!minted||!exact(result,["status","cookie","uploadAuthorized","releaseAdmission"])||result.status!=="established-sign-in"||result.uploadAuthorized!==false||result.releaseAdmission!==false)return response(409,[clear(FLOW)]);
     if(await admit()!==true)return response(409,[clear(FLOW)]);
-    if(browserFence&&!await browserFence.publish(browser,generation,await sha(minted)))return response(409,[clear(FLOW)]);
+    if(browserFence){const ref=await sha(minted);const published=browserFence.atomicPublication===true?await browserFence.verifyPublication(browser,generation,ref):await browserFence.publish(browser,generation,ref);if(!published)return response(409,[clear(FLOW)]);}
     const res=response(303,[clear(FLOW),result.cookie],origin+"/bfit/app/app/account.html");delivered=true;return res;
    }
    if(u.pathname===LOGOUT){
@@ -133,6 +135,6 @@ export function createConnectedAuthRoutes({enabled=false,browserFence=null,origi
    }
    return response(404);
   }catch{return response(409);}
-  finally{if(minted&&!delivered)await retire(minted);if(browserFence&&!delivered&&browser&&generation!==null)await browserFence.abort(browser,generation);}
+  finally{if(minted&&!delivered)await retire(minted);if(browserFence&&!delivered&&browser&&generation!==null){if(browserFence.atomicPublication===true)await browserFence.abortPublication(browser,generation);else await browserFence.abort(browser,generation);}}
  };
 }

@@ -36,8 +36,9 @@ function decodeRow(rows){
 }
 const matches=(r,b,state,t)=>r&&same(r.binding,b)&&r.state===state&&t>=b.issuedAt&&t<b.localUntil;
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-export function createConnectedHostedState({enabled=false,browserFenceEnabled=false,origin,connectLane,key,flowKey,clock=Date.now,capacity=1000}={}){
+export function createConnectedHostedState({enabled=false,browserFenceEnabled=false,atomicBrowserPublication=false,origin,connectLane,key,flowKey,clock=Date.now,capacity=1000}={}){
  if(enabled!==true)return null;
+ if(atomicBrowserPublication===true&&browserFenceEnabled!==true)throw Error("atomic browser publication requires browser fence");
  check(typeof origin==="string"&&/^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?$/.test(origin)&&new URL(origin).origin===origin);
  check(typeof connectLane==="function"&&typeof clock==="function"&&uint(capacity)&&capacity>0&&capacity<=10000&&key?.type==="secret"&&key.extractable===false&&key.algorithm?.name==="AES-GCM"&&key.algorithm?.length===256&&key.usages.includes("encrypt")&&key.usages.includes("decrypt")&&flowKey?.type==="secret"&&flowKey.extractable===false&&flowKey.algorithm?.name==="HMAC"&&flowKey.algorithm?.hash?.name==="SHA-256"&&flowKey.algorithm?.length===256&&flowKey.usages.includes("sign"));
  const ms=()=>{const n=clock();check(uint(n)&&n<=Number.MAX_SAFE_INTEGER-300000);return n;},sec=()=>Math.floor(ms()/1000);
@@ -66,9 +67,10 @@ export function createConnectedHostedState({enabled=false,browserFenceEnabled=fa
  const unchanged=(a,b)=>a&&b&&same(a.binding,b.binding)&&a.state===b.state&&a.nonce===b.nonce&&a.ciphertext===b.ciphertext;
  const retire=async b=>{try{if(!valid(b))return false;return await tx(async q=>{const r=await read(q,b.ref,true);if(!r||!same(r.binding,b)||r.state!=="pending")return false;return (await q("UPDATE bfit_customer_state.credential SET state='retired',nonce=NULL,ciphertext=NULL WHERE ref=$1 AND generation=$2 AND state='pending' RETURNING ref",[b.ref,b.generation])).length===1;});}catch{return false;}};
  const vault=Object.freeze({
-  async create(v){try{if(!pair(v)||v.binding.generation!==0)return false;v=structuredClone(v);const b=v.binding,start=sec();if(b.issuedAt>start||start-b.issuedAt>60||start>=Math.min(b.expiresAt,b.localUntil)||b.localUntil-start>86400)return false;const s=await seal(v);
-   return await tx(async q=>{await locked(q,58241031);const t=sec();if(t<start||t>=Math.min(b.expiresAt,b.localUntil)||t-b.issuedAt>60||await count(q,"bfit_customer_state.credential")>=capacity)return false;
-    return (await q("INSERT INTO bfit_customer_state.credential(ref,account,subject,session,generation,issued_at,expires_at,local_until,state,nonce,ciphertext) VALUES($1,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,'ready',decode($9,'hex'),decode($10,'hex')) ON CONFLICT DO NOTHING RETURNING ref",[...F.map(k=>b[k]),...s])).length===1;});
+  async create(v,context=null){try{if(!pair(v)||v.binding.generation!==0)return false;if(atomicBrowserPublication===true){if(!exact(context,["browserToken","flowToken","epoch"])||!digest(context.browserToken)||!digest(context.flowToken)||!uint(context.epoch))return false;context=structuredClone(context);}else if(context!==null)return false;v=structuredClone(v);const b=v.binding,start=sec();if(b.issuedAt>start||start-b.issuedAt>60||start>=Math.min(b.expiresAt,b.localUntil)||b.localUntil-start>86400)return false;const s=await seal(v);
+   return await tx(async q=>{const claim=atomicBrowserPublication===true?await browserFence.lockClaim(q,context):null;if(atomicBrowserPublication===true&&!claim)return false;await locked(q,58241031);const t=sec();if(t<start||t>=Math.min(b.expiresAt,b.localUntil)||t-b.issuedAt>60||await count(q,"bfit_customer_state.credential")>=capacity)return false;
+    const inserted=(await q("INSERT INTO bfit_customer_state.credential(ref,account,subject,session,generation,issued_at,expires_at,local_until,state,nonce,ciphertext) VALUES($1,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,'ready',decode($9,'hex'),decode($10,'hex')) ON CONFLICT DO NOTHING RETURNING ref",[...F.map(k=>b[k]),...s])).length===1;
+    if(!inserted)return false;if(claim)await browserFence.publishInserted(q,claim,b.ref);return true;});
   }catch{return false;}},
   async binding(ref){try{if(!digest(ref))return null;return await tx(async q=>{const r=await read(q,ref);return r&&matches(r,r.binding,"ready",sec())?r.binding:null;});}catch{return null;}},
   async get(ref){try{if(!digest(ref))return null;const r=await tx(q=>read(q,ref)),t=sec();if(!r||!matches(r,r.binding,"ready",t)||t>=r.binding.expiresAt||t-r.binding.issuedAt>300)return null;const v=await open(r);return await tx(async q=>{const n=await read(q,ref),after=sec();return after>=t&&unchanged(n,r)&&matches(n,r.binding,"ready",after)&&after<r.binding.expiresAt&&after-r.binding.issuedAt<=300?{binding:r.binding,authorization:v.authorization}:null;});}catch{return null;}},
@@ -108,6 +110,6 @@ export function createConnectedHostedState({enabled=false,browserFenceEnabled=fa
   async cancel(browser){try{if(!digest(browser))return false;const b=await sha(browser);return await tx(async q=>(await q("DELETE FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1 RETURNING state_hash",[b])).length===1);}catch{return false;}},
   async verifyAbsent(browser){try{if(!digest(browser))return false;const b=await sha(browser);return await tx(async q=>{const rows=await q("SELECT NOT EXISTS(SELECT 1 FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1) AS absent",[b]);return rows.length===1&&rows[0].absent===true;});}catch{return false;}}
  });
- const browserFence=browserFenceEnabled===true?createBrowserFence({tx,sha,random,read,sec,capacity}):null;
+ const browserFence=browserFenceEnabled===true?createBrowserFence({tx,sha,random,read,sec,capacity,atomicPublication:atomicBrowserPublication===true}):null;
  return Object.freeze({vault,confirmations,flows,browserFence});
 }

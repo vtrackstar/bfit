@@ -1,7 +1,7 @@
 // Default-off browser fence: shares the existing state lane transaction.
 // The caller must bind every connected operation to allows() or stronger
 // same-transaction admission. This is not a guest data authority.
-export function createBrowserFence({tx,sha,random,read,sec,capacity}){
+export function createBrowserFence({tx,sha,random,read,sec,capacity,atomicPublication=false}){
  const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
  const epoch=v=>Number.isSafeInteger(v)&&v>=0&&v<Number.MAX_SAFE_INTEGER-1;
  const one=r=>Array.isArray(r)&&r.length===1?r[0]:null;
@@ -29,7 +29,31 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity}){
   if(!v||v.state!=="ready"||t<v.binding.issuedAt||t>=Math.min(v.binding.expiresAt,v.binding.localUntil)||t-v.binding.issuedAt>300)return null;
   return {epoch:Number(r.epoch),binding:v.binding};
  };
+ // Trusted state-lane operation; callback context comes from the claimed route,
+ // never a client JSON body. Insert and pointer publication share this transaction.
+ const lockClaim=async(q,context)=>{
+  if(!context||Object.keys(context).length!==3||!hex(context.browserToken)||!hex(context.flowToken)||!epoch(context.epoch))return null;
+  const b=await sha(context.browserToken),f=await sha(context.flowToken),r=await row(q,b);
+  if(!r||r.phase!=="claimed"||Number(r.epoch)!==context.epoch||r.flow_hash!==f)return null;
+  if(one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1",[f])))return null;
+  return {b,epoch:context.epoch};
+ };
+ const publishInserted=async(q,claim,ref)=>{
+  if(!claim||!hex(ref))throw Error("publication held");
+  if(!one(await q("UPDATE bfit_customer_state.browser_fence SET phase='active',flow_hash=NULL,credential_ref=$2 WHERE browser_hash=$1 AND epoch=$3 AND phase='claimed' RETURNING epoch::text",[claim.b,ref,claim.epoch])))throw Error("publication held");
+  const r=await row(q,claim.b);
+  if(r?.phase!=="active"||Number(r.epoch)!==claim.epoch||r.credential_ref!==ref)throw Error("publication readback held");
+ };
  return Object.freeze({
+  atomicPublication,lockClaim,publishInserted,
+  async verifyPublication(token,generation,ref){return guarded(async()=>{
+   if(!epoch(generation))return false;
+   return await tx(async q=>{const snap=await lockAdmission(q,token,ref);return !!snap&&snap.epoch===generation&&snap.binding.generation===0;});
+  },false);},
+  async abortPublication(token,generation){return guarded(async()=>{
+   if(!atomicPublication||!hex(token)||!epoch(generation))return false;const b=await sha(token);
+   return await tx(async q=>{const r=await row(q,b);if(!r||Number(r.epoch)!==generation||!["pending","claimed","active"].includes(r.phase))return false;await idle(q,b,r);return true;});
+  },false);},
   // Trusted state-lane callers only; q is the existing restricted transaction.
   lockAdmission,
   async snapshot(token,ref){return guarded(()=>tx(q=>lockAdmission(q,token,ref)));},
@@ -55,7 +79,7 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity}){
     return one(await q("UPDATE bfit_customer_state.browser_fence SET phase='claimed' WHERE browser_hash=$1 AND epoch=$2 RETURNING epoch::text",[b,Number(r.epoch)]))?Number(r.epoch):null;});
   });},
   async publish(token,generation,ref){return guarded(async()=>{
-   if(!hex(token)||!hex(ref)||!epoch(generation))return false;const b=await sha(token);
+   if(atomicPublication||!hex(token)||!hex(ref)||!epoch(generation))return false;const b=await sha(token);
    return await tx(async q=>{const r=await row(q,b);if(!r||r.phase!=="claimed"||Number(r.epoch)!==generation)return false;
     // Flow must have been consumed by the one-use credential lifecycle.
     if(one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1",[r.flow_hash])))return false;

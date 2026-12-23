@@ -48,10 +48,12 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
   return {status,c};
  }
  return Object.freeze({
-  async signIn(input){
+  async signIn(input,publicationContext=null){
    let ref=null,attempted=false,success=false;
    try{
     if(!exact(input,["code","flowRef","browserProof"])||!uid(input.code)||!hex(input.flowRef)||!hex(input.browserProof))return hold();
+    if(publicationContext!==null&&(!exact(publicationContext,["browserToken","flowToken","epoch"])||!hex(publicationContext.browserToken)||publicationContext.flowToken!==input.browserProof||!uint(publicationContext.epoch)))return hold();
+    const context=publicationContext===null?null:Object.freeze(structuredClone(publicationContext));
     const flow=await flows.consume(input.flowRef,input.browserProof),start=clock();
     if(!exact(flow,["kind","verifier","expiresAtMs"])||flow.kind!=="established-sign-in"||typeof flow.verifier!=="string"||
        !/^[A-Za-z0-9._~-]{43,128}$/.test(flow.verifier)||!uint(start)||!uint(flow.expiresAtMs)||start>=flow.expiresAtMs||flow.expiresAtMs-start>300000)return hold();
@@ -63,7 +65,7 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
     const authorization="Bearer "+pair.access_token;
     // A false/throwing create can be ambiguous; retire the exact generated ref.
     attempted=true;
-    if(await vault.create({binding,authorization,refreshToken:pair.refresh_token})!==true)return hold();
+    if(await vault.create({binding,authorization,refreshToken:pair.refresh_token},context)!==true)return hold();
     const again=await inspectSession({subject:c.sub,sessionId:c.session_id},Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,c[k]])))),saved=await vault.get(ref),t=seconds(),end=clock();
     if(again?.subject!==c.sub||again.sessionId!==c.session_id||again.active!==true||again.restrictedTrial!==true||
        again.accountId!==binding.account||again.identityRevision!==status.identityRevision||again.lifecycle!==status.lifecycle||
