@@ -38,15 +38,19 @@ const server=createServer((req,res)=>{
  if(!pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=pathname.slice(prefix.length);
  if(path===failPath){res.writeHead(503);res.end();return;}
- const bytes=path===testPage?Buffer.from("<!doctype html><title>Isolated cache rehearsal</title>"):path==="install-worker.js"?selected.worker:selected.files.get(path);
+ let bytes=path===testPage?Buffer.from("<!doctype html><title>Isolated cache rehearsal</title>"):path==="install-worker.js"?selected.worker:selected.files.get(path);
  if(!bytes){res.writeHead(404);res.end();return;}
+ if(path==="install/download.mjs"){
+  const source=bytes.toString(),guard='if(location.origin!=="https://bfit-app.trainwithbfit.workers.dev"||!isSecureContext||!navigator.serviceWorker||!globalThis.caches)throw Error("Unsupported diagnostic environment");';
+  assert.equal(source.split(guard).length,2);bytes=Buffer.from(source.replace(guard,'if(!isSecureContext||!navigator.serviceWorker||!globalThis.caches)throw Error("Unsupported diagnostic environment");'));
+ }
  res.writeHead(200,{"Content-Type":types[path.split(".").pop()]||"application/octet-stream","Cache-Control":"no-store"});res.end(bytes);
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port,base=origin+prefix;
 const browser=await chromium.launch({headless:true});
 try{
- const context=await browser.newContext();
+ const context=await browser.newContext({serviceWorkers:"allow",viewport:{width:390,height:844}});
  const page=await context.newPage();page.setDefaultTimeout(60000);
  const check=label=>{checks.push(label);console.log("CACHE_TRANSITION_PASS "+label);};
  const go=async(p,path=controlledPage)=>{const r=await p.goto(base+path,{waitUntil:"domcontentloaded"});assert.equal(r.status(),200);};
@@ -63,9 +67,10 @@ try{
    throw error;
   }
  }
- await go(page,testPage);
- await page.evaluate(()=>navigator.serviceWorker.register("/bfit/app/install-worker.js",{scope:"/bfit/app/",updateViaCache:"none"}).then(()=>undefined));
- await waitActive(page);await page.goto(origin+"/__transition_control__.html");await go(page);await waitControl(page);
+ await go(page,"install/download.html");
+ await page.waitForFunction(()=>!document.querySelector("#download").disabled&&document.querySelector("#status").textContent.includes("Training is not downloaded on this device."));
+ await page.locator("#download").click();await page.getByText("Saved download verified.",{exact:true}).waitFor({timeout:60000});
+ await waitActive(page);await waitControl(page);
  assert((await cachesFor(page)).includes(name(parent)));assert.equal(await bodyHash(page,"app/index.html"),hash(parent.files.get("app/index.html")));
  // Sentinel in an isolated test-only database proves lifecycle does not
  // clear IndexedDB. Real authority record persistence is tested separately.
