@@ -27,7 +27,7 @@ function packageAt(root,seal){
 const parent=packageAt(parentArg,parentSeal),candidate=packageAt(candidateArg,receipt.candidateSeal);
 assert.notEqual(parent.cohort.id,candidate.cohort.id);assert.equal(candidate.cohort.id,receipt.cohort);
 for(const e of parent.cohort.entries)assert(candidate.cohort.entries.some(n=>n.path===e.path),"Preserve prior cached paths");
-let selected=parent,disconnected=false,failPath=null,injectedFailures=0;
+let selected=parent,disconnected=false,failPath=null,injectedFailures=0,workerRequests=0;
 const prefix="/bfit/app/",testPage="__cache_rehearsal__.html",controlledPage="guides/mobility/example-week.html",checks=[];
 assert(parent.cohort.entries.some(e=>e.path===controlledPage)&&candidate.cohort.entries.some(e=>e.path===controlledPage));
 const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",webmanifest:"application/manifest+json"};
@@ -37,6 +37,7 @@ const server=createServer((req,res)=>{
  if(pathname==="/__transition_control__.html"){res.writeHead(200,{"Content-Type":"text/html","Cache-Control":"no-store"});res.end("<!doctype html><title>Outside worker scope</title>");return;}
  if(!pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=pathname.slice(prefix.length);
+ if(path==="install-worker.js")workerRequests++;
  if(path===failPath){injectedFailures++;res.writeHead(503);res.end();return;}
  let bytes=path===testPage?Buffer.from("<!doctype html><title>Isolated cache rehearsal</title>"):path==="install-worker.js"?selected.worker:selected.files.get(path);
  if(!bytes){res.writeHead(404);res.end();return;}
@@ -77,7 +78,23 @@ try{
  await page.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open("bfit-cache-rehearsal-only",1);r.onupgradeneeded=()=>r.result.createObjectStore("sentinel");r.onerror=()=>reject(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction("sentinel","readwrite");t.objectStore("sentinel").put("retain-me","record");t.oncomplete=()=>{d.close();resolve();};t.onerror=()=>reject(t.error);};}));
  check("prior cohort installed and serving exact bytes");
  selected=candidate;failPath="app/index.html";
- await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");await r.update().catch(()=>{});});
+ // Observe the new worker itself, before update() returns. Registration
+ // properties can be briefly empty before updatefound is dispatched.
+ const beforeRequests=workerRequests;
+ const terminal=await page.evaluate(async()=>{
+  const r=await navigator.serviceWorker.getRegistration("/bfit/app/");
+  return await new Promise((resolve,reject)=>{
+   let w=null;
+   const deadline=setTimeout(()=>finish(Error("Injected update never reached a terminal state")),45000);
+   function finish(error,value){clearTimeout(deadline);r.removeEventListener("updatefound",track);w?.removeEventListener("statechange",state);error?reject(error):resolve(value);}
+   function state(){if(w&&["redundant","installed","activated"].includes(w.state))finish(null,w.state);}
+   function track(){const candidate=r.installing||r.waiting;if(!candidate||candidate===w)return;w?.removeEventListener("statechange",state);w=candidate;w.addEventListener("statechange",state);state();}
+   r.addEventListener("updatefound",track);
+   r.update().then(track).catch(error=>{if(!w)finish(error);});
+  });
+ });
+ assert.equal(terminal,"redundant","Injected update must fail installation");
+ assert(workerRequests>beforeRequests,"Candidate worker script must actually be requested");
  // A registration update can resolve before the asynchronous install
  // failure and partial-cache cleanup are observable. Require both the real
  // injected fetch failure and settled worker/cache state, never a blind delay.
