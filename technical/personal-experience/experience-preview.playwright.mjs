@@ -65,6 +65,8 @@ try{
     assert.equal(await page.getByText("Understand your metric",{exact:true}).count(),entitled?1:0);
     assert.equal(await page.getByText("Professional coach analysis",{exact:true}).count(),entitled?1:0);
     assert.equal(await page.locator(".metric-comparison").count(),entitled?1:0);
+    assert.equal(await page.locator(".history-plot svg").count(),entitled?1:0);
+    if(entitled){assert((await page.locator(".history-plot svg circle").count())>=2);assert.equal(await page.locator(".history-plot svg polyline").count(),0);}
     assert.equal(await page.getByText("Included report sections and coverage",{exact:true}).count(),entitled?1:0);
     assert.equal(await page.getByRole("button",{name:"Download PDF",exact:true}).count(),entitled?1:0);
     assert.equal(await page.getByRole("button",{name:"Download Excel",exact:true}).count(),entitled?1:0);
