@@ -31,6 +31,7 @@ jobs:
       - name: Exact head and provider and encrypted vault identity regression
         run: |
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          node technical/connected-personal/guest-migration-preview.test.mjs
           node technical/connected-personal/identity-inspection.test.mjs
           node --experimental-sqlite technical/connected-personal/vault-identity-inspection.test.mjs
           node --experimental-sqlite technical/connected-personal/session-lifecycle.test.mjs
