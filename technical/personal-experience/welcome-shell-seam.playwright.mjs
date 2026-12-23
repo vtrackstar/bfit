@@ -274,7 +274,7 @@ try{
    await cleanDiary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
    assert.equal(await cleanDiary.getByRole("link",{name:"Back to Nutrition",exact:true}).count(),0);
    await page.locator("#habit-tab").click();
-   await page.frameLocator("#habit-frame").getByRole("heading",{name:"My habits",exact:true}).waitFor();
+   await page.frameLocator("#habit-frame").getByRole("heading",{name:"My habits",exact:true,level:1}).waitFor();
    await page.locator("#diary-tab").click();
    await cleanDiary.locator("#history").getByText("Presentation test food",{exact:false}).waitFor();
    assert.deepEqual(await snapshot(),beforeManual);
