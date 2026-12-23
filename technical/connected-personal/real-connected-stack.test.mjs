@@ -1,6 +1,7 @@
 // Disposable real Auth + actual restricted state and control connections.
 // No synthetic BFIT account, no browser-facing route, no live driver or secrets.
 import assert from "node:assert/strict";
+import {qualifyConsentTransaction} from "./real-consent-transaction.test.mjs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createConnectedHostedState} from "./connected-hosted-state.mjs";
@@ -21,7 +22,7 @@ function sql(q){return execFileSync("psql",["-X","-U","postgres","-Atq","-v","ON
 const req=(path,{cookie,body}={})=>new Request(base+path,{method:"POST",headers:{origin,"sec-fetch-site":"same-origin",...(cookie?{cookie}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
 export async function qualifyRealConnected({account,subject,otherSubject,issuer,publishableKey,fetcher,beginEmail,revokeProvider}){
  assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
- for(const file of ["connected-hosted-state.fixture.sql","browser-fence.candidate.sql"])execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/"+file],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ for(const file of ["connected-hosted-state.fixture.sql","browser-fence.candidate.sql","control-confirmation-fence.candidate.sql"])execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/"+file],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
  const config={enabled:true,browserFenceEnabled:true,atomicBrowserPublication:true,origin,key,flowKey,connectLane:connectRealFixtureLane};
  const state=createConnectedHostedState(config),other=createConnectedHostedState(config),{vault,flows,browserFence,confirmations}=state;
@@ -81,4 +82,14 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal(sql("SELECT EXISTS(SELECT 1 FROM auth.sessions WHERE id='"+current.binding.session+"'::uuid)"),"f");
  pass("real route logout atomically retires shared credential and revokes Auth session");
  console.log("PASS "+checks+" integrated real Auth, BFIT account, browser, state and control-lane scenarios; disposable PostgreSQL and psql fixture only");
+ // Reauthenticate after the previous verified logout, using the same real account.
+ const again=await route(req("start",{cookie:browser,body:{email:"fixture@example.invalid",kind:"established-sign-in",explicit:true}}));assert.equal(again.status,202);
+ const flow2=cookie(again.headers.get("set-cookie")),u2=new URL(callbackUrl);u2.searchParams.set("code",code);
+ const signed2=await route2(new Request(u2,{headers:{cookie:browser+"; "+flow2}}));assert.equal(signed2.status,303);
+ const session2=cookie(signed2.headers.getSetCookie().find(c=>c.startsWith("__Host-bfit-customer="))),ref2=sha(token(session2)),input2={browserToken:token(browser),sessionToken:token(session2)};
+ const saved2=await vault.get(ref2);assert(saved2);
+ await qualifyConsentTransaction({issuer,trialApprovalDigest:digest,browserFence,confirmations,verifyProvider,vault,input:input2,ref:ref2,account,sql,inspect});
+ assert(await revokeProvider(saved2.authorization));
+ // Test-only restore synthetic baseline after independently verified state changes.
+ sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
