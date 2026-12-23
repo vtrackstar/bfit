@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createControlLaneConsentMutation,controlReviewDigest} from "./control-lane-consent.mjs";
 import {transition,encodeBundle} from "../nutrition/nutrition-local-adapter.mjs";
 import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";
 import {note} from "../nutrition/nutrition-core.mjs";
@@ -125,6 +126,29 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   pass("revoked nutrition denies history receipt and update without altering training or stored records");
   held(await revoke(rt));held(await revoke(await revokeToken("nutrition")));assert.equal(count(),"4");
   pass("revoked scope cannot be replayed or re-enabled through revocation");
+  // Test actual account-level control and shared lock against populated scopes.
+  const legacyEnable=()=>run("control","SELECT bfit_account.customer_consent_control($1::uuid,$2,$3,$4,$5,true) AS result",[account,"enable-sync",1,0,1]);
+  held(await legacyEnable());assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);pass("legacy global enable is held when scoped history exists");
+  sql("UPDATE bfit_account.identity SET lifecycle='paused' WHERE account_id='"+account+"'::uuid");
+  try{held(await tx.receipt(claims,plan.intent));assert.equal(await read(binding,claims,"training","head"),null);}finally{sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");}
+  pass("paused identity blocks scoped receipt and history even before scope grant retirement");
+  const control=createControlLaneConsentMutation({enabled:true,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane});
+  const pause={account,operation:"pause",identityRevision:1,consentRevision:0,epoch:1,explicit:true};
+  const pc=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"pause",requestDigest:await controlReviewDigest(pause)},{explicit:true,browserToken:input.browserToken});assert(pc);
+  const pauseContext={...input,browserEpoch:snap.epoch,generation:snap.binding.generation,confirmationToken:pc};
+  const paused=await control(pauseContext,claims,pause);assert.equal(paused.status,"control-applied");assert.equal(paused.lifecycle,"paused");
+  assert.equal(sql("SELECT count(*) FROM bfit_training_candidate.scoped_consent WHERE enabled=false AND revision=2 AND epoch=2"),"2");
+  assert.equal(await read(binding,claims,"training","head"),null);held(await tx.receipt(claims,plan.intent));assert.equal(count(),"4");
+  pass("account-wide pause retires both scoped grants without erasing stored records");
+  const resume={account,operation:"resume",identityRevision:2,consentRevision:1,epoch:2,explicit:true};
+  const rc=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"resume",requestDigest:await controlReviewDigest(resume)},{explicit:true,browserToken:input.browserToken});assert(rc);
+  const resumed=await control({...pauseContext,confirmationToken:rc},claims,resume);assert.equal(resumed.status,"control-applied");assert.equal(resumed.lifecycle,"active");assert.equal(resumed.enabled,false);
+  assert.equal(await read({...binding,identityRevision:3},claims,"training","head"),null);assert.equal(await read({...binding,identityRevision:3},claims,"nutrition","head"),null);assert.equal(count(),"4");
+  pass("resume restores identity without reactivating either scoped consent");
+  // Restore disposable fixture identity/legacy consent for later independent
+  // enrollment and browser cases; scoped records are removed by fixture cleanup.
+  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
+
 
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_event");}
  console.log("PASS "+n+" real scoped append-only revision CAS and private history cases; disposable structural and semantic sync and revocation cases, no hosted admission");
