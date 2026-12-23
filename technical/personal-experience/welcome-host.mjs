@@ -1,18 +1,20 @@
 // Actual guest shell adapter for explicit entry and the successful fresh-setup continuation.
-// Inactivity/relaunch automatic welcome remains unadmitted. No storage writes, background checks,
+// Reviewed foreground candidate; cold relaunch remains unadmitted. No record writes,
 // account access, session starts, synthetic all-clear signals or new history rules.
 import {createManualWelcomeDialog} from "./welcome-dialog.mjs";
+import {mountForegroundEntry} from "./welcome-foreground-host.mjs";
 import {readPersonalWorkoutSignal,quickTimerCheckpointSignal} from "./welcome-activity.mjs";
 import {inspectGuestAuthority} from "../runtime/guest-record-authority.mjs";
 import {createPersonalLocalStore} from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 const store=createPersonalLocalStore({inspectAuthority:inspectGuestAuthority,mutateAuthority:()=>{throw Error("Welcome is read-only");}});
-export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,notify,openAfterSetup=false}){
+export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,notify,openAfterSetup=false,emptyNativeRows=null,foregroundReady=()=>false}){
  if(!screen||typeof eligible!=="function"||typeof readEpoch!=="function"||typeof navigate!=="function"||typeof notify!=="function")return ()=>{};
  const win=document.defaultView;
  const button=document.createElement("button");
  button.type="button";button.className="bfit-manual-entry";button.textContent="Choose what to do today";
  button.dataset.bfitManualEntry="true";
  let disposed=false,pending=false,controller=null,requestEpoch=null,serial=0;
+ const modalOpen=()=>Boolean(document.querySelector('dialog.bfit-entry-candidate[open]'));
  const current=()=>!disposed&&button.isConnected&&eligible()===true&&document.visibilityState==="visible"&&!screen.querySelector(".warning")&&readEpoch()===requestEpoch;
  function close(){serial++;controller?.dispose();controller=null;requestEpoch=null;pending=false;button.removeAttribute("aria-busy");}
  function onVisibility(){if(document.visibilityState!=="visible")close();}
@@ -45,6 +47,28 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
   }});
   if(!controller.open())close();
  }
+ let foregroundCleanup=()=>{};
+ if(Array.isArray(emptyNativeRows)){
+  foregroundCleanup=mountForegroundEntry({document,screen,eligible:()=>eligible()===true&&foregroundReady()===true,readEpoch,readAuthority:()=>inspectGuestAuthority(win.indexedDB),readPersonal:()=>store.read(win.indexedDB),emptyNativeRows,modalOpen,closeEntry:close,openEntry:({revalidate})=>{
+   if(disposed||pending||modalOpen())return false;
+   if(controller)close();
+   requestEpoch=readEpoch();if(!current())return false;
+   // Automatic modal does not steal focus from the prior page until all
+   // evidence passes. Dismiss restores the actual prior focus/scroll.
+   const openEpoch=requestEpoch;
+   controller=createManualWelcomeDialog({document,readEligibility:current,dispatch:intent=>{
+    // Dialog closes before dispatch. Do not run a route change until
+    // a fresh cross-window and authority read confirms it remains safe.
+    const token=++serial;
+    void (async()=>{try{
+     if(!await revalidate()||disposed||serial!==token||readEpoch()!==openEpoch||!current()){close();return;}
+     const target={create:"./programs.html#create-workout",import:"./import.html",nutrition:"../nutrition/full-session-preview.html"}[intent];
+     close();if(intent==="train")void navigate("Train");else if(target)win.location.assign(target);
+    }catch{close();}})();
+   }});
+   if(controller.open())return true;close();return false;
+  }});
+ }
  button.addEventListener("click",show);
  document.addEventListener("visibilitychange",onVisibility);
  win.addEventListener("pagehide",onPageHide);
@@ -52,5 +76,5 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
  // Fresh setup is a one-shot continuation of the user's explicit successful
  // admission action, not a guessed first visit, reload or inactivity event.
  if(openAfterSetup===true){const setupEpoch=readEpoch();queueMicrotask(()=>{if(!disposed&&readEpoch()===setupEpoch&&eligible()===true&&document.visibilityState==="visible")void show();});}
- return ()=>{disposed=true;close();button.remove();document.removeEventListener("visibilitychange",onVisibility);win.removeEventListener("pagehide",onPageHide);};
+ return ()=>{disposed=true;foregroundCleanup();close();button.remove();document.removeEventListener("visibilitychange",onVisibility);win.removeEventListener("pagehide",onPageHide);};
 }
