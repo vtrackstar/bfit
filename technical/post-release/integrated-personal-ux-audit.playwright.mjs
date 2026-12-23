@@ -16,6 +16,7 @@ const browser=await ({chromium,webkit}[engine]).launch({headless:true});
 const origin="https://bfit-app.trainwithbfit.workers.dev",base=origin+"/bfit/app/";
 const out=resolve("artifacts/integrated-ux",engine);mkdirSync(out,{recursive:true});
 const findings=[],checks=[],errors=[];
+const refinements=process.env.BFIT_UX_PERSONAL_REFINEMENTS==="1";
 const add=(screen,width,kind,detail)=>findings.push({screen,width,kind,detail});
 const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",css:"text/css",json:"application/json",svg:"image/svg+xml",png:"image/png",webp:"image/webp",woff2:"font/woff2"};
 try{
@@ -62,6 +63,43 @@ try{
    await page.locator('nav.navigation button[data-tab="More"]').click();await page.getByText("Backup and records",{exact:true}).waitFor();await audit("more");
    await go("app/import.html");await page.locator("#workout-file").waitFor();await audit("import");
    await go("app/programs.html");await page.locator("#save-manual-workout").waitFor();await audit("workouts");
+   // Explicit opt-in for the new Personal candidate. Historical packages keep
+   // their original audit; requesting this mode requires every new control.
+   if(refinements){
+    const authority=()=>page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return (await a.inspectAuthority(indexedDB)).snapshot;});
+    const before=await authority();assert.ok(before,"Guest authority must be ready");
+    const quick=page.locator("#quick-timer");
+    await quick.locator("summary").first().click();
+    await quick.getByLabel("Timer format",{exact:true}).selectOption("random-fartlek");
+    await quick.getByRole("button",{name:"Review timer",exact:true}).click();
+    assert.match(await quick.innerText(),/Surprise schedule ready/);
+    await quick.getByRole("button",{name:"Start reviewed timer",exact:true}).click();
+    const realized=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem("personal.quick.timer.tab.v1"))?.timer.segments);
+    const schedule=await realized();assert.ok(schedule?.length>1);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await quick.getByRole("button",{name:"Resume",exact:true}).waitFor();
+    assert.deepEqual(await realized(),schedule,"Reload must preserve the realized schedule");
+    assert.equal(await quick.locator("output").innerText(),"—");
+    await audit("quick-timer-resumed");
+    await quick.getByRole("button",{name:"Stop timer",exact:true}).click();
+    assert.equal(await realized(),undefined);
+    await quick.locator("summary").first().click();
+    const inputs=page.locator("#manual-movements .manual-movement input");
+    await inputs.nth(0).fill("Goblet squat");
+    await page.locator(".manual-library-option").filter({hasText:"Goblet Squat"}).first().click();
+    await inputs.nth(2).fill("8");
+    const guide=page.getByRole("button",{name:"Exercise guide for Goblet Squat",exact:true});
+    await guide.click();
+    const dialog=page.getByRole("dialog",{name:"Goblet Squat exercise guide"});
+    await dialog.getByText("Equipment",{exact:true}).waitFor();
+    await dialog.getByText("How to do it",{exact:true}).click();
+    await audit("exercise-guide");
+    await dialog.getByRole("button",{name:"Close guide",exact:true}).click();
+    assert.equal(await dialog.count(),0);
+    assert.equal(await guide.evaluate(e=>e===document.activeElement),true,"Guide restores focus");
+    assert.equal(await inputs.nth(2).inputValue(),"8","Guide preserves draft input");
+    assert.deepEqual(await authority(),before,"Reference and timer must not mutate training authority");
+   }
    await go("nutrition/full-session-preview.html");await page.locator("#workspace").waitFor({state:"visible"});await audit("nutrition");
    await go("exercise-library/index.html");await page.getByRole("searchbox").first().waitFor();await audit("library");
    await go("install/download.html");await page.locator("#download").waitFor();await audit("download");
@@ -74,4 +112,4 @@ try{
  for(const finding of findings)console.log("BFIT_UX_FINDING "+JSON.stringify(finding));
  if(process.env.BFIT_UX_REQUIRE_CLEAN==="1")assert.deepEqual(findings,[],"Unresolved usability findings in corrected sealed candidate");
  console.log("BFIT_INTEGRATED_UX_AUDIT",JSON.stringify({engine,seal,checks:checks.length,findings:findings.length,errors:errors.length}));
-}finally{writeFileSync(resolve(out,"report.json"),JSON.stringify({engine,seal,checks,findings,errors,releaseAdmission:false},null,2));await browser.close();}
+}finally{writeFileSync(resolve(out,"report.json"),JSON.stringify({engine,seal,refinements,checks,findings,errors,releaseAdmission:false},null,2));await browser.close();}

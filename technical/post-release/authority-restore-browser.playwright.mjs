@@ -395,6 +395,11 @@ try{
   }finally{await freshContext.close();}
  }
  assert.equal(await seal(),expectedSeal,"Production changed during restoration test");
+ // Report only restoration paths whose actual assertions completed.
+ if(transactionMode){assert.ok(report.atomicRestore?.sidecarsPreserved&&report.atomicRestore?.staleRejected&&report.atomicRestore?.noOp);assert.ok(report.approvalUI?.explicitApproval&&report.approvalUI?.reloadPreserved);}
+ if(integratedMode)assert.ok(report.firstUseRestore?.actualOnboarding&&report.firstUseRestore?.admissionPreserved&&report.firstUseRestore?.workoutVisible);
+ report.restoreCoverage={atomicTransaction:Boolean(report.atomicRestore?.sidecarsPreserved),explicitApproval:Boolean(report.approvalUI?.explicitApproval),firstUseDevice:Boolean(report.firstUseRestore?.actualOnboarding)};
+ report.restoreTested=Object.values(report.restoreCoverage).some(Boolean);
  report.stage="complete";
  report.passed=true;
 }finally{
