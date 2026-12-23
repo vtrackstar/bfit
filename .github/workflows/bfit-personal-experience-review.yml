@@ -32,6 +32,10 @@ jobs:
         env:
           BFIT_PREVIEW_BROWSER: ${{ matrix.browser }}
         run: node technical/personal-experience/experience-preview.playwright.mjs
+      - name: Qualify actual Plus report layout and candidate PDF export
+        env:
+          BFIT_PREVIEW_BROWSER: ${{ matrix.browser }}
+        run: node technical/personal-experience/plus-report-visual.playwright.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -39,6 +43,7 @@ jobs:
           path: |
             technical/personal-experience/experience-preview.html
             artifacts/experience-preview/
+            artifacts/plus-report-visual/
           if-no-files-found: error
           retention-days: 7
   baseline:
