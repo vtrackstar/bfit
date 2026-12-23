@@ -1,7 +1,7 @@
 // Private exact-source presentation transforms. No controller or data changes.
 import assert from "node:assert/strict";
 const once=(s,from,to)=>{assert.equal(s.split(from).length,2,"Unexpected workflow markup seam: "+from.slice(0,100));return s.replace(from,()=>to);};
-const style=(s,css)=>once(s,"</head>",'<style id="bfit-personal-workflow-presentation">'+css+'</style></head>');
+const style=(s,css)=>{assert(!s.includes('id="bfit-personal-workflow-presentation"'),"Presentation already applied");return once(s,"</head>",'<style id="bfit-personal-workflow-presentation">'+css+'</style></head>');};
 const shared=`
 @media screen{
  body{background:var(--bfit-bg)}
@@ -9,9 +9,11 @@ const shared=`
  main>h1{font-size:clamp(30px,6vw,40px);line-height:1.15}
  main>p{margin-bottom:16px}
  main>.panel{background:var(--bfit-card);box-shadow:none;border-radius:18px}
- .bfit-workflow-jump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0 24px}
- .bfit-workflow-jump a{display:flex;align-items:center;min-height:48px;border:1px solid var(--bfit-line);border-radius:12px;padding:10px 12px;font-weight:650;color:var(--bfit-text);overflow-wrap:anywhere}
- .bfit-workflow-jump a:first-child{background:var(--bfit-action);color:#14251a;border-color:var(--bfit-action)}
+ .bfit-workflow-jump{display:grid;gap:0;margin:12px 0 20px}
+ .bfit-workflow-jump a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border:0;border-bottom:1px solid var(--bfit-line);border-radius:0;padding:10px 4px;font-weight:650;color:var(--bfit-text);overflow-wrap:anywhere;text-decoration:none}
+ .bfit-workflow-jump a:first-child{font-weight:750;color:var(--bfit-action)}
+ .bfit-workflow-jump a:last-child{border-bottom:0}
+ .bfit-workflow-jump a span[aria-hidden]{font-size:1.3rem;color:var(--bfit-muted)}
  .bfit-workflow-jump a:focus-visible,.bfit-import-help>summary:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
  .bfit-workflow-jump~section{scroll-margin-top:16px}
  .bfit-import-help>summary{min-height:44px;cursor:pointer;font-weight:700;color:var(--bfit-heading);padding:8px 0}
@@ -23,7 +25,7 @@ const shared=`
 `;
 export function presentWorkouts(s){
  const intro='<p>Open a saved workout, import a plan, or create a new session. Your workouts stay on this device.</p>';
- const nav='<nav class="bfit-workflow-jump" aria-label="My workouts shortcuts"><a href="#library">Saved workouts</a><a href="#create-workout">Create workout</a><a href="#quick-timer">Quick Timer</a><a href="#history">Workout history</a></nav>';
+ const nav='<nav class="bfit-workflow-jump" aria-label="My workouts shortcuts"><a href="#library">Saved workouts <span aria-hidden="true">›</span></a><a href="#create-workout">Create workout <span aria-hidden="true">›</span></a><a href="#quick-timer">Quick Timer <span aria-hidden="true">›</span></a><a href="#history">Workout history <span aria-hidden="true">›</span></a></nav>';
  for(const id of ["library","create-workout","quick-timer","history"])assert.equal(s.split('id="'+id+'"').length,2);
  return style(once(s,intro,intro+nav),shared);
 }
