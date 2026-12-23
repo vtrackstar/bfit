@@ -12,7 +12,8 @@ if(review){assert.equal(review.parentSeal,parentSeal);assert.equal(review.releas
 const seal=review?.candidateSeal||parentSeal;
 const raw=readFileSync(resolve(root,"app/package-inventory.json"));assert.equal(hash(raw),seal);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const path=resolve(root,e.path);assert(path.startsWith(root+sep));const b=readFileSync(path);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
-assert.equal(files.size,241);
+assert.equal(files.size,review?.manualWelcome===true?245:241);
+if(review?.manualWelcome===true){assert.equal(review.files,245);assert.equal(review.offlineFiles,190);assert.equal(review.automaticWelcome,false);}
 files.set("app/package-inventory.json",raw);
 const clear=Object.fromEntries(protectedKeys.map(k=>[k,false]));
 assert.equal(protectedTaskFrom(clear),false);assert.equal(protectedTaskFrom({}),undefined);
@@ -221,6 +222,33 @@ try{
    await library.locator("summary").click();
    await diary.getByRole("button",{name:"Log this food: Presentation test food",exact:true}).waitFor();
    checks.push("nutrition disclosure, saved meal and custom food persistence");
+  }
+  if(review?.manualWelcome===true){
+   await page.goto(base+"app/index.html");
+   await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+   const entry=page.getByRole("button",{name:"Choose what to do today",exact:true});
+   await entry.waitFor();
+   const beforeManual=await snapshot();
+   const welcome=page.getByRole("dialog",{name:"What would you like to do today?"});
+   assert.equal(await welcome.count(),0,"No unsolicited welcome");
+   await entry.click();
+   await welcome.waitFor();
+   await welcome.getByRole("button",{name:"Not right now · Open app"}).click();
+   await welcome.waitFor({state:"hidden"});
+   assert.equal(await entry.evaluate(e=>document.activeElement===e),true);
+   assert.deepEqual(await snapshot(),beforeManual);
+   await entry.click();await welcome.waitFor();
+   await page.screenshot({path:resolve(out,"actual-user-invoked-welcome.png")});
+   await welcome.getByRole("button",{name:"Choose or continue a workout",exact:true}).click();
+   await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).waitFor();
+   assert.deepEqual(await snapshot(),beforeManual);
+   assert.equal(await page.locator("[data-bfit-manual-entry]").count(),0);
+   checks.push("actual packaged manual welcome, repeat/dismiss, existing Train route and record parity");
+   await page.goto(base+"app/index.html#more");
+   await page.getByText("Backup and records",{exact:true}).waitFor();
+   assert.equal(await welcome.count(),0);
+   assert.equal(await page.locator("[data-bfit-manual-entry]").count(),0);
+   checks.push("direct destination is not interrupted");
   }
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
