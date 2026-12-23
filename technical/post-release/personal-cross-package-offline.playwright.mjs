@@ -210,11 +210,30 @@ const programsHash=page=>page.evaluate(async()=>{
 const oldHash=sha256(readFileSync(resolve(oldRoot,"app/programs.mjs"))),nextHash=sha256(readFileSync(resolve(nextRoot,"app/programs.mjs")));
 assert.notEqual(oldHash,nextHash);
 const unchanged=async(page,before)=>assert.equal(await snapshot(page),before);
-async function installUpdate(page,observer,before){
- await page.goto(url("install/download.html"),{waitUntil:"domcontentloaded"});
- await page.locator("#update").click();
+const updateTransitions=[];
+async function installUpdate(page,observer,before,targetRoot){
+ assert.notEqual(root,targetRoot,"Keep the current package served until the manager is ready");
+ // Navigating with the new worker already served can start an automatic
+ // browser update before the explicit user action. Open the manager against
+ // the current package, then change the simulated server only after it is idle.
+ const transition={from:root===oldRoot?"reference":"candidate",to:targetRoot===oldRoot?"reference":"candidate",stage:"opening-current-manager"};updateTransitions.push(transition);
+ try{
+  await page.waitForFunction(()=>navigator.onLine);
+  await page.goto(url("install/download.html"),{waitUntil:"domcontentloaded"});
+  await waitIdle(page);
+  await page.waitForFunction(()=>{const button=document.querySelector("#update");return navigator.onLine&&button&&!button.disabled;},null,{timeout:60000});
+  await unchanged(page,before);
+  assert.equal(await programsHash(page),root===oldRoot?oldHash:nextHash);
+  transition.stage="explicit-update";
+  root=targetRoot;
+  await page.locator("#update").click();
+ }catch(error){
+  transition.diagnostic=await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return {online:navigator.onLine,status:document.querySelector("#status")?.textContent??null,disabled:document.querySelector("#update")?.disabled??null,active:r?.active?.state??null,waiting:r?.waiting?.state??null,installing:r?.installing?.state??null};}).catch(()=>null);
+  throw error;
+ }
  await page.getByText("Update downloaded. Finish and save any workout, then close all open BFit windows, including this page, before reopening.",{exact:true}).waitFor({timeout:60000});
  await unchanged(page,before);
+ transition.stage="downloaded";
  const retained=await cacheNames(page);assert.equal(retained.length,2);
  // This worker deliberately retains earlier verified cohorts on activation.
  // Require the exact same two caches, not a forced deletion or a third copy.
@@ -222,6 +241,7 @@ async function installUpdate(page,observer,before){
  const next=await open("app/programs.html");await next.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await unchanged(next,before);
  assert.deepEqual(await cacheNames(next),retained);
+ transition.stage="activated";
  return next;
 }
 let report={engine,candidateSeal:review.candidateSeal,referenceSeal:pin.seal,passed:false,releaseAdmission:false,deploy:false};
@@ -250,8 +270,8 @@ try{
  assert.deepEqual(await cacheNames(page),oldCaches);await unchanged(page,original);assert.equal(await programsHash(page),oldHash);
  await page.locator("#check").click();await page.getByText("Saved download verified.",{exact:true}).waitFor();
  report.interruptedUpdatePreserved=true;
- interrupt=false;
- page=await installUpdate(page,observer,original);
+ interrupt=false;root=oldRoot;
+ page=await installUpdate(page,observer,original,nextRoot);
  assert.equal(await currentSeal(page),review.candidateSeal);assert.equal(await programsHash(page),nextHash);
  await page.locator("#quick-timer").waitFor();report.candidateCacheActivated=true;
  const started=await exercise(page,"create",{input,groups,custom});assert.equal(started.queue.items.length,14);
@@ -264,14 +284,14 @@ try{
  assert.equal((await exercise(page,"inspect",ids)).before,4);
  assert.deepEqual(disconnectedServerRequests,[]);disconnected=false;await context.setOffline(false);
  report.candidateOfflineResume=true;
- root=oldRoot;page=await installUpdate(page,observer,partial);
+ page=await installUpdate(page,observer,partial,oldRoot);
  assert.equal(await currentSeal(page),pin.seal);assert.equal(await programsHash(page),oldHash);
  await context.setOffline(true);disconnected=true;await page.reload({waitUntil:"domcontentloaded"});
  assert.equal(await programsHash(page),oldHash);await unchanged(page,partial);
  const resumed=await exercise(page,"inspect",ids);assert.equal(resumed.before,4);assert.deepEqual(resumed.queue,started.queue);assert.equal(resumed.attemptId,started.attemptId);
  assert.equal((await exercise(page,"skip",ids)).after,5);const referenceSaved=await snapshot(page);
  assert.deepEqual(disconnectedServerRequests,[]);disconnected=false;await context.setOffline(false);report.referenceOfflineResume=true;
- root=nextRoot;page=await installUpdate(page,observer,referenceSaved);assert.equal(await programsHash(page),nextHash);
+ page=await installUpdate(page,observer,referenceSaved,nextRoot);assert.equal(await programsHash(page),nextHash);
  const back=await exercise(page,"inspect",ids);assert.equal(back.before,5);assert.deepEqual(back.queue,started.queue);
  const finished=await exercise(page,"record",{...ids,count:9});assert.equal(finished.status,"completed");
  const final=JSON.parse(await snapshot(page)),rows=new Map(final.rows),history=JSON.parse(rows.get("bfit-personal-session-history-v1")),attempt=history.attempts.find(x=>x.id===started.attemptId);
@@ -281,6 +301,6 @@ try{
  report={...report,passed:true,interruptedRequests,workItems:14,completed:13,skipped:1,finalCacheReactivated:true,offlineRequests:0,pageErrors:0,physicalDeviceAcceptance:false};
  console.log("BFIT_PERSONAL_CROSS_PACKAGE_CACHE_PASS "+JSON.stringify(report));
 }finally{
- writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({...report,disconnectedServerRequests,pageErrors},null,2)+"\n");
+ writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify({...report,updateTransitions,disconnectedServerRequests,pageErrors},null,2)+"\n");
  disconnected=false;await context.setOffline(false).catch(()=>{});await context.close();await browser.close();server.closeAllConnections();await new Promise(done=>server.close(done));
 }

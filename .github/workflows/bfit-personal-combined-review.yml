@@ -78,6 +78,17 @@ jobs:
         run: |
           export BFIT_OFFLINE_REVIEW_SEAL="$(node -p 'require("./artifacts/personal-combined-review/review.json").candidateSeal')"
           node technical/nutrition/sealed-personal-offline.test.mjs
+      - name: Retain exact private review packages (not production admitted)
+        if: success() && matrix.browser == 'chromium'
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-exact-private-normal-and-reference
+          path: |
+            artifacts/personal-combined-review/normal/
+            artifacts/personal-combined-review/reference-v22/
+            artifacts/personal-combined-review/review.json
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
