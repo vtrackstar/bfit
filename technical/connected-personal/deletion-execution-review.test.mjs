@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {prepareDeletionExecutionReview,DELETION_CATEGORIES} from "./deletion-execution-review.mjs";
+const jobId="11111111-1111-4111-8111-111111111111",identityRevision=4,h="a".repeat(64),bound={jobId,identityRevision},flags={releaseAdmission:false};
+const c={status:"deletion-review-checkpoint",...bound,sessionClearAtObservation:true,counts:{activeCredentials:0,authSessions:0,refreshableTokens:0,browserBindings:0,confirmations:0},providerInventoryComplete:false,deletionAuthorized:false,...flags};
+const i={status:"inventory-reviewed",...bound,categories:Object.fromEntries(DELETION_CATEGORIES.map(k=>[k,{count:1,evidenceDigest:h}])),inventoryDigest:h,...flags};
+const r={status:"retention-reviewed",...bound,inventoryDigest:h,dispositions:Object.fromEntries(DELETION_CATEGORIES.map(k=>[k,{action:k==="localDevice"?"separate":k==="billing"?"retain":k==="backups"?"unknown":"erase",evidenceDigest:h}])),policyDigest:h,...flags};
+const g={status:"review-gate-verified",...bound,approvalDigest:h,...flags};
+const run=(x={})=>prepareDeletionExecutionReview({enabled:true,readCheckpoint:async()=>c,readInventory:async()=>i,readRetention:async()=>r,readGate:async()=>g,...x});
+let n=0;const test=async(name,fn)=>{await fn();n++;console.log("PASS "+name);},held=v=>assert.equal(v.status,"review-required");
+await test("deletion execution defaults off",async()=>held(await run({enabled:false,readCheckpoint:()=>{throw Error("read");}})));
+await test("unknown retention holds execution and local device stays separate",async()=>{const v=await run();assert.equal(v.status,"deletion-review-incomplete");assert.deepEqual(v.pending,["backups"]);assert(!v.plannedCategories.includes("localDevice"));assert(!v.plannedCategories.includes("billing"));assert.equal(v.deletionAuthorized,false);});
+await test("complete synthetic review still does not authorize deletion",async()=>{const v=await run({readRetention:async()=>({...r,dispositions:{...r.dispositions,backups:{action:"retain",evidenceDigest:h}}})});assert.equal(v.status,"deletion-execution-reviewed");assert.equal(v.deletionAuthorized,false);assert.equal(v.releaseAdmission,false);});
+await test("active sessions and stale review held",async()=>{held(await run({readCheckpoint:async()=>({...c,counts:{...c.counts,authSessions:1}})}));held(await run({readGate:async()=>({...g,identityRevision:3})}));});
+await test("missing category and local deletion rule rejected",async()=>{const categories={...i.categories};delete categories.billing;held(await run({readInventory:async()=>({...i,categories})}));held(await run({readRetention:async()=>({...r,dispositions:{...r.dispositions,localDevice:{action:"erase",evidenceDigest:h}}})}));});
+await test("changed inventory on reread held",async()=>{let n=0;held(await run({readInventory:async()=>++n===1?i:{...i,inventoryDigest:"b".repeat(64)}}));});
+console.log("PASS "+n+" deletion execution review contract cases; no data mutation");
