@@ -7,7 +7,10 @@ import { readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
-const root=resolve("artifacts/personal-import-package/candidate");
+const reviewedRoot=process.env.BFIT_OFFLINE_REVIEW_ROOT,reviewedSeal=process.env.BFIT_OFFLINE_REVIEW_SEAL;
+assert.equal(Boolean(reviewedRoot),Boolean(reviewedSeal),"Exact review requires both a package root and reviewed seal");
+const refinements=Boolean(reviewedRoot);
+const root=resolve(reviewedRoot??"artifacts/personal-import-package/candidate");
 const basePath="/bfit/app/";
 const evidenceDir=resolve("artifacts/nutrition-sealed-evidence");
 mkdirSync(evidenceDir,{recursive:true});
@@ -16,6 +19,25 @@ const contentType=path=>{
  return ({html:"text/html; charset=utf-8",mjs:"text/javascript; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",webmanifest:"application/manifest+json"})[ext]??"application/octet-stream";
 };
 const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
+if(refinements){
+ assert.match(reviewedSeal,/^[a-f0-9]{64}$/);
+ const raw=readFileSync(resolve(root,"app/package-inventory.json")),inventory=JSON.parse(raw);
+ assert.equal(sha256(raw),reviewedSeal,"Exact reviewed package required");
+ assert.equal(inventory.releaseAdmission,false);
+ assert.equal(new Set(inventory.entries.map(row=>row.path)).size,inventory.entries.length);
+ const rows=new Map(inventory.entries.map(row=>[row.path,row]));
+ for(const row of inventory.entries){
+  const path=resolve(root,row.path);assert(path.startsWith(root+sep));
+  const body=readFileSync(path);assert.equal(body.length,row.bytes);assert.equal(sha256(body),row.sha256,row.path);
+ }
+ const first=readFileSync(resolve(root,"install-worker.js"),"utf8").split("\n")[0];
+ assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
+ const cohort=JSON.parse(first.slice("const COHORT=".length,-1));
+ assert.equal(sha256(JSON.stringify(cohort.entries)),cohort.id);
+ assert.equal(new Set(cohort.entries.map(row=>row.path)).size,cohort.entries.length);
+ assert(cohort.entries.every(row=>JSON.stringify(row)===JSON.stringify(rows.get(row.path))));
+ for(const path of ["shared/workout-import/quick-timer-ui.mjs","shared/workout-import/running-session-planner.mjs","exercise-library/catalog.json"])assert(cohort.entries.some(row=>row.path===path),path+" must be cached");
+}
 function testProductionAuthorityBytes(bytes){
  const source=bytes.toString();
  const guard=/if \(globalThis\.isSecureContext !== true \|\| !ALLOWED_ORIGINS\.has\(globalThis\.location\?\.origin\) \|\|[\s\S]*?fail\("Unsupported guest authority origin"\);/;
@@ -68,10 +90,10 @@ function testAuthorityBytes(bytes){
 }
 
 let disconnected=false;
-const disconnectedServerRequests=[];
+const disconnectedServerRequests=[],offlineRequestDiagnostics=[];
 const served=[];
 const server=createServer((req,res)=>{
- if(disconnected){disconnectedServerRequests.push(req.url);req.socket.destroy();return;}
+ if(disconnected){disconnectedServerRequests.push(req.url);offlineRequestDiagnostics.push({path:new URL(req.url,"http://127.0.0.1").pathname,serviceWorker:req.headers["service-worker"]??null,destination:req.headers["sec-fetch-dest"]??null});req.socket.destroy();return;}
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  if(!pathname.startsWith(basePath)){res.writeHead(404);res.end();return;}
  const rel=decodeURIComponent(pathname.slice(basePath.length));
@@ -323,13 +345,53 @@ try{
  assert.equal(offlineReadback.attempts[0].entries.length,2);
  assert.equal(offlineReadback.moduleStatus,200);
  assert.equal(offlineReadback.moduleHash,sha256(readFileSync(resolve(root,"shared/workout-import/personal-records-candidate.mjs"))),"Offline cached module body must match the reviewed package");
+ if(refinements){
+  const snapshot=()=>page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return (await a.inspectAuthority(indexedDB)).snapshot;});
+  const before=await snapshot();
+  const quick=page.locator("#quick-timer");
+  await quick.locator("summary").first().click();
+  await quick.getByLabel("Timer format",{exact:true}).selectOption("random-fartlek");
+  await quick.getByRole("button",{name:"Review timer",exact:true}).click();
+  await quick.getByRole("button",{name:"Start reviewed timer",exact:true}).click();
+  const realized=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem("personal.quick.timer.tab.v1"))?.timer.segments);
+  const schedule=await realized();assert(schedule?.length>1);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await quick.getByRole("button",{name:"Resume",exact:true}).waitFor();
+  assert.deepEqual(await realized(),schedule);
+  assert.equal(await quick.locator("output").innerText(),"—");
+  await quick.getByRole("button",{name:"Stop timer",exact:true}).click();
+  assert.equal(await realized(),undefined);
+  const fields=page.locator("#manual-movements .manual-movement input");
+  await fields.nth(0).fill("Goblet squat");
+  await page.locator(".manual-library-option").filter({hasText:"Goblet Squat"}).first().click();
+  await fields.nth(2).fill("8");
+  const guide=page.getByRole("button",{name:"Exercise guide for Goblet Squat",exact:true});
+  await guide.click();
+  const dialog=page.getByRole("dialog",{name:"Goblet Squat exercise guide"});
+  await dialog.getByText("Equipment",{exact:true}).waitFor();
+  await dialog.getByText("How to do it",{exact:true}).click();
+  await dialog.getByRole("button",{name:"Close guide",exact:true}).click();
+  assert.equal(await guide.evaluate(e=>e===document.activeElement),true);
+  assert.equal(await fields.nth(2).inputValue(),"8");
+  assert.deepEqual(await snapshot(),before,"Offline guide and timer must not change saved records");
+  console.log("BFIT_OFFLINE_PERSONAL_REFINEMENTS_BEHAVIOR_PASS");
+ }
  await goto("app/index.html");
  await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
  assert.equal(await page.locator("#screen").getByText("Your progress",{exact:true}).count(),0,"The full Progress view must remain separate from Today after an offline reload.");
  assert.equal((await page.locator("nav.navigation [aria-current='page']").innerText()).trim(),"Today","Today dashboard and navigation must work after an offline reload.");
  await page.locator('nav.navigation button[data-tab="Progress"]').click();
- await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
- await page.locator("#progress-date-filter").waitFor();
+ if(refinements){
+  for(const view of ["Basics","Training","Nutrition"]){
+   await page.locator('[data-progress-view="'+view+'"]').click();
+   await page.locator('[data-progress-view="'+view+'"][aria-pressed="true"]').waitFor();
+  }
+  await page.locator("#unified-progress-range").selectOption("30");
+  assert.equal(await page.locator("#unified-progress-range").inputValue(),"30");
+ }else{
+  await page.locator("#screen").getByText("Your saved training",{exact:true}).waitFor();
+  await page.locator("#progress-date-filter").waitFor();
+ }
  await page.locator('nav.navigation button[data-tab="Today"]').click();
  await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
  assert.deepEqual(disconnectedServerRequests,[],"No offline requests may reach server");
@@ -342,6 +404,9 @@ try{
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_PERSONAL_CORE_OFFLINE_PASS "+JSON.stringify({checks:report.checks.length,onlineRevision:report.onlineRevision,offlineRevision:report.offlineRevision,offlineFailures:0,pageErrors:0}));
 }finally{
+ // Preserve failure diagnostics even when the strict offline gate rejects.
+ // Browser-initiated update checks remain failures, not an exception to it.
+ writeFileSync(resolve(evidenceDir,"offline-request-diagnostics.json"),JSON.stringify({refinements,reviewedSeal:reviewedSeal??null,requests:offlineRequestDiagnostics,offlineFailures,pageErrors,releaseAdmission:false},null,2)+"\n");
  disconnected=false;await context.setOffline(false).catch(()=>{});
  await browser.close();server.closeAllConnections();await new Promise(resolveClose=>server.close(resolveClose));
 }
