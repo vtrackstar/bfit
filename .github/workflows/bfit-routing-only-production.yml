@@ -77,8 +77,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Explicit hold until both-engine rerun and new exact review are pinned.
-          test 'v21-release-review-pending' = 'v21-release-review-approved'
+          # The reviewed inputs must still be current and retained at dispatch.
+          git merge-base --is-ancestor cde62201b765196a231ce8244156be4ed941ccc8 HEAD
+          git diff --quiet cde62201b765196a231ce8244156be4ed941ccc8 HEAD -- technical/post-release/routing-only-production.mjs technical/library-release/verify-retained-library-packages.py
           test "$BFIT_EXPECTED_MAIN" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api repos/vtrackstar/bfit/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
@@ -86,13 +87,13 @@ jobs:
           pr="$(gh api repos/vtrackstar/bfit/pulls/261)"
           jq -e '.merged==true and .base.ref=="main"' <<<"$pr" >/dev/null
           git merge-base --is-ancestor "$(jq -r .merge_commit_sha <<<"$pr")" HEAD
-          git diff --quiet 056307e4a3f546bc42a1458630d6c50ec9532df1 HEAD -- technical/post-release/qualify-selective-static-routing.mjs technical/post-release/qualify-selective-static-routing-browser.mjs .github/workflows/isolated-static-routing-qualification.yml
+          git diff --quiet 0d89949ab6c8c80efadfe6894a96259a465c6727 HEAD -- technical/post-release/qualify-selective-static-routing.mjs technical/post-release/qualify-selective-static-routing-browser.mjs .github/workflows/isolated-static-routing-qualification.yml
           git diff --quiet 1ba2c925731a8f13dba5b5e536caf6e1237d28d8 HEAD -- .github/workflows/isolated-observability-qualification.yml
-          git diff --quiet ab018353167a6996efe415fbb589daba6072bb00 HEAD -- technical/post-release/routing-only-release-review.mjs .github/workflows/isolated-routing-release-review.yml
-          for pair in 51164855503:056307e4a3f546bc42a1458630d6c50ec9532df1 51164341025:1ba2c925731a8f13dba5b5e536caf6e1237d28d8 51157127414:ab018353167a6996efe415fbb589daba6072bb00; do
+          git diff --quiet 036ff95bc8e8c5aaa4593df09212b842c60cc95f HEAD -- technical/post-release/routing-only-release-review.mjs .github/workflows/isolated-routing-release-review.yml
+          for pair in 51168629741:0d89949ab6c8c80efadfe6894a96259a465c6727 51164341025:1ba2c925731a8f13dba5b5e536caf6e1237d28d8 51186343917:036ff95bc8e8c5aaa4593df09212b842c60cc95f; do
             gh api "repos/vtrackstar/bfit/actions/runs/${pair%%:*}" | jq -e --arg head "${pair#*:}" '.status=="completed" and .conclusion=="success" and .head_sha==$head and .head_repository.full_name=="vtrackstar/bfit"' >/dev/null
           done
-          for tuple in '17590687098|library-exact-normal-and-recovery-packages|51159773357|963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892' '17592656108|routing-monitoring-local-review-only|51164341025|39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc' '17588933613|verified-routing-release-review-only|51157127414|fe711f9ae6257e64108f0fe3ee3aa29e6ba39b3d9c2059543608a47fd02684c3'; do
+          for tuple in '17590687098|library-exact-normal-and-recovery-packages|51159773357|963e5340660b28a3567bc9cc608b808b4ab17fd37bae5403590eac3880bf9892' '17592656108|routing-monitoring-local-review-only|51164341025|39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc' '17599584197|verified-routing-release-review-only|51186343917|42668c94489dbb88899eafdbb5bec4dc21dc6cdea3586d2c0568501e2b4153c6'; do
             IFS='|' read -r id name run digest <<<"$tuple"
             gh api "repos/vtrackstar/bfit/actions/artifacts/$id" | jq -e --arg name "$name" --argjson run "$run" --arg digest "sha256:$digest" '.name==$name and .expired==false and .workflow_run.id==$run and .digest==$digest' >/dev/null
           done
@@ -117,12 +118,27 @@ jobs:
           c["name"]="bfit-integrated-local-review"
           p.write_text(json.dumps(c,indent=2)+"\n")
           PY
-      - uses: actions/download-artifact@v4
-        with:
-          name: routing-monitoring-local-review-only
-          run-id: 51164341025
-          github-token: ${{ github.token }}
-          path: combined-routing-evidence
+      - name: Authenticate final review and combined routing archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/artifacts/17599584197/zip > final-review.zip
+          echo '42668c94489dbb88899eafdbb5bec4dc21dc6cdea3586d2c0568501e2b4153c6  final-review.zip' | sha256sum -c
+          gh api repos/vtrackstar/bfit/actions/artifacts/17592656108/zip > combined-routing.zip
+          echo '39f862e84ad7a5db5c005517407bdbe615d3751d2f34c1cf8608a3c95bd177fc  combined-routing.zip' | sha256sum -c
+          python3 - <<'PY'
+          import pathlib,zipfile
+          out=pathlib.Path("combined-routing-evidence")
+          assert not out.exists()
+          with zipfile.ZipFile("combined-routing.zip") as z:
+              files=z.infolist()
+              assert len(files)==2 and {e.filename for e in files}=={"receipt.json","local-review-config.json"}
+              assert sum(e.file_size for e in files)<16384
+              out.mkdir()
+              for e in files:
+                  (out/e.filename).write_bytes(z.read(e))
+          PY
       - name: Recreate and verify exact application and configuration
         run: |
           set -euo pipefail
