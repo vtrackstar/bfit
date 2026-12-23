@@ -22,3 +22,5 @@ jobs:
       - run: node technical/personal-experience/welcome-coordinator.test.mjs
       - run: node technical/personal-experience/welcome-idle-evidence.test.mjs
       - run: node technical/personal-experience/welcome-worker-evidence.test.mjs
+      - run: node technical/personal-experience/plus-membership.test.mjs
+      - run: node technical/personal-experience/plus-period-review.test.mjs
