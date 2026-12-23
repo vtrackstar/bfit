@@ -26,7 +26,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const config={enabled:true,browserFenceEnabled:true,atomicBrowserPublication:true,origin,key,flowKey,connectLane:connectRealFixtureLane};
  const state=createConnectedHostedState(config),other=createConnectedHostedState(config),{vault,flows,browserFence,confirmations}=state;
  const inspectSession=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest:digest,connectLane:connectRealFixtureLane});
- const verifyProvider=createProviderCurrentUser({issuer,publishableKey,fetcher});
+ const verifyProvider=createProviderCurrentUser({enabled:true,issuer,publishableKey,fetcher});
  const lifecycle=createConnectedSessionLifecycle({enabled:true,issuer,publishableKey,vault,flows,inspectSession,fetcher});
  const inspectIdentity=createVaultIdentityInspection({enabled:true,vault:other.vault,issuer,verifyProvider,inspectSession});
  const inspect=createBrowserBoundIdentityInspection({enabled:true,browserFence:other.browserFence,inspectIdentity});
@@ -50,7 +50,9 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal((await route(callback)).status,409);
  hold(await inspect({...input,browserToken:"b".repeat(64)}));
  pass("real callback replay and wrong browser rejected");
- const claims=(await verifyProvider(saved.authorization.slice(7))).claims;
+ const proof=await verifyProvider(saved.authorization.slice(7));assert(proof);
+ const claims=Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,proof.claims[k]])));
+ const own=await inspectSession({subject,sessionId:claims.session_id},claims);assert.equal(own?.accountId,account);
  assert.equal(await inspectSession({subject:otherSubject,sessionId:claims.session_id},Object.freeze({...claims,sub:otherSubject})),null);
  pass("actual control lane rejects mismatched Auth subject");
  const wrongDigest=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest:"b".repeat(64),connectLane:connectRealFixtureLane});
