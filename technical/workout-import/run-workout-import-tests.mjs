@@ -30,7 +30,10 @@ import {manualGroupingCandidateTests} from "./manual-grouping-candidate.test.mjs
 
 import {manualSetCustomizationTests} from "./manual-set-customization-candidate.test.mjs";
 
+import {personalIntervalTimerTests} from "./personal-interval-timer.test.mjs";
+
 const suites = [
+  ["Local interval timer clock and transitions",personalIntervalTimerTests],
   ["Individual manual set prescriptions",manualSetCustomizationTests],
   ["Manual grouping and exact alternating execution",manualGroupingCandidateTests],
   ["Running timeline and bounded randomized fartlek",runningSessionPlannerTests],
