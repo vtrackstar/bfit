@@ -1,0 +1,68 @@
+// Local, deterministic, dependency-free PDF candidate. Uses standard PDF
+// Helvetica fonts and printable ASCII labels from the report model. This
+// is a portable download, not a medical report or tagged accessibility
+// replacement; the accessible printable HTML remains available.
+const enc=new TextEncoder(),PAGE=[595.28,841.89],M=45,W=PAGE[0]-2*M;
+const textValue=v=>String(v??"").replace(/[×]/g,"x").replace(/[–—−]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[•·]/g," / ").replace(/[^\x20-\x7e]/g,"?");
+const literal=s=>"("+textValue(s).replace(/[\\()]/g,c=>"\\"+c)+")";
+const num=n=>Number(n.toFixed(2));
+const ink="0.09 0.15 0.18",muted="0.32 0.39 0.42",blue="0.14 0.30 0.39",green="0.09 0.29 0.21",line="0.78 0.83 0.85";
+function wrap(value,width,size){
+ const cap=Math.max(1,Math.floor(width/(size*.69))),words=textValue(value).split(/\s+/),out=[];let row="";
+ for(let word of words){if(!word)continue;while(word.length>cap){if(row){out.push(row);row="";}out.push(word.slice(0,cap));word=word.slice(cap);}
+  if(!word)continue;if(row&&row.length+1+word.length>cap){out.push(row);row=word;}else row+=(row?" ":"")+word;
+ }
+ if(row||!out.length)out.push(row);return out;
+}
+function documentPages(report){
+ const pages=[];let ops=[],y=0;
+ const add=s=>ops.push(s),rect=(x,top,w,h,color)=>add(color+" rg "+[x,PAGE[1]-top-h,w,h].map(num).join(" ")+" re f");
+ const rule=(top,color=line)=>add(color+" RG 0.65 w "+num(M)+" "+num(PAGE[1]-top)+" m "+num(PAGE[0]-M)+" "+num(PAGE[1]-top)+" l S");
+ const text=(v,x,top,size=10,bold=false,color=ink)=>add("BT /"+(bold?"F2":"F1")+" "+num(size)+" Tf "+color+" rg 1 0 0 1 "+num(x)+" "+num(PAGE[1]-top-size)+" Tm "+literal(v)+" Tj ET");
+ function start(){ops=[];pages.push(ops);rect(M,35,W,4,blue);text("BFIT PERSONAL  /  PERFORMANCE REVIEW",M,48,10,true,blue);y=75;}
+ function ensure(h){if(h>PAGE[1]-145)throw Error("Report row exceeds page");if(y+h>PAGE[1]-55)start();}
+ function paragraph(v,{size=10.5,bold=false,color=ink,after=8}={}){
+  for(const s of wrap(v,W,size)){ensure(size+4);text(s,M,y,size,bold,color);y+=size+4;}y+=after;
+ }
+ function heading(v){ensure(45);y+=9;text(v,M,y,15,true,blue);y+=24;rule(y);y+=8;}
+ function table(rows,widths){
+  if(!Array.isArray(rows)||rows.length<1||widths.reduce((n,v)=>n+v,0)>W+1)throw Error("Invalid report table");
+  const font=9.2,pad=6,lh=12.5;
+  function rowInfo(row){if(!Array.isArray(row)||row.length!==widths.length)throw Error("Invalid report cells");const cells=row.map((v,i)=>wrap(v,widths[i]-2*pad,font));return {cells,h:Math.max(...cells.map(c=>c.length))*lh+2*pad};}
+  function drawRow(info,header,index){let x=M;if(header)rect(M,y,widths.reduce((n,v)=>n+v,0),info.h,blue);else if(index%2===1)rect(M,y,widths.reduce((n,v)=>n+v,0),info.h,"0.95 0.97 0.97");
+   for(let i=0;i<info.cells.length;i++){let top=y+pad;for(const s of info.cells[i]){text(s,x+pad,top,font,header||i===0,header?"1 1 1":ink);top+=lh;}x+=widths[i];}y+=info.h;
+  }
+  const head=rowInfo(rows[0]);ensure(head.h+(rows.length>1?rowInfo(rows[1]).h:0));drawRow(head,true,0);
+  for(let i=1;i<rows.length;i++){const info=rowInfo(rows[i]);if(y+info.h>PAGE[1]-55){start();ensure(head.h+info.h);drawRow(head,true,0);}drawRow(info,false,i);}y+=8;
+ }
+ start();paragraph("Your recorded training",{size:25,bold:true,after:5});
+ paragraph(report.period.startDay+" to "+report.period.endDay+" (end exclusive, UTC)",{color:muted,after:10});
+ const overview=report.tables[0].rows,work=report.tables[1].rows,coverage=report.tables[2].rows;
+ const highlights=[["Recorded workouts","Completed workout attempts"],["Training days","Days with recorded completion"],["Fully completed","Fully completed"]];
+ ensure(70);
+ for(let i=0;i<highlights.length;i++){const [label,key]=highlights[i],v=overview.find(r=>r[0]===key)?.[1];if(!Number.isSafeInteger(v)||v<0)throw Error("Invalid report metric");const x=M+i*W/3;rect(x,y,W/3-10,1,line);text(v,x,y+9,25,true,green);text(label,x,y+40,9.5,false,muted);}y+=65;
+ paragraph(report.summary,{after:10});heading("Period comparison");
+ table(overview.slice(9),[250,125,130]);
+ paragraph("Previous comparison: "+overview[3][1]+" to "+overview[4][1]+" (end exclusive, UTC).",{size:9,color:muted});
+ heading("Recorded work");table(work.slice(0,5),[350,155]);
+ heading("Resistance observations");table(work.slice(6),[66,94,88,68,75,114]);
+ heading("Coverage and interpretation");
+ for(const row of coverage.slice(1))for(const s of row)paragraph("- "+s,{size:9.5,color:muted,after:3});
+ paragraph("Source revision "+report.revision+" / Calculation "+report.version,{size:9,color:muted});
+ for(let i=0;i<pages.length;i++){const p=pages[i];p.push(line+" RG 0.65 w "+num(M)+" 40 m "+num(PAGE[0]-M)+" 40 l S");
+ p.push("BT /F1 8 Tf "+muted+" rg 1 0 0 1 "+M+" 26 Tm "+literal("BFIT / Recorded observations only") +" Tj ET");
+ p.push("BT /F1 8 Tf "+muted+" rg 1 0 0 1 "+num(PAGE[0]-M-65)+" 26 Tm "+literal("Page "+(i+1)+" of "+pages.length)+" Tj ET");}
+ return pages.map(p=>p.join("\n")+"\n");
+}
+export function renderReportPdf(report){
+ if(report?.status!=="ready"||report.version!=="recorded-personal-review-v1"||report.tables?.map(t=>t.name).join("|")!=="Overview|Recorded work|Coverage")throw Error("Report unavailable");
+ const streams=documentPages(report);if(!streams.length||streams.length>100)throw Error("Unsupported report length");
+ const objects=[null,"<< /Type /Catalog /Pages 2 0 R >>",null,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
+ const kids=[];
+ for(const stream of streams){const page=objects.length,content=page+1;kids.push(page+" 0 R");objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+PAGE.join(" ")+"] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+content+" 0 R >>");objects.push("<< /Length "+enc.encode(stream).length+" >>\nstream\n"+stream+"endstream");}
+ objects[2]="<< /Type /Pages /Count "+kids.length+" /Kids ["+kids.join(" ")+"] >>";
+ let pdf="%PDF-1.4\n",offsets=[0];
+ for(let i=1;i<objects.length;i++){offsets.push(enc.encode(pdf).length);pdf+=i+" 0 obj\n"+objects[i]+"\nendobj\n";}
+ const xref=enc.encode(pdf).length;pdf+="xref\n0 "+objects.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+objects.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+ return enc.encode(pdf);
+}
