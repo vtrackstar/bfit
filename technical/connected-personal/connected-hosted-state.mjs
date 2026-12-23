@@ -66,6 +66,13 @@ export function createConnectedHostedState({enabled=false,browserFenceEnabled=fa
  async function open(r){const data=await crypto.subtle.decrypt({name:"AES-GCM",iv:unhex(r.nonce),additionalData:aad(r.binding),tagLength:128},key,unhex(r.ciphertext));const v=JSON.parse(dec.decode(data));check(exact(v,["authorization","refreshToken"])&&auth(v.authorization)&&refresh(v.refreshToken));return v;}
  const unchanged=(a,b)=>a&&b&&same(a.binding,b.binding)&&a.state===b.state&&a.nonce===b.nonce&&a.ciphertext===b.ciphertext;
  const retire=async b=>{try{if(!valid(b))return false;return await tx(async q=>{const r=await read(q,b.ref,true);if(!r||!same(r.binding,b)||r.state!=="pending")return false;return (await q("UPDATE bfit_customer_state.credential SET state='retired',nonce=NULL,ciphertext=NULL WHERE ref=$1 AND generation=$2 AND state='pending' RETURNING ref",[b.ref,b.generation])).length===1;});}catch{return false;}};
+ // In strict atomic mode, reserve/commit must lock browser before credential.
+ const renewalContext=c=>exact(c,["browserToken","epoch"])&&digest(c.browserToken)&&uint(c.epoch);
+ const renewalLock=async(q,b,c,phase)=>{
+  if(!renewalContext(c))return false;
+  const x=await browserFence.lockRenewal(q,c.browserToken,b.ref);
+  return !!x&&x.epoch===c.epoch&&x.state===phase&&same(x.binding,b);
+ };
  const vault=Object.freeze({
   async create(v,context=null){try{if(!pair(v)||v.binding.generation!==0)return false;if(atomicBrowserPublication===true){if(!exact(context,["browserToken","flowToken","epoch"])||!digest(context.browserToken)||!digest(context.flowToken)||!uint(context.epoch))return false;context=structuredClone(context);}else if(context!==null)return false;v=structuredClone(v);const b=v.binding,start=sec();if(b.issuedAt>start||start-b.issuedAt>60||start>=Math.min(b.expiresAt,b.localUntil)||b.localUntil-start>86400)return false;const s=await seal(v);
    return await tx(async q=>{const claim=atomicBrowserPublication===true?await browserFence.lockClaim(q,context):null;if(atomicBrowserPublication===true&&!claim)return false;await locked(q,58241031);const t=sec();if(t<start||t>=Math.min(b.expiresAt,b.localUntil)||t-b.issuedAt>60||await count(q,"bfit_customer_state.credential")>=capacity)return false;
@@ -74,10 +81,31 @@ export function createConnectedHostedState({enabled=false,browserFenceEnabled=fa
   }catch{return false;}},
   async binding(ref){try{if(!digest(ref))return null;return await tx(async q=>{const r=await read(q,ref);return r&&matches(r,r.binding,"ready",sec())?r.binding:null;});}catch{return null;}},
   async get(ref){try{if(!digest(ref))return null;const r=await tx(q=>read(q,ref)),t=sec();if(!r||!matches(r,r.binding,"ready",t)||t>=r.binding.expiresAt||t-r.binding.issuedAt>300)return null;const v=await open(r);return await tx(async q=>{const n=await read(q,ref),after=sec();return after>=t&&unchanged(n,r)&&matches(n,r.binding,"ready",after)&&after<r.binding.expiresAt&&after-r.binding.issuedAt<=300?{binding:r.binding,authorization:v.authorization}:null;});}catch{return null;}},
-  async reserve(b){let owned=false;try{if(!valid(b))return null;b=structuredClone(b);const r=await tx(async q=>{const r=await read(q,b.ref,true);if(!matches(r,b,"ready",sec()))return null;check((await q("UPDATE bfit_customer_state.credential SET state='pending' WHERE ref=$1 AND generation=$2 AND state='ready' RETURNING ref",[b.ref,b.generation])).length===1);return {...r,state:"pending"};});if(!r)return null;owned=true;const v=await open(r);if(!await tx(async q=>{const n=await read(q,b.ref);return unchanged(n,r)&&matches(n,b,"pending",sec());}))throw Error("held");return {binding:b,refreshToken:v.refreshToken};}catch{if(owned)await retire(b);return null;}},
-  async commit(b,next){try{if(!valid(b)||!pair(next))return false;b=structuredClone(b);next=structuredClone(next);const n=next.binding,start=sec();if(!["ref","account","subject","session","localUntil"].every(k=>n[k]===b[k])||n.generation!==b.generation+1||n.issuedAt<=b.issuedAt||n.issuedAt>start||start-n.issuedAt>60||start>=Math.min(n.expiresAt,n.localUntil))return false;const r=await tx(q=>read(q,b.ref));if(!matches(r,b,"pending",start))return false;const old=await open(r);if(old.refreshToken===next.refreshToken)return false;const s=await seal(next);
-   return await tx(async q=>{const cur=await read(q,b.ref,true),t=sec();if(t<start||!unchanged(cur,r)||!matches(cur,b,"pending",t)||t>=n.expiresAt||t-n.issuedAt>60)return false;return (await q("UPDATE bfit_customer_state.credential SET generation=$1,issued_at=$2,expires_at=$3,state='ready',nonce=decode($4,'hex'),ciphertext=decode($5,'hex') WHERE ref=$6 AND generation=$7 AND state='pending' RETURNING ref",[n.generation,n.issuedAt,n.expiresAt,...s,b.ref,b.generation])).length===1;});}catch{return false;}},
+  async reserve(b,context=null){let owned=false;try{if(!valid(b)||atomicBrowserPublication===true&&!renewalContext(context))return null;b=structuredClone(b);context=structuredClone(context);const r=await tx(async q=>{if(atomicBrowserPublication===true&&!await renewalLock(q,b,context,"ready"))return null;const r=await read(q,b.ref,true);if(!matches(r,b,"ready",sec()))return null;check((await q("UPDATE bfit_customer_state.credential SET state='pending' WHERE ref=$1 AND generation=$2 AND state='ready' RETURNING ref",[b.ref,b.generation])).length===1);return {...r,state:"pending"};});if(!r)return null;owned=true;const v=await open(r);if(!await tx(async q=>{if(atomicBrowserPublication===true&&!await renewalLock(q,b,context,"pending"))return false;const n=await read(q,b.ref);return unchanged(n,r)&&matches(n,b,"pending",sec());}))throw Error("held");return {binding:b,refreshToken:v.refreshToken};}catch{if(owned)await retire(b);return null;}},
+  async commit(b,next,context=null){try{if(!valid(b)||!pair(next)||atomicBrowserPublication===true&&!renewalContext(context))return false;b=structuredClone(b);next=structuredClone(next);context=structuredClone(context);const n=next.binding,start=sec();if(!["ref","account","subject","session","localUntil"].every(k=>n[k]===b[k])||n.generation!==b.generation+1||n.issuedAt<=b.issuedAt||n.issuedAt>start||start-n.issuedAt>60||start>=Math.min(n.expiresAt,n.localUntil))return false;const r=await tx(q=>read(q,b.ref));if(!matches(r,b,"pending",start))return false;const old=await open(r);if(old.refreshToken===next.refreshToken)return false;const s=await seal(next);
+   return await tx(async q=>{if(atomicBrowserPublication===true&&!await renewalLock(q,b,context,"pending"))return false;const cur=await read(q,b.ref,true),t=sec();if(t<start||!unchanged(cur,r)||!matches(cur,b,"pending",t)||t>=n.expiresAt||t-n.issuedAt>60)return false;return (await q("UPDATE bfit_customer_state.credential SET generation=$1,issued_at=$2,expires_at=$3,state='ready',nonce=decode($4,'hex'),ciphertext=decode($5,'hex') WHERE ref=$6 AND generation=$7 AND state='pending' RETURNING ref",[n.generation,n.issuedAt,n.expiresAt,...s,b.ref,b.generation])).length===1;});}catch{return false;}},
   retire,
+  // Only called by the owner of a successful reservation, with its exact
+  // attempted next binding. Never retire a different or later generation.
+  async retireFailedRenewal(b,next,context){try{
+   if(atomicBrowserPublication!==true||!valid(b)||!valid(next)||!renewalContext(context)||next.generation!==b.generation+1||!["ref","account","subject","session","localUntil"].every(k=>b[k]===next[k])||next.issuedAt<=b.issuedAt)return false;
+   b=structuredClone(b);next=structuredClone(next);context=structuredClone(context);
+   return await tx(async q=>{
+    const x=await browserFence.lockRenewal(q,context.browserToken,b.ref);
+    if(!x||x.epoch!==context.epoch)return false;
+    if(!(x.state==="pending"&&same(x.binding,b)||x.state==="ready"&&same(x.binding,next)))return false;
+    const rows=await q("UPDATE bfit_customer_state.credential SET state='retired',nonce=NULL,ciphertext=NULL WHERE ref=$1 AND generation=$2 AND state=$3 RETURNING ref",[b.ref,x.binding.generation,x.state]);
+    if(rows.length!==1)throw Error("renewal retirement held");
+    const r=await read(q,b.ref);return r?.state==="retired"&&r.nonce===null&&r.ciphertext===null;
+   });
+  }catch{return false;}},
+  async verifyRenewal(next,context,authorization){try{
+   if(!valid(next)||!renewalContext(context)||!auth(authorization))return false;
+   const before=await browserFence.snapshot(context.browserToken,next.ref);
+   if(before?.epoch!==context.epoch||!same(before.binding,next))return false;
+   const current=await vault.get(next.ref),after=await browserFence.snapshot(context.browserToken,next.ref);
+   return !!current&&same(current.binding,next)&&current.authorization===authorization&&after?.epoch===context.epoch&&same(after.binding,next);
+  }catch{return false;}},
   async revoke(ref){try{if(!digest(ref))return false;return await tx(async q=>{const r=await read(q,ref,true);if(!r)return false;if(r.state!=="retired")check((await q("UPDATE bfit_customer_state.credential SET state='retired',nonce=NULL,ciphertext=NULL WHERE ref=$1 AND state<>'retired' RETURNING ref",[ref])).length===1);const after=await read(q,ref);return after?.state==="retired"&&after.nonce===null&&after.ciphertext===null;});}catch{return false;}},
   async verifyRetired(ref){try{if(!digest(ref))return false;return await tx(async q=>{const rows=await q("SELECT state='retired' AND nonce IS NULL AND ciphertext IS NULL AS retired FROM bfit_customer_state.credential WHERE ref=$1",[ref]);return rows.length===1&&rows[0].retired===true;});}catch{return false;}}
  });

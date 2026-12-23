@@ -21,13 +21,18 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity,atomicPublic
   if(r.credential_ref)await retire(q,r.credential_ref);
   if(!one(await q("UPDATE bfit_customer_state.browser_fence SET epoch=epoch+1,phase='idle',flow_hash=NULL,credential_ref=NULL WHERE browser_hash=$1 AND epoch=$2 RETURNING epoch::text",[b,Number(r.epoch)])))throw Error("browser invalidation held");
  };
- const lockAdmission=async(q,token,ref)=>{
+ const lockRenewal=async(q,token,ref)=>{
   if(!hex(token)||!hex(ref))return null;
   const r=await row(q,await sha(token));
   if(!r||r.phase!=="active"||r.credential_ref!==ref||!epoch(Number(r.epoch)))return null;
   const v=await read(q,ref,true),t=sec();
-  if(!v||v.state!=="ready"||t<v.binding.issuedAt||t>=Math.min(v.binding.expiresAt,v.binding.localUntil)||t-v.binding.issuedAt>300)return null;
-  return {epoch:Number(r.epoch),binding:v.binding};
+  if(!v||!["ready","pending"].includes(v.state)||t<v.binding.issuedAt||t>=v.binding.localUntil)return null;
+  return {epoch:Number(r.epoch),binding:v.binding,state:v.state};
+ };
+ const lockAdmission=async(q,token,ref)=>{
+  const x=await lockRenewal(q,token,ref),t=sec();
+  if(!x||x.state!=="ready"||t>=x.binding.expiresAt||t-x.binding.issuedAt>300)return null;
+  return {epoch:x.epoch,binding:x.binding};
  };
  // Trusted state-lane operation; callback context comes from the claimed route,
  // never a client JSON body. Insert and pointer publication share this transaction.
@@ -45,7 +50,8 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity,atomicPublic
   if(r?.phase!=="active"||Number(r.epoch)!==claim.epoch||r.credential_ref!==ref)throw Error("publication readback held");
  };
  return Object.freeze({
-  atomicPublication,lockClaim,publishInserted,
+  atomicPublication,lockClaim,publishInserted,lockRenewal,
+  async renewalSnapshot(token,ref){return guarded(()=>tx(async q=>{const x=await lockRenewal(q,token,ref);return x?.state==="ready"?{epoch:x.epoch,binding:x.binding}:null;}));},
   async verifyPublication(token,generation,ref){return guarded(async()=>{
    if(!epoch(generation))return false;
    return await tx(async q=>{const snap=await lockAdmission(q,token,ref);return !!snap&&snap.epoch===generation&&snap.binding.generation===0;});

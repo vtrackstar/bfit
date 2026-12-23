@@ -74,14 +74,15 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
     return {...state("established-sign-in"),cookie:"__Host-bfit-customer="+token+"; Max-Age=3600; Path=/; Secure; HttpOnly; SameSite=Lax"};
    }catch{return hold();}finally{if(attempted&&!success)try{await vault.revoke(ref);}catch{}}
   },
-  async renew(binding,{foreground=false,online=false}={}){
+  async renew(binding,{foreground=false,online=false,browserContext=null}={}){
    if(foreground!==true||online!==true)return state("local-only");
-   let reserved=false,committed=false,b;
+   let reserved=false,committed=false,b,next=null,context=null;
    try{
     if(!bound(binding))return hold();b=Object.freeze(structuredClone(binding));
+    if(browserContext!==null){if(!exact(browserContext,["browserToken","epoch"])||!hex(browserContext.browserToken)||!uint(browserContext.epoch)||typeof vault.verifyRenewal!=="function"||typeof vault.retireFailedRenewal!=="function")return hold();context=Object.freeze(structuredClone(browserContext));}
     const start=seconds();if(!uint(start)||start<b.issuedAt||start>=b.localUntil)return hold();
     if(start-b.issuedAt<240&&b.expiresAt-start>60)return state("renewal-not-needed");
-    const entry=await vault.reserve(b);
+    const entry=await vault.reserve(b,context);
     if(entry===null)return hold();reserved=true;
     if(!exact(entry,["binding","refreshToken"])||!same(entry.binding,b)||!refresh(entry.refreshToken))return hold();
     const pre=seconds();if(!uint(pre)||pre<start||pre>=b.localUntil)return hold();
@@ -94,12 +95,18 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
     const {status,c}=inspected,t=seconds();
     if(status.accountId!==b.account||c.sub!==b.subject||c.session_id!==b.session||c.iat<=b.issuedAt||
        !uint(t)||t<pre||t>=Math.min(b.localUntil,c.exp)||t-c.iat>60)return hold();
-    const next=Object.freeze({...b,generation:b.generation+1,issuedAt:c.iat,expiresAt:c.exp});
-    committed=await vault.commit(b,{binding:next,authorization:"Bearer "+pair.access_token,refreshToken:pair.refresh_token})===true;
-    return committed?state("renewed"):hold();
+    next=Object.freeze({...b,generation:b.generation+1,issuedAt:c.iat,expiresAt:c.exp});
+    const authorization="Bearer "+pair.access_token;
+    const saved=await vault.commit(b,{binding:next,authorization,refreshToken:pair.refresh_token},context)===true;
+    if(!saved)return hold();
+    if(context){
+     const again=await inspectSession({subject:c.sub,sessionId:c.session_id},Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,c[k]]))));
+     if(again?.subject!==c.sub||again.sessionId!==c.session_id||again.active!==true||again.restrictedTrial!==true||again.accountId!==b.account||again.identityRevision!==status.identityRevision||again.lifecycle!==status.lifecycle||!await vault.verifyRenewal(next,context,authorization))return hold();
+    }
+    committed=true;return state("renewed");
    }catch{return hold();}finally{
     // Never retry an ambiguous provider rotation. Retire only the pending generation.
-    if(reserved&&!committed)try{await vault.retire(b);}catch{}
+    if(reserved&&!committed)try{if(context&&next)await vault.retireFailedRenewal(b,next,context);else await vault.retire(b);}catch{}
    }
   }
  });

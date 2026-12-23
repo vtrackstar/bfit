@@ -47,6 +47,7 @@ jobs:
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/browser-fence.candidate.sql
           BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/browser-fence.test.mjs
           BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/atomic-browser-publication.test.mjs
+          BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/browser-bound-renewal.test.mjs
   real-auth:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
