@@ -7,7 +7,8 @@ const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const add=(parent,tag,text,cls)=>{const e=node(tag,text,cls);parent.append(e);return e;};
 const btn=(parent,text,fn,secondary=false)=>{const b=add(parent,'button',text,secondary?'secondary':undefined);b.type='button';b.addEventListener('click',()=>{try{fn()}catch(e){status(e.message)}});return b;};
-const field=(p,label,tag='input')=>{const l=add(p,'label',label),el=add(l,tag);return el;};
+let fieldId=0;
+const field=(p,label,tag='input')=>{const l=add(p,'label',label),el=add(p,tag);el.id='history-field-'+(++fieldId);l.htmlFor=el.id;return el;};
 const opts=(p,label,items)=>{const e=field(p,label,'select');for(const [v,t] of items){const o=add(e,'option',t);o.value=v;}return e;};
 const check=(p,text,checked=false)=>{const l=add(p,'label',undefined,'check'),c=add(l,'input');c.type='checkbox';c.checked=checked;l.append(document.createTextNode(text));return c;};
 const status=t=>{$('status').textContent=t};
@@ -26,7 +27,7 @@ function displayGroup(parent,groups,draw){
  g.value=String(Math.min(groupPage,groups.length-1));g.onchange=()=>{groupPage=+g.value;render()};
  draw(parent,groups[+g.value]);
 }
-function scopeFields(parent,g){const scope=opts(parent,'Apply to',[['remaining','All remaining matches'],['one','One entry'],['selected','Selected entries']]);const details=add(parent,'details');add(details,'summary','Original entries and individual exceptions');const selected=[];const shown=g.members.slice(0,limit);for(const m of shown){const c=check(details,'Line '+m.line+': '+m.raw);selected.push([m.line,c]);}if(g.members.length>limit)add(details,'p','Showing first '+limit+' entries. Bulk applies to all remaining matches; choose individual line below.','muted');const single=opts(details,'Single entry',g.members.map(m=>[String(m.line),'Line '+m.line+': '+m.raw.slice(0,80)]));return ()=>({scope:scope.value,...(scope.value==='one'?{line:+single.value}:scope.value==='selected'?{lines:selected.filter(x=>x[1].checked).map(x=>x[0])}:{})});}
+function scopeFields(parent,g){const scope=opts(parent,'Apply to',[['remaining','All remaining matches'],['one','One entry'],['selected','Selected entries']]);const details=add(parent,'details');add(details,'summary','Original entries and individual exceptions');const selected=[];for(const m of g.members){const c=check(details,'Line '+m.line+': '+m.raw);selected.push([m.line,c]);}const single=opts(details,'Single entry',g.members.map(m=>[String(m.line),'Line '+m.line+': '+m.raw.slice(0,80)]));return ()=>({scope:scope.value,...(scope.value==='one'?{line:+single.value}:scope.value==='selected'?{lines:selected.filter(x=>x[1].checked).map(x=>x[0])}:{})});}
 function showPreview(type,args,extra=null){
  pending=previewHistoricalImportAction(state,{expectedRevision:state.revision,type,args});
  const p=$('confirmation');p.replaceChildren();p.hidden=false;
@@ -88,7 +89,7 @@ function mapping(parent){
   if(r.date.flags.length)add(box,'p','Needs review: '+r.date.flags.join(', ').replaceAll('-',' '),'muted');
  }
  const results=add(parent,'details');add(results,'summary','Select results and confirm resistance basis');const rows=state.conflicts.review.rows.filter(r=>['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind));const selections={},basis={};
- const selectAll=check(results,'Select all candidate results (held items remain excluded)');
+ const selectAll=check(results,'Select all candidate results (held items remain excluded)',rows.length>0&&rows.every(r=>draftEdits.selected[r.line]));
  const basisChoices=[['','Not confirmed'],['combined','Total combined load'],['per-implement','Per dumbbell / implement'],['per-side','Per side'],['machine-display','Machine display']];
  const loadGroups=new Map();
  for(const r of rows.filter(r=>r.observation?.load)){const heading=state.conflicts.review.rows[r.exerciseLine-1]?.raw??'Unknown exercise';if(!loadGroups.has(heading))loadGroups.set(heading,[]);loadGroups.get(heading).push(r.line);}
@@ -98,7 +99,7 @@ function mapping(parent){
   btn(results,'Fill remaining resistance basis for this exercise',()=>{if(!loadGroups.has(group.value)||!bulk.value)throw Error('Choose an exercise heading and resistance basis');let n=0;for(const l of loadGroups.get(group.value)){if(!basis[l].value){basis[l].value=bulk.value;draftEdits.basis[l]=bulk.value;n++;}}status(n+' resistance bases filled. Individual corrections were kept.');},true);
  }
  selectAll.onchange=()=>{for(const [l,c] of Object.entries(selections)){c.checked=selectAll.checked;draftEdits.selected[l]=c.checked}};
- for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked};if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value};basis[r.line]=b;}}
+ for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked;selectAll.checked=rows.every(r=>draftEdits.selected[r.line]);selectAll.indeterminate=!selectAll.checked&&rows.some(r=>draftEdits.selected[r.line]);};if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value};basis[r.line]=b;}}
  btn(parent,'Preview historical workouts',()=>showPreview('build-draft',{approvedLines:Object.keys(selections).filter(l=>selections[l].checked).map(Number),dateByLine:Object.fromEntries(Object.entries(dateInputs).filter(([,e])=>e.value).map(([l,e])=>[l,e.value])),loadBasisByLine:Object.fromEntries(Object.entries(basis).filter(([,e])=>e.value).map(([l,e])=>[l,e.value]))}));
  btn(parent,'Return to notation review',()=>{if(window.confirm('Returning discards later exercise mappings. Continue?')){state=restartHistoricalReview(state,'conflicts');draftEdits={dates:{},basis:{},selected:{}};groupPage=0;render();}},true);
 }
@@ -115,5 +116,5 @@ function render(){
  $('progress').textContent=(steps[state.stage]??'Review')+' · '+p.candidateRows+' candidate results · '+p.conflictDecisions+' notation decisions · '+p.mappedHeadings+' mapped headings';
  const main=$('review');main.replaceChildren();
  if(state.stage==='conflicts')conflicts(main);else if(state.stage==='mapping')mapping(main);else if(state.stage==='draft')draft(main);else add(main,'p','This checkpoint requires an existing history connection that is not available here.');
- const raw=add(main,'details');add(raw,'summary','Unclassified source lines ('+p.unclassifiedLines.length+')');for(const l of p.unclassifiedLines.slice(0,limit))add(raw,'div','Line '+l+': '+state.conflicts.review.rows[l-1].raw,'source');if(p.unclassifiedLines.length>limit)add(raw,'p','First '+limit+' shown. All original lines are retained in your review checkpoint.','muted');
+ const raw=add(main,'details');add(raw,'summary','Unclassified source lines ('+p.unclassifiedLines.length+')');const query=field(raw,'Search unclassified source text');query.placeholder='Search notes or line number';const list=add(raw,'div');const nav=add(raw,'div',undefined,'actions');let page=0;const prev=btn(nav,'Previous',()=>{page--;drawRaw()},true),next=btn(nav,'Next',()=>{page++;drawRaw()},true);function drawRaw(){const q=query.value.trim().toLowerCase();const hits=p.unclassifiedLines.filter(l=>!q||String(l)===q||state.conflicts.review.rows[l-1].raw.toLowerCase().includes(q));page=Math.max(0,Math.min(page,Math.ceil(hits.length/limit)-1));list.replaceChildren();add(list,'p',hits.length?('Showing '+(page*limit+1)+'–'+Math.min((page+1)*limit,hits.length)+' of '+hits.length):'No matching lines.','muted');for(const l of hits.slice(page*limit,(page+1)*limit))add(list,'div','Line '+l+': '+state.conflicts.review.rows[l-1].raw,'source');prev.disabled=page===0;next.disabled=(page+1)*limit>=hits.length;}query.oninput=()=>{page=0;drawRaw()};drawRaw();
 }
