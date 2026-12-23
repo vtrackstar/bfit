@@ -194,6 +194,8 @@ try{
      await quick.getByRole("button",{name:"Review timer",exact:true}).click();
      assert((await quick.innerText()).includes("Surprise schedule ready"));
      await quick.locator("summary").first().click();
+     const afterQuick=await page.evaluate(async()=>{const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");return await runtime.inspectAuthority(indexedDB);});
+     assert.equal(afterQuick.snapshot.revision,admission.snapshot.revision,"Quick timer must not mutate workout records or guest revision");
      await page.locator("#manual-workout-name").fill("UI audit manual workout");
      const manualInputs=page.locator("#manual-movements .manual-movement input");
      await manualInputs.nth(0).fill("Goblet squat");
@@ -298,8 +300,8 @@ try{
      await page.locator("#subtract-rest-timer").click();
      assert.equal(await page.locator("#rest-countdown").innerText(),frozen);
      await page.locator(".rest-timer-settings summary").click();
-     await page.getByLabel("Halfway beep",{exact:true}).check();
-     await page.getByLabel("Final 3-second countdown",{exact:true}).check();
+     await page.locator(".rest-timer-settings").getByLabel("Halfway beep",{exact:true}).check();
+     await page.locator(".rest-timer-settings").getByLabel("Final 3-second countdown",{exact:true}).check();
      await page.getByLabel("Alert volume",{exact:true}).selectOption("high");
      await page.locator("#pause-rest-timer").click();
      await page.locator("#skip-rest-timer").click();

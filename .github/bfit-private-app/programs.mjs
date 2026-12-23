@@ -165,7 +165,7 @@ function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
   controls.append(start,skip,pause,minus,plus);timer.append(controls);
   const settings=el("details","","rest-timer-settings");settings.append(el("summary","Timer preferences"));
   const note=el("p","These preferences apply until you reload this page. Keep the app open for alerts. Device volume and browser restrictions apply; locked-screen alerts are not guaranteed.","muted");
-  const update=(key,value)=>{restPreferences=timerPreferences({...restPreferences,[key]:value});if(activeRestTimer)activeRestTimer={...activeRestTimer,preferences:restPreferences};};
+  const update=(key,value)=>{restPreferences=timerPreferences({...restPreferences,[key]:value});if(activeRestTimer)activeRestTimer={...activeRestTimer,preferences:restPreferences};quickTool?.refreshPreferences();};
   for(const [key,label] of [["sound","Sound alerts"],["vibration","Vibrate (supported devices)"],["halfway","Halfway beep"],["finalCountdown","Final 3-second countdown"],["autoStart","Start recovery automatically after saving"],["keepAwake","Keep screen awake (supported devices)"]]){
     const wrap=el("label","","timer-option"),input=el("input");input.type="checkbox";input.checked=restPreferences[key];
     if(key==="vibration"&&typeof navigator.vibrate!=="function"||key==="keepAwake"&&!navigator.wakeLock?.request){input.checked=false;input.disabled=true;}
@@ -1622,7 +1622,7 @@ manualOrganizerSave.addEventListener("click",()=>void saveManualWorkoutRecord())
 saveManualWorkout.addEventListener("click",()=>{if(manualGroups.length||manualSetOverrides.size)openManualOrganizer();else void saveManualWorkoutRecord();});
 quickTool=mountQuickTimer(document.querySelector("#quick-timer-content"),{
  canStart:()=>!current&&!timerActive(),onCue:playTimerCue,enableAudio:enableTimerAudio,
- getPreferences:()=>restPreferences,setPreferences:p=>{restPreferences=p;},
+ getPreferences:()=>restPreferences,setPreferences:p=>{restPreferences=p;if(activeRestTimer)activeRestTimer={...activeRestTimer,preferences:p};void syncWakeLock();},
  onClock:state=>{quickClock=state;void syncWakeLock();}
 });
 void loadLibrary();

@@ -90,14 +90,23 @@ export function mountQuickTimer(root,{canStart=()=>true,onCue=()=>{},getPreferen
  });
  config.append(reviewButton);mode.addEventListener("change",renderFields);fields.addEventListener("input",invalidate);fields.addEventListener("change",invalidate);
  const settings=el("details"),summary=el("summary","Quick timer alerts");settings.append(summary);
- const initial=getPreferences();
+ const initial=getPreferences(),preferencesInputs=new Map();
  for(const [key,label] of [["sound","Sound alerts"],["vibration","Vibrate (supported devices)"],["halfway","Halfway beep"],["finalCountdown","Final 3-second countdown"],["keepAwake","Keep screen awake (supported devices)"]]){
-  const l=el("label","","quick-option"),i=el("input");i.type="checkbox";i.checked=initial[key];
+  const l=el("label","","quick-option"),i=el("input");i.type="checkbox";i.checked=initial[key];preferencesInputs.set(key,i);
   if(key==="vibration"&&typeof navigator.vibrate!=="function"||key==="keepAwake"&&!navigator.wakeLock?.request){i.checked=false;i.disabled=true;}
   i.addEventListener("change",()=>{const p=timerPreferences({...getPreferences(),[key]:i.checked});setPreferences(p);if(active)active={...active,preferences:p};if(key==="sound"&&i.checked)void enableAudio();clock();});
   l.append(i,document.createTextNode(label));settings.append(l);
  }
+ const volumeLabel=el("label","Quick timer alert volume"),volume=el("select");volume.setAttribute("aria-label","Quick timer alert volume");
+ for(const value of ["quiet","normal","high"]){const option=el("option",value);option.value=value;volume.append(option);}
+ volume.value=initial.volume;volume.addEventListener("change",()=>{const p=timerPreferences({...getPreferences(),volume:volume.value});setPreferences(p);if(active)active={...active,preferences:p};});
+ volumeLabel.append(volume);settings.append(volumeLabel,button("Preview quick timer sound",async()=>{if(!getPreferences().sound){notice.textContent="Enable Sound alerts first.";return;}if(await enableAudio())onCue({type:"finish"},{preview:true});else notice.textContent="Audio unavailable; visual timer remains available.";}));
+ function refreshPreferences(){
+  const p=getPreferences();for(const [key,input] of preferencesInputs)if(!input.disabled)input.checked=p[key];
+  volume.value=p.volume;if(active)active={...active,preferences:p};
+ }
+ settings.addEventListener("toggle",()=>{if(settings.open)refreshPreferences();});
  root.append(config,preview,phase,display,controls,settings,notice);renderFields();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick(false);});
- return {stop:stopTimer,isActive:activeNow};
+ return {stop:stopTimer,isActive:activeNow,refreshPreferences};
 }
