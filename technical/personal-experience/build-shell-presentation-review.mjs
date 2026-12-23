@@ -35,9 +35,22 @@ assert.deepEqual(JSON.parse(files.get(INFO)),{files:186,bytes:4597649,releaseAdm
 const index=files.get(INDEX).toString();assert.equal(index.split("</head>").length,2);assert(index.includes("data-athlete-primary"));assert(!index.includes("bfit-personal-presentation-review"));
 const css=read(new URL("./shell-presentation.css",import.meta.url),"utf8")+"\n"+read(new URL("./welcome-dialog.css",import.meta.url),"utf8");assert(!/<\/style/i.test(css));assert(css.length<16000);
 const insertion='<style id="bfit-personal-presentation-review">'+css+'</style>';
-const nextIndex=index.replace("</head>",insertion+"</head>");assert.equal(nextIndex.replace(insertion,""),index);
+let nextIndex=index.replace("</head>",insertion+"</head>");assert.equal(nextIndex.replace(insertion,""),index);
+// Accessible icon+label navigation; the original four button identities and
+// existing click/selected-state logic stay unchanged.
+const navIcons={
+ Today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+ Train:'<path d="M6 7v10m12-10v10M3 10v4m18-4v4M6 12h12"/>',
+ Progress:'<path d="M3 3v18h18M7 16l4-5 4 3 5-7"/>',
+ More:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+for(const [label,icon] of Object.entries(navIcons)){
+ const original='<button data-tab="'+label+'">'+label+'</button>';
+ assert.equal(nextIndex.split(original).length,2);
+ nextIndex=nextIndex.replace(original,'<button data-tab="'+label+'"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg><span>'+label+'</span></button>');
+}
 files.set(INDEX,Buffer.from(nextIndex));
-const presentationPaths=[INDEX,"app/shell.mjs","app/programs.html","app/import.html","app/programs.mjs","nutrition/diary-preview.html"];
+const presentationPaths=[INDEX,"app/shell.mjs","app/programs.html","app/import.html","app/programs.mjs","nutrition/diary-preview.html","nutrition/full-session-preview.html","app/training-dashboard.mjs"];
 for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-app/programs.html",presentWorkouts],["app/import.html",".github/bfit-private-app/import.html",presentImport],["app/programs.mjs",".github/bfit-private-app/programs.mjs",presentRunner]]){
  const original=files.get(p);assert(original.equals(read(source)),"Exact retained workflow differs from repository source: "+p);
  const updated=transform(original.toString());assert.notEqual(updated,original.toString());files.set(p,Buffer.from(updated));
@@ -46,10 +59,29 @@ for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-ap
 // Exact pinned parent seal and per-file bytes were verified above; transform only unique known markup seams.
 const diaryPath="nutrition/diary-preview.html";
 const diary=files.get(diaryPath).toString();
-files.set(diaryPath,Buffer.from(presentNutritionDiary(diary)));
+const diaryPresented=presentNutritionDiary(diary);
 // Exact captured shell seams authenticated above. Only manual, explicit entry.
 const shell=files.get("app/shell.mjs").toString();
 const once=(source,anchor,replacement)=>{assert.equal(source.split(anchor).length,2,"Missing unique shell seam: "+anchor);return source.replace(anchor,()=>replacement);};
+// The diary is an authenticated child of the nutrition workspace. Its own
+// Back to Nutrition and Habit coaching links reload into the iframe instead
+// of using the parent's tab controls. The standalone fallback still supplies
+// its own working recovery link in the unchanged diary controller.
+let nextDiary=once(diaryPresented,'<a href="./full-session-preview.html">Back to Nutrition</a>',"");
+nextDiary=once(nextDiary,'<a href="./habit-preview.html">Habit coaching</a>',"");
+files.set(diaryPath,Buffer.from(nextDiary));
+const nutritionPath="nutrition/full-session-preview.html";
+let nutrition=files.get(nutritionPath).toString();
+nutrition=once(nutrition,'<a href="../app/index.html#today">Back to Nutrition</a>','<a href="../app/index.html#today">← Back to Today</a>');
+nutrition=once(nutrition,"</head>",'<style id="bfit-nutrition-workspace-presentation">main>h1{font-size:clamp(30px,6vw,40px);letter-spacing:-.025em;margin:8px 0}#workspace nav[aria-label="Nutrition tasks"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#workspace nav button{min-height:48px;padding:8px 5px}#workspace iframe{border:0;background:transparent;border-radius:0;margin-top:8px}</style></head>');
+files.set(nutritionPath,Buffer.from(nutrition));
+// Use the actual Progress renderer, not the old non-existent page marker.
+const dashboardPath="app/training-dashboard.mjs";
+let dashboard=files.get(dashboardPath).toString();
+dashboard=once(dashboard,' if(tab==="Progress")button(host,"Refresh progress",()=>controls.refresh());',"");
+dashboard=once(dashboard,'count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=range.onchange=draw;draw();});return;', 'count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=range.onchange=draw;draw();});const refreshProgress=button(host,"Refresh progress",()=>controls.refresh());refreshProgress.classList.add("bfit-progress-refresh");return;');
+dashboard=once(dashboard,'if(o.main){const s=section(host,copy.main,o.main.title);','if(o.main){const s=section(host,copy.main,o.main.title);s.dataset.bfitNextWorkout="true";');
+files.set(dashboardPath,Buffer.from(dashboard));
 const prefix='import {mountManualWelcome} from "./welcome-host.mjs";\nlet manualEntryCleanup=()=>{};\n';
 let nextShell=prefix+once(shell,' const epoch=++viewEpoch,tab=selected;',' manualEntryCleanup();manualEntryCleanup=()=>{};\n const epoch=++viewEpoch,tab=selected;');
 nextShell=once(nextShell,'screen.removeAttribute("aria-busy");draw();if(focus)', 'screen.removeAttribute("aria-busy");draw();if(lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable){manualEntryCleanup=mountManualWelcome({document,screen,eligible:()=>lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable&&!screen.hasAttribute("aria-busy"),readEpoch:()=>viewEpoch,navigate,notify:message=>{status.textContent=message;}});}if(focus)');
