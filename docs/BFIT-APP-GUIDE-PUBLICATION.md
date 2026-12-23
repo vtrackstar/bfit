@@ -1,3 +1,9 @@
+## December 23 — next Personal release materials (draft)
+
+See [release preparation packet](release-prep/PERSONAL-REFINEMENT-RELEASE-PACKET.md), [staged landing-page copy](release-prep/personal-refinement-app-guide-copy.json) and [physical-device acceptance checklist](release-prep/PERSONAL-PHYSICAL-DEVICE-ACCEPTANCE.md). These are publication-ready drafts subject to actual protected approval and hosted verification, not a change to the public manifest, generated landing page or current live feature claims. Keep current public copy until verified release; then use the existing generator and publication checks.
+
+---
+
 ## December 22 ET — v22 release reconciliation required
 
 The guest app routing-only release [51208962592](https://github.com/vtrackstar/bfit/actions/runs/51208962592) passed and provider readback confirms v22 at 100%. The deployed guest feature set, app origin, application seal and offline cohort are unchanged from the v21 Exercise Library release. [Canonical current state](BFIT-CURRENT-STATE.md) records the actual host/version and closed-beta boundary. The public app guide manifest still names the earlier v20 approved revision; this is release-evidence drift, not a new feature or changed installation requirement. A dedicated guide-source reconciliation must update the exact reviewed revision/host evidence and preserve all existing copy about supported encrypted restoration, local records and physical-device limitations; the generator currently hardcodes the earlier restored/captured revision checks. Review that conditional and screenshot provenance before changing the manifest, regenerate both guide and Start output, run generator/check and affected browser tests, verify actual HTTPS Pages delivery. Do not rewrite historical screenshot evidence or claim new screenshots, physical installation or cloud sync. No generated output modified in this documentation closeout.
