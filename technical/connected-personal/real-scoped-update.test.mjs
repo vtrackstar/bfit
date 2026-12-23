@@ -147,11 +147,17 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   pass("resume restores identity without reactivating either scoped consent");
   const inventory=(id=account,rev=3)=>run("control","SELECT bfit_account.customer_scoped_deletion_inventory($1::uuid,$2) AS result",[id,rev]);
   held(await inventory());pass("deletion inventory unavailable while account is active");
-  // Synthetic lifecycle state for read-only inventory coverage, not deletion.
-  sql("UPDATE bfit_account.identity SET lifecycle='deletion-review' WHERE account_id='"+account+"'::uuid");
+  const deletionDigest=sha(JSON.stringify(["bfit-control-review-v1",account,"request-deletion",3,2,3,true]));
+  const dt=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"request-deletion",requestDigest:deletionDigest},{explicit:true,browserToken:input.browserToken});assert(dt);
+  const requestDeletion=(browser=input.browserToken,ir=3,rollback=false)=>run("control","SELECT bfit_account.customer_confirmed_deletion_review($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,true) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,ir,2,3,sha(dt)],rollback);
+  held(await run("control","SELECT bfit_account.customer_consent_control($1::uuid,$2,$3,$4,$5,true) AS result",[account,"request-deletion",3,2,3]));
+  held(await requestDeletion("b".repeat(64)));held(await requestDeletion(input.browserToken,2));held(await inventory());pass("deletion review requires exact browser-bound confirmation rather than legacy control");
+  assert.equal((await requestDeletion(input.browserToken,3,true)).status,"deletion-review-requested");held(await inventory());assert.equal(count(),"4");pass("rolled back deletion review preserves account state and records");
+  const requested=await requestDeletion();assert.equal(requested.status,"deletion-review-requested");assert.equal(requested.identityRevision,4);assert.equal(requested.deletionAuthorized,false);
+  held(await requestDeletion());assert.equal(await read({...binding,identityRevision:4},claims,"training","head"),null);assert.equal(count(),"4");pass("confirmed deletion review closes access but retains data and denies replay");
   try{
    held(await inventory(account,2));held(await inventory("22222222-2222-4222-8222-222222222222",3));
-   const inv=await inventory();assert.equal(inv.status,"deletion-inventory-reviewed");assert.equal(inv.deletionAuthorized,false);assert.equal(inv.providerInventoryComplete,false);
+   const inv=await inventory(account,4);assert.equal(inv.status,"deletion-inventory-reviewed");assert.equal(inv.deletionAuthorized,false);assert.equal(inv.providerInventoryComplete,false);
    assert.deepEqual(inv.scoped,{training:{consent:1,initial:1,events:3},nutrition:{consent:1,initial:1,events:1}});
    assert.equal(Object.keys(inv.legacy).length,8);assert(Object.values(inv.legacy).every(x=>x===0));assert.equal(count(),"4");
    pass("deletion-review inventory counts both domains without disclosing payload or authorizing erasure");

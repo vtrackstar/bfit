@@ -10,7 +10,7 @@ DECLARE sub uuid; life text; ir bigint; cr bigint; ep bigint; enabled_now boolea
  next_life text; next_enabled boolean; changed bigint;
  result jsonb; hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
 BEGIN
- IF p_account IS NULL OR p_operation IS NULL OR p_operation NOT IN ('inspect','initialize','enable-sync','pause','resume','request-deletion')
+ IF p_account IS NULL OR p_operation IS NULL OR p_operation NOT IN ('inspect','initialize','enable-sync','pause','resume')
  OR coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' THEN RETURN hold; END IF;
  IF p_operation IN ('inspect','initialize') THEN
   IF p_explicit IS DISTINCT FROM (p_operation='initialize') OR p_identity_revision IS NOT NULL OR p_consent_revision IS NOT NULL OR p_epoch IS NOT NULL THEN RETURN hold; END IF;
@@ -41,12 +41,11 @@ BEGIN
    IF p_operation='enable-sync' AND life='active' AND NOT enabled_now AND NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_consent WHERE account_id=p_account) THEN next_life:='active';next_enabled:=true;
    ELSIF p_operation='pause' AND life='active' THEN next_life:='paused';next_enabled:=false;
    ELSIF p_operation='resume' AND life='paused' THEN next_life:='active';next_enabled:=false;
-   ELSIF p_operation='request-deletion' AND life IN ('active','paused') THEN next_life:='deletion-review';next_enabled:=false;
    END IF;
    IF next_life IS NOT NULL THEN
     -- Global suspension or deletion review closes existing scoped grants.
     -- Resume never silently re-enables them.
-    IF p_operation IN ('pause','request-deletion') THEN
+    IF p_operation='pause' THEN
      UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id=p_account AND enabled AND revision=1 AND epoch=1;
     END IF;
     UPDATE bfit_account.identity SET lifecycle=next_life,revision=ir+1 WHERE account_id=p_account AND auth_subject=sub AND revision=ir;
