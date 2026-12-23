@@ -61,3 +61,7 @@ Reference v22 is a tested record/cache reference, not an approved production rol
 - [ ] Verify actual live app after protected deployment, monitor errors/Worker usage, document known issues and feedback; keep existing weekly monitoring. No paid infrastructure expansion.
 
 Prepared only. Do not publish until actual approval and readback.
+
+## Final automated qualification checkpoint
+
+The original tested source 6cff52f5 completed 22/22 executable workflows successfully, one unrelated education workflow skipped. Restoration rerun 51270559486 passed both browsers; independent archive review 51276098905 passed, including exact 241/186 candidate inventory and full browser evidence. Receipt artifact 17638476920, digest sha256:593acf6b4c7ab16ea802c7ea6b7cd9fe08d8a41289c932a1676b072455b926bf, expires January 6, 2027. Earliest source evidence expiry December 30, 2026. These are private review results, not production admission. New docs/evidence-only merge requires source parity and regression checks; actual physical-device and protected release approval still outstanding.
