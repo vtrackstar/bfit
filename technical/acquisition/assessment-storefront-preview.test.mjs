@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {buildAssessmentStorefront} from './assessment-storefront-preview.mjs';
+const folder=new URL('./storefront-source/2026-12-23/',import.meta.url);
+const original=readFileSync(new URL('index.html',folder),'utf8');
+const saved=readFileSync(new URL('assessment-plus-preview.html',folder),'utf8');
+const offers=s=>[...s.matchAll(/data-interest-offer="([^"]+)"/g)].map(m=>m[1]).sort();
+test('preview reproduces exact archived bytes',()=>{assert.equal(buildAssessmentStorefront(original),saved);assert.equal(createHash('sha256').update(saved).digest('hex'),'a95d3b74eebe02b303988d3cd8973de1934e5bf92fbf8bcc7671ef4b9fcafe18');});
+test('all original offer keys and standard prices preserved',()=>{assert.equal(offers(original).length,36);assert.equal(new Set(offers(saved)).size,36);assert.deepEqual(offers(saved),offers(original));const prices=s=>[...s.matchAll(/<p class="eyebrow">(?:4|8|12)-week plan · \$(\d+\.\d+) one-time<\/p>/g)].map(x=>x[1]);assert.equal(prices(original).length,28);assert.deepEqual(prices(saved),prices(original));});
+test('exact 28 program discounts at correct prices with no activation',()=>{const prices=[...saved.matchAll(/<p class="eyebrow">(?:4|8|12)-week plan · \$(\d+\.\d+) one-time<\/p><p class="muted" data-plus-preview="program">Planned Plus member price: \$(\d+\.\d+) \(10% off\). Not active.<\/p>/g)];assert.equal(prices.length,28);for(const [,regular,discounted] of prices){const cents=Math.round(Number(regular)*100);assert.equal(Number(discounted),(cents-Math.round(cents/10))/100);}assert.equal((saved.match(/data-plus-preview="program"/g)||[]).length,28);});
+test('assessment route, title, disabled booking and pending price',()=>{assert.ok(saved.includes('data-route="assessments" href="#assessments"'));assert.ok(saved.includes('data-view="assessments" hidden="" id="assessments"'));assert.ok(saved.includes("assessments:'Assessments'"));assert.ok(saved.includes('Request an assessment — not open'));assert.ok(saved.includes('disabled>Request an assessment'));assert.ok(saved.includes('Price to be confirmed. Booking is not open.'));});
+test('closed preview blocks network and payment links, retains legacy routing',()=>{assert.match(saved,/connect-src 'none'; form-action 'none'/);assert.doesNotMatch(saved,/<a\b[^>]*href="(?:https?:|mailto:)|buy\.stripe\.com|<script\b[^>]*\bsrc=/i);for(const alias of ['#physique','#return-to-fitness','#vertical-jump-performance'])assert.ok(saved.includes(alias));});
+test('any archive drift is rejected',()=>{assert.throws(()=>buildAssessmentStorefront(original+' '));assert.throws(()=>buildAssessmentStorefront(saved));});
