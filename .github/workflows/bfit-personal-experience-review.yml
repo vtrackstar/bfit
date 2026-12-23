@@ -1,0 +1,74 @@
+name: BFIT Personal experience isolated review
+on:
+  pull_request:
+    paths:
+      - 'technical/personal-experience/**'
+      - '.github/workflows/bfit-personal-experience-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked QA dependencies
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Exercise isolated preview
+        env:
+          BFIT_PREVIEW_BROWSER: ${{ matrix.browser }}
+        run: node technical/personal-experience/experience-preview.playwright.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-experience-preview-${{ matrix.browser }}
+          path: |
+            technical/personal-experience/experience-preview.html
+            artifacts/experience-preview/
+          if-no-files-found: error
+          retention-days: 7
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Authenticate retained release and extract read-only baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745 > evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745/jobs > evidence/jobs.json
+          for id in 17636037339 17636281818 17636127456; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" > "evidence/$id.json"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id/zip" > "evidence/$id.zip"
+          done
+          python -I technical/post-release/verify-personal-retained-review.py evidence
+          python -I technical/personal-experience/extract-retained-baseline.py evidence artifacts/experience-baseline
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: personal-experience-exact-baseline
+          path: artifacts/experience-baseline/
+          if-no-files-found: error
+          retention-days: 7
