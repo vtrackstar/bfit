@@ -31,7 +31,7 @@ with zipfile.ZipFile(root/"17636037339.zip") as archive:
     raw=archive.read(hits[0]);assert hashlib.sha256(raw).hexdigest()==seal
     inventory=json.loads(raw)
     # Optional private test directory, never an uploaded deployment artifact.
-    if len(sys.argv)==4:
+    if len(sys.argv)>=4:
         package=pathlib.Path(sys.argv[3])
         package.mkdir(parents=True,exist_ok=False)
         for row in inventory["entries"]:
@@ -43,6 +43,25 @@ with zipfile.ZipFile(root/"17636037339.zip") as archive:
             dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_bytes(data)
         (package/"app/package-inventory.json").write_bytes(raw)
+    if len(sys.argv)==5:
+        reference=pathlib.Path(sys.argv[4])
+        reference.mkdir(parents=True,exist_ok=False)
+        refhits=[n for n in archive.namelist() if n.endswith("reference-v22/app/package-inventory.json")]
+        assert len(refhits)==1
+        refprefix=refhits[0][:-len("app/package-inventory.json")]
+        refraw=archive.read(refhits[0])
+        assert hashlib.sha256(refraw).hexdigest()==receipt["referenceSeal"]
+        refinv=json.loads(refraw)
+        assert len(refinv["entries"])==236
+        for row in refinv["entries"]:
+            rel=row["path"]
+            assert re.fullmatch(r"[A-Za-z0-9_./-]+",rel) and all(p not in ("",".","..") for p in rel.split("/"))
+            dest=reference/rel
+            data=archive.read(refprefix+rel)
+            assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"]
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_bytes(data)
+        (reference/"app/package-inventory.json").write_bytes(refraw)
     routes=[]
     for row in inventory["entries"]:
         path=row["path"]
