@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import {transition,encodeBundle} from "../nutrition/nutrition-local-adapter.mjs";
+import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";
+import {note} from "../nutrition/nutrition-core.mjs";
 import {createScopedUpdateTransactions} from "./scoped-update-transactions.mjs";
 import {createScopedHistoryReader} from "./scoped-history-reader.mjs";
 import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./scoped-history-review.mjs";
@@ -83,6 +86,33 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   held(await tx.write(ctx,claims,plan.intent));held(await tx.receipt(claims,{...plan.intent,nextDigest:sha("wrong")}));assert.equal(count(),"3");
   held(await tx.prepare(binding,claims,"training",randomUUID()));
   pass("duplicate request and already-matching history cannot write another revision");
+  // Actual disposable nutrition history, native diary transition and the
+  // existing independently restricted semantic transaction adapter.
+  const foodKey="bfit-nutrition-v1:"+claims.sub,foodRaw=sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'");
+  const baseFood=validateNutritionRow(foodKey,JSON.parse(foodRaw)[0][1]);
+  const foodCheckpoint={accountId:account,subject:claims.sub,domain:"nutrition",revision:1,digest:sha(foodRaw)};
+  const append=id=>transition(baseFood,claims.sub,baseFood.revision,{type:"diary",action:{type:"add",entry:{id,date:"2026-12-23",meal:"Dinner",item:note("Fixture meal")}}},{today:"2026-12-23"});
+  const wrap=b=>{const raw=JSON.stringify([[foodKey,encodeBundle(b,claims.sub)]]);return {...foodCheckpoint,digest:sha(raw),raw};};
+  const expectedFood=append("nutrition_sync_1");let foodLocal=wrap(expectedFood);
+  const foodConfig={...txConfig,readLocal:async()=>foodLocal,readCheckpoint:async()=>foodCheckpoint};
+  const foodTx=createScopedUpdateTransactions(foodConfig),fp=await foodTx.prepare(binding,claims,"nutrition",randomUUID());
+  assert.equal(fp.status,"scoped-update-reviewed");assert.equal(fp.intent.baseRevision,1);assert.equal(fp.counts.diaryEntriesAdded,1);assert(!Object.hasOwn(fp,"privateRaw"));
+  pass("stored nutrition chain derives separate diary append intent");
+  const fg=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-update",requestDigest:fp.confirmationDigest},{explicit:true,browserToken:input.browserToken});assert(fg);
+  const fc={...input,browserEpoch:snap.epoch,generation:snap.binding.generation,confirmationToken:fg};
+  const savedFood=foodLocal;foodLocal=wrap(append("nutrition_sync_2"));held(await foodTx.write(fc,claims,fp.intent));foodLocal=savedFood;assert.equal(count(),"3");
+  pass("nutrition source change requires fresh reviewed intent");
+  const uncertainFood=createScopedUpdateTransactions({...foodConfig,connectLane:async lane=>{const db=connectRealFixtureLane(lane);return {query:async(q,args)=>{const v=await db.query(q,args);if(lane==="writer"&&q==="COMMIT")throw Error("fixture lost acknowledgement");return v;},close:()=>db.close()};}});
+  assert.equal((await uncertainFood.write(fc,claims,fp.intent)).status,"commit-review-required");
+  assert.equal((await foodTx.receipt(claims,fp.intent)).status,"receipt-verified");
+  const storedFood=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE domain='nutrition' AND revision=2"));
+  assert.deepEqual(validateNutritionRow(foodKey,storedFood[0][1]),expectedFood);
+  assert.equal((await read(binding,claims,"nutrition","head")).digest,fp.intent.nextDigest);
+  assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);assert.equal(count(),"4");
+  pass("nutrition commit receipt recovery retains independent training history");
+  held(await foodTx.write(fc,claims,fp.intent));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
+  foodLocal=wrap(append("nutrition_sync_2"));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
+  assert.equal(count(),"4");pass("nutrition duplicate and divergent device changes remain held");
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_event");}
- console.log("PASS "+n+" real scoped append-only revision CAS and private history cases; fixture payload edits, no semantic merge or hosted admission");
+ console.log("PASS "+n+" real scoped append-only revision CAS and private history cases; disposable structural and semantic sync cases, no hosted admission");
 }
