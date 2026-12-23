@@ -45,3 +45,7 @@ Stacked on d5603fd7765536fdd0adaf7bd4f532828e9a9635. Enable the previously quali
 ### Loaded substitution retest — accessible controls
 
 At b046c266a5fd7de7722a4b1d421d4b4f2534c819, package and bounded parser jobs passed, but both browser journeys stopped before loaded workout creation at the exact Weight unit accessible-name locator (run 51256510549). The stacked target-review branch also stopped there (51256721483). Explicit accessible names now identify weight unit, distance unit and tracking method independently of nested select option text. Existing browser assertions remain intact. This is an accessibility correction, not a skipped test; loaded substitution save, actual-result identity and recovery still need successful retests.
+
+### Loaded substitution final source-contract correction
+
+At 8c11b8919aec98e560a11df4f70fdb21b8dafc8b, run 51264305481 passed package and parser jobs; both browser audits progressed past the new loaded substitution journey (including completion, recorded actual 100/40 lb, original target and saved-program assertions), then failed the old literal source assertion for the variable-load label. The source now deliberately labels substituted ranges as Original recorded load range while retaining Load range for ordinary work. Update the assertion to require both conditional labels and the unchanged prescribedLoadRange binding, and add a corresponding scalar-load assertion. No behavioral check removed. Stacked PR #274 run 51264539547 failed at the same check. Full retest required; no production admission.

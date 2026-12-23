@@ -631,7 +631,8 @@ try{
     assert.match(engineRunnerSource,/if\(Number\.isFinite\(item\.prescribedLoad\)\|\|\(item\.prescribedLoad&&Number\.isFinite\(item\.prescribedLoad\.value\)\)\|\|Array\.isArray\(item\.prescribedLoadRange\)\)/,"Actual-load entry must appear for scalar, unit-bearing and ranged load prescriptions.");
      assert.match(engineRunnerSource,/item\.prescribedLoad\?\.unit\?\?item\.prescribedLoadUnit\?\?null/,"Ranged-load entry must use the explicit prescription unit when no scalar load exists.");
     assert.match(engineRunnerSource,/\["Implement",item\.prescription\?\.implement/,"Throwing prescriptions must show the implement.");
-    assert.match(engineRunnerSource,/\["Load range",item\.prescribedLoadRange\]/,"Variable load ranges must remain visible in prescription details.");
+    assert.match(engineRunnerSource,/\[item\.substitution\?"Original recorded load range":"Load range",item\.prescribedLoadRange\]/,"Variable load ranges must remain visible, with substituted ranges identified as original.");
+    assert.match(engineRunnerSource,/\[item\.substitution\?"Original planned load \(not a replacement recommendation\)":"Target load",item\.prescribedLoad\]/,"Scalar planned loads must remain visible and clearly distinguish the original prescription after substitution.");
     assert.match(engineRunnerSource,/const nextItem=queue\.items\[state\.activeIndex\+1\]/,"Runner must preview the next work item.");
     assert.match(engineRunnerSource,/skipReason\.value\.trim\(\)\|\|"Skipped by user"/,"Runner must allow an optional skip reason.");
     assert.match(engineRunnerSource,/Prescription details/,"Runner must group advanced prescription context into a readable section.");
