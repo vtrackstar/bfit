@@ -8,6 +8,7 @@
 .eyebrow{font-size:.72rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:#b8ddf2;margin:0 0 8px}
 .membership-hero{padding:22px 0 16px;border-bottom:1px solid #41525d}.membership-hero h2{font-size:1.7rem;letter-spacing:-.035em;margin:0 0 8px;color:#f7f7f4}.membership-price{display:flex;align-items:baseline;gap:7px;margin:12px 0}.membership-price strong{font-size:2.4rem;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.membership-price span{font-size:.88rem;color:#c0cbd0}.value-group{padding:16px 0;border-bottom:1px solid #41525d}.value-group h3{font-size:1rem;color:#f7f7f4;margin:0 0 5px}.value-group p{margin:0 0 6px}.benefit-line{font-size:.88rem;color:#b8ddf2;line-height:1.5}.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.metric{padding:10px 0;border-top:1px solid #41525d;min-width:0}.metric strong{display:block;font-size:1.55rem;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#f7f7f4}.metric span{display:block;font-size:.81rem;color:#c0cbd0;line-height:1.35}.review{background:#1b2832;border:1px solid #41525d}.review .big{font-size:2.6rem;line-height:1;letter-spacing:-.035em;margin:14px 0 4px}.review h2{margin:8px 0;font-size:1.2rem;color:#f7f7f4}.review p{margin:8px 0}.quiet-compare{padding:12px 0;border-top:1px solid #41525d;font-size:.9rem}.membership-footnote{margin:16px 0;color:#c0cbd0;font-size:.84rem}.review-control{border-bottom:1px solid #41525d;padding:10px 0}.review-control summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#c0cbd0;font-size:.88rem}.review-control summary:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}.locked-silhouette{min-height:154px}.silhouette-label{background:#10182066}
 .plus-report-actions{padding:16px 0;border-top:1px solid #41525d}.plus-report-actions button{display:block;width:100%;margin:8px 0;text-align:left}.plus-report-actions button:first-of-type{background:#a7e3aa;color:#14251a;font-weight:700;border-color:#a7e3aa}.plus-report-actions button:disabled{opacity:.6}
+.metric-comparison{display:grid;gap:8px;margin:12px 0}.metric-chart-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:.8rem}.metric-track{height:10px;border-radius:4px;background:#101820;overflow:hidden}.metric-bar{display:block;height:100%;background:#a7e3aa}.metric-chart-row:nth-child(2) .metric-bar{background:#b8ddf2}.metric-explanation{padding:12px}.metric-explanation h2{overflow-wrap:anywhere}
 </style><main><p class="muted">BFIT Personal · isolated prototype · fictional records only</p><details class="review-control" open><summary>Design review controls</summary><label for="scenario">Review membership state</label><select id="scenario"><option value="guest">Guest Free</option><option value="free">Connected Free</option><option value="active-plus">Plus</option><option value="active-coaching">Plus included with coaching</option><option value="expired">Expired</option><option value="offline">Offline</option><option value="unknown">Unverified</option></select></details>
 <nav aria-label="Prototype destinations"><button id="progress" aria-pressed="true">Progress</button><button id="more" aria-pressed="false">More</button></nav><div id="content" aria-live="polite"></div>
 <p class="muted">Design review only. No account access, purchases or cloud operations. Report downloads contain fictional records only.</p></main>
@@ -17,6 +18,7 @@ import {reviewPersonalPeriods} from "./plus-period-review.mjs";
 import {buildOpaqueActivityPreview} from "./plus-opaque-preview.mjs";
 import {createReportDelivery} from "./plus-report-delivery.mjs";
 import {buildComprehensiveReport} from "./plus-comprehensive-report.mjs";
+import {buildReportEducation} from "./plus-report-education.mjs";
 import {demoPerformanceSource} from "./plus-comprehensive-demo.mjs";
 import {mountPlusReportControls,downloadLocalReport} from "./plus-report-controls.mjs";
 const $=id=>document.getElementById(id);let tab="progress",epoch=0,reportCleanup=()=>{};
@@ -45,6 +47,22 @@ function render(){
     const grid=node("div","","metric-grid");
     for(const [label,value] of advanced.highlights){const metric=node("div","","metric");metric.append(node("strong",String(value)),node("span",label));grid.append(metric);}
     summary.append(grid);
+    const education=buildReportEducation(advanced);
+    const focus=education.sections.find(s=>s.name==="Strength comparison")?.metrics[0]||education.sections.find(s=>s.name==="Training summary")?.metrics[0];
+    if(focus){
+     const explanation=node("section","","review metric-explanation");
+     explanation.append(node("p","Understand your metric","eyebrow"),node("h2",focus.label),node("p","What it measures: "+focus.definition),node("p","Your result: "+focus.interpretation,"quiet-compare"));
+     if(focus.chart?.kind==="pair"){
+      const [a,b]=focus.chart.values,scale=Math.max(1,a,b),chart=node("div","","metric-comparison");
+      chart.setAttribute("role","img");chart.setAttribute("aria-label","Current "+a+" "+focus.unit+"; previous "+b+" "+focus.unit+". Both bars start at zero.");
+      for(const [label,v] of [["Current",a],["Previous",b]]){const row=node("div","","metric-chart-row"),track=node("div","","metric-track"),bar=node("span","","metric-bar");bar.style.width=(100*v/scale)+"%";track.append(bar);row.append(node("span",label),track,node("strong",String(v)+(focus.unit?" "+focus.unit:"")));chart.append(row);}
+      explanation.append(chart);
+     }
+     explanation.append(node("p","Why it matters: "+focus.why,"muted"));if(focus.coverage)explanation.append(node("p",focus.coverage,"muted"));
+     summary.append(explanation);
+    }
+    const human=node("details","","review-control");human.append(node("summary",education.coach.heading),node("p",education.coach.status,"muted"),node("p",education.coach.description));summary.append(human);
+
     const strength=advanced.tables.find(t=>t.name==="Strength comparison").rows[0];
     if(strength)summary.append(node("p",strength[0]+" · "+strength[1]+" reps","eyebrow"),node("p","Comparable recorded loads: "+strength[6]+" → "+strength[5]+" "+strength[2],"quiet-compare"));
     const nutrition=advanced.tables.find(t=>t.name==="Nutrition overview").rows.find(row=>row[0]==="Days with food logged");
