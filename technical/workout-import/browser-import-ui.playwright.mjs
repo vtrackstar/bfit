@@ -156,6 +156,7 @@ const paths=[
 "technical/workout-import/manual-workout-candidate.mjs",
 "technical/workout-import/manual-grouping-candidate.mjs",
 "technical/workout-import/manual-set-customization-candidate.mjs",
+"technical/workout-import/personal-interval-timer.mjs",
 "exercise-library/catalog.json",
 "technical/workout-import/saved-program-runner.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
