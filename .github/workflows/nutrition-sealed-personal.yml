@@ -22,12 +22,21 @@ jobs:
       - name: Download exact independently qualified Personal parent
         uses: actions/download-artifact@v4
         with:
-          name: bfit-personal-import-private-package
-          run-id: 50941671434
+          name: nutrition-verified-historical-parent
+          run-id: 51255100086
           github-token: ${{ github.token }}
           path: parent-package
       - name: Reconcile only four Nutrition files and reseal offline inventory
         run: node technical/nutrition/sealed-personal-overlay.mjs
+      - name: Retain verified historical parent for future compatibility reviews
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nutrition-verified-historical-parent
+          path: |
+            parent-package/candidate/
+            parent-package/review.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Install existing locked browser toolchain
         run: |
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
