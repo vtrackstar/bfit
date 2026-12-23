@@ -1,3 +1,4 @@
+import {prepareScopedInitialMigration} from "./scoped-initial-migration.mjs";
 import {reviewInitialPersonalTraining} from "./initial-personal-reconciliation.mjs";
 // Isolated browser adapter. Reuse actual guest authority and existing encrypted
 // portable export. No new DB, restore, upload, download side effect or durable
@@ -13,8 +14,8 @@ const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SH
 const digest=s=>hash(JSON.stringify([s.schema,s.revision,s.quarantined,s.rows]));
 const collection="legacy.indexeddb.bfit-guest-records-v1.authority";
 const destination=(d,t)=>d?.status==="identity-inspected"&&d.accountId===t.accountId&&d.identityRevision===t.identityRevision&&d.lifecycle==="active"&&d.uploadAuthorized===false&&d.releaseAdmission===false;
-export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalThis.indexedDB,localStorageRef=globalThis.localStorage,readDestination,readPersonalDestination=null,guestNutritionOwner=null,clock=Date.now}={}){
- if(enabled!==true)return Object.freeze({preview:async()=>hold(),review:async()=>hold(),createCheckpoint:async()=>hold(),verifyCheckpoint:async()=>hold(),reconcilePersonal:async()=>hold(),cancel:()=>({status:"canceled",...flags()})});
+export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalThis.indexedDB,localStorageRef=globalThis.localStorage,readDestination,readPersonalDestination=null,readMigrationScope=null,readMigrationInventory=null,guestNutritionOwner=null,clock=Date.now}={}){
+ if(enabled!==true)return Object.freeze({preview:async()=>hold(),review:async()=>hold(),createCheckpoint:async()=>hold(),verifyCheckpoint:async()=>hold(),reconcilePersonal:async()=>hold(),reviewScopedPayload:async()=>hold(),cancel:()=>({status:"canceled",...flags()})});
  if(!indexedDBRef||!localStorageRef||typeof readDestination!=="function")throw Error("private migration browser configuration");
  const readAuthority=()=>inspectGuestAuthority(indexedDBRef);
  const core=createGuestMigrationPreview({enabled:true,readAuthority,validateSnapshot:validateGuestSnapshot,readDestination,guestNutritionOwner,clock});
@@ -73,6 +74,17 @@ export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalTh
     return {accountId:c.ticket.accountId,identityRevision:c.ticket.identityRevision,sourceRevision:c.ticket.sourceRevision,sourceDigest:c.ticket.sourceDigest,reviewDigest:c.reviewDigest,checkpointDigest:c.envelopeDigest,trainingSelected:true};
    };
    const result=await reviewInitialPersonalTraining({enabled:true,readSource:readAuthority,validateSource:validateGuestSnapshot,readDestination:readPersonalDestination,readVerifiedReview});
+   if(!await readVerifiedReview())return hold();
+   return result;
+  },
+  async reviewScopedPayload(){
+   const c=checkpoint,g=generation;
+   if(!c?.verified||!validTime(c)||typeof readMigrationScope!=="function"||typeof readMigrationInventory!=="function")return hold();
+   const readVerifiedReview=async()=>{
+    if(g!==generation||checkpoint!==c||!c.verified||!validTime(c)||!await live(c.ticket)||g!==generation||checkpoint!==c||!c.verified)return null;
+    return {accountId:c.ticket.accountId,identityRevision:c.ticket.identityRevision,sourceRevision:c.ticket.sourceRevision,sourceDigest:c.ticket.sourceDigest,reviewDigest:c.reviewDigest,checkpointDigest:c.envelopeDigest,selection:structuredClone(c.selection)};
+   };
+   const result=await prepareScopedInitialMigration({enabled:true,readSource:readAuthority,validateSource:validateGuestSnapshot,readVerifiedReview,readScope:readMigrationScope,readInventory:readMigrationInventory,guestNutritionOwner});
    if(!await readVerifiedReview())return hold();
    return result;
   },cancel
