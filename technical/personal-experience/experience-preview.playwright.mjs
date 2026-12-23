@@ -9,7 +9,7 @@ const browser=await ({chromium,webkit}[engine]).launch({headless:true});
 const out=resolve("artifacts/experience-preview",engine);mkdirSync(out,{recursive:true});
 const reports=[];
 const html=readFileSync(resolve("technical/personal-experience/experience-preview.html"));
-const plusFiles=new Map(["plus-experience-preview.html","plus-membership.mjs","plus-period-review.mjs","plus-opaque-preview.mjs","plus-report-controls.mjs","plus-report-delivery.mjs","plus-report.mjs","plus-report-pdf.mjs","plus-report-xlsx.mjs","plus-set-observations.mjs","plus-comprehensive-report.mjs","plus-performance-review.mjs","welcome-activity.mjs"].map(name=>["/"+name,readFileSync(resolve("technical/personal-experience",name))]));
+const plusFiles=new Map(["plus-experience-preview.html","plus-membership.mjs","plus-period-review.mjs","plus-opaque-preview.mjs","plus-report-controls.mjs","plus-report-delivery.mjs","plus-report.mjs","plus-report-pdf.mjs","plus-report-xlsx.mjs","plus-set-observations.mjs","plus-comprehensive-report.mjs","plus-comprehensive-demo.mjs","plus-performance-review.mjs","welcome-activity.mjs"].map(name=>["/"+name,readFileSync(resolve("technical/personal-experience",name))]));
 const server=createServer((req,res)=>{
  if(req.method!=="GET"){res.writeHead(405);res.end();return;}
  const bytes=req.url==="/"?html:plusFiles.get(req.url);
@@ -61,12 +61,14 @@ try{
     assert.equal(await page.getByRole("heading",{name:"Recorded workout completions",exact:true}).count(),entitled?1:0);
     assert.equal(await page.getByText("Basic workout history and raw exports remain Free.",{exact:true}).isVisible(),true);
     if(entitled)assert.equal(await page.getByText("Previous equal-length period: 1",{exact:true}).isVisible(),true);
+    assert.equal(await page.getByRole("heading",{name:"Beyond workout counts",exact:true}).count(),entitled?1:0);
+    assert.equal(await page.getByText("Included report sections and coverage",{exact:true}).count(),entitled?1:0);
     assert.equal(await page.getByRole("button",{name:"Download PDF",exact:true}).count(),entitled?1:0);
     assert.equal(await page.getByRole("button",{name:"Download Excel",exact:true}).count(),entitled?1:0);
     if(entitled&&width===390){
      for(const [label,ext,signature] of [["Download PDF",".pdf","%PDF-"],["Download Excel",".xlsx","PK"]]){
       const waiting=page.waitForEvent("download");await page.getByRole("button",{name:label,exact:true}).click();
-      const file=await waiting;assert(file.suggestedFilename().endsWith(ext));const path=await file.path();assert(readFileSync(path).subarray(0,signature.length).toString()===signature);await page.getByText("Report prepared.",{exact:true}).waitFor();
+      const file=await waiting;assert(file.suggestedFilename().endsWith(ext));const path=await file.path();const bytes=readFileSync(path);assert(bytes.subarray(0,signature.length).toString()===signature);assert(bytes.includes(Buffer.from(ext===".xlsx"?"xl/worksheets/sheet17.xml":"BFIT PERSONAL PLUS")));await page.getByText("Report prepared.",{exact:true}).waitFor();
      }
     }
     const opaque=page.locator(".locked-silhouette");
