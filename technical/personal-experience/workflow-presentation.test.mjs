@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {presentWorkouts,presentImport,presentRunner} from "./workflow-presentation.mjs";
+import {presentWorkouts,presentImport,presentRunner,presentNutritionDiary} from "./workflow-presentation.mjs";
 const files=[["programs",presentWorkouts],["import",presentImport]];
 for(const [name,transform] of files){
  const before=readFileSync(".github/bfit-private-app/"+name+".html","utf8"),after=transform(before);
@@ -24,3 +24,11 @@ for(const anchor of ['actual.effort=effort.value.trim()||null;actual.notes=notes
  assert(runner.includes(anchor)&&updated.includes(anchor),"preserved "+anchor);
 }
 console.log("Active runner presentation preservation checks passed");
+
+const diary=readFileSync("technical/nutrition/diary-preview.html","utf8"),presented=presentNutritionDiary(diary);
+const ids=s=>[...s.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert(ids(diary).every(id=>ids(presented).includes(id)));
+assert.equal(new Set(ids(presented)).size,ids(presented).length);
+assert.throws(()=>presentNutritionDiary(presented));
+for(const anchor of ['<form id="log-form">','id="draft-navigation"','id="confirm-day"','id="daily-total"','id="save-entry"','id="undo-remove"','id="food-history-section"','src="./diary-preview.mjs"'])assert(presented.includes(anchor));
+console.log("Diary presentation source preservation checks passed");
