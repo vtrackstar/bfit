@@ -26,3 +26,4 @@ jobs:
       - run: node technical/personal-experience/plus-period-review.test.mjs
       - run: node technical/personal-experience/plus-opaque-preview.test.mjs
       - run: node technical/personal-experience/welcome-foreground.test.mjs
+      - run: node technical/personal-experience/plus-set-observations.test.mjs
