@@ -36,6 +36,8 @@ async function runIdentityTests(inspect, assert) {
   await check("verification failed",{claimError:{message:"bad signature"}});
   await check("provider unavailable",{userError:{message:"private"}});
   for(const [key,value] of Object.entries({id:b,role:"anon",is_anonymous:true,email_confirmed_at:null}))await check("bad user "+key,{user:{[key]:value}});
+  await check("confirmation within current UTC second",{user:{email_confirmed_at:new Date(clock*1000+789).toISOString()}},"identity-inspected");
+  await check("confirmation next UTC second",{user:{email_confirmed_at:new Date((clock+1)*1000).toISOString()}});
   await check("future confirmation",{user:{email_confirmed_at:"2099-01-01T00:00:00Z"}});
   for(const [key,value] of Object.entries({subject:b,sessionId:b,active:false,restrictedTrial:false,accountId:"bad",identityRevision:-1,lifecycle:"deletion-review"}))await check("bad db "+key,{session:{[key]:value}});
   await check("db unavailable",{dbThrow:true});

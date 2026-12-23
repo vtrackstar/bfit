@@ -21,7 +21,7 @@ export async function inspectConnectedIdentity(token, { isolatedEnabled = false,
     if (user?.id !== c.sub || user.role !== "authenticated" ||
         user.is_anonymous !== false || typeof user.email_confirmed_at !== "string" ||
         !Number.isFinite(Date.parse(user.email_confirmed_at)) ||
-        Date.parse(user.email_confirmed_at)>t*1000) return deny();
+        Date.parse(user.email_confirmed_at)>=(t+1)*1000) return deny();
     if (Object.hasOwn(c,"nbf")) return deny();
     if (expectedBinding !== undefined && (expectedBinding?.subject !== c.sub ||
         expectedBinding?.session !== c.session_id || expectedBinding?.issuedAt !== c.iat ||

@@ -1,3 +1,4 @@
+import {strictAuthJson} from "./strict-auth-json.mjs";
 // Adapted from the existing private provider-auth-http.mjs contract,
 // pinned historical blob aebcf48338083cdf1592228ccd05dcacf3ede935.
 // Auth server validates the bearer; unverified decoded claims never authorize.
@@ -6,7 +7,7 @@ const issuerPattern=/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1$/;
 const tokenPattern=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const decode=p=>{
   const raw=Uint8Array.from(atob(p.replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));
-  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
+  return strictAuthJson(new TextDecoder("utf-8",{fatal:true}).decode(raw));
 };
 export function createProviderCurrentUser({enabled=false,issuer,publishableKey,fetcher=fetch,timeoutMs=5000}={}){
   if(enabled!==true)return async()=>null;
@@ -30,7 +31,7 @@ export function createProviderCurrentUser({enabled=false,issuer,publishableKey,f
         n+=part.value.byteLength;if(n>32768)return null;chunks.push(part.value);}
       const bytes=new Uint8Array(n);let offset=0;
       for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
-      const user=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+      const user=strictAuthJson(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
       if(user?.id!==claims.sub)return null;
       // Only return claims AFTER the exact bearer was accepted by provider /user.
       // This does not establish live session eligibility; caller must consult DB.

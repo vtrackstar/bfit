@@ -17,8 +17,8 @@ trap cleanup EXIT
 docker pull postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
 docker pull supabase/gotrue:v2.200.0@sha256:d802683e59043f37d2e08be01cdbdc496f0003d971b0baff6963060180cc601e
 docker pull ghcr.io/axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
-docker pull node:22-bookworm-slim
-docker create --name "$NODE_CONTAINER" --network none node:22-bookworm-slim >/dev/null
+docker pull node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+docker create --name "$NODE_CONTAINER" --network none node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e >/dev/null
 docker cp "$NODE_CONTAINER:/usr/local/bin/node" "$NODE_TMP/node"
 docker network create --internal "$NETWORK" >/dev/null
 docker run -d --name "$PG_CONTAINER" --network "$NETWORK" --log-driver=none \

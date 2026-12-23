@@ -53,6 +53,9 @@ await scenario("wrong token expiry binding",{binding:{expiresAt:claims.exp+1},co
 await scenario("foreign JWT issuer",{authorization:"Bearer "+jwt({...claims,iss:"https://foreign.supabase.co/auth/v1"}),counts:{calls:0,reads:0}});
 await scenario("unapproved algorithm",{authorization:"Bearer "+jwt(claims,{alg:"none"}),counts:{calls:0,reads:0}});
 await scenario("untrusted JOSE key URL",{authorization:"Bearer "+jwt(claims,{alg:"ES256",jku:"https://example.invalid"}),counts:{calls:0,reads:0}});
+await scenario("duplicate JOSE key",{authorization:"Bearer "+Buffer.from('{"alg":"ES256","alg":"ES256"}').toString("base64url")+"."+encode(claims)+".fictional",counts:{calls:0,reads:0}});
+await scenario("duplicate claim escaped alias",{authorization:"Bearer "+encode({alg:"ES256"})+"."+Buffer.from(JSON.stringify(claims).replace('"role":"authenticated"','"role":"authenticated","r\\u006fle":"authenticated"')).toString("base64url")+".fictional",counts:{calls:0,reads:0}});
+await scenario("duplicate provider user key",{fetcher:()=>new Response(JSON.stringify(user).replace('"role":"authenticated"','"role":"authenticated","role":"authenticated"'),{headers:{"content-type":"application/json"}}),counts:{calls:1,reads:0}});
 await scenario("provider invalid token",{fetcher:()=>new Response("denied",{status:401}),counts:{calls:1,reads:0}});
 await scenario("provider wrong user",{user:{id:other},counts:{calls:1,reads:0}});
 await scenario("provider unverified email",{user:{email_confirmed_at:null},counts:{calls:1,reads:0}});

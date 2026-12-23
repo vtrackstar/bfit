@@ -17,7 +17,7 @@ const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]
 const claims=t=>JSON.parse(Buffer.from(t.split(".")[1],"base64url").toString("utf8"));
 const header=t=>JSON.parse(Buffer.from(t.split(".")[0],"base64url").toString("utf8"));
 const refHash=t=>createHash("sha256").update(t).digest("hex");
-let count=0;
+let count=0,diagnose=false;
 const passed=label=>{count++;console.log("PASS "+label);};
 // Fixed internal fixture transport only; production issuer validation is unchanged.
 // Does not emulate or verify gateway API-key behavior.
@@ -25,7 +25,10 @@ const fetcher=(url,o)=>{
  must(typeof url==="string"&&url.startsWith(issuer+"/"),"unexpected fixture issuer");
  const suffix=url.slice(issuer.length);
  must(["/user","/token?grant_type=pkce","/token?grant_type=refresh_token"].includes(suffix),"unexpected provider path");
- return fetch(local+suffix,{...o,redirect:"error"});
+ return fetch(local+suffix,{...o,redirect:"error"}).then(r=>{
+  if(diagnose)console.log("Auth transport check",JSON.stringify({endpoint:suffix,status:r.status,json:r.headers.get("content-type")?.split(";")[0].trim().toLowerCase()==="application/json",cookie:r.headers.has("set-cookie"),redirected:r.redirected}));
+  return r;
+ });
 };
 async function api(path,body,token){
  must(path.startsWith("/")&&!path.startsWith("//"),"unexpected local endpoint");
@@ -77,7 +80,16 @@ try{
  const gate=async b=>b.subject===subject&&actualSession(b.subject,b.sessionId)?{subject:b.subject,sessionId:b.sessionId,active:true,restrictedTrial:true,accountId:account,identityRevision:1,lifecycle:"active"}:null;
  const verify=createProviderCurrentUser({enabled:true,issuer,publishableKey:key,fetcher});
  const inspect=t=>inspectConnectedIdentity(t,{isolatedEnabled:true,issuer,verifyProvider:verify,inspectSession:gate});
+ // Emit only fixed booleans and status codes, never credentials or PII.
+ diagnose=true;
+ const proof=await verify(pair.access_token),t=Math.floor(Date.now()/1000);
+ console.log("Auth claims check",JSON.stringify({issuer:p.iss===issuer,audience:p.aud==="authenticated",role:p.role==="authenticated",notAnonymous:p.is_anonymous===false,nbfPresent:Object.hasOwn(p,"nbf"),issued:p.iat<=t,unexpired:p.exp>t,proof:!!proof}));
+ if(proof){const u=proof.user,confirmed=Date.parse(u.email_confirmed_at);
+  console.log("Auth user check",JSON.stringify({sameSubject:u.id===subject,role:u.role==="authenticated",notAnonymous:u.is_anonymous===false,confirmationFinite:Number.isFinite(confirmed),confirmationBeforeNextSecond:confirmed<(t+1)*1000,confirmationAfterFloor:confirmed>t*1000}));
+ }
+ try{console.log("Auth session check",JSON.stringify({active:actualSession(subject,p.session_id)}));}catch{console.log("Auth session check failed (database query)");throw Error("disposable Auth schema/session check failed");}
  must((await inspect(pair.access_token)).status==="identity-inspected","actual provider identity held");
+ diagnose=false;
  passed("real email confirmation, ES256 token and database session accepted");
  const parts=pair.access_token.split(".");const bad=parts[0]+"."+parts[1]+"."+(parts[2][0]==="A"?"B":"A")+parts[2].slice(1);
  must((await inspect(bad)).status==="identity-review-required","forged signature accepted");passed("real Auth rejects modified signature");

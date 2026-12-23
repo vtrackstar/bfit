@@ -1,6 +1,7 @@
 // Isolated established sign-in and foreground renewal using the existing
 // opaque-cookie, PKCE and generation-CAS vault contracts. NOT a mounted route.
 // No first enrollment, recovery, sync, browser tokens or hosted state creation.
+import {strictAuthJson} from "./strict-auth-json.mjs";
 import {createProviderCurrentUser} from "./provider-current-user.mjs";
 import {inspectConnectedIdentity} from "./identity-inspection.mjs";
 const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -32,7 +33,7 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
    reader=r.body.getReader();const chunks=[];let n=0;
    for(;;){const p=await Promise.race([reader.read(),deadline]);if(p.done)break;if(!(p.value instanceof Uint8Array))return null;n+=p.value.length;if(n>65536)return null;chunks.push(p.value);}
    const bytes=new Uint8Array(n);let i=0;for(const p of chunks){bytes.set(p,i);i+=p.length;}
-   const v=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+   const v=strictAuthJson(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
    return jwt(v?.access_token)&&refresh(v.refresh_token)&&v.token_type?.toLowerCase()==="bearer"&&uid(v.user?.id)?v:null;
   }catch{return null;}finally{clearTimeout(timer);controller?.abort();if(reader){void reader.cancel().catch(()=>{});try{reader.releaseLock();}catch{}}}
  }
