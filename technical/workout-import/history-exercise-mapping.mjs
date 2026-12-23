@@ -1,3 +1,4 @@
+import {createConflictReview} from './history-conflict-review.mjs';
 // Historical exercise mapping is review-only. No automatic substitution or catalog mutation.
 const key=s=>String(s??'').normalize('NFC').toLowerCase().trim().replace(/[-–—]/g,' ').replace(/\s+/g,' ');
 export function historicalLibraryIndex(catalog){
@@ -61,4 +62,14 @@ export function historicalMappingDraftInputs(state,conflictState){
   exerciseByLine[m.line]=m.exerciseId;
  }
  return {exerciseByLine,libraryIds:[...state.index.all.values()].filter(e=>e.eligible).map(e=>e.id)};
+}
+
+export function createCatalogHistoricalReview(text,catalog){
+ const index=historicalLibraryIndex(catalog);
+ return createConflictReview(text,{exerciseLookup:heading=>{
+  const hits=index.names.get(key(heading));if(!hits?.size)return null;
+  const eligible=[...hits].map(id=>index.all.get(id)).filter(e=>e.eligible);
+  if(!eligible.length)return null;
+  return {label:hits.size===1?eligible[0].name:heading.trim(),match:hits.size===1?'unique-exact':'ambiguous-exact'};
+ }});
 }
