@@ -17,6 +17,9 @@ const statusNode=document.querySelector("#status");
 const manualMovements=document.querySelector("#manual-movements");
 const manualName=document.querySelector("#manual-workout-name");
 const manualType=document.querySelector("#manual-workout-type");
+const manualMixedGroup=document.querySelector("#manual-mixed-group");
+const manualMixedControls=document.querySelector("#manual-mixed-group-controls");
+const manualCategory=()=>manualType.value==="mixed"?manualMixedGroup.value:manualType.value;
 const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
 let current=null;
@@ -141,7 +144,7 @@ function addManualMovement(){
     const option=el("option",label);option.value=value;metric.append(option);
   }
   metricLabel.append(metric);
-  metric.value=manualWorkoutDefaultMetric(manualType.value);
+  metric.value=manualWorkoutDefaultMetric(manualCategory());
   const libraryPicker=attachManualLibraryPicker(panel,name.input,()=>metric.value);
   const load=manualField("Weight used","0","number",0,0.1);
   const loadHelp=el("p","Enter the weight you will use for this exercise. Choose lb or kg below. If you are not adding weight, leave this option off.","field-help");
@@ -182,7 +185,7 @@ function addManualMovement(){
   const remove=button("Remove this item",()=>{const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
   panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,metricLabel,sets.label,setsHelp,reps.label,repsHelp,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,distance.label,distanceUnitLabel,time.label,contacts.label,remove);
   const number=field=>field.input.value.trim()===""?null:Number(field.input.value);
-  manualControls.set(panel,{metric,isDirty:()=>dirty,setDefault:()=>{metric.value=manualWorkoutDefaultMetric(manualType.value);updateFields();},
+  manualControls.set(panel,{metric,isDirty:()=>dirty,setDefault:()=>{metric.value=manualWorkoutDefaultMetric(manualCategory());updateFields();},
     read:()=>{const selection=manualSelections.get(panel);return {name:name.input.value.trim(),librarySelection:selection?.name===name.input.value.trim()?selection:null,sets:number(sets),metric:metric.value,reps:number(reps),load:number(load),unit:unit.value,restSeconds:number(rest),tempo:tempo.input.value.trim()||null,distance:number(distance),distanceUnit:distanceUnit.value,seconds:number(time),contacts:number(contacts)};}});
   panel.addEventListener("input",()=>{dirty=true;});
   panel.addEventListener("change",()=>{dirty=true;});
@@ -1316,10 +1319,23 @@ async function endSession(control=null){
     if(control?.isConnected){control.disabled=false;control.textContent=originalLabel;}
   }
 }
+function updateMixedControls(){
+  const mixed=manualType.value==="mixed";
+  manualMixedControls.classList.toggle("hidden",!mixed);
+  manualMixedGroup.disabled=!mixed;
+}
+updateMixedControls();
 addManualMovement();
 manualType.addEventListener("change",()=>{
+  updateMixedControls();
   for(const row of manualMovements.children){const controls=manualControls.get(row);if(!controls?.isDirty())controls?.setDefault();}
   status("Workout type sets the starting tracking method for new exercises. Existing entered items are unchanged.");
+});
+manualMixedGroup.addEventListener("change",()=>{
+  if(manualType.value!=="mixed")return;
+  const controls=manualControls.get(manualMovements.lastElementChild);
+  if(controls&&!controls.isDirty())controls.setDefault();
+  status("New exercises will start with "+manualMixedGroup.selectedOptions[0].textContent+" tracking. Existing entered items are unchanged.");
 });
 addManualMovementButton.addEventListener("click",addManualMovement);
 saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
