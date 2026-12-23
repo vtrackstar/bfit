@@ -215,11 +215,13 @@ async function installUpdate(page,observer,before){
  await page.locator("#update").click();
  await page.getByText("Update downloaded. Finish and save any workout, then close all open BFit windows, including this page, before reopening.",{exact:true}).waitFor({timeout:60000});
  await unchanged(page,before);
- assert.equal((await cacheNames(page)).length,2);
+ const retained=await cacheNames(page);assert.equal(retained.length,2);
+ // This worker deliberately retains earlier verified cohorts on activation.
+ // Require the exact same two caches, not a forced deletion or a third copy.
  await page.close();await waitIdle(observer);
  const next=await open("app/programs.html");await next.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await unchanged(next,before);
- assert.equal((await cacheNames(next)).length,1);
+ assert.deepEqual(await cacheNames(next),retained);
  return next;
 }
 let report={engine,candidateSeal:review.candidateSeal,referenceSeal:pin.seal,passed:false,releaseAdmission:false,deploy:false};
