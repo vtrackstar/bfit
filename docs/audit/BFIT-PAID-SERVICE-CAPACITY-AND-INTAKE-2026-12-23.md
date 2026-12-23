@@ -18,7 +18,7 @@ Premium $249/30 days: weekly written review, up to 2 clips/week, one optional 20
 | Combined manual work | 4473.84 | 66.67 |
 | Combined + 250 Plus charges at 4.99 | 5721.34 | 66.67 + app support |
 | Combined + 2110 Plus charges at 4.99 | 15002.74 | 66.67 + app support |
-| 8 Premium + 4 Elite + 20 of each program family + 250 Plus | 15034.70 | 198 + app support |
+| 8 Premium + 4 Elite + 20 of each program family + 250 Plus | 15034.70 | 214 + app support |
 
 Last row is a deliberately rejected workload scenario. Plus price and launch remain proposed; counts represent successful paid 30-day-equivalent charges, not a forecast. The final Plus-heavy scenario is a scale illustration, not an acquisition target validated by data. Gross receipts include tax where applicable, exclude fees, refunds, contractor payout, operating costs and owner income tax. New subscriptions must follow actual billing interval; normalize accounting to consistent periods. Assessment coach marketplace excluded until qualified, no double counting contractor revenue.
 
