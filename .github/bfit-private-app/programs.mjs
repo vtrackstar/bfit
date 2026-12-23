@@ -153,7 +153,7 @@ function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
     clearRestClock();updateRestDisplay(true);
     const first=runner.querySelector("#actual-reps")??runner.querySelector("#engine-actual-value")??runner.querySelector("#engine-actual-distance")??runner.querySelector("#engine-actual-time");
     if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
-    status("Recovery skipped. Continue when ready.");
+    status(typed?"Recovery skipped. Continue when ready.":"Rest skipped. Continue when ready.");
   },true);skip.id="skip-rest-timer";skip.disabled=!timerActive();
   const pause=button(activeRestTimer?.status==="paused"?"Resume":"Pause",()=>{if(restPreferences.sound)void enableTimerAudio();changeRestClock(activeRestTimer?.status==="paused"?"resume":"pause");},true);pause.id="pause-rest-timer";
   const minus=button("−15 seconds",()=>changeRestClock("subtract15"),true);minus.id="subtract-rest-timer";
@@ -170,6 +170,7 @@ function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
     wrap.append(input,document.createTextNode(label));settings.append(wrap);
   }
   const volumeLabel=el("label","Alert volume"),volume=el("select");
+  volume.setAttribute("aria-label","Alert volume");
   for(const value of ["quiet","normal","high"]){const option=el("option",value);option.value=value;volume.append(option);}
   volume.value=restPreferences.volume;volume.addEventListener("change",()=>update("volume",volume.value));volumeLabel.append(volume);settings.append(volumeLabel);
   settings.append(button("Preview sound",async()=>{if(!restPreferences.sound){note.textContent="Enable Sound alerts before previewing.";return;}if(await enableTimerAudio())playTimerCue({type:"finish"},{preview:true});else note.textContent="Audio is unavailable. Visual alerts remain available.";},true),note);timer.append(settings);return timer;
