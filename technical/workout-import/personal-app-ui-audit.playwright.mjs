@@ -184,6 +184,10 @@ try{
      await page.locator("#manual-workout-name").fill("UI audit manual workout");
      const manualInputs=page.locator("#manual-movements .manual-movement input");
      await manualInputs.nth(0).fill("Goblet squat");
+     const librarySuggestion=page.locator(".manual-library-option").filter({hasText:"Goblet Squat"}).first();
+     await librarySuggestion.waitFor({state:"visible"});
+     await librarySuggestion.click();
+     assert.equal(await manualInputs.nth(0).inputValue(),"Goblet Squat");
      await manualInputs.nth(1).fill("2");
      await manualInputs.nth(2).fill("5");
      await manualInputs.nth(4).fill("5");
@@ -203,9 +207,27 @@ try{
      assert.equal(await page.locator(".manual-movement").first().locator("input").nth(0).inputValue(),"Push-up");
      assert.equal(await page.locator(".manual-movement").first().locator("input").nth(2).inputValue(),"8");
      assert.equal(await page.locator(".manual-movement").nth(1).locator("input").nth(2).inputValue(),"5");
+     await page.locator(".manual-movement").first().locator("input").nth(1).fill("2");
+     await page.locator("#review-manual-workout").click();
+     await reviewList.getByRole("checkbox",{name:"Select Push-up",exact:true}).check();
+     await reviewList.getByRole("checkbox",{name:"Select Goblet Squat",exact:true}).check();
+     await page.getByRole("button",{name:"Create superset",exact:true}).click();
+     await page.locator("#manual-group-transitionSeconds").fill("0");
+     await page.locator("#manual-group-roundRestSeconds").fill("90");
+     await page.locator("#manual-group-finalRestSeconds").fill("30");
+     await page.getByRole("button",{name:"Apply group",exact:true}).click();
+     await page.locator("#manual-group-preview summary").click();
+     const preview=page.locator("#manual-execution-preview li");
+     assert.equal(await preview.count(),4);
+     assert((await preview.nth(0).innerText()).includes("Push-up")&&(await preview.nth(1).innerText()).includes("Goblet Squat"));
+     assert((await preview.nth(2).innerText()).includes("Push-up")&&(await preview.nth(3).innerText()).includes("Goblet Squat"));
+     assert((await preview.nth(3).innerText()).includes("Rest 30 s"));
+     await page.getByRole("button",{name:"Ungroup",exact:true}).click();
+     await page.locator("#manual-organizer-back").click();
+     assert.equal(await page.locator(".manual-movement").first().locator("input").nth(2).inputValue(),"8");
      await page.locator(".manual-movement").first().getByRole("button",{name:"Remove this item"}).click();
      await page.locator("#review-manual-workout").click();
-     assert((await reviewList.locator("li").first().innerText()).includes("Goblet squat"));
+     assert((await reviewList.locator("li").first().innerText()).includes("Goblet Squat"));
      await page.locator("#manual-organizer-save").click();
      try{await page.getByText("One workout saved to your Personal library on this device.").waitFor({timeout:8000});}
      catch(error){
@@ -218,7 +240,7 @@ try{
      await savedWeek.locator("summary").click();
      const savedWeekRows=savedWeek.locator("tbody tr");
      assert.equal(await savedWeekRows.count(),1,"The saved weekly table must include one row for the saved workout movement.");
-     assert((await savedWeekRows.first().innerText()).includes("Goblet squat"),"The weekly table must render the exercise name from the saved BFIT record.");
+     assert((await savedWeekRows.first().innerText()).includes("Goblet Squat"),"The weekly table must render the exercise name from the saved BFIT record.");
      const savedPrescription=(await savedWeekRows.first().innerText()).toLowerCase();
      assert(savedPrescription.includes("sets 2")&&savedPrescription.includes("reps 5"),"The weekly table must retain the saved set and rep prescriptions.");
      const startManual=page.locator("#library button").filter({hasText:"Start session"}).first();
@@ -230,7 +252,7 @@ try{
      await page.locator("#replacement-exercise-name").fill("Box squat");
      await page.locator("#replacement-exercise-reason").fill("No goblet available");
      await page.locator("#runner button").filter({hasText:"Save exercise change"}).click();
-     try{await page.locator("#runner").getByText("Substituted from Goblet squat").waitFor({timeout:8000});}
+     try{await page.locator("#runner").getByText("Substituted from Goblet Squat").waitFor({timeout:8000});}
      catch(error){
       const diagnostic={runnerText:await page.locator("#runner").innerText(),status:await page.locator("#status").innerText(),programs:await page.evaluate(async()=>{
        const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");

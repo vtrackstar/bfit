@@ -104,6 +104,12 @@
   .manual-order-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .manual-order-actions button{margin:0;min-height:44px;padding:8px;font-size:.9rem}
   .manual-order-item p{margin:6px 0 10px}
+  .manual-group-member{border-left:4px solid var(--bfit-action)}
+  .manual-group-select{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+  .manual-group-select input{width:24px;min-height:24px;flex:none}
+  #manual-group-actions,#manual-group-settings,#manual-group-preview{margin:12px 0}
+  #manual-group-settings:not(.hidden){padding:12px;border:1px solid var(--bfit-line);border-radius:12px}
+  #manual-group-preview summary{min-height:44px;cursor:pointer}
   .manual-library-suggestions:not([hidden]){display:grid;gap:6px;margin:6px 0 14px}
   .manual-library-option{width:100%;min-height:44px;text-align:left;white-space:normal;margin:0}
   .manual-library-detail{display:block;font-size:.85rem;font-weight:normal;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
@@ -200,9 +206,12 @@
     </div>
     <section id="manual-organizer" class="hidden" aria-labelledby="manual-organizer-heading">
       <h3 id="manual-organizer-heading" tabindex="-1">Review &amp; organize</h3>
-      <p class="muted">Review the planned targets and change the exercise order. Use Back to edit exercises or save when ready. This step currently supports straight exercise sequences.</p>
+      <p class="muted">Review the planned targets and change the exercise order. Use Back to edit exercises or save when ready. Select consecutive exercises to create a superset or circuit. Groups repeat in order; their recovery settings replace individual rest targets only while grouped.</p>
       <p id="manual-organizer-status" role="status" aria-live="polite"></p>
       <ol id="manual-organizer-list"></ol>
+      <div id="manual-group-actions"></div>
+      <div id="manual-group-settings" class="hidden"></div>
+      <div id="manual-group-preview"></div>
       <button id="manual-organizer-back" type="button" class="secondary">Back to edit exercises</button>
       <button id="manual-organizer-save" type="button">Save reviewed workout</button>
     </section>
