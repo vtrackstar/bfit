@@ -35,6 +35,7 @@ jobs:
           node --experimental-sqlite technical/connected-personal/vault-identity-inspection.test.mjs
           node --experimental-sqlite technical/connected-personal/session-lifecycle.test.mjs
           node technical/connected-personal/control-lane-identity.test.mjs
+          node --experimental-sqlite technical/connected-personal/connected-auth-routes.test.mjs
       - name: Disposable PostgreSQL 17 role and restricted gate regression
         env:
           PGPASSWORD: disposable_fixture_only

@@ -10,6 +10,7 @@ import {createProviderCurrentUser} from "./provider-current-user.mjs";
 import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
 import {inspectConnectedIdentity} from "./identity-inspection.mjs";
 import {qualifyEnrollment} from "./real-enrollment.test.mjs";
+import {createConnectedAuthRoutes} from "./connected-auth-routes.mjs";
 const local="http://bfit-real-auth:9999",issuer="https://fictional.supabase.co/auth/v1",mail="http://bfit-real-auth-mail:8025";
 const key="sb_publishable_disposable_fixture_only",callback=local+"/callback";
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -121,11 +122,20 @@ try{
  const current=await vault.get(ref);
  must(current&&current.binding.generation===1&&current.binding.session===saved.binding.session&&current.authorization!==saved.authorization,"rotation binding failed");
  passed("real refresh token rotation preserves identity and advances vault generation");
- const logout=await api("/logout?scope=local",{},current.authorization.slice(7));
- must(logout.ok,"real local logout failed");
+ const routeOrigin="https://fixture.example.invalid",routeBase=routeOrigin+"/bfit/api/customer-auth/";
+ const routeCookie=signed.cookie.split(";")[0];
+ const retired=async r=>{const x=db.prepare("SELECT state,nonce,ciphertext FROM customer_credential WHERE ref=?").get(r);return !!x&&x.state==="retired"&&x.nonce===null&&x.ciphertext===null;};
+ const routes=createConnectedAuthRoutes({enabled:true,origin:routeOrigin,signIn:lifecycle.signIn,vault,flows,
+  verifyRetired:retired,verifyFlowAbsent:async tok=>!db.prepare("SELECT 1 FROM customer_pkce_flow_v1 WHERE browser_hash=?").get(refHash(tok)),
+  confirmations:{revokeSession:async r=>r===ref&&await retired(r)},admit:async()=>true,allowStart:async()=>true,
+  beginProvider:async()=>false,
+  revokeProvider:async a=>{must(await retired(ref),"provider logout before local retirement");return (await api("/logout?scope=local",{},a.slice(7))).ok;}});
+ const routeReq=(path,body)=>new Request(routeBase+path,{method:"POST",headers:{origin:routeOrigin,"sec-fetch-site":"same-origin",cookie:routeCookie,...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ must((await routes(routeReq("start",{email,explicit:true,kind:"established-sign-in"}))).status===409,"existing session silently replaced");
+ const logout=await routes(routeReq("logout"));
+ must(logout.status===204&&await retired(ref),"real local/provider logout failed");
  must(!actualSession(current.binding.subject,current.binding.session),"revoked provider session remains active");
  must((await read(ref)).status==="identity-review-required","revoked session still admitted");
- must(await vault.revoke(ref),"local vault retirement failed");
  passed("real logout revokes database session and blocks existing credential");
  console.log("PASS "+count+" real Auth scenarios; disposable GoTrue + local SMTP + actual auth tables + encrypted fixture vault; synthetic BFIT account only");
  // Two confirmed real users plus anonymous and previously revoked sessions.
