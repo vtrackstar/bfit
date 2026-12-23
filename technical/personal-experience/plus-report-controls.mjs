@@ -2,7 +2,7 @@
 // has no authorization authority and never enables itself. Inject the real
 // createReportDelivery adapter, an epoch and explicit availability from the
 // connected application. Preview mounts use disposable synthetic adapters only.
-export function mountPlusReportControls({document,host,delivery,period,readEpoch,eligible,download}={}){
+export function mountPlusReportControls({document,host,delivery,period,scope="recorded",endDay,readEpoch,eligible,download}={}){
  if(!document||!host||typeof delivery?.prepare!=="function"||typeof delivery?.cancel!=="function"||typeof readEpoch!=="function"||typeof eligible!=="function"||typeof download!=="function")throw TypeError("Explicit Plus report adapters required");
  const section=document.createElement("section"),title=document.createElement("h2"),description=document.createElement("p"),status=document.createElement("p");
  title.textContent="Your performance reports";description.textContent="Save a professional review to revisit or share with your coach.";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
@@ -17,9 +17,9 @@ export function mountPlusReportControls({document,host,delivery,period,readEpoch
    busy=true;for(const b of controls)b.disabled=true;status.textContent="Preparing your report…";
    const current=()=>!disposed&&serial===token&&readEpoch()===epoch&&eligible()===true&&section.isConnected;
    try{
-    const result=await delivery.prepare({format,period});
+    const result=await delivery.prepare({format,period,scope,endDay});
     if(!current())return;
-    if(result.status!=="prepared"||result.format!==format||!(result.bytes instanceof Uint8Array)||!result.bytes.length){status.textContent="Report unavailable. Your saved data is unchanged.";return;}
+    if(result.status!=="prepared"||result.format!==format||result.scope!==scope||!(result.bytes instanceof Uint8Array)||!result.bytes.length){status.textContent="Report unavailable. Your saved data is unchanged.";return;}
     await download(result);
     if(current())status.textContent="Report prepared.";
    }catch{if(current())status.textContent="Report unavailable. Your saved data is unchanged.";}
