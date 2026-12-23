@@ -34,9 +34,9 @@ GRANT SELECT(singleton,enabled,owner_pilot_enabled,restricted_trial_enabled,rest
 CREATE POLICY fixture_owner_identity_read ON bfit_account.identity FOR SELECT TO bfit_identity_fixture_owner USING (true);
 CREATE POLICY fixture_owner_gate_read ON bfit_account.customer_release_gate FOR SELECT TO bfit_identity_fixture_owner USING (true);
 ALTER FUNCTION bfit_account.connected_identity_inspection(uuid,uuid) OWNER TO bfit_identity_fixture_owner;
-DO $ BEGIN
+DO $$ BEGIN
  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='bfit_identity_fixture_owner' AND (rolsuper OR rolbypassrls OR rolcanlogin)) OR has_table_privilege('bfit_identity_fixture_owner','bfit_account.identity','UPDATE') OR has_table_privilege('bfit_identity_fixture_owner','auth.sessions','DELETE') THEN RAISE EXCEPTION 'unsafe owner'; END IF;
-END $;
+END $$;
 -- Privilege checks for actual database roles, not simulated authorization.
 DO $$
 BEGIN
