@@ -1,3 +1,4 @@
+import {createManualSetCustomizationCandidate} from "./manual-set-customization-candidate.mjs";
 import {createManualWorkoutProgramCandidate} from "./manual-workout-candidate.mjs";
 import {createExecutionQueueFromProgramContract} from "./workout-engine-execution-candidate.mjs";
 
@@ -7,8 +8,8 @@ const clone=value=>JSON.parse(JSON.stringify(value));
 const restOK=value=>Number.isSafeInteger(value)&&value>=0&&value<=7200;
 const blockName=index=>index<26?String.fromCharCode(65+index):"A"+String.fromCharCode(65+index-26);
 const hold=reason=>({status:"HOLD",reason,candidate:null,queue:null,saveAuthorized:false,executionAuthorized:false,authority:"none"});
-export function createManualGroupingCandidate(input,groups=[]){
- const original=createManualWorkoutProgramCandidate(input);
+export function createManualGroupingCandidate(input,groups=[],customizations=[]){
+ const original=customizations.length?createManualSetCustomizationCandidate(input,customizations):createManualWorkoutProgramCandidate(input);
  if(original.status!=="REVIEW_REQUIRED")return hold(original.reason);
  if(!Array.isArray(groups)||groups.length>15)return hold("Review the exercise groups.");
  const candidate=clone(original.candidate),session=candidate.sessions[0],metrics={...original.executionMetricBySourceRow};

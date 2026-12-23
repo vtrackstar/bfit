@@ -28,7 +28,10 @@ import { runningSessionPlannerTests } from "./running-session-planner.test.mjs";
 
 import {manualGroupingCandidateTests} from "./manual-grouping-candidate.test.mjs";
 
+import {manualSetCustomizationTests} from "./manual-set-customization-candidate.test.mjs";
+
 const suites = [
+  ["Individual manual set prescriptions",manualSetCustomizationTests],
   ["Manual grouping and exact alternating execution",manualGroupingCandidateTests],
   ["Running timeline and bounded randomized fartlek",runningSessionPlannerTests],
   ["Manual exercise library selection",manualLibraryPickerTests],

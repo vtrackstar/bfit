@@ -80,7 +80,7 @@ for(const name of [
   "interpret-weekly-matrix-xlsx.mjs","interpret-athlete-horizontal-xlsx.mjs","interpret-daily-plan-xlsx.mjs",
   "interpret-ethan-calendar-xlsx.mjs","interpret-legacy-merged-training-grid.mjs","interpret-paragraph-workout-docx.mjs",
   "training-plan-program-candidate.mjs","training-plan-prescription-review.mjs","training-plan-native-conversion-candidate.mjs",
-  "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs","manual-grouping-candidate.mjs",
+  "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs","manual-grouping-candidate.mjs","manual-set-customization-candidate.mjs",
   "program-contract-candidate.mjs","personal-records.mjs","personal-records-candidate.mjs","personal-store-adapter-candidate.mjs",
   "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs","saved-program-runner.mjs",
   "workout-engine-contract.mjs","workout-engine-execution-candidate.mjs"

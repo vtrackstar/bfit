@@ -34,6 +34,7 @@ const manualGroupActions=document.querySelector("#manual-group-actions");
 const manualGroupSettings=document.querySelector("#manual-group-settings");
 const manualGroupPreview=document.querySelector("#manual-group-preview");
 let manualGroups=[],manualGroupSelection=new Set(),pendingManualGroup=null;
+const manualSetOverrides=new Map();
 let manualSaving=false;
 let current=null;
 let runnerAnnouncement=null;
@@ -195,7 +196,7 @@ function addManualMovement(){
     if(!restTouched)rest.input.value=repetition?"90":"";
   };
   rest.input.addEventListener("input",()=>{restTouched=true;});
-  const remove=button("Remove this item",()=>{if(manualGroups.some(group=>group.members.includes(panel))){status("Ungroup this exercise in Review & organize before removing it.");return;}const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
+  const remove=button("Remove this item",()=>{if(manualSetOverrides.has(panel)){status("Remove individual set customization in Review & organize before removing this exercise.");return;}if(manualGroups.some(group=>group.members.includes(panel))){status("Ungroup this exercise in Review & organize before removing it.");return;}const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
   panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,metricLabel,sets.label,setsHelp,reps.label,repsHelp,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,distance.label,distanceUnitLabel,time.label,contacts.label,remove);
   const number=field=>field.input.value.trim()===""?null:Number(field.input.value);
   manualControls.set(panel,{metric,isDirty:()=>dirty,setDefault:()=>{metric.value=manualWorkoutDefaultMetric(manualCategory());updateFields();},
@@ -216,7 +217,7 @@ function readManualDraft({grouped=true}={}){
   if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
   const movements=rows.map(row=>manualControls.get(row).read());
   const input={name,workoutType:manualType.value,movements};
-  const candidate=grouped&&manualGroups.length?createManualGroupingCandidate(input,manualGroupSpecs(rows)):createManualWorkoutProgramCandidate(input);
+  const candidate=grouped&&(manualGroups.length||manualSetOverrides.size)?createManualGroupingCandidate(input,manualGroupSpecs(rows),manualSetSpecs(rows)):createManualWorkoutProgramCandidate(input);
   if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
   return {name,rows,candidate,input};
 }
@@ -232,6 +233,53 @@ function manualGroupSpecs(rows,groups=manualGroups){
   return groups.map(({members,...settings})=>({...settings,members:members.map(row=>rows.indexOf(row)).sort((a,b)=>a-b)}));
 }
 function groupForRow(row){return manualGroups.find(group=>group.members.includes(row));}
+function manualSetSpecs(rows,overrides=manualSetOverrides){return [...overrides].map(([row,sets])=>({movementIndex:rows.indexOf(row),sets}));}
+function showManualSetEditor(row){
+  const movement=manualControls.get(row).read();
+  if(groupForRow(row)||!["repetitions","loaded-repetitions","mobility-reps"].includes(movement.metric))return;
+  pendingManualGroup={type:"individual sets"};
+  manualGroupSettings.replaceChildren();manualGroupSettings.classList.remove("hidden");
+  const title=el("h4","Customize sets — "+movement.name);title.tabIndex=-1;
+  manualGroupSettings.append(title,el("p","Each set can have its own target. Leave maximum reps blank for a fixed target. Warm-up and drop are labels, not automatic instructions. Rest 0 means no planned recovery. Enter either RPE (1–10) or RIR (reps in reserve), or neither.","muted"));
+  const weighted=movement.metric==="loaded-repetitions";
+  const defaults=Array.from({length:movement.sets},()=>({type:"working",reps:movement.reps,load:weighted?movement.load:null,unit:weighted?movement.unit:null,restSeconds:movement.restSeconds,tempo:movement.tempo}));
+  const old=manualSetOverrides.get(row),initial=old?.length===movement.sets?old:defaults;
+  if(old&&old.length!==movement.sets)manualGroupSettings.append(el("p","Set count changed. Applying this editor replaces the previous customization; Cancel keeps it unchanged.","muted"));
+  const fields=[];
+  for(const [i,set] of initial.entries()){
+    const card=el("fieldset");card.append(el("legend","Set "+(i+1)));
+    const typeLabel=el("label","Set type"),type=el("select");
+    for(const value of ["working","warm-up","drop"]){const option=el("option",value);option.value=value;type.append(option);}
+    type.value=set.type;typeLabel.append(type);card.append(typeLabel);
+    const add=(label,value,kind,min,step)=>{const field=manualField(label,value??"",kind,min,step);card.append(field.label);return field.input;};
+    const reps=add("Reps or minimum reps",set.repsRange?.[0]??set.reps,"number",1,1);
+    const max=add("Maximum reps (optional)",set.repsRange?.[1],"number",1,1);
+    const load=weighted?add("Weight ("+movement.unit+")",set.load,"number",0,0.01):null;
+    const rest=add("Rest (seconds)",set.restSeconds,"number",0,1);
+    const tempo=add("Tempo (optional)",set.tempo,"text");
+    const rpe=add("RPE target (optional)",set.rpe,"number",1,0.5);
+    const rir=add("RIR target (optional)",set.rir,"number",0,1);
+    fields.push({type,reps,max,load,rest,tempo,rpe,rir});manualGroupSettings.append(card);
+  }
+  const notice=el("p","","muted");notice.setAttribute("role","status");manualGroupSettings.append(notice);
+  manualGroupSettings.append(button("Apply individual sets",()=>{
+    try{
+      const number=field=>field&&field.value.trim()!==""?Number(field.value):null;
+      const sets=fields.map(({type,reps,max,load,rest,tempo,rpe,rir})=>{
+        const high=number(max),low=number(reps);
+        return {type:type.value,reps:high===null?low:null,repsRange:high===null?null:[low,high],load:number(load),unit:weighted?movement.unit:null,restSeconds:number(rest),tempo:tempo.value.trim()||null,rpe:number(rpe),rir:number(rir)};
+      });
+      const {rows,input}=readManualDraft({grouped:false}),next=new Map(manualSetOverrides);next.set(row,sets);
+      const reviewed=createManualGroupingCandidate(input,manualGroupSpecs(rows),manualSetSpecs(rows,next));
+      if(reviewed.status!=="REVIEW_REQUIRED")throw Error(reviewed.reason);
+      manualSetOverrides.set(row,sets);manualGroupSelection.delete(row);pendingManualGroup=null;renderManualOrganizer();
+      document.querySelector("#manual-organizer-heading").focus();
+    }catch(error){notice.textContent=String(error?.message??error);}
+  }),button("Cancel set changes",()=>{pendingManualGroup=null;renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+  manualOrganizerList.querySelectorAll("button,input").forEach(control=>control.disabled=true);
+  manualGroupActions.querySelectorAll("button").forEach(control=>control.disabled=true);
+  manualOrganizerSave.disabled=true;manualOrganizerBack.disabled=true;title.focus();
+}
 function showManualGroupEditor(draft,existing=null){
   pendingManualGroup=draft;
   manualGroupSettings.replaceChildren();
@@ -251,7 +299,7 @@ function showManualGroupEditor(draft,existing=null){
       const group={...draft};
       for(const [key,field] of Object.entries(fields))group[key]=field.value.trim()===""?null:Number(field.value);
       const next=[...manualGroups.filter(g=>g!==existing),group];
-      const result=createManualGroupingCandidate(input,manualGroupSpecs(rows,next));
+      const result=createManualGroupingCandidate(input,manualGroupSpecs(rows,next),manualSetSpecs(rows));
       if(result.status!=="REVIEW_REQUIRED")throw Error(result.reason);
       manualGroups=next;manualGroupSelection.clear();pendingManualGroup=null;renderManualOrganizer();
       document.querySelector("#manual-organizer-heading").focus();
@@ -264,7 +312,7 @@ function showManualGroupEditor(draft,existing=null){
 function renderManualOrganizer(){
   const {name,rows,candidate,input}=readManualDraft({grouped:false});
   const movements=candidate.candidate.sessions[0].movements;
-  const grouped=manualGroups.length?createManualGroupingCandidate(input,manualGroupSpecs(rows)):null;
+  const grouped=(manualGroups.length||manualSetOverrides.size)?createManualGroupingCandidate(input,manualGroupSpecs(rows),manualSetSpecs(rows)):null;
   manualOrganizerList.replaceChildren();manualGroupActions.replaceChildren();manualGroupSettings.replaceChildren();manualGroupPreview.replaceChildren();
   manualGroupSettings.classList.add("hidden");
   manualOrganizerStatus.textContent=name+" · "+rows.length+" exercise(s)"+(grouped&&grouped.status!=="REVIEW_REQUIRED"?" · Review group settings: "+grouped.reason:"");
@@ -311,7 +359,7 @@ function renderManualOrganizer(){
         item.append(el("p","Transition "+group.transitionSeconds+" s · Between rounds "+group.roundRestSeconds+" s · Final recovery "+group.finalRestSeconds+" s","muted"));
         item.append(button("Edit group",()=>showManualGroupEditor({...group},group),true),button("Ungroup",()=>{manualGroups=manualGroups.filter(g=>g!==group);renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
       }
-    }else{
+    }else if(!manualSetOverrides.has(row)){
       const label=el("label","","manual-group-select"),check=el("input");check.type="checkbox";check.checked=manualGroupSelection.has(row);
       check.addEventListener("change",()=>{if(check.checked)manualGroupSelection.add(row);else manualGroupSelection.delete(row);refreshGroupActions();});
       label.append(check,document.createTextNode("Select "+m.name));item.append(label);
@@ -320,6 +368,12 @@ function renderManualOrganizer(){
     const labels={sets:"Sets / efforts",reps:"Reps",load:"Weight",distance:"Distance",time:"Time",contacts:"Contacts",hold:"Hold",intervals:"Intervals",work:"Work",recovery:"Recovery",rest:group?"Original rest":"Rest",tempo:"Tempo"};
     const parts=Object.entries(labels).filter(([key])=>p[key]!=null&&!(key==="sets"&&p.intervals!=null)).map(([key,label])=>label+" "+formatEngineQuantity(p[key]));
     item.append(el("p",parts.join(" · ")||"See entered prescription","muted"));
+    if(!group&&["repetitions","loaded-repetitions","mobility-reps"].includes(manualControls.get(row).read().metric)){
+      item.append(button(manualSetOverrides.has(row)?"Edit individual sets":"Customize individual sets",()=>showManualSetEditor(row),true));
+    }
+    if(manualSetOverrides.has(row)){
+      item.append(el("p","Individual prescriptions · "+manualSetOverrides.get(row).length+" sets. Ungrouped only.","muted"),button("Remove individual customization",()=>{manualSetOverrides.delete(row);renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+    }
     if(first){
       const actions=el("div","","manual-order-actions");
       for(const [direction,label] of [[-1,"Move up"],[1,"Move down"]]){
@@ -347,7 +401,7 @@ function renderManualOrganizer(){
   if(grouped?.status==="REVIEW_REQUIRED"){
     const details=el("details"),summary=el("summary","Exact execution order ("+grouped.queue.items.length+" work items)"),list=el("ol");
     list.id="manual-execution-preview";
-    for(const item of grouped.queue.items)list.append(el("li",item.movementName+" · "+formatEngineQuantity(item.target)+" · Rest "+formatEngineQuantity(item.rest)));
+    for(const item of grouped.queue.items)list.append(el("li",item.movementName+" · "+(item.sourceSetDetail?.setType?item.sourceSetDetail.setType+" · ":"")+formatEngineQuantity(item.target)+(item.prescribedLoad!=null?" · "+formatEngineQuantity(item.prescribedLoad):"")+" · Rest "+formatEngineQuantity(item.rest)+(item.effort?" · "+item.effort:"")));
     details.append(summary,list);manualGroupPreview.append(details);
   }
 }
@@ -376,7 +430,7 @@ async function saveManualWorkoutRecord(){
     if(saved?.ok!==true)throw new Error(saved?.error??"The workout was not saved. Refresh and try again.");
     const readback=await store.read(indexedDB);
     if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.source.enginePlan?.sessions?.[0]?.movements?.length===rows.length&&JSON.stringify(item.source.enginePlan)===JSON.stringify(program.source.enginePlan)))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
-    manualGroups=[];closeManualOrganizer({focus:false});
+    manualGroups=[];manualSetOverrides.clear();closeManualOrganizer({focus:false});
     manualName.value="";manualMovements.replaceChildren();addManualMovement();
     renderLibrary(readback);renderHistory(readback.attempts,readback.programs);
     status("One workout saved to your Personal library on this device.");
@@ -1046,6 +1100,7 @@ function renderEngineRunner(){
   else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
   panel.append(el("p",formatEngineTarget(item),"target"));
+  if(item.sourceSetDetail?.setType)panel.append(el("p","Set type: "+item.sourceSetDetail.setType,"muted"));
   const previous=previousEngineResult(item,run.priorAttempts);
   if(previous){
     const last=el("section","","previous-performance");
@@ -1522,5 +1577,5 @@ addManualMovementButton.addEventListener("click",addManualMovement);
 manualReviewButton.addEventListener("click",openManualOrganizer);
 manualOrganizerBack.addEventListener("click",()=>closeManualOrganizer());
 manualOrganizerSave.addEventListener("click",()=>void saveManualWorkoutRecord());
-saveManualWorkout.addEventListener("click",()=>{if(manualGroups.length)openManualOrganizer();else void saveManualWorkoutRecord();});
+saveManualWorkout.addEventListener("click",()=>{if(manualGroups.length||manualSetOverrides.size)openManualOrganizer();else void saveManualWorkoutRecord();});
 void loadLibrary();

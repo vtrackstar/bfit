@@ -223,6 +223,18 @@ try{
      assert((await preview.nth(2).innerText()).includes("Push-up")&&(await preview.nth(3).innerText()).includes("Goblet Squat"));
      assert((await preview.nth(3).innerText()).includes("Rest 30 s"));
      await page.getByRole("button",{name:"Ungroup",exact:true}).click();
+     await reviewList.locator("li").first().getByRole("button",{name:"Customize individual sets",exact:true}).click();
+     const setFields=page.locator("#manual-group-settings fieldset");
+     assert.equal(await setFields.count(),2);
+     await setFields.first().getByLabel("Set type").selectOption("warm-up");
+     await setFields.first().getByLabel("Reps or minimum reps").fill("6");
+     await setFields.first().getByLabel("Maximum reps (optional)").fill("8");
+     await setFields.first().getByLabel("Rest (seconds)").fill("30");
+     await page.getByRole("button",{name:"Apply individual sets",exact:true}).click();
+     await page.locator("#manual-group-preview summary").click();
+     assert((await page.locator("#manual-execution-preview li").first().innerText()).includes("warm-up"));
+     assert((await page.locator("#manual-execution-preview li").first().innerText()).includes("Rest 30 s"));
+     await page.getByRole("button",{name:"Remove individual customization",exact:true}).click();
      await page.locator("#manual-organizer-back").click();
      assert.equal(await page.locator(".manual-movement").first().locator("input").nth(2).inputValue(),"8");
      await page.locator(".manual-movement").first().getByRole("button",{name:"Remove this item"}).click();
