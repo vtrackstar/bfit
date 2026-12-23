@@ -14,7 +14,17 @@ export function entryDecision(context,signals){
 // these to existing routes or actions, never start a session or mutate records.
 export const welcomeIntents=Object.freeze(["train","create","import","nutrition","dismiss"]);
 export function createWelcomeDialog({document,readContext,readSignals,dispatch}){
- if(!document?.body||typeof readContext!=="function"||typeof readSignals!=="function"||typeof dispatch!=="function")throw new TypeError("Explicit welcome host adapters required");
+ if(typeof readContext!=="function"||typeof readSignals!=="function")throw new TypeError("Explicit welcome host adapters required");
+ return createDialog({document,dispatch,readDecision:()=>entryDecision(readContext(),readSignals())});
+}
+// User-invoked entry is a distinct route choice, never automatic activation.
+// Do not manufacture all-clear task evidence for the automatic policy.
+export function createManualWelcomeDialog({document,readEligibility,dispatch}){
+ if(typeof readEligibility!=="function")throw new TypeError("Explicit manual eligibility required");
+ return createDialog({document,dispatch,readDecision:()=>({show:readEligibility()===true,reason:"explicit-manual-choice"})});
+}
+function createDialog({document,readDecision,dispatch}){
+ if(!document?.body||typeof dispatch!=="function")throw new TypeError("Explicit welcome host adapters required");
  const dialog=document.createElement("dialog");
  dialog.className="bfit-entry-candidate";dialog.setAttribute("aria-labelledby","bfit-entry-candidate-heading");
  if(document.getElementById("bfit-entry-candidate-heading"))throw Error("Only one entry dialog allowed");
@@ -31,7 +41,7 @@ export function createWelcomeDialog({document,readContext,readSignals,dispatch})
   previous=null;scroll=null;openingContext=null;
  }
  function close(){if(dialog.open)dialog.close();restore();}
- function decision(){try{return entryDecision(readContext(),readSignals());}catch{return {show:false,reason:"adapter-error"};}}
+ function decision(){try{return readDecision();}catch{return {show:false,reason:"adapter-error"};}}
  function select(intent){
   if(!dialog.open||disposed||!welcomeIntents.includes(intent))return false;
   if(intent==="dismiss"){close();return true;}
