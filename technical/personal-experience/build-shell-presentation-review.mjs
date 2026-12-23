@@ -53,6 +53,23 @@ const once=(source,anchor,replacement)=>{assert.equal(source.split(anchor).lengt
 const prefix='import {mountManualWelcome} from "./welcome-host.mjs";\nlet manualEntryCleanup=()=>{};\n';
 let nextShell=prefix+once(shell,' const epoch=++viewEpoch,tab=selected;',' manualEntryCleanup();manualEntryCleanup=()=>{};\n const epoch=++viewEpoch,tab=selected;');
 nextShell=once(nextShell,'screen.removeAttribute("aria-busy");draw();if(focus)', 'screen.removeAttribute("aria-busy");draw();if(lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable){manualEntryCleanup=mountManualWelcome({document,screen,eligible:()=>lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable&&!screen.hasAttribute("aria-busy"),readEpoch:()=>viewEpoch,navigate,notify:message=>{status.textContent=message;}});}if(focus)');
+// Identify the current rendered tab without changing the route registry.
+nextShell=once(nextShell,'function draw(){','function draw(){screen.dataset.bfitPresentationTab=selected;');
+// Explicit markers for the existing More groups; leave all control handlers,
+// confirmation dialogs, backup/safety warnings and other groups unchanged.
+for(const [title,description,variable] of [
+ ["Backup and records","Download a private copy of your training records.","resources"],
+ ["Learn & resources","Visit the BFIT Hub for free guides, milestones and training education.","learning"],
+ ["Nutrition records","Log food and habits on this device. No account upload.","n"]
+]){
+ const statement='const '+variable+'=card('+JSON.stringify(title)+','+JSON.stringify(description)+');';
+ nextShell=once(nextShell,statement,statement+variable+'.dataset.bfitQuietGroup="true";');
+}
+// The captured shell contains two identical Train branches. Change only
+// the first reachable branch, retaining the historical fallback byte for byte.
+const trainEnd='external(train,"Import a workout","./import.html");return;}';
+assert.equal(nextShell.split(trainEnd).length,3,"Unexpected captured Train gateway count");
+nextShell=nextShell.replace(trainEnd,'external(train,"Import a workout","./import.html");external(train,"Quick Timer","./programs.html#quick-timer");return;}');
 files.set("app/shell.mjs",Buffer.from(nextShell));
 const additions=["welcome-host.mjs","welcome-dialog.mjs","welcome-policy.mjs","welcome-activity.mjs"].map(name=>{
  const p="app/"+name;assert(!files.has(p));files.set(p,read(new URL("./"+name,import.meta.url)));return p;
