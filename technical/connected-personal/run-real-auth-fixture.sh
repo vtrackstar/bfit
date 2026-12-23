@@ -34,17 +34,17 @@ docker run -d --name "$MAIL_CONTAINER" --network "$NETWORK" --log-driver=none \
 # Generate a disposable asymmetric signing key and fallback symmetric secret.
 # They are never printed or saved as artifacts. No actual project keys.
 export GOTRUE_JWT_KEYS
-GOTRUE_JWT_KEYS="$(node -e 'const {generateKeyPairSync}=require("node:crypto");const {privateKey}=generateKeyPairSync("ec",{namedCurve:"P-256"});process.stdout.write(JSON.stringify([{...privateKey.export({format:"jwk"}),kid:"fixture-es256",alg:"ES256",use:"sig",key_ops:["sign","verify"]}]))')"
+GOTRUE_JWT_KEYS="$(node -e 'const {generateKeyPairSync}=require("node:crypto");const {privateKey}=generateKeyPairSync("ec",{namedCurve:"P-256"});process.stdout.write(JSON.stringify([{...privateKey.export({format:"jwk"}),kid:"fixture-es256",alg:"ES256",use:"sig",key_ops:["sign"]}]))')"
 export GOTRUE_JWT_SECRET
 GOTRUE_JWT_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(48).toString("hex"))')"
-docker run -d --name "$AUTH_CONTAINER" --network "$NETWORK" --log-driver=none \
+docker run -d --name "$AUTH_CONTAINER" --network "$NETWORK" --log-driver=json-file --log-opt max-size=1m --log-opt max-file=1 \
   -p 127.0.0.1:59999:9999 \
   -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 -e PORT=9999 \
   -e API_EXTERNAL_URL=http://127.0.0.1:59999 \
   -e GOTRUE_DB_DRIVER=postgres \
-  -e DATABASE_URL=postgres://supabase_auth_admin:disposable_fixture_only@"$PG_CONTAINER":5432/postgres \
+  -e DATABASE_URL=postgres://supabase_auth_admin:disposable_fixture_only@"$PG_CONTAINER":5432/postgres?sslmode=disable \
   -e DB_NAMESPACE=auth \
-  -e GOTRUE_JWT_SECRET -e GOTRUE_JWT_KEYS -e GOTRUE_JWT_KEY_ID=fixture-es256 \
+  -e GOTRUE_JWT_SECRET -e GOTRUE_JWT_KEYS \
   -e GOTRUE_JWT_ISSUER=https://fictional.supabase.co/auth/v1 \
   -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
   -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_EXP=60 \
@@ -62,9 +62,16 @@ docker run -d --name "$AUTH_CONTAINER" --network "$NETWORK" --log-driver=none \
 unset GOTRUE_JWT_KEYS GOTRUE_JWT_SECRET
 for i in $(seq 1 90); do
   if curl -fsS --max-time 2 http://127.0.0.1:59999/health >/dev/null 2>&1 && curl -fsS --max-time 2 http://127.0.0.1:58025/api/v1/messages >/dev/null 2>&1; then break; fi
+  if [ "$(docker inspect -f '{{.State.Running}}' "$AUTH_CONTAINER")" != true ]; then break; fi
   sleep 1
 done
-curl -fsS --max-time 3 http://127.0.0.1:59999/health >/dev/null
+if ! curl -fsS --max-time 3 http://127.0.0.1:59999/health >/dev/null; then
+  # Only before any user/email/token requests. Extract allowlisted startup
+  # error metadata, never dump environment, raw logs or generated keys.
+  docker inspect -f 'Auth container status={{.State.Status}} exit={{.State.ExitCode}}' "$AUTH_CONTAINER"
+  docker logs "$AUTH_CONTAINER" 2>&1 | node -e 'let s="";process.stdin.on("data",v=>s+=v);process.stdin.on("end",()=>{for(const l of s.split("\n").slice(-30)){try{const v=JSON.parse(l);const msg=String(v.msg??"");const err=String(v.error??"");const patterns=[/SQLSTATE [A-Z0-9]{5}/g,/permission denied for [a-z_ ]{1,60}/gi,/relation "[a-z_.]+" does not exist/gi,/required key [A-Z_]+ missing/gi,/no signing key detected/gi,/multiple signing keys detected/gi,/failed to (?:connect|initialize|run|load|open|apply)[a-z ]{0,35}/gi,/sslmode/gi,/server does not support SSL/gi,/migration[^0-9]*[0-9]{8,14}/gi,/invalid input syntax/gi,/cannot assign requested address/gi];const safe=patterns.flatMap(p=>(msg+" "+err).match(p)??[]);if(safe.length)console.log("Auth startup:",safe.join("; "));else if(["fatal","error"].includes(v.level))console.log("Auth startup:",v.level,"(unclassified)");}catch{}}})'
+  exit 1
+fi
 curl -fsS --max-time 3 http://127.0.0.1:58025/api/v1/messages >/dev/null
 echo 'PASS isolated Auth and email-capture readiness (no hosted services)'
 node --experimental-sqlite technical/connected-personal/real-auth.test.mjs
