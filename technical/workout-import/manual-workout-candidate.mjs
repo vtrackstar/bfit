@@ -33,12 +33,70 @@ export function uniqueLibraryNames(entries,catalog){
   }
   return entries.filter(e=>ids.get(key(e.name))?.size===1);
 }
+// Discovery only: no automatic substitution or training equivalence.
+export const ALTERNATIVE_EQUIPMENT_FILTERS=Object.freeze([
+ ["","Show all equipment"],["machine","Machines"],["cable","Cable stations"],
+ ["barbell","Barbells"],["dumbbell","Dumbbells"],["bench","Benches"],
+ ["kettlebell","Kettlebells"],["band","Resistance bands"]
+]);
+const equipmentWords={machine:["machine","machines"],cable:["cable","cables"],barbell:["barbell","barbells"],dumbbell:["dumbbell","dumbbells"],bench:["bench","benches"],kettlebell:["kettlebell","kettlebells"],band:["band","bands"]};
+function requiresListedEquipment(entry,unavailable){
+ const blocked=equipmentWords[unavailable]??[];
+ return searchKey([entry.equipment,...entry.equipment_required].join(" ")).split(" ").some(word=>blocked.includes(word));
+}
+export function similarLibraryExercises(catalog,{name,link=null,unavailable=""}={}){
+ const eligible=manualLibraryEntries(catalog),q=searchKey(name);
+ if(!q||!ALTERNATIVE_EQUIPMENT_FILTERS.some(([value])=>value===unavailable))return [];
+ const all=catalog.entries;
+ const hits=all.filter(e=>[e.name,...e.aliases].some(n=>searchKey(n)===q));
+ const original=link?referenceEntry(catalog,link):hits.length===1?hits[0]:null;
+ if(!original||(link&&searchKey(original.name)!==q)||!eligible.some(e=>e.id===original.id)||!original.family||!original.laterality||!Array.isArray(original.muscles_primary)||!original.muscles_primary.length)return [];
+ const muscles=new Set(original.muscles_primary.map(searchKey));
+ const allowed=new Set(uniqueLibraryNames(eligible,catalog).map(e=>e.id));
+ return all.filter(e=>allowed.has(e.id)&&e.id!==original.id&&e.domain===original.domain&&searchKey(e.family)===searchKey(original.family)&&searchKey(e.laterality)===searchKey(original.laterality)&&Array.isArray(e.muscles_primary)&&Array.isArray(e.equipment_required)&&e.equipment_required.length&&e.equipment_required.every(x=>typeof x==="string"&&x.trim())&&!requiresListedEquipment(e,unavailable))
+ .map(e=>({entry:e,overlap:new Set(e.muscles_primary.map(searchKey).filter(x=>muscles.has(x))).size}))
+ .filter(x=>x.overlap>0)
+ .sort((a,b)=>b.overlap-a.overlap||a.entry.name.localeCompare(b.entry.name)||a.entry.id.localeCompare(b.entry.id))
+ .slice(0,6).map(({entry:e})=>({id:e.id,name:e.name,equipment:e.equipment,required:e.equipment_required.slice(),family:e.family,readiness:e.readiness}));
+}
 let manualCatalogPromise=null;
 function loadManualCatalog(){
   if(!manualCatalogPromise)manualCatalogPromise=fetch("../exercise-library/catalog.json",{credentials:"same-origin"}).then(response=>{
     if(!response.ok)throw Error("Exercise library unavailable");return response.json();
   }).then(catalog=>({catalog,entries:manualLibraryEntries(catalog,{all:true})})).catch(error=>{manualCatalogPromise=null;throw error;});
   return manualCatalogPromise;
+}
+// Choosing a suggestion only fills the replacement name. Save is explicit.
+export function addSimilarExerciseSuggestions(parent,input,{name,link=null}={}){
+ const details=document.createElement("details"),summary=document.createElement("summary");
+ summary.textContent="Similar exercises";summary.style.cssText="min-height:44px;box-sizing:border-box;padding:10px 0;cursor:pointer";details.append(summary);
+ const note=document.createElement("p");note.className="muted";note.textContent="Related movements, not guaranteed equivalents. Check equipment, technique and targets before saving. The original weight is not converted.";details.append(note);
+ const label=document.createElement("label");label.textContent="Equipment unavailable (optional)";
+ const select=document.createElement("select");select.setAttribute("aria-label","Equipment unavailable");
+ for(const [value,title] of ALTERNATIVE_EQUIPMENT_FILTERS){const option=document.createElement("option");option.value=value;option.textContent=title;select.append(option);}
+ label.append(select);details.append(label);
+ const status=document.createElement("p");status.setAttribute("role","status");details.append(status);
+ const list=document.createElement("div");details.append(list);parent.append(details);
+ let generation=0;
+ async function refresh(){
+  const token=++generation;list.replaceChildren();status.textContent="Checking local library…";
+  try{
+   const {catalog}=await loadManualCatalog();
+   if(token!==generation||!details.isConnected||!details.open)return;
+   const alternatives=similarLibraryExercises(catalog,{name,link,unavailable:select.value});
+   status.textContent=alternatives.length?"Review equipment for each option. Filter excludes listed equipment, but does not confirm availability.":"No confident same-family suggestion. Search the library or enter your own replacement.";
+   for(const e of alternatives){
+    const row=document.createElement("div");row.className="manual-library-suggestions";
+    const choice=document.createElement("button");choice.type="button";choice.className="secondary";choice.textContent="Choose "+e.name;
+    choice.addEventListener("click",()=>{if(input.disabled||!details.isConnected)return;input.value=e.name;input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();status.textContent=e.name+" selected for review. Nothing has been saved.";});
+    const equipment=document.createElement("p");equipment.className="muted";equipment.textContent="Required: "+e.required.join("; ")+(e.readiness?" · "+e.readiness:"");
+    row.append(choice,equipment);addExerciseReference(row,{id:e.id,name:e.name});list.append(row);
+   }
+  }catch{if(token===generation&&details.isConnected)status.textContent="Local library unavailable. You can still type a replacement.";}
+ }
+ details.addEventListener("toggle",()=>{if(details.open)void refresh();else generation++;});
+ select.addEventListener("change",()=>void refresh());
+ return details;
 }
 // Resolve only a deliberately selected ID with the same canonical label.
 export function referenceEntry(catalog,link){

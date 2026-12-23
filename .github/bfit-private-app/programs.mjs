@@ -4,7 +4,7 @@ import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as muta
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createManualGroupingCandidate } from "../shared/workout-import/manual-grouping-candidate.mjs";
-import { addExerciseReference, createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
+import { addExerciseReference, addSimilarExerciseSuggestions, createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -1058,7 +1058,9 @@ function renderExerciseChangeForm(panel,heading,movement){
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
   });
   const cancel=button("Cancel",()=>form.remove(),true);
-  form.append(nameLabel,picker.message,picker.suggestions,reasonLabel,save,cancel);
+  form.append(nameLabel,picker.message,picker.suggestions);
+  addSimilarExerciseSuggestions(form,name,{name:movement.name,link:exerciseLink(movement.sourceMovement,movement.name)});
+  form.append(el("p","This change updates the saved workout, not just today. Review the retained targets before saving.","muted"),reasonLabel,save,cancel);
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
@@ -1103,7 +1105,8 @@ function renderEngineExerciseChangeForm(panel,heading,item){
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
   });
   const cancel=button("Cancel",()=>form.remove(),true);
-  form.append(nameLabel);if(picker)form.append(picker.message,picker.suggestions);
+  form.append(nameLabel);if(picker){form.append(picker.message,picker.suggestions);addSimilarExerciseSuggestions(form,name,{name:item.movementName,link:exerciseLink(item,item.movementName)});}
+  form.append(el("p","This change applies to the remaining work in this attempt only. Review the retained targets before saving.","muted"));
   form.append(reasonLabel,save,cancel);
   heading.insertAdjacentElement("afterend",form);
   name.focus();
