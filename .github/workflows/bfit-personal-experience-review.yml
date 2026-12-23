@@ -103,6 +103,8 @@ jobs:
           node technical/nutrition/sealed-personal-offline.test.mjs
       - name: Rehearse existing download update and rollback
         run: node technical/personal-experience/cache-transition.playwright.mjs "$RUNNER_TEMP/bfit-entry-exact-parent" "$RUNNER_TEMP/bfit-presentation-review/normal" "$RUNNER_TEMP/bfit-presentation-review/review.json"
+      - name: Qualify positive foreground welcome under real controlling worker
+        run: node technical/personal-experience/welcome-foreground-real.playwright.mjs "$RUNNER_TEMP/bfit-presentation-review/normal" "$RUNNER_TEMP/bfit-presentation-review/review.json"
       - name: Install WebKit for actual presentation review
         run: npx --no-install playwright install --with-deps webkit
       - name: Audit actual presentation candidate in WebKit
@@ -124,6 +126,7 @@ jobs:
             artifacts/experience-runner-candidate/
             artifacts/nutrition-sealed-evidence/
             artifacts/experience-cache-transition/
+            artifacts/experience-foreground/
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v4
