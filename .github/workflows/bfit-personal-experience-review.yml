@@ -43,7 +43,7 @@ jobs:
           retention-days: 7
   baseline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 40
     permissions:
       contents: read
       actions: read
@@ -64,7 +64,7 @@ jobs:
             gh api "repos/vtrackstar/bfit/actions/artifacts/$id/zip" > "evidence/$id.zip"
           done
           python -I technical/post-release/verify-personal-retained-review.py evidence
-          python -I technical/personal-experience/extract-retained-baseline.py evidence artifacts/experience-baseline "$RUNNER_TEMP/bfit-entry-exact-parent"
+          python -I technical/personal-experience/extract-retained-baseline.py evidence artifacts/experience-baseline "$RUNNER_TEMP/bfit-entry-exact-parent" "$RUNNER_TEMP/bfit-entry-v22-reference"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -89,6 +89,13 @@ jobs:
         run: |
           export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
           node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - name: Qualify service-worker offline training and nutrition compatibility
+        env:
+          BFIT_OFFLINE_REVIEW_ROOT: ${{ runner.temp }}/bfit-presentation-review/normal
+          BFIT_OFFLINE_REFERENCE_ROOT: ${{ runner.temp }}/bfit-entry-v22-reference
+        run: |
+          export BFIT_OFFLINE_REVIEW_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
+          node technical/nutrition/sealed-personal-offline.test.mjs
       - name: Install WebKit for actual presentation review
         run: npx --no-install playwright install --with-deps webkit
       - name: Audit actual presentation candidate in WebKit
@@ -108,6 +115,7 @@ jobs:
             ${{ runner.temp }}/bfit-presentation-review/review.json
             artifacts/integrated-ux/
             artifacts/experience-runner-candidate/
+            artifacts/nutrition-sealed-evidence/
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v4
