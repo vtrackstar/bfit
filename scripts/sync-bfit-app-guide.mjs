@@ -13,7 +13,7 @@ export function supportPath(home,about){
 export const render=(cfg,css,interaction,visual,contact="../#connect")=>{
  const e=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
  const live=cfg.release.status==="available",browserOnly=live&&cfg.release.accessMode==="browser-only",offlineBeta=live&&cfg.release.accessMode==="browser-offline-beta";
- const restored=offlineBeta&&cfg.release.approvedRevision==="019c39d26e31590558edc4cb01a944d69d4e9485";
+ const restored=offlineBeta&&["019c39d26e31590558edc4cb01a944d69d4e9485","fecf5610d3c81d310e25305ec87724802f89ca16"].includes(cfg.release.approvedRevision);
  const features=cfg.features.filter(f=>live?f.status==="available":f.status==="planned");
  // Prior reviewed captures may illustrate the same flows on the explicitly reviewed successor; label them historical.
  const captured=offlineBeta && (cfg.release.approvedRevision==="fe9b523c108e9df1d70737c0d78846756763d9f5"||restored)
