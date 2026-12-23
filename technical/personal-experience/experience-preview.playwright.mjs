@@ -17,7 +17,7 @@ try{
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   try{
    const requests=[],errors=[];
-   await context.route("**/*",route=>{if(route.request().url()===origin+"/")return route.continue();requests.push(route.request().url());return route.abort();});
+   await context.route("**/*",route=>{if(route.request().url().startsWith(origin+"/"))return route.continue();requests.push(route.request().url());return route.abort();});
    const page=await context.newPage();page.on("pageerror",e=>errors.push(String(e)));
    await page.goto(origin+"/");
    const nav=page.getByRole("navigation",{name:"App navigation"});
