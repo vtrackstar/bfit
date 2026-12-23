@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/bfit-published-personal-acceptance.yml'
       - 'technical/post-release/authority-restore-browser.playwright.mjs'
+      - 'technical/post-release/verified-release.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,8 +37,9 @@ jobs:
           BFIT_INTEGRATED_RESTORE: '1'
           BFIT_RESTORE_TRANSACTION: '1'
           BFIT_LIVE_RESTORE: '1'
-          BFIT_INTEGRATED_RESTORE_SEAL: 0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6
-        run: node technical/post-release/authority-restore-browser.playwright.mjs
+        run: |
+          export BFIT_INTEGRATED_RESTORE_SEAL="$(node --input-type=module -e 'import {readFileSync} from "node:fs"; const r=JSON.parse(readFileSync("technical/post-release/verified-release.json","utf8")); if (!/^[a-f0-9]{64}$/.test(r.seal)) throw Error("Invalid reviewed seal"); console.log(r.seal)')"
+          node technical/post-release/authority-restore-browser.playwright.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
