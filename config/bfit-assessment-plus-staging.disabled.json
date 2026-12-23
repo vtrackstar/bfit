@@ -1,0 +1,65 @@
+{
+  "schema": "bfit-assessment-plus-staging-v1",
+  "status": "draft-disabled",
+  "productionEnabled": false,
+  "assessmentEnabled": false,
+  "plusDiscountEnabled": false,
+  "plus": {
+    "currency": "usd",
+    "targetAmountCents": 499,
+    "interval": "day",
+    "intervalCount": 30,
+    "priceId": null
+  },
+  "discount": {
+    "percentOff": 10,
+    "duration": "once",
+    "couponId": null,
+    "publicPromotionCode": false,
+    "eligibleFamilies": [
+      "personalized_training_program",
+      "professional_assessment"
+    ],
+    "excludedFamilies": [
+      "exercise_review",
+      "athletic_review",
+      "individual_coaching",
+      "subscription",
+      "other"
+    ],
+    "productIds": [],
+    "priceIds": []
+  },
+  "assessment": {
+    "key": "professional_training_assessment",
+    "productId": null,
+    "priceId": null,
+    "approvedAmountCents": null,
+    "candidateAmountCents": [
+      9999,
+      11999
+    ],
+    "currency": "usd",
+    "paymentMode": "payment",
+    "taxBehavior": "inclusive-subject-to-verification",
+    "callMinutes": 50,
+    "scope": [
+      "preparation",
+      "50-minute remote training assessment",
+      "written standalone recommendations"
+    ],
+    "inquiryOnly": true,
+    "bookingEnabled": false
+  },
+  "gates": {
+    "ownerApprovedAssessmentPrice": false,
+    "assessmentScopeTermsAndPrivacy": false,
+    "verifiedTaxClassification": false,
+    "verifiedProductPriceAllowlist": false,
+    "qualifiedIdentityAndEntitlements": false,
+    "qualifiedSandboxCheckout": false,
+    "refundAndPayoutReconciled": false,
+    "qualifiedFulfillmentAndAvailability": false,
+    "ownerActivation": false
+  }
+}
