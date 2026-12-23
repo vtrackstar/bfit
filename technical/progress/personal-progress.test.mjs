@@ -6,6 +6,10 @@ const catalog=JSON.parse(readFileSync(new URL(root+"exercise-library/catalog.jso
 const index=exerciseIndex(catalog);
 assert.equal(classifyExercise(index,"Goblet Squat").id,"BFIT-00001");
 assert.equal(classifyExercise(index,"Wall Push-Up").status,"ambiguous");
+assert.equal(classifyExercise(index,"Wall Push-Up",{selection:{id:"BFIT-00152",name:"Wall Push-Up"}}).id,"BFIT-00152");
+assert.equal(classifyExercise(index,"Wall Push-Up",{selection:{id:"BFIT-00001",name:"Wall Push-Up"}}).status,"changed-identity");
+assert.equal(classifyExercise(index,"Goblet Squat",{changed:true,selection:{id:"BFIT-00001",name:"Goblet Squat"}}).status,"changed-identity");
+assert.equal(classifyExercise(index,"Goblet Squat",{selection:{id:"BFIT-99999",name:"Goblet Squat"}}).status,"changed-identity");
 assert.equal(classifyExercise(index,"Easy recreational swimming").status,"withheld");
 assert.equal(classifyExercise(index,"Goblet Squat",{changed:true}).status,"changed-identity");
 assert.equal(classifyExercise(index,"Not in library").status,"unmatched");

@@ -67,6 +67,8 @@ try{
   await follow("Find an exercise");
   ck(new URL(p.url()).pathname===base+"exercise-library/index.html","direct exercise lookup from More "+width+" offline="+offline);
   await p.locator("#search").waitFor();
+  ck(await p.locator(".tools #reset").count()===1&&await p.locator("#reset").count()===1,"Reset filters inside search and filter panel");
+  ck(await p.locator("#reset").innerText()==="Reset filters"&&(await p.locator("#reset").boundingBox()).height>=44,"Reset label and touch target");
   await p.waitForFunction(()=>/Exercise list checked|Live updates are unavailable/.test(document.querySelector("#feed-status").textContent));
   ck(await p.locator("#cards article").count()===263,"263 available, withheld excluded");
   await p.locator("#level").selectOption("Beginner");

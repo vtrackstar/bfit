@@ -1,7 +1,10 @@
+import {mountQuickTimer} from "../shared/workout-import/quick-timer-ui.mjs";
+import {createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,timerPreferences} from "../shared/workout-import/personal-interval-timer.mjs";
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
-import { createManualWorkoutProgramCandidate } from "../shared/workout-import/manual-workout-candidate.mjs";
+import { createManualGroupingCandidate } from "../shared/workout-import/manual-grouping-candidate.mjs";
+import { addExerciseReference, addSimilarExerciseSuggestions, canStartFlexibleRepetitionSession, createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -17,12 +20,42 @@ const statusNode=document.querySelector("#status");
 const manualMovements=document.querySelector("#manual-movements");
 const manualName=document.querySelector("#manual-workout-name");
 const manualType=document.querySelector("#manual-workout-type");
+const manualMixedGroup=document.querySelector("#manual-mixed-group");
+const manualMixedControls=document.querySelector("#manual-mixed-group-controls");
+const manualCategory=()=>manualType.value==="mixed"?manualMixedGroup.value:manualType.value;
 const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
+const manualEntry=document.querySelector("#manual-entry");
+const manualReviewButton=document.querySelector("#review-manual-workout");
+const manualOrganizer=document.querySelector("#manual-organizer");
+const manualOrganizerList=document.querySelector("#manual-organizer-list");
+const manualOrganizerStatus=document.querySelector("#manual-organizer-status");
+const manualOrganizerBack=document.querySelector("#manual-organizer-back");
+const manualOrganizerSave=document.querySelector("#manual-organizer-save");
+const manualGroupActions=document.querySelector("#manual-group-actions");
+const manualGroupSettings=document.querySelector("#manual-group-settings");
+const manualGroupPreview=document.querySelector("#manual-group-preview");
+let manualGroups=[],manualGroupSelection=new Set(),pendingManualGroup=null;
+const manualSetOverrides=new Map();
+let manualSaving=false;
 let current=null;
 let runnerAnnouncement=null;
 let restTimerInterval=null;
-let activeRestEndsAt=null;
+let activeRestTimer=null;
+let quickClock=null,quickTool=null;
+const wakeTimer=()=>activeRestTimer??quickClock;
+// Device preferences only. Never store sessions, results or identities here.
+const timerPreferenceKey="personal.timer.preferences.v1";
+let restPreferences=timerPreferences();
+try{restPreferences=timerPreferences(JSON.parse(localStorage.getItem(timerPreferenceKey)));}catch{}
+function saveTimerPreferences(p){
+  restPreferences=timerPreferences(p);
+  try{localStorage.setItem(timerPreferenceKey,JSON.stringify(restPreferences));}
+  catch{status("Timer settings will apply only while this page stays open.");}
+}
+let timerAudio=null,wakeLock=null,wakeRequest=0;
+const timerActive=()=>activeRestTimer&&["running","paused"].includes(activeRestTimer.status);
+const restRemaining=()=>timerActive()?timerRemaining(activeRestTimer,Date.now()):null;
 let pendingEngineRecoverySeconds=null;
 const makeId=prefix=>prefix+"_"+crypto.randomUUID();
 function restDurationSeconds(rest){
@@ -36,9 +69,52 @@ function restDurationSeconds(rest){
 function formatClock(seconds){
   return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
 }
-function stopRestTimer(){
+function releaseWakeLock(){
+  ++wakeRequest;
+  if(wakeLock){const old=wakeLock;wakeLock=null;void old.release().catch(()=>{});}
+}
+async function syncWakeLock(){
+  if(!restPreferences.keepAwake||wakeTimer()?.status!=="running"||document.hidden||!navigator.wakeLock?.request){releaseWakeLock();return;}
+  if(wakeLock&&!wakeLock.released)return;
+  const request=++wakeRequest;
+  try{
+    const lock=await navigator.wakeLock.request("screen");
+    if(request!==wakeRequest||!restPreferences.keepAwake||wakeTimer()?.status!=="running"||document.hidden){await lock.release();return;}
+    wakeLock=lock;lock.addEventListener("release",()=>{if(wakeLock===lock)wakeLock=null;});
+  }catch{if(request===wakeRequest)status("Screen wake lock unavailable. Keep the workout open for timer alerts.");}
+}
+async function enableTimerAudio(){
+  try{
+    const Context=window.AudioContext??window.webkitAudioContext;
+    if(!Context)return false;
+    timerAudio??=new Context();
+    if(timerAudio.state!=="running")await timerAudio.resume();
+    return timerAudio.state==="running";
+  }catch{return false;}
+}
+function playTimerCue(cue,{preview=false}={}){
+  if(document.hidden)return;
+  if(restPreferences.sound&&timerAudio?.state==="running"){
+    try{
+      const audio=timerAudio,osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+      osc.type="sine";osc.frequency.value=cue.type==="finish"?1047:cue.type==="switch"?(cue.kind==="faster"||cue.kind==="work"?988:440):cue.type==="halfway"?660:880;
+      const amplitude={quiet:0.07,normal:0.17,high:0.32}[restPreferences.volume];
+      gain.gain.setValueAtTime(0.001,t);gain.gain.exponentialRampToValueAtTime(amplitude,t+0.015);gain.gain.exponentialRampToValueAtTime(0.001,t+0.19);
+      osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+0.2);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    }catch{/* Visual countdown remains available. */}
+  }
+  if(restPreferences.vibration&&typeof navigator.vibrate==="function"&&!preview){
+    try{navigator.vibrate(cue.type==="finish"?[120,80,120]:70);}catch{/* unsupported */}
+  }
+}
+function clearRestClock(){
   if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
-  activeRestEndsAt=null;
+  activeRestTimer=null;releaseWakeLock();
+  if(typeof navigator.vibrate==="function")try{navigator.vibrate(0);}catch{}
+}
+function stopRestTimer(){
+  clearRestClock();
   pendingEngineRecoverySeconds=null;
 }
 function leaveWorkout(){
@@ -47,33 +123,71 @@ function leaveWorkout(){
   runner.classList.add("hidden");
   void loadLibrary();
 }
+function updateRestDisplay(finished=false){
+  const active=!!timerActive(),paused=activeRestTimer?.status==="paused";
+  const display=runner.querySelector("#rest-countdown"),start=runner.querySelector("#start-rest-timer"),skip=runner.querySelector("#skip-rest-timer");
+  if(display&&(active||finished))display.textContent=formatClock(active?restRemaining():0);
+  if(start&&(active||finished))start.textContent=active?"Restart rest timer":"Start rest again";
+  if(skip)skip.disabled=!active;
+  const pause=runner.querySelector("#pause-rest-timer");if(pause){pause.disabled=!active;pause.textContent=paused?"Resume":"Pause";}
+  for(const id of ["#subtract-rest-timer","#add-rest-timer"]){const control=runner.querySelector(id);if(control)control.disabled=!active;}
+}
+function tickRestClock(){
+  if(!timerActive())return;
+  const next=tickIntervalTimer(activeRestTimer,Date.now(),{audible:!document.hidden});
+  activeRestTimer=next.state;next.cues.forEach(cue=>playTimerCue(cue));
+  if(activeRestTimer.status==="finished"){
+    clearRestClock();updateRestDisplay(true);status("Rest complete. Get ready for your next set.");
+  }else updateRestDisplay();
+}
 function startRestTimer(seconds){
   const activeState=current?.engineRun?.state??current?.state;
-  if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1)return;
-  if(restTimerInterval!==null)clearInterval(restTimerInterval);
-  activeRestEndsAt=Date.now()+seconds*1000;
-  const update=()=>{
-    const remaining=Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000));
-    const display=runner.querySelector("#rest-countdown");
-    const start=runner.querySelector("#start-rest-timer");
-    const skip=runner.querySelector("#skip-rest-timer");
-    if(display)display.textContent=formatClock(remaining);
-    if(remaining===0){
-      clearInterval(restTimerInterval);
-      restTimerInterval=null;activeRestEndsAt=null;
-      if(start)start.textContent="Start rest again";
-      if(skip)skip.disabled=true;
-      status("Rest complete. Get ready for your next set.");
-    }
-  };
-  const start=runner.querySelector("#start-rest-timer");
-  const skip=runner.querySelector("#skip-rest-timer");
-  if(!runner.querySelector("#rest-countdown")||!start||!skip){activeRestEndsAt=null;return;}
-  start.textContent="Restart rest timer";
-  skip.disabled=false;
-  update();
-  restTimerInterval=setInterval(update,250);
+  if(!current||activeState?.status!=="active"||!Number.isSafeInteger(seconds)||seconds<1||seconds>7200||!runner.querySelector("#rest-countdown"))return;
+  clearRestClock();
+  activeRestTimer=createIntervalTimer([{label:"Recovery",seconds,kind:"rest"}],Date.now(),{mode:"rest",preferences:restPreferences});
+  updateRestDisplay();restTimerInterval=setInterval(tickRestClock,250);void syncWakeLock();
 }
+function changeRestClock(action){
+  if(!timerActive())return;
+  const next=controlIntervalTimer(activeRestTimer,action,Date.now());activeRestTimer=next.state;
+  if(!timerActive()){clearRestClock();updateRestDisplay(true);return;}
+  updateRestDisplay();void syncWakeLock();
+}
+function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
+  const timer=el("section","","rest-timer");
+  timer.append(el("strong",typed?"Recovery timer":"Rest timer"));
+  const display=el("output",formatClock(restRemaining()??seconds),"rest-countdown");
+  display.id="rest-countdown";display.setAttribute("aria-label","Rest time remaining");display.setAttribute("aria-live","off");timer.append(display);
+  const controls=el("div","","rest-timer-controls");
+  const start=button(timerActive()?"Restart rest timer":typed?"Start recovery timer":"Start rest timer",()=>{if(restPreferences.sound)void enableTimerAudio();startRestTimer(prescribed??seconds);},true);start.id="start-rest-timer";
+  const skip=button(typed?"Skip recovery":"Skip rest",()=>{
+    clearRestClock();updateRestDisplay(true);
+    const first=runner.querySelector("#actual-reps")??runner.querySelector("#engine-actual-value")??runner.querySelector("#engine-actual-distance")??runner.querySelector("#engine-actual-time");
+    if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
+    status(typed?"Recovery skipped. Continue when ready.":"Rest skipped. Continue when ready.");
+  },true);skip.id="skip-rest-timer";skip.disabled=!timerActive();
+  const pause=button(activeRestTimer?.status==="paused"?"Resume":"Pause",()=>{if(restPreferences.sound)void enableTimerAudio();changeRestClock(activeRestTimer?.status==="paused"?"resume":"pause");},true);pause.id="pause-rest-timer";
+  const minus=button("−15 seconds",()=>changeRestClock("subtract15"),true);minus.id="subtract-rest-timer";
+  const plus=button("+15 seconds",()=>changeRestClock("add15"),true);plus.id="add-rest-timer";
+  for(const control of [pause,minus,plus])control.disabled=!timerActive();
+  controls.append(start,skip,pause,minus,plus);timer.append(controls);
+  const settings=el("details","","rest-timer-settings");settings.append(el("summary","Timer preferences"));
+  const note=el("p","This browser can remember your settings. Reloading stops workout recovery. Keep the app open for alerts. Device volume and browser restrictions apply; locked-screen alerts are not guaranteed.","muted");
+  const update=(key,value)=>{saveTimerPreferences({...restPreferences,[key]:value});if(activeRestTimer)activeRestTimer={...activeRestTimer,preferences:restPreferences};quickTool?.refreshPreferences();};
+  for(const [key,label] of [["sound","Sound alerts"],["vibration","Vibrate (supported devices)"],["halfway","Halfway beep"],["finalCountdown","Final 3-second countdown"],["autoStart","Start recovery automatically after saving"],["keepAwake","Keep screen awake (supported devices)"]]){
+    const wrap=el("label","","timer-option"),input=el("input");input.type="checkbox";input.checked=restPreferences[key];
+    if(key==="vibration"&&typeof navigator.vibrate!=="function"||key==="keepAwake"&&!navigator.wakeLock?.request){input.checked=false;input.disabled=true;}
+    input.addEventListener("change",()=>{update(key,input.checked);if(key==="sound"&&input.checked)void enableTimerAudio().then(ok=>{if(!ok)note.textContent="Audio unavailable until enabled by a supported browser interaction. The visual timer still works.";});if(key==="keepAwake")void syncWakeLock();});
+    wrap.append(input,document.createTextNode(label));settings.append(wrap);
+  }
+  const volumeLabel=el("label","Alert volume"),volume=el("select");
+  volume.setAttribute("aria-label","Alert volume");
+  for(const value of ["quiet","normal","high"]){const option=el("option",value);option.value=value;volume.append(option);}
+  volume.value=restPreferences.volume;volume.addEventListener("change",()=>update("volume",volume.value));volumeLabel.append(volume);settings.append(volumeLabel);
+  settings.append(button("Preview sound",async()=>{if(!restPreferences.sound){note.textContent="Enable Sound alerts before previewing.";return;}if(await enableTimerAudio())playTimerCue({type:"finish"},{preview:true});else note.textContent="Audio is unavailable. Visual alerts remain available.";},true),note);timer.append(settings);return timer;
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseWakeLock();else{if(timerActive()){const next=tickIntervalTimer(activeRestTimer,Date.now(),{audible:false});activeRestTimer=next.state;if(!timerActive()){clearRestClock();updateRestDisplay(true);status("Recovery completed while away.");}else updateRestDisplay();}void syncWakeLock();}});
+window.addEventListener("pagehide",()=>{clearRestClock();quickTool?.suspend();});
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
@@ -90,6 +204,7 @@ function formatEngineQuantity(value){
   return String(value);
 }
 function formatEngineTarget(item){
+  if(item.substitution&&item.measure==="reps")return "Original plan: "+formatEngineQuantity(item.target)+" reps";
   if(item.measure==="distance-and-time")return "Target: "+formatEngineQuantity(item.target.distance)+" in "+formatEngineQuantity(item.target.time);
   if(item.measure==="interval")return "Work: "+formatEngineQuantity(item.target.work)+" · Recovery: "+formatEngineQuantity(item.target.recovery);
   const label={reps:"Reps",contacts:"Contacts",duration:"Duration",distance:"Distance",interval:"Work"}[item.measure]??"Target";
@@ -103,6 +218,11 @@ function manualField(labelText, value, type="text", min=null, step=null){
   if(min!==null)input.min=String(min);
   if(step!==null)input.step=String(step);
   label.append(input);return {label,input};
+}
+const manualSelections=new WeakMap();
+const manualControls=new WeakMap();
+function attachManualLibraryPicker(panel,input,getMetric){
+  return attachExerciseLibraryPicker(panel,input,{getMetric,onSelect:selection=>manualSelections.set(panel,selection),onClear:()=>manualSelections.delete(panel)});
 }
 function addManualMovement(){
   if(manualMovements.children.length>=30){
@@ -128,17 +248,21 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Name an exercise you can track with sets and reps. For running or distance-based work, use Import a workout instead of converting the prescription into reps. Import the source to preserve its original details.","name");
+  const nameHelp=help(name,"Search the Exercise Library or enter your own name. Choose a suggestion to link it to Progress. Select the tracking method that matches the movement. For repetitions enter total reps per set. Use Import a workout for multi-week plans and more complex prescriptions.","name");
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
-  for(const [value,label] of [["repetitions","Reps"],["loaded-repetitions","Reps with weight"]]){
+  metric.setAttribute("aria-label","How will you track it?");
+  for(const [value,{label}] of Object.entries(MANUAL_TRACKING_PROFILES)){
     const option=el("option",label);option.value=value;metric.append(option);
   }
   metricLabel.append(metric);
+  metric.value=manualWorkoutDefaultMetric(manualCategory());
+  const libraryPicker=attachManualLibraryPicker(panel,name.input,()=>metric.value);
   const load=manualField("Weight used","0","number",0,0.1);
   const loadHelp=el("p","Enter the weight you will use for this exercise. Choose lb or kg below. If you are not adding weight, leave this option off.","field-help");
   const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
+  unit.setAttribute("aria-label","Weight unit");
   for(const value of ["lb","kg"]){const option=el("option",value);option.value=value;unit.append(option);}
   unitLabel.append(unit);
   const rest=manualField("Rest between sets (seconds)","90","number",0,1);
@@ -146,31 +270,259 @@ function addManualMovement(){
   const tempo=manualField("Tempo (optional)","");
   tempo.input.maxLength=80;tempo.input.placeholder="e.g. 3-1-X-0";
   const tempoHelp=el("p","Tempo describes how quickly you lower, pause, and lift. Leave this blank if you are not sure.","field-help");
-  const remove=button("Remove this item",()=>{const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
-  panel.append(name.label,nameHelp,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,remove);
-  metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);loadHelp.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
-  load.label.classList.add("hidden");loadHelp.classList.add("hidden");unitLabel.classList.add("hidden");
+  const distance=manualField("Distance per effort","","number",0.001,0.001);
+  distance.input.dataset.manualField="distance";
+  const distanceUnitLabel=el("label","Distance unit"),distanceUnit=document.createElement("select");
+  distanceUnit.setAttribute("aria-label","Distance unit");
+  for(const value of ["m","km","mi","yd"]){const option=el("option",value);option.value=value;distanceUnit.append(option);}
+  distanceUnitLabel.append(distanceUnit);
+  const time=manualField("Time per effort (seconds)","","number",0.01,0.01);
+  time.input.dataset.manualField="seconds";
+  const contacts=manualField("Jump contacts per set","","number",1,1);
+  contacts.input.dataset.manualField="contacts";
+  const setLabel=sets.label.firstChild,restLabel=rest.label.firstChild,timeLabel=time.label.firstChild;
+  const show=(visible,...nodes)=>{for(const node of nodes){node.classList.toggle("hidden",!visible);for(const field of node.querySelectorAll("input,select"))field.disabled=!visible;}};
+  let restTouched=false,dirty=false;
+  const updateFields=()=>{
+    const profile=MANUAL_TRACKING_PROFILES[metric.value],repetition=profile.measure==="reps",weighted=metric.value==="loaded-repetitions";
+    setLabel.textContent=profile.countLabel;
+    setsHelp.textContent=profile.countLabel==="Sets"?"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.":"Enter the number of "+profile.countLabel.toLowerCase()+" to perform.";
+    show(repetition,reps.label,repsHelp,tempo.label,tempoHelp);show(weighted,load.label,loadHelp,unitLabel);
+    show(["distance","distance-and-time"].includes(profile.measure),distance.label,distanceUnitLabel);
+    show(["duration","distance-and-time","hold","interval"].includes(profile.measure),time.label);
+    show(profile.measure==="contacts",contacts.label);
+    timeLabel.textContent=profile.measure==="hold"?"Hold per set (seconds)":profile.measure==="interval"?"Work per interval (seconds)":profile.measure==="distance-and-time"?"Target time per effort (seconds)":"Duration per effort (seconds)";
+    restLabel.textContent=profile.measure==="interval"?"Recovery between intervals (seconds)":"Rest between "+profile.countLabel.toLowerCase()+" (seconds)";
+    restHelp.textContent=profile.measure==="interval"?"Enter recovery seconds after each interval. Enter 0 if no recovery is planned.":"How long to recover before the next set or effort. Leave blank if no recovery target is specified.";
+    if(!restTouched)rest.input.value=repetition?"90":"";
+  };
+  rest.input.addEventListener("input",()=>{restTouched=true;});
+  const remove=button("Remove this item",()=>{if(manualSetOverrides.has(panel)){status("Remove individual set customization in Review & organize before removing this exercise.");return;}if(manualGroups.some(group=>group.members.includes(panel))){status("Ungroup this exercise in Review & organize before removing it.");return;}const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
+  panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,metricLabel,sets.label,setsHelp,reps.label,repsHelp,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,distance.label,distanceUnitLabel,time.label,contacts.label,remove);
+  const number=field=>field.input.value.trim()===""?null:Number(field.input.value);
+  manualControls.set(panel,{metric,isDirty:()=>dirty,setDefault:()=>{metric.value=manualWorkoutDefaultMetric(manualCategory());updateFields();},
+    read:()=>{const selection=manualSelections.get(panel);return {name:name.input.value.trim(),librarySelection:selection?.name===name.input.value.trim()?selection:null,sets:number(sets),metric:metric.value,reps:number(reps),load:number(load),unit:unit.value,restSeconds:number(rest),tempo:tempo.input.value.trim()||null,distance:number(distance),distanceUnit:distanceUnit.value,seconds:number(time),contacts:number(contacts)};}});
+  panel.addEventListener("input",()=>{dirty=true;});
+  panel.addEventListener("change",()=>{dirty=true;});
+  metric.addEventListener("change",()=>{updateFields();void libraryPicker.refresh();});
+  updateFields();
   manualMovements.append(panel);
   addManualMovementButton.disabled=manualMovements.children.length>=30;
   addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";
   if(addManualMovementButton.disabled)status("This workout has reached the 30-item limit. Remove an item to add another.");
 }
-async function saveManualWorkoutRecord(){
-  saveManualWorkout.disabled=true;
+function readManualDraft({grouped=true}={}){
+  const name=manualName.value.trim();
+  const rows=[...manualMovements.querySelectorAll(".manual-movement")];
+  if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
+  if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
+  const movements=rows.map(row=>manualControls.get(row).read());
+  const input={name,workoutType:manualType.value,movements};
+  const candidate=grouped&&(manualGroups.length||manualSetOverrides.size)?createManualGroupingCandidate(input,manualGroupSpecs(rows),manualSetSpecs(rows)):createManualWorkoutProgramCandidate(input);
+  if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
+  return {name,rows,candidate,input};
+}
+function closeManualOrganizer({focus=true}={}){
+  manualOrganizer.classList.add("hidden");
+  manualEntry.classList.remove("hidden");
+  manualOrganizerList.replaceChildren();manualGroupActions.replaceChildren();manualGroupSettings.replaceChildren();manualGroupPreview.replaceChildren();
+  manualGroupSelection.clear();pendingManualGroup=null;manualGroupSettings.classList.add("hidden");
+  manualOrganizerStatus.textContent="";
+  if(focus)manualReviewButton.focus();
+}
+function manualGroupSpecs(rows,groups=manualGroups){
+  return groups.map(({members,...settings})=>({...settings,members:members.map(row=>rows.indexOf(row)).sort((a,b)=>a-b)}));
+}
+function groupForRow(row){return manualGroups.find(group=>group.members.includes(row));}
+function manualSetSpecs(rows,overrides=manualSetOverrides){return [...overrides].map(([row,sets])=>({movementIndex:rows.indexOf(row),sets}));}
+function showManualSetEditor(row){
+  const movement=manualControls.get(row).read();
+  if(groupForRow(row)||!["repetitions","loaded-repetitions","mobility-reps"].includes(movement.metric))return;
+  pendingManualGroup={type:"individual sets"};
+  manualGroupSettings.replaceChildren();manualGroupSettings.classList.remove("hidden");
+  const title=el("h4","Customize sets — "+movement.name);title.tabIndex=-1;
+  manualGroupSettings.append(title,el("p","Each set can have its own target. Leave maximum reps blank for a fixed target. Warm-up and drop are labels, not automatic instructions. Rest 0 means no planned recovery. Enter either RPE (1–10) or RIR (reps in reserve), or neither.","muted"));
+  const weighted=movement.metric==="loaded-repetitions";
+  const defaults=Array.from({length:movement.sets},()=>({type:"working",reps:movement.reps,load:weighted?movement.load:null,unit:weighted?movement.unit:null,restSeconds:movement.restSeconds,tempo:movement.tempo}));
+  const old=manualSetOverrides.get(row),initial=old?.length===movement.sets?old:defaults;
+  if(old&&old.length!==movement.sets)manualGroupSettings.append(el("p","Set count changed. Applying this editor replaces the previous customization; Cancel keeps it unchanged.","muted"));
+  const fields=[];
+  for(const [i,set] of initial.entries()){
+    const card=el("fieldset");card.append(el("legend","Set "+(i+1)));
+    const typeLabel=el("label","Set type"),type=el("select");
+    for(const value of ["working","warm-up","drop"]){const option=el("option",value);option.value=value;type.append(option);}
+    type.value=set.type;typeLabel.append(type);card.append(typeLabel);
+    const add=(label,value,kind,min,step)=>{const field=manualField(label,value??"",kind,min,step);card.append(field.label);return field.input;};
+    const reps=add("Reps or minimum reps",set.repsRange?.[0]??set.reps,"number",1,1);
+    const max=add("Maximum reps (optional)",set.repsRange?.[1],"number",1,1);
+    const load=weighted?add("Weight ("+movement.unit+")",set.load,"number",0,0.01):null;
+    const rest=add("Rest (seconds)",set.restSeconds,"number",0,1);
+    const tempo=add("Tempo (optional)",set.tempo,"text");
+    const rpe=add("RPE target (optional)",set.rpe,"number",1,0.5);
+    const rir=add("RIR target (optional)",set.rir,"number",0,1);
+    fields.push({type,reps,max,load,rest,tempo,rpe,rir});manualGroupSettings.append(card);
+  }
+  const notice=el("p","","muted");notice.setAttribute("role","status");manualGroupSettings.append(notice);
+  manualGroupSettings.append(button("Apply individual sets",()=>{
+    try{
+      const number=field=>field&&field.value.trim()!==""?Number(field.value):null;
+      const sets=fields.map(({type,reps,max,load,rest,tempo,rpe,rir})=>{
+        const high=number(max),low=number(reps);
+        return {type:type.value,reps:high===null?low:null,repsRange:high===null?null:[low,high],load:number(load),unit:weighted?movement.unit:null,restSeconds:number(rest),tempo:tempo.value.trim()||null,rpe:number(rpe),rir:number(rir)};
+      });
+      const {rows,input}=readManualDraft({grouped:false}),next=new Map(manualSetOverrides);next.set(row,sets);
+      const reviewed=createManualGroupingCandidate(input,manualGroupSpecs(rows),manualSetSpecs(rows,next));
+      if(reviewed.status!=="REVIEW_REQUIRED")throw Error(reviewed.reason);
+      manualSetOverrides.set(row,sets);manualGroupSelection.delete(row);pendingManualGroup=null;renderManualOrganizer();
+      document.querySelector("#manual-organizer-heading").focus();
+    }catch(error){notice.textContent=String(error?.message??error);}
+  }),button("Cancel set changes",()=>{pendingManualGroup=null;renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+  manualOrganizerList.querySelectorAll("button,input").forEach(control=>control.disabled=true);
+  manualGroupActions.querySelectorAll("button").forEach(control=>control.disabled=true);
+  manualOrganizerSave.disabled=true;manualOrganizerBack.disabled=true;title.focus();
+}
+function showManualGroupEditor(draft,existing=null){
+  pendingManualGroup=draft;
+  manualGroupSettings.replaceChildren();
+  manualGroupSettings.classList.remove("hidden");
+  const title=el("h4",(existing?"Edit ":"Create ")+draft.type);
+  title.tabIndex=-1;manualGroupSettings.append(title,el("p","Group members must have the same number of sets or efforts as rounds. Enter recovery explicitly; 0 means no planned recovery. Original exercise targets are kept if you ungroup.","muted"));
+  const fields={};
+  for(const [key,label,max] of [["rounds","Rounds",100],["transitionSeconds","Rest between exercises (seconds)",7200],["roundRestSeconds","Rest between rounds (seconds)",7200],["finalRestSeconds","Rest after final round (seconds)",7200]]){
+    const field=manualField(label,draft[key]??"","number",key==="rounds"?1:0,1);
+    field.input.max=String(max);field.input.id="manual-group-"+key;
+    fields[key]=field.input;manualGroupSettings.append(field.label);
+  }
+  const notice=el("p","","muted");notice.setAttribute("role","status");manualGroupSettings.append(notice);
+  manualGroupSettings.append(button("Apply group",()=>{
+    try{
+      const {rows,input}=readManualDraft({grouped:false});
+      const group={...draft};
+      for(const [key,field] of Object.entries(fields))group[key]=field.value.trim()===""?null:Number(field.value);
+      const next=[...manualGroups.filter(g=>g!==existing),group];
+      const result=createManualGroupingCandidate(input,manualGroupSpecs(rows,next),manualSetSpecs(rows));
+      if(result.status!=="REVIEW_REQUIRED")throw Error(result.reason);
+      manualGroups=next;manualGroupSelection.clear();pendingManualGroup=null;renderManualOrganizer();
+      document.querySelector("#manual-organizer-heading").focus();
+    }catch(error){notice.textContent=String(error?.message??error);}
+  }),button("Cancel group changes",()=>{pendingManualGroup=null;renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+  manualOrganizerList.querySelectorAll("button,input").forEach(control=>control.disabled=true);
+  manualGroupActions.querySelectorAll("button").forEach(control=>control.disabled=true);
+  manualOrganizerSave.disabled=true;manualOrganizerBack.disabled=true;title.focus();
+}
+function renderManualOrganizer(){
+  const {name,rows,candidate,input}=readManualDraft({grouped:false});
+  const movements=candidate.candidate.sessions[0].movements;
+  const grouped=(manualGroups.length||manualSetOverrides.size)?createManualGroupingCandidate(input,manualGroupSpecs(rows),manualSetSpecs(rows)):null;
+  manualOrganizerList.replaceChildren();manualGroupActions.replaceChildren();manualGroupSettings.replaceChildren();manualGroupPreview.replaceChildren();
+  manualGroupSettings.classList.add("hidden");
+  manualOrganizerStatus.textContent=name+" · "+rows.length+" exercise(s)"+(grouped&&grouped.status!=="REVIEW_REQUIRED"?" · Review group settings: "+grouped.reason:"");
+  manualOrganizerSave.disabled=!!grouped&&grouped.status!=="REVIEW_REQUIRED";
+  manualOrganizerBack.disabled=false;
+  const units=[];
+  for(const row of rows){
+    const group=groupForRow(row);
+    if(group){if(!units.some(unit=>unit.group===group))units.push({group,rows:rows.filter(r=>group.members.includes(r))});}
+    else units.push({group:null,rows:[row]});
+  }
+  const moveUnit=(unit,direction)=>{
+    const i=units.indexOf(unit),j=i+direction;if(j<0||j>=units.length||manualSaving)return;
+    [units[i],units[j]]=[units[j],units[i]];
+    manualMovements.append(...units.flatMap(x=>x.rows));
+    [...manualMovements.children].forEach((node,index)=>node.querySelector("h3").textContent="Exercise or activity "+(index+1));
+    renderManualOrganizer();
+    const position=[...manualMovements.children].indexOf(unit.rows[0]);
+    const current=manualOrganizerList.children[position];
+    (current?.querySelector(direction<0?".manual-move-up:not(:disabled)":".manual-move-down:not(:disabled)")??current?.querySelector("button:not(:disabled)"))?.focus();
+    manualOrganizerStatus.textContent=(unit.group?unit.group.type:manualControls.get(unit.rows[0]).read().name)+" moved to position "+(position+1)+".";
+  };
+  function refreshGroupActions(){
+    const indexes=rows.map((r,i)=>manualGroupSelection.has(r)?i:-1).filter(i=>i>=0);
+    const consecutive=indexes.every((v,i)=>i===0||v===indexes[i-1]+1);
+    manualGroupActions.replaceChildren(el("p",indexes.length+" selected. Select consecutive ungrouped exercises.","muted"));
+    for(const type of ["superset","circuit"]){
+      const action=button("Create "+type,()=>{
+        const members=indexes.map(i=>rows[i]);
+        const counts=members.map(row=>manualControls.get(row).read().sets);
+        showManualGroupEditor({type,members,rounds:counts.every(n=>n===counts[0])?counts[0]:null});
+      },true);
+      action.disabled=!consecutive||(type==="superset"?indexes.length!==2:indexes.length<3);
+      manualGroupActions.append(action);
+    }
+  }
+  rows.forEach((row,i)=>{
+    const m=movements[i],p=m.prescription??{},group=groupForRow(row),unit=units.find(x=>x.rows.includes(row)),unitIndex=units.indexOf(unit),first=unit.rows[0]===row;
+    const item=el("li","","manual-order-item");item.dataset.manualOrderIndex=String(i);
+    if(group){
+      item.classList.add("manual-group-member");
+      if(first){
+        item.append(el("h4",(group.type==="superset"?"Superset":"Circuit")+" · "+group.rounds+" rounds"));
+        item.append(el("p","Transition "+group.transitionSeconds+" s · Between rounds "+group.roundRestSeconds+" s · Final recovery "+group.finalRestSeconds+" s","muted"));
+        item.append(button("Edit group",()=>showManualGroupEditor({...group},group),true),button("Ungroup",()=>{manualGroups=manualGroups.filter(g=>g!==group);renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+      }
+    }else if(!manualSetOverrides.has(row)){
+      const label=el("label","","manual-group-select"),check=el("input");check.type="checkbox";check.checked=manualGroupSelection.has(row);
+      check.addEventListener("change",()=>{if(check.checked)manualGroupSelection.add(row);else manualGroupSelection.delete(row);refreshGroupActions();});
+      label.append(check,document.createTextNode("Select "+m.name));item.append(label);
+    }
+    item.append(el("strong",String(i+1)+". "+m.name));
+    const labels={sets:"Sets / efforts",reps:"Reps",load:"Weight",distance:"Distance",time:"Time",contacts:"Contacts",hold:"Hold",intervals:"Intervals",work:"Work",recovery:"Recovery",rest:group?"Original rest":"Rest",tempo:"Tempo"};
+    const parts=Object.entries(labels).filter(([key])=>p[key]!=null&&!(key==="sets"&&p.intervals!=null)).map(([key,label])=>label+" "+formatEngineQuantity(p[key]));
+    item.append(el("p",parts.join(" · ")||"See entered prescription","muted"));
+    if(!group&&["repetitions","loaded-repetitions","mobility-reps"].includes(manualControls.get(row).read().metric)){
+      item.append(button(manualSetOverrides.has(row)?"Edit individual sets":"Customize individual sets",()=>showManualSetEditor(row),true));
+    }
+    if(manualSetOverrides.has(row)){
+      item.append(el("p","Individual prescriptions · "+manualSetOverrides.get(row).length+" sets. Ungrouped only.","muted"),button("Remove individual customization",()=>{manualSetOverrides.delete(row);renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+    }
+    if(first){
+      const actions=el("div","","manual-order-actions");
+      for(const [direction,label] of [[-1,"Move up"],[1,"Move down"]]){
+        const control=button(label,()=>moveUnit(unit,direction),true);control.classList.add(direction<0?"manual-move-up":"manual-move-down");
+        control.setAttribute("aria-label",label+" "+(group?group.type:m.name));control.disabled=direction<0?unitIndex===0:unitIndex===units.length-1;actions.append(control);
+      }
+      item.append(actions);
+    }
+    if(group){
+      const inside=el("div","","manual-order-actions"),memberIndex=unit.rows.indexOf(row);
+      for(const [direction,label] of [[-1,"Move earlier in group"],[1,"Move later in group"]]){
+        const control=button(label,()=>{
+          const neighbor=unit.rows[memberIndex+direction];if(!neighbor||manualSaving)return;
+          if(direction<0)manualMovements.insertBefore(row,neighbor);else manualMovements.insertBefore(neighbor,row);
+          [...manualMovements.children].forEach((node,index)=>node.querySelector("h3").textContent="Exercise or activity "+(index+1));
+          renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();
+        },true);
+        control.setAttribute("aria-label",label+" "+m.name);control.disabled=direction<0?memberIndex===0:memberIndex===unit.rows.length-1;inside.append(control);
+      }
+      item.append(inside);
+    }
+    manualOrganizerList.append(item);
+  });
+  refreshGroupActions();
+  if(grouped?.status==="REVIEW_REQUIRED"){
+    const details=el("details"),summary=el("summary","Exact execution order ("+grouped.queue.items.length+" work items)"),list=el("ol");
+    list.id="manual-execution-preview";
+    for(const item of grouped.queue.items)list.append(el("li",item.movementName+" · "+(item.sourceSetDetail?.setType?item.sourceSetDetail.setType+" · ":"")+formatEngineQuantity(item.target)+(item.prescribedLoad!=null?" · "+formatEngineQuantity(item.prescribedLoad):"")+" · Rest "+formatEngineQuantity(item.rest)+(item.effort?" · "+item.effort:"")));
+    details.append(summary,list);manualGroupPreview.append(details);
+  }
+}
+function openManualOrganizer(){
   try{
-    const name=manualName.value.trim();
-    const rows=[...manualMovements.querySelectorAll(".manual-movement")];
-    if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
-    if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
-    const movements=rows.map((row,index)=>{
-      const fields=[...row.querySelectorAll("input")];
-      const [exercise,setsInput,repsInput,loadInput,restInput,tempoInput]=fields;
-      const selects=row.querySelectorAll("select"),metric=selects[0].value,unit=selects[1]?.value??"lb";
-      return {name:exercise.value.trim(),sets:Number(setsInput.value),reps:Number(repsInput.value),metric,
-        load:Number(loadInput.value),unit,restSeconds:Number(restInput.value),tempo:tempoInput.value.trim()||null};
-    });
-    const candidate=createManualWorkoutProgramCandidate({name,workoutType:manualType.value,movements});
-    if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
+    renderManualOrganizer();
+    manualEntry.classList.add("hidden");
+    manualOrganizer.classList.remove("hidden");
+    document.querySelector("#manual-organizer-heading").focus();
+  }catch(error){status(String(error?.message??error));}
+}
+async function saveManualWorkoutRecord(){
+  if(manualSaving||pendingManualGroup)return;
+  manualSaving=true;
+  saveManualWorkout.disabled=true;
+  manualOrganizerSave.disabled=true;
+  manualOrganizerBack.disabled=true;
+  manualOrganizerList.querySelectorAll("button").forEach(control=>control.disabled=true);
+  try{
+    const {name,rows,candidate}=readManualDraft();
     const executionMetricBySourceRow=candidate.executionMetricBySourceRow;
     const data=await store.read(indexedDB);
     if(data.status!=="ready")throw new Error("Your Personal records need review before another workout can be saved. No changes were made.");
@@ -178,12 +530,13 @@ async function saveManualWorkoutRecord(){
     const saved=await store.saveProgram(indexedDB,program,{expectedRevision:data.revision});
     if(saved?.ok!==true)throw new Error(saved?.error??"The workout was not saved. Refresh and try again.");
     const readback=await store.read(indexedDB);
-    if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.sessions[0].movements.length===rows.length))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
+    if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.source.enginePlan?.sessions?.[0]?.movements?.length===rows.length&&JSON.stringify(item.source.enginePlan)===JSON.stringify(program.source.enginePlan)))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
+    manualGroups=[];manualSetOverrides.clear();closeManualOrganizer({focus:false});
     manualName.value="";manualMovements.replaceChildren();addManualMovement();
     renderLibrary(readback);renderHistory(readback.attempts,readback.programs);
     status("One workout saved to your Personal library on this device.");
   }catch(error){status(String(error?.message??error));}
-  finally{saveManualWorkout.disabled=false;}
+  finally{manualSaving=false;saveManualWorkout.disabled=false;manualOrganizerSave.disabled=false;manualOrganizerBack.disabled=false;if(!manualOrganizer.classList.contains("hidden")){try{renderManualOrganizer();}catch(error){manualOrganizerSave.disabled=true;manualOrganizerStatus.textContent=String(error?.message??error);}}}
 }
 function formatSessionDuration(startedAt,completedAt){
   const start=Date.parse(startedAt),end=completedAt?Date.parse(completedAt):Date.now();
@@ -537,6 +890,10 @@ function renderLibrary(data){
         const activeCount=attempts.filter(a=>a.status==="active").length;
         const attemptSummary=attempts.length?[attempts.length+" attempt(s)",completedCount+" completed",partialCount+" partial",activeCount+" in progress"].join(" · "):"No sessions recorded yet";
         section.append(el("p",attemptSummary,"muted"),action);
+        if(canStartFlexibleRepetitionSession(program,session,data.attempts,{reviewLoaded:true})){
+          const flexible=button("Start with today-only exercise changes",()=>void startFlexibleRepetitionSession(program,session),true);
+          section.append(flexible,el("p","Optional: use the shared runner to change exercises for this attempt only. Your saved workout stays unchanged.","muted"));
+        }
       }
       panel.append(section);
     }
@@ -611,6 +968,15 @@ async function persistState(nextState){
     return false;
   }
 }
+async function startFlexibleRepetitionSession(program,session){
+  try{
+    const latest=await store.read(indexedDB);
+    const saved=latest.status==="ready"?latest.programs.find(p=>p.id===program.id):null;
+    const savedSession=saved?.sessions.find(s=>s.id===session.id);
+    if(!savedSession||!canStartFlexibleRepetitionSession(saved,savedSession,latest.attempts,{reviewLoaded:true})){status("This workout cannot start in today-only mode. Refresh your library and resume any unfinished session.");return;}
+    await startEngineSession(saved,savedSession,latest);
+  }catch(error){status(String(error?.message??error));}
+}
 async function startEngineSession(program,session,data){
   try{
     const active=data.attempts.some(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active");
@@ -669,9 +1035,9 @@ function renderExerciseChangeForm(panel,heading,movement){
     const suggestions=document.createElement("datalist");suggestions.id="bfit-exercise-suggestions";
     for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
     name.setAttribute("list",suggestions.id);form.append(suggestions);
-    name.setAttribute("aria-describedby","bfit-exercise-suggestion-help");
-    form.append(el("p","Suggestions from other sessions in this workout. You can also type any exercise name.","muted"));
+    const help=el("p","Suggestions from other sessions in this workout. You can also search the library or type any exercise name.","muted");help.id="bfit-exercise-suggestion-help";name.setAttribute("aria-describedby",help.id);form.append(help);
   }
+  const picker=attachExerciseLibraryPicker(form,name,{uniqueOnly:true,excludeName:movement.name});
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
   const reason=document.createElement("input");
@@ -709,7 +1075,9 @@ function renderExerciseChangeForm(panel,heading,movement){
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
   });
   const cancel=button("Cancel",()=>form.remove(),true);
-  form.append(nameLabel,reasonLabel,save,cancel);
+  form.append(nameLabel,picker.message,picker.suggestions);
+  addSimilarExerciseSuggestions(form,name,{name:movement.name,link:exerciseLink(movement.sourceMovement,movement.name)});
+  form.append(el("p","This change updates the saved workout, not just today. Review the retained targets before saving.","muted"),reasonLabel,save,cancel);
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
@@ -731,6 +1099,16 @@ function renderEngineExerciseChangeForm(panel,heading,item){
     name.setAttribute("list",suggestions.id);form.append(suggestions);
     form.append(el("p","Suggestions from other exercises in this workout. You can also type a different name.","muted"));
   }
+  const picker=item.measure==="reps"?attachExerciseLibraryPicker(form,name,{uniqueOnly:true,excludeName:item.movementName}):null;
+  const loaded=item.prescribedLoad!=null||Array.isArray(item.prescribedLoadRange);
+  let acknowledgement=null;
+  if(loaded){
+    const note=el("p","The original weight belongs to the planned exercise. Choose a suitable weight for the replacement; BFIT does not convert loads. The existing tracking unit and load basis remain unchanged. If they do not suit the replacement, cancel and choose another exercise.","muted");
+    const label=el("label","","timer-option");
+    acknowledgement=document.createElement("input");acknowledgement.type="checkbox";acknowledgement.required=true;
+    label.append(acknowledgement,document.createTextNode("I reviewed the replacement weight and tracking units."));
+    form.append(note,label);
+  }
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
   const reason=document.createElement("input");reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
@@ -739,6 +1117,7 @@ function renderEngineExerciseChangeForm(panel,heading,item){
     const replacement=name.value.trim(),why=reason.value.trim();
     if(!replacement){status("Enter the replacement exercise name.");name.focus();return;}
     if(!why){status("Add a short reason so your history keeps the context.");reason.focus();return;}
+    if(acknowledgement&&!acknowledgement.checked){status("Review the replacement weight and tracking units before saving.");acknowledgement.focus();return;}
     save.disabled=true;save.textContent="Saving exercise change…";
     try{
       await savePersonalEngineSubstitution(current.engineRun,{
@@ -753,7 +1132,9 @@ function renderEngineExerciseChangeForm(panel,heading,item){
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
   });
   const cancel=button("Cancel",()=>form.remove(),true);
-  form.append(nameLabel,reasonLabel,save,cancel);
+  form.append(nameLabel);if(picker){form.append(picker.message,picker.suggestions);addSimilarExerciseSuggestions(form,name,{name:item.movementName,link:exerciseLink(item,item.movementName)});}
+  form.append(el("p","This change applies to the remaining work in this attempt only. Review the retained targets before saving.","muted"));
+  form.append(reasonLabel,save,cancel);
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
@@ -787,6 +1168,62 @@ function formatPreviousEngineActual(actual){
     key+": "+formatEngineQuantity(value)).join(" · ");
   return formatEngineQuantity(actual);
 }
+// Read-only view of the active run; never advances or writes a training record.
+function exerciseLink(source,name){
+  const fields=source?.sourceDetails?.additionalFields;
+  const link=fields?.bfitLibrarySelection;
+  return !source?.substitution&&!fields?.bfitSubstitution&&link?.name===name?link:null;
+}
+let liveOverviewOpen=false;
+function renderLiveOverview({rows,completed,skipped,total,unit,next=[]}){
+  const details=el("details","","live-workout-overview");
+  details.open=liveOverviewOpen;
+  details.append(el("summary","Workout overview · "+completed+"/"+total+" "+unit+" completed"));
+  details.addEventListener("toggle",()=>{liveOverviewOpen=details.open;});
+  details.append(el("p",completed+" completed · "+skipped+" skipped · "+Math.max(0,total-completed-skipped)+" remaining","muted"));
+  const list=el("ol","","live-overview-list");
+  for(const row of rows){
+    const li=el("li");li.append(el("strong",row.name));
+    const state=row.active?"Current":row.completed===row.total?"Completed":row.completed+row.skipped===row.total?"Finished with skips":row.completed||row.skipped?"In progress":"Upcoming";
+    li.append(el("p",state+" · "+row.completed+"/"+row.total+" completed"+(row.skipped?" · "+row.skipped+" skipped":""),"muted"));
+    if(row.target)li.append(el("p",row.target,"muted"));
+    addExerciseReference(li,row.link);
+    if(row.original)li.append(el("p","Planned: "+row.original,"muted"));
+    list.append(li);
+  }
+  details.append(list);
+  if(next.length){
+    details.append(el("h4","Quick Prep — upcoming work"));
+    const upcoming=el("ol");
+    for(const item of next){const li=el("li",item.text);addExerciseReference(li,item.link);upcoming.append(li);}
+    details.append(upcoming);
+  }
+  return details;
+}
+function typedLiveOverview(queue,state){
+  const rows=new Map(),next=[];
+  let completed=0,skipped=0;
+  // The execution contract appends one entry per queue item in exact order.
+  queue.items.forEach((item,index)=>{
+    const entry=state.entries[index],name=entry?.movementName??item.movementName;
+    const key=JSON.stringify([item.movementIndex,item.circuitStationIndex??null,name]);
+    if(!rows.has(key))rows.set(key,{name,link:exerciseLink(item,name),total:0,completed:0,skipped:0,active:false,original:entry?.substitution?.originalExercise??item.substitution?.originalExercise??null});
+    const row=rows.get(key);row.total++;
+    if(entry){if(entry.status==="skipped"){row.skipped++;skipped++;}else{row.completed++;completed++;}}
+    if(state.status==="active"&&index===state.activeIndex)row.active=true;
+    if(state.status==="active"&&index>state.activeIndex&&next.length<3)next.push({link:exerciseLink(item,item.movementName),text:item.movementName+" · "+formatEngineTarget(item)+(item.prescribedLoad?" · "+(item.substitution?"Original load: ":"")+formatEngineQuantity(item.prescribedLoad):"")+(item.circuitRound!=null?" · Round "+item.circuitRound:"")});
+  });
+  return {rows:[...rows.values()],completed,skipped,total:queue.items.length,unit:"work items",next};
+}
+function nativeLiveOverview(plan,state){
+  const rows=plan.movements.map((movement,index)=>{
+    const entries=state.entries.filter(entry=>entry.movementIndex===index),skips=state.skipped.filter(entry=>entry.movementIndex===index);
+    const target=movement.target;
+    return {name:movement.name,link:exerciseLink(movement.sourceMovement,movement.name),total:target.sets.max,completed:entries.length,skipped:skips.length,active:state.status==="active"&&index===state.activeMovementIndex,target:range(target.reps)+" reps",original:movement.sourceMovement?.sourceDetails?.additionalFields?.bfitSubstitution?.originalExercise??null};
+  });
+  const next=state.status==="active"?plan.movements.slice(state.activeMovementIndex+1,state.activeMovementIndex+4).map(m=>({link:exerciseLink(m.sourceMovement,m.name),text:m.name+" · "+range(m.target.sets)+" sets × "+range(m.target.reps)+" reps"})):[];
+  return {rows,completed:state.entries.length,skipped:state.skipped.length,total:rows.reduce((sum,row)=>sum+row.total,0),unit:"sets",next};
+}
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
@@ -794,11 +1231,11 @@ function renderEngineRunner(){
   panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const announcement=el("p",state.status==="active"?"Workout ready.":"Session completed and saved.","sr-only");
   announcement.id="runner-announcement";runnerAnnouncement=announcement;announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
-  const total=queue.items.length,done=state.entries.length;
+  const overview=typedLiveOverview(queue,state),total=overview.total,done=overview.completed;
   const progress=el("div","","session-progress");
-  progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
-  const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items logged");
-  progress.append(meter);panel.append(progress);
+  progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items completed"+(overview.skipped?" · "+overview.skipped+" skipped":""),"muted"));
+  const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items completed");
+  progress.append(meter);panel.append(progress,renderLiveOverview(overview));
   if(state.status!=="active"){
     panel.append(el("p","Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history."));
     const list=el("ul");
@@ -831,6 +1268,7 @@ function renderEngineRunner(){
     exerciseOptions.open=false;
     renderEngineExerciseChangeForm(panel,movementHeading,item);
   },true));
+  addExerciseReference(exerciseOptionsMenu,exerciseLink(item,item.movementName));
   exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
   movementHeading.append(exerciseOptions);
   panel.append(movementHeading);
@@ -846,6 +1284,7 @@ function renderEngineRunner(){
   else if(item.setNumber!==null&&item.setNumber!==undefined)panel.append(el("p","Set "+item.setNumber,"muted"));
   panel.append(el("p","Work item "+(state.activeIndex+1)+" of "+total,"muted"));
   panel.append(el("p",formatEngineTarget(item),"target"));
+  if(item.sourceSetDetail?.setType)panel.append(el("p","Set type: "+item.sourceSetDetail.setType,"muted"));
   const previous=previousEngineResult(item,run.priorAttempts);
   if(previous){
     const last=el("section","","previous-performance");
@@ -859,7 +1298,7 @@ function renderEngineRunner(){
     ["Intensity",item.intensity??item.prescription?.intensity],
     ["Effort target",item.effort??item.prescription?.effort],
     ["Cadence",item.cadence??item.prescription?.cadence],
-    ["Target load",item.prescribedLoad],
+    [item.substitution?"Original planned load (not a replacement recommendation)":"Target load",item.prescribedLoad],
     ["Recovery",item.rest]
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
   const additionalPrescriptionRows=[
@@ -869,7 +1308,7 @@ function renderEngineRunner(){
     ["Implement",item.prescription?.implement??item.implement],
     ["Side",item.prescription?.sideBasis??item.prescription?.side??item.sideBasis],
     ["Landing notes",item.prescription?.landingNotes??item.landingNotes],
-    ["Load range",item.prescribedLoadRange],
+    [item.substitution?"Original recorded load range":"Load range",item.prescribedLoadRange],
     ["Load basis",item.loadBasis??item.prescription?.loadBasis],
     ["Coaching notes",item.notes??item.prescription?.notes]
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
@@ -919,35 +1358,14 @@ function renderEngineRunner(){
     panel.append(next);
   }
   const prescribedRestSeconds=restDurationSeconds(item.rest);
-  const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):(pendingEngineRecoverySeconds??prescribedRestSeconds);
-  if(displayedRestSeconds!==null){
-    const timer=el("section","","rest-timer");
-    timer.append(el("strong","Recovery timer"));
-    const display=el("output",formatClock(displayedRestSeconds),"rest-countdown");
-    display.id="rest-countdown";display.setAttribute("aria-label","Recovery time remaining");display.setAttribute("aria-live","off");
-    timer.append(display);
-    const controls=el("div","","rest-timer-controls");
-    const start=button(activeRestEndsAt!==null?"Restart recovery timer":"Start recovery timer",()=>startRestTimer(prescribedRestSeconds??displayedRestSeconds),true);start.id="start-rest-timer";
-    const skip=button("Skip recovery",()=>{
-      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
-      activeRestEndsAt=null;
-      const output=runner.querySelector("#rest-countdown"),startButton=runner.querySelector("#start-rest-timer"),skipButton=runner.querySelector("#skip-rest-timer");
-      if(output)output.textContent="0:00";
-      if(startButton)startButton.textContent="Start recovery again";
-      if(skipButton)skipButton.disabled=true;
-      const first=runner.querySelector("#engine-actual-value")??runner.querySelector("#engine-actual-distance")??runner.querySelector("#engine-actual-time");
-      if(first){try{first.focus({preventScroll:true});}catch{first.focus();}}
-      status("Recovery skipped. Continue when ready.");
-    },true);
-    skip.id="skip-rest-timer";skip.disabled=activeRestEndsAt===null;
-    controls.append(start,skip);timer.append(controls);panel.append(timer);
-  }
+  const displayedRestSeconds=restRemaining()??pendingEngineRecoverySeconds??prescribedRestSeconds;
+  if(displayedRestSeconds!==null)panel.append(createRestTimerPanel(displayedRestSeconds,{typed:true,prescribed:prescribedRestSeconds}));
   const fields={};
   const addNumber=(key,label,target=null,unit=null)=>{
     const wrap=el("label",label+(unit?" ("+unit+")":""));
     const discrete=["reps","contacts"].includes(item.measure)&&key==="value";
     const input=document.createElement("input");input.type="number";input.min=discrete?"1":"0";input.step=discrete?"1":"any";input.required=true;input.inputMode=discrete?"numeric":"decimal";input.id="engine-actual-"+key;input.setAttribute("aria-describedby","engine-actual-help");
-    if(target!==null&&target!==undefined)input.placeholder="Target: "+formatEngineQuantity(target);
+    if(target!==null&&target!==undefined&&!item.substitution)input.placeholder="Target: "+formatEngineQuantity(target);
     wrap.append(input);panel.append(wrap);fields[key]=input;
   };
   if(item.measure==="distance-and-time"){
@@ -961,8 +1379,11 @@ function renderEngineRunner(){
   }
   if(item.prescription?.height!==null&&item.prescription?.height!==undefined)
     addNumber("height","Actual height",item.prescription.height,item.prescription.height?.unit??null);
-  if(Number.isFinite(item.prescribedLoad)||(item.prescribedLoad&&Number.isFinite(item.prescribedLoad.value))||Array.isArray(item.prescribedLoadRange))addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad?.unit??item.prescribedLoadUnit??null);
-  const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
+  if(Number.isFinite(item.prescribedLoad)||(item.prescribedLoad&&Number.isFinite(item.prescribedLoad.value))||Array.isArray(item.prescribedLoadRange)){
+    addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad?.unit??item.prescribedLoadUnit??null);
+    if(item.substitution)panel.append(el("p","Record the actual weight using the original tracking basis: "+(item.loadBasis??item.prescription?.loadBasis??"as prescribed")+". Do not copy the original weight unless appropriate.","muted"));
+  }
+  const actualHelp=el("p",item.substitution?"Enter what you actually completed for the replacement. Original targets are retained for comparison, not recommended replacement targets.":"Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
   actualHelp.id="engine-actual-help";panel.append(actualHelp);
   const effort=document.createElement("input");effort.type="text";effort.maxLength=80;
   const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);
@@ -988,11 +1409,12 @@ function renderEngineRunner(){
     save.disabled=true;save.textContent="Saving result…";
     try{
       const result=await recordPersonalEngineResult(run,actual,{recordedAt:now()});
+      clearRestClock();
       pendingEngineRecoverySeconds=!result.completed&&current?.engineRun?.state?.status==="active"?prescribedRestSeconds:null;
       renderRunner();
       focusRunnerNextControl();
       const recoveryToStart=pendingEngineRecoverySeconds;pendingEngineRecoverySeconds=null;
-      if(recoveryToStart!==null)startRestTimer(recoveryToStart);
+      if(restPreferences.autoStart&&recoveryToStart!==null)startRestTimer(recoveryToStart);
       const refreshed=await store.read(indexedDB);
       if(refreshed.status==="ready")renderHistory(refreshed.attempts,refreshed.programs);
       status(result.completed?"Workout completed and saved to Personal history.":"Typed result saved to Personal history.");
@@ -1039,7 +1461,8 @@ function announceRunnerStep(movementName,target){
   runnerAnnouncement.textContent=movementName?movementName+(target?". "+target:""):String(target??"Workout session updated.");
 }
 function renderRunner(){
-  if(restTimerInterval!==null&&!(current?.engineRun&&current.engineRun.state.status==="active")){clearInterval(restTimerInterval);restTimerInterval=null;activeRestEndsAt=null;}
+  if(current&&quickTool?.isActive())quickTool.stop("Quick timer stopped because a saved workout opened.");
+  if(timerActive()&&(current?.engineRun?.state??current?.state)?.status!=="active")clearRestClock();
   runner.replaceChildren();
   runnerAnnouncement=null;
   if(!current){runner.classList.add("hidden");return;}
@@ -1054,16 +1477,16 @@ function renderRunner(){
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
-  const loggedSets=current.state.entries.length+current.state.skipped.length;
+  const overview=nativeLiveOverview(current.plan,current.state),loggedSets=overview.completed;
   const progressWrap=el("div","","session-progress");
   const progressHeading=el("div","","session-progress-heading");
-  progressHeading.append(el("strong","Workout progress"),el("span",loggedSets+" of "+totalSets+" sets recorded or skipped","muted"));
-  const progress=document.createElement("progress");progress.max=Math.max(1,totalSets);progress.value=Math.min(loggedSets,totalSets);progress.setAttribute("aria-label","Workout sets recorded or skipped");
+  progressHeading.append(el("strong","Workout progress"),el("span",loggedSets+" of "+totalSets+" sets completed"+(overview.skipped?" · "+overview.skipped+" skipped":""),"muted"));
+  const progress=document.createElement("progress");progress.max=Math.max(1,totalSets);progress.value=Math.min(loggedSets,totalSets);progress.setAttribute("aria-label","Workout sets completed");
   progressWrap.append(progressHeading,progress);
   if(current.state.status==="active"){
     progressWrap.append(el("p","Movement "+Math.min(current.state.activeMovementIndex+1,current.plan.movements.length)+" of "+current.plan.movements.length,"muted"));
   }
-  panel.append(progressWrap);
+  panel.append(progressWrap,renderLiveOverview(overview));
   if(current.state.status!=="active"){
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
     const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);
@@ -1129,6 +1552,7 @@ function renderRunner(){
     }
     renderExerciseChangeForm(panel,movementHeading,movement);
   },true));
+  addExerciseReference(exerciseOptionsMenu,exerciseLink(movement.sourceMovement,movement.name));
   exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
   movementHeading.append(exerciseOptions);
   panel.append(movementHeading);
@@ -1166,36 +1590,8 @@ function renderRunner(){
   }
   if(target.rest)panel.append(el("p","Rest: "+target.rest.value+" "+target.rest.unit,"muted"));
   const prescribedRestSeconds=restDurationSeconds(target.rest);
-  if(prescribedRestSeconds!==null){
-    const displayedRestSeconds=activeRestEndsAt!==null?Math.max(0,Math.ceil((activeRestEndsAt-Date.now())/1000)):prescribedRestSeconds;
-    const timer=el("div","","rest-timer");
-    timer.append(el("strong","Rest timer"));
-    timer.append(el("output",formatClock(displayedRestSeconds),"rest-countdown"));
-    timer.lastChild.id="rest-countdown";
-    timer.lastChild.setAttribute("aria-label","Rest time remaining");
-    timer.lastChild.setAttribute("aria-live","off");
-    const controls=el("div","","rest-timer-controls");
-    const startTimer=button(activeRestEndsAt!==null?"Restart rest timer":"Start rest timer",()=>startRestTimer(prescribedRestSeconds),true);
-    startTimer.id="start-rest-timer";
-    const skipTimer=button("Skip rest",()=>{
-      if(restTimerInterval!==null){clearInterval(restTimerInterval);restTimerInterval=null;}
-      activeRestEndsAt=null;
-      const display=runner.querySelector("#rest-countdown");
-      const start=runner.querySelector("#start-rest-timer");
-      const skip=runner.querySelector("#skip-rest-timer");
-      if(display)display.textContent="0:00";
-      if(start)start.textContent="Start rest again";
-      if(skip)skip.disabled=true;
-      const reps=runner.querySelector("#actual-reps");
-      if(reps){try{reps.focus({preventScroll:true});}catch{reps.focus();}}
-      status("Rest skipped. Continue when ready.");
-    },true);
-    skipTimer.id="skip-rest-timer";
-    skipTimer.disabled=activeRestEndsAt===null;
-    controls.append(startTimer,skipTimer);
-    timer.append(controls);
-    panel.append(timer);
-  }
+  const displayedRestSeconds=restRemaining()??prescribedRestSeconds;
+  if(displayedRestSeconds!==null)panel.append(createRestTimerPanel(displayedRestSeconds,{prescribed:prescribedRestSeconds}));
   if(target.tempo)panel.append(el("p","Tempo: "+target.tempo,"muted"));
   const repsLabel=el("label","Reps completed");
   const reps=document.createElement("input");reps.id="actual-reps";reps.type="number";reps.min="1";reps.step="1";reps.required=true;reps.inputMode="numeric";
@@ -1235,7 +1631,7 @@ function renderRunner(){
       status("Saving set to this device…");
       const saved=await persistState(next);
       if(saved)focusRunnerNextControl();
-      if(saved&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);
+      if(saved){clearRestClock();if(restPreferences.autoStart&&prescribedRestSeconds!==null&&current?.state.status==="active")startRestTimer(prescribedRestSeconds);else updateRestDisplay();}
     }catch(error){status(String(error?.message??error));}
     finally{
       if(save.isConnected){save.disabled=false;save.textContent="Save set";}
@@ -1300,7 +1696,32 @@ async function endSession(control=null){
     if(control?.isConnected){control.disabled=false;control.textContent=originalLabel;}
   }
 }
+function updateMixedControls(){
+  const mixed=manualType.value==="mixed";
+  manualMixedControls.classList.toggle("hidden",!mixed);
+  manualMixedGroup.disabled=!mixed;
+}
+updateMixedControls();
 addManualMovement();
+manualType.addEventListener("change",()=>{
+  updateMixedControls();
+  for(const row of manualMovements.children){const controls=manualControls.get(row);if(!controls?.isDirty())controls?.setDefault();}
+  status("Workout type sets the starting tracking method for new exercises. Existing entered items are unchanged.");
+});
+manualMixedGroup.addEventListener("change",()=>{
+  if(manualType.value!=="mixed")return;
+  const controls=manualControls.get(manualMovements.lastElementChild);
+  if(controls&&!controls.isDirty())controls.setDefault();
+  status("New exercises will start with "+manualMixedGroup.selectedOptions[0].textContent+" tracking. Existing entered items are unchanged.");
+});
 addManualMovementButton.addEventListener("click",addManualMovement);
-saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
+manualReviewButton.addEventListener("click",openManualOrganizer);
+manualOrganizerBack.addEventListener("click",()=>closeManualOrganizer());
+manualOrganizerSave.addEventListener("click",()=>void saveManualWorkoutRecord());
+saveManualWorkout.addEventListener("click",()=>{if(manualGroups.length||manualSetOverrides.size)openManualOrganizer();else void saveManualWorkoutRecord();});
+quickTool=mountQuickTimer(document.querySelector("#quick-timer-content"),{
+ canStart:()=>!current&&!timerActive(),onCue:playTimerCue,enableAudio:enableTimerAudio,
+ getPreferences:()=>restPreferences,setPreferences:p=>{saveTimerPreferences(p);if(activeRestTimer)activeRestTimer={...activeRestTimer,preferences:p};void syncWakeLock();},
+ onClock:state=>{quickClock=state;void syncWakeLock();}
+});
 void loadLibrary();

@@ -17,7 +17,12 @@ assert.ok(liveMode!==Boolean(reviewRoot),"Exactly one of isolated package or liv
 const integratedMode=process.env.BFIT_INTEGRATED_RESTORE==="1";
 const expectedSeal=integratedMode?process.env.BFIT_INTEGRATED_RESTORE_SEAL:parentSeal;
 assert.match(expectedSeal,/^[a-f0-9]{64}$/);
-if(liveMode){assert.ok(integratedMode);assert.equal(expectedSeal,"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6");}
+if(liveMode){
+ assert.ok(integratedMode);
+ const receipt=JSON.parse(readFileSync(new URL("./verified-release.json",import.meta.url),"utf8"));
+ assert.match(receipt.seal,/^[a-f0-9]{64}$/);
+ assert.equal(expectedSeal,receipt.seal,"Live acceptance must use the reviewed release receipt, not a discovered live seal");
+}
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const browserName=process.env.BFIT_IMPORT_BROWSER==="webkit"?"webkit":"chromium";
 const report={browser:browserName,mode:liveMode?"actual-host-acceptance":integratedMode?"sealed-integrated-package":"isolated-package-review",expectedSeal,stage:"initial",passed:false,restoreTested:false};
@@ -395,6 +400,11 @@ try{
   }finally{await freshContext.close();}
  }
  assert.equal(await seal(),expectedSeal,"Production changed during restoration test");
+ // Report only restoration paths whose actual assertions completed.
+ if(transactionMode){assert.ok(report.atomicRestore?.sidecarsPreserved&&report.atomicRestore?.staleRejected&&report.atomicRestore?.noOp);assert.ok(report.approvalUI?.explicitApproval&&report.approvalUI?.reloadPreserved);}
+ if(integratedMode)assert.ok(report.firstUseRestore?.actualOnboarding&&report.firstUseRestore?.admissionPreserved&&report.firstUseRestore?.workoutVisible);
+ report.restoreCoverage={atomicTransaction:Boolean(report.atomicRestore?.sidecarsPreserved),explicitApproval:Boolean(report.approvalUI?.explicitApproval),firstUseDevice:Boolean(report.firstUseRestore?.actualOnboarding)};
+ report.restoreTested=Object.values(report.restoreCoverage).some(Boolean);
  report.stage="complete";
  report.passed=true;
 }finally{

@@ -154,6 +154,12 @@ const paths=[
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
 "technical/workout-import/manual-workout-candidate.mjs",
+"technical/workout-import/manual-grouping-candidate.mjs",
+"technical/workout-import/manual-set-customization-candidate.mjs",
+"technical/workout-import/personal-interval-timer.mjs",
+"technical/workout-import/running-session-planner.mjs",
+"technical/workout-import/quick-timer-ui.mjs",
+"exercise-library/catalog.json",
 "technical/workout-import/saved-program-runner.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/program-contract-candidate.mjs",
@@ -306,7 +312,7 @@ try{
  const firstRunner=await second.locator("#runner").textContent();
  assert.match(firstRunner,/Sprint Plan/);
  assert.match(firstRunner,/Squat/);
- assert.match(firstRunner,/0 of 4 work items logged/);
+ assert.match(firstRunner,/0 of 4 work items completed/);
  assert.match(firstRunner,/Work item 1 of 4/);
  // The strength row is intentionally first in the source file. Complete its
  // three prescribed sets to verify the later typed sprint is in the same
@@ -316,7 +322,7 @@ try{
   await second.locator("#runner button").filter({hasText:"Save result"}).click();
    if(set<2){try{await second.waitForFunction(index=>document.querySelector("#runner")?.textContent?.includes("Work item "+index+" of 4"),set+2,{timeout:10000});}catch(error){const diagnostic=await second.evaluate(()=>({runner:document.querySelector("#runner")?.textContent??"",status:document.querySelector("#status")?.textContent??"",saveButtons:[...document.querySelectorAll("#runner button")].map(button=>({text:button.textContent,disabled:button.disabled}))}));throw new Error("Typed workout did not advance after set "+(set+1)+": "+JSON.stringify(diagnostic)+"; "+String(error));}}
  }
- await second.waitForFunction(()=>document.querySelector("#runner")?.textContent?.includes("Acceleration"),{timeout:10000});
+ await second.waitForFunction(()=>document.querySelector("#runner progress")?.value===3 && document.querySelector("#runner")?.innerText.includes("Work item 4 of 4"),{timeout:10000});
  const sprintRunner=await second.locator("#runner").textContent();
  assert.match(sprintRunner,/Acceleration/);
  assert.match(sprintRunner,/20\s*m/i);
@@ -658,6 +664,15 @@ try{
   await builder.locator("#manual-workout-type").selectOption("strength");
   const movement=builder.locator(".manual-movement").first();
   await movement.locator("input").nth(0).fill("Goblet squat");
+  assert.equal(await movement.locator(".exercise-reference").count(),0);
+  await movement.locator(".manual-library-option").filter({hasText:"Goblet Squat"}).first().click({timeout:5000});
+  const guide=movement.locator(".exercise-reference");
+  await guide.click({timeout:5000});
+  const sheet=builder.getByRole("dialog",{name:"Goblet Squat exercise guide"});
+  await sheet.getByText("How to do it").click({timeout:5000});
+  assert.match(await sheet.innerText(),/Dumbbell held at chest/);
+  await builder.keyboard.press("Escape");
+  assert(await guide.evaluate(el=>document.activeElement===el));
   await movement.locator("input").nth(1).fill("2");
   await movement.locator("input").nth(2).fill("8");
   await movement.locator("input").nth(4).fill("60");
@@ -669,10 +684,15 @@ try{
   assert.equal(manualPrograms.length,1);
   assert.equal(manualPrograms[0].sessions.length,1,"manual builder must create exactly one workout session");
   assert.equal(manualPrograms[0].sessions[0].movements.length,1);
-  assert.equal(manualPrograms[0].sessions[0].movements[0].name,"Goblet squat");
+  assert.equal(manualPrograms[0].sessions[0].movements[0].name,"Goblet Squat");
   await builder.locator("#library button").filter({hasText:"Start session"}).click();
   await builder.locator("#runner").waitFor({state:"visible"});
   await builder.locator("#actual-reps").fill("8");
+  await builder.locator("#runner .exercise-options summary").click();
+  await builder.locator("#runner .exercise-options .exercise-reference").click({timeout:4000});
+  await sheet.getByText("Coaching cues").waitFor({timeout:4000});
+  await sheet.getByText("Close guide").click();
+  assert.equal(await builder.locator("#actual-reps").inputValue(),"8");
   await builder.locator("#runner button").filter({hasText:"Save set"}).click();
   await builder.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Set saved to this device"),{timeout:10000});
   console.log("PASS Personal one-workout builder: one session saved to shared Personal library and started in shared runner");

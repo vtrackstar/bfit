@@ -206,7 +206,7 @@ try{
  await page.locator("#library").getByText("Personal Strength Plan").waitFor();
  await page.locator("#library .movement > h3").filter({hasText:"Monday AM"}).waitFor();
  await page.locator("#library button").filter({hasText:"Start session"}).first().click();
- await page.locator('#runner progress[aria-label="Workout sets recorded or skipped"]').waitFor();
+ await page.locator('#runner progress[aria-label="Workout sets completed"]').waitFor();
  assert.equal(await page.locator("#runner progress").getAttribute("max"),"5");
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"0");
  await page.locator("#runner").getByText("Movement 1 of 2").waitFor();
@@ -231,7 +231,7 @@ try{
  const savedSetButton=page.locator("#runner button").filter({hasText:"Save set"});
  await savedSetButton.waitFor();
  assert.equal(await savedSetButton.isEnabled(),true,"Set entry control should be available again after verified save.");
- await page.waitForFunction(()=>document.querySelector("#runner")?.innerText.includes("1 of 5 sets recorded or skipped"));
+ await page.waitForFunction(()=>document.querySelector("#runner")?.innerText.includes("1 of 5 sets completed"));
  await page.locator("#start-rest-timer").getByText("Restart rest timer").waitFor();
  assert.match(await page.locator("#rest-countdown").textContent(),/^1:([0-2][0-9]|30)$/);
  await page.locator("#skip-rest-timer").click();
@@ -241,7 +241,7 @@ try{
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","Skipping rest should return focus to the next set entry field.");
  assert.equal(await page.locator("#runner progress").getAttribute("value"),"1");
  assert.equal(await page.evaluate(()=>document.activeElement?.id),"actual-reps","After clicking Save set, focus should move to the next reps field.");
- await page.locator("#runner").getByText("1 of 5 sets recorded or skipped").waitFor();
+ await page.locator("#runner").getByText("1 of 5 sets completed").waitFor();
 
  stage("reload and resume the saved session");
  const activeReadback=await page.evaluate(async()=>{
@@ -311,6 +311,8 @@ try{
  await page.locator("#skip-reason").fill("Stopped before the remaining work");
  await page.locator("#runner button").filter({hasText:"Skip this set"}).click();
  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Set saved to this device"));
+ await page.locator("#runner .live-workout-overview").getByText("0 completed · 1 skipped · 4 remaining").waitFor({state:"attached"});
+ assert.equal(await page.locator("#runner progress").getAttribute("value"),"0","A skip must not raise the completed set count");
  const endEarly=page.locator("#runner .end-session-confirmation");
  assert.equal(await endEarly.locator("button").isVisible(),false,"Ending early must remain hidden until its explicit confirmation disclosure is opened.");
  await endEarly.locator("summary").click();

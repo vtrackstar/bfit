@@ -252,3 +252,7 @@ GitHub Actions deployment success confirms a successful deployment of repository
 - Add hub cards, guide navigation, metadata and sitemap entries. Preserve saved workout storage and existing exercise anchors.
 - Expand the central library from 226 to 231 written-reviewed definitions; all 18 mobility workout movements map to stable IDs. Two older unpublished records excluded; no newly verified demos.
 - Development functional and full-site smoke checks passed (runs 46037928368 and 46037928360). Physical-device, independent reader and actual footage review remain open. Verify the deployed Pages revision and public catalog after release.
+
+## Unreleased Personal Free candidate (#264)
+
+Workout overview, separate skip counts, upcoming targets and contextual exercise guides. Recovery qualification now checks download readiness before requesting a compatible update.

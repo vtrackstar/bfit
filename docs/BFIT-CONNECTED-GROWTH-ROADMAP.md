@@ -33,3 +33,7 @@ Close physical-device and usability acceptance of the deployed guest beta; recon
 
 ## December 22 — approved balanced pricing and Personal release boundary
 Owner approved balanced target prices for the existing 36 offerings on Dec 22. Commercial cutover remains separate. Plus target $4.99 per 30 days and customer-value boundaries are owner-directed planning, not activation. See [product value and assessment roadmap](BFIT-PRODUCT-VALUE-AND-ASSESSMENT-ROADMAP.md). See [decision and cutover gates](BFIT-BALANCED-PRICE-CUTOVER.md).
+
+### Personal Free development · December 22 ET
+
+[Active workout checkpoint](../technical/workout-import/PERSONAL-ACTIVE-WORKOUT-REFINEMENT.md) tracks #264 after #269. Personal Free → Optional accounts → BFIT Plus → Coach → Team. Ordinary logging, basic progress, local backups, exports and history remain free. No later phase enabled.

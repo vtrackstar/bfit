@@ -1,0 +1,37 @@
+name: BFIT Personal retained private package review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bfit-personal-retained-review.yml'
+      - 'technical/post-release/verify-personal-retained-review.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Authenticate and inspect retained private review ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745 > evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745/jobs > evidence/jobs.json
+          for id in 17636037339 17636281818 17636127456; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" > "evidence/$id.json"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id/zip" > "evidence/$id.zip"
+          done
+          python -I technical/post-release/verify-personal-retained-review.py evidence
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: personal-retained-private-review-receipt
+          path: evidence/retained-review.json
+          if-no-files-found: error
+          retention-days: 14

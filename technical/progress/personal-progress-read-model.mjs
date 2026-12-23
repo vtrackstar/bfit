@@ -11,21 +11,29 @@ export function exerciseIndex(catalog){
  if(catalog===null)return null;
  if(!catalog||!Array.isArray(catalog.entries)||catalog.entries.length!==264)throw Error("Catalog revision unavailable");
  const index=new Map(),ids=new Set();
+ index.byId=new Map();
  for(const e of catalog.entries){
   if(!/^BFIT-\d{5}$/.test(e.id)||ids.has(e.id)||!key(e.name)||!Array.isArray(e.aliases)||!Array.isArray(e.muscles_primary)||!Array.isArray(e.muscles_secondary)||typeof e.domain!=="string")throw Error("Invalid exercise metadata");
-  ids.add(e.id);
+  ids.add(e.id);index.byId.set(e.id,e);
   for(const n of new Set([e.name,...e.aliases].map(key).filter(Boolean))){
    const entries=index.get(n)??[];entries.push(e);index.set(n,entries);
   }
  }
  return index;
 }
-export function classifyExercise(index,name,{changed=false}={}){
+export function classifyExercise(index,name,{changed=false,selection=null}={}){
  if(changed)return {status:"changed-identity"};
  if(!index)return {status:"catalog-unavailable"};
- const hits=index.get(key(name))??[];
- if(hits.length!==1)return {status:hits.length?"ambiguous":"unmatched"};
- const e=hits[0];
+ let e;
+ if(selection!==null){
+  if(!selection||typeof selection.name!=="string"||key(selection.name)!==key(name)||!/^BFIT-\d{5}$/.test(selection.id??""))return {status:"changed-identity"};
+  e=index.byId?.get(selection.id);
+  if(!e||![e.name,...e.aliases].some(n=>key(n)===key(selection.name)))return {status:"changed-identity"};
+ }else{
+  const hits=index.get(key(name))??[];
+  if(hits.length!==1)return {status:hits.length?"ambiguous":"unmatched"};
+  e=hits[0];
+ }
  if(e.id==="BFIT-00265"||/^withheld\b/i.test(e.readiness??""))return {status:"withheld"};
  return {status:"matched",id:e.id,name:e.name,domain:e.domain,primary:[...new Set(e.muscles_primary)],secondary:[...new Set(e.muscles_secondary)].filter(m=>!e.muscles_primary.includes(m))};
 }
@@ -75,7 +83,8 @@ function personalRows(observed,index,start,end){
    // A later substitution can change the movement's label: never assign those
    // older sets to the replacement muscle groups.
    const changed=!!(m.substitution||m.sourceDetails?.additionalFields?.bfitSubstitution);
-   const match=classifyExercise(index,m.name,{changed});
+   const selection=p.source?.kind==="manual"?m.sourceDetails?.additionalFields?.bfitLibrarySelection??null:null;
+   const match=classifyExercise(index,m.name,{changed,selection});
    result.coverage[match.status]=(result.coverage[match.status]??0)+1;
    addMuscles(match);
    // Unlinked names stay separated by source program/session/movement.
@@ -104,7 +113,8 @@ function personalRows(observed,index,start,end){
    // Do not count a typed result in a mixed legacy/typed attempt (possible duplicate).
    // Only measured resistance repetition sets count, never sprint contacts/holds.
    const recorded=e.context?.movementName,sub=e.context?.substitution;
-   const match=typeof recorded==="string"&&recorded.trim()&&(!sub||key(sub.selectedExercise)===key(recorded))?classifyExercise(index,recorded):{status:"changed-identity"};
+   const selection=p.source?.kind==="manual"&&!sub?plan?.sourceDetails?.additionalFields?.bfitLibrarySelection??null:null;
+   const match=typeof recorded==="string"&&recorded.trim()&&(!sub||key(sub.selectedExercise)===key(recorded))?classifyExercise(index,recorded,{selection}):{status:"changed-identity"};
    const reference=match.status==="matched"?match.id:null;
    if(!a.entries.length&&e.context?.kind==="strength"&&e.measure==="reps"&&values.some(v=>v.label==="reps"&&Number.isInteger(v.value)&&v.value>0)){
     result.typedStrengthSets++;

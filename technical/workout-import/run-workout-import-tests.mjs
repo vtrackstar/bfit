@@ -22,7 +22,22 @@ import { ampmWorkoutPlanTests } from "./interpret-ampm-workout-plan-xlsx.mjs";
 import { legacyMergedGridTests } from "./interpret-legacy-merged-training-grid.test.mjs";
 import { xlsxAssemblyRegressionTests } from "./assemble-xlsx-review-draft.test.mjs";
 
+import { manualLibraryPickerTests } from "./manual-library-picker.test.mjs";
+
+import { runningSessionPlannerTests } from "./running-session-planner.test.mjs";
+
+import {manualGroupingCandidateTests} from "./manual-grouping-candidate.test.mjs";
+
+import {manualSetCustomizationTests} from "./manual-set-customization-candidate.test.mjs";
+
+import {personalIntervalTimerTests} from "./personal-interval-timer.test.mjs";
+
 const suites = [
+  ["Local interval timer clock and transitions",personalIntervalTimerTests],
+  ["Individual manual set prescriptions",manualSetCustomizationTests],
+  ["Manual grouping and exact alternating execution",manualGroupingCandidateTests],
+  ["Running timeline and bounded randomized fartlek",runningSessionPlannerTests],
+  ["Manual exercise library selection",manualLibraryPickerTests],
   ["Delimited CSV/TSV", () => delimitedTests(previewImport)],
   ["Session assembly", draftTests],
   ["Program contract", programContractTests],
