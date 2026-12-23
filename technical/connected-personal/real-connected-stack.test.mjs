@@ -1,6 +1,7 @@
 // Disposable real Auth + actual restricted state and control connections.
 // No synthetic BFIT account, no browser-facing route, no live driver or secrets.
 import assert from "node:assert/strict";
+import {qualifyMixedInitialWriter} from "./real-mixed-initial-writer.test.mjs";
 import {qualifyInitialHistoryInventory} from "./real-initial-history-inventory.test.mjs";
 import {qualifyConsentTransaction} from "./real-consent-transaction.test.mjs";
 import {execFileSync} from "node:child_process";
@@ -56,6 +57,8 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const claims=Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,proof.claims[k]])));
  const own=await inspectSession({subject,sessionId:claims.session_id},claims);assert.equal(own?.accountId,account);
  await qualifyInitialHistoryInventory({issuer,trialApprovalDigest:digest,claims,account,otherSubject,sql});
+ execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/mixed-initial-writer.fixture.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ await qualifyMixedInitialWriter({issuer,trialApprovalDigest:digest,claims,account,input,ref,browserFence,confirmations,sql});
  assert.equal(await inspectSession({subject:otherSubject,sessionId:claims.session_id},Object.freeze({...claims,sub:otherSubject})),null);
  pass("actual control lane rejects mismatched Auth subject");
  const wrongDigest=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest:"b".repeat(64),connectLane:connectRealFixtureLane});

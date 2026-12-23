@@ -14,7 +14,9 @@ export function connectFixtureState(lane){
  return connect("bfit_customer_state_login","bfit_connected_identity_fixture","disposable_state_fixture_only");
 }
 export function connectRealFixtureLane(lane){
- if(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE!=="1"||!["control","state","history"].includes(lane))throw Error("real fixture only");
+ if(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE!=="1"||!["control","state","history","writer","receipt"].includes(lane))throw Error("real fixture only");
+ if(lane==="writer")return connect("bfit_customer_native_write_login","postgres","disposable_writer_fixture_only");
+ if(lane==="receipt")return connect("bfit_customer_receipt_login","postgres","disposable_receipt_fixture_only");
  if(lane==="history")return connect("bfit_customer_history_login","postgres","disposable_history_fixture_only");
  return connect(lane==="control"?"bfit_customer_control_login":"bfit_customer_state_login","postgres",lane==="control"?"disposable_control_fixture_only":"disposable_state_fixture_only");
 }
