@@ -27,7 +27,7 @@ function packageAt(root,seal){
 const parent=packageAt(parentArg,parentSeal),candidate=packageAt(candidateArg,receipt.candidateSeal);
 assert.notEqual(parent.cohort.id,candidate.cohort.id);assert.equal(candidate.cohort.id,receipt.cohort);
 for(const e of parent.cohort.entries)assert(candidate.cohort.entries.some(n=>n.path===e.path),"Preserve prior cached paths");
-let selected=parent,disconnected=false,failPath=null;
+let selected=parent,disconnected=false,failPath=null,injectedFailures=0;
 const prefix="/bfit/app/",testPage="__cache_rehearsal__.html",controlledPage="guides/mobility/example-week.html",checks=[];
 assert(parent.cohort.entries.some(e=>e.path===controlledPage)&&candidate.cohort.entries.some(e=>e.path===controlledPage));
 const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",webmanifest:"application/manifest+json"};
@@ -37,7 +37,7 @@ const server=createServer((req,res)=>{
  if(pathname==="/__transition_control__.html"){res.writeHead(200,{"Content-Type":"text/html","Cache-Control":"no-store"});res.end("<!doctype html><title>Outside worker scope</title>");return;}
  if(!pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=pathname.slice(prefix.length);
- if(path===failPath){res.writeHead(503);res.end();return;}
+ if(path===failPath){injectedFailures++;res.writeHead(503);res.end();return;}
  let bytes=path===testPage?Buffer.from("<!doctype html><title>Isolated cache rehearsal</title>"):path==="install-worker.js"?selected.worker:selected.files.get(path);
  if(!bytes){res.writeHead(404);res.end();return;}
  if(path==="install/download.mjs"){
@@ -78,7 +78,11 @@ try{
  check("prior cohort installed and serving exact bytes");
  selected=candidate;failPath="app/index.html";
  await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");await r.update().catch(()=>{});});
- await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return !r.installing&&!r.waiting;},null,{timeout:60000});
+ // A registration update can resolve before the asynchronous install
+ // failure and partial-cache cleanup are observable. Require both the real
+ // injected fetch failure and settled worker/cache state, never a blind delay.
+ await page.waitForFunction(async cacheName=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r?.active?.state==="activated"&&!r.installing&&!r.waiting&&!await caches.has(cacheName);},name(candidate),{timeout:60000});
+ assert(injectedFailures>0,"The candidate install must actually encounter the injected failed resource");
  assert(!(await cachesFor(page)).includes(name(candidate)));assert.equal(await bodyHash(page,"app/index.html"),hash(parent.files.get("app/index.html")));
  check("failed successor leaves prior active cache intact");
  failPath=null;
@@ -86,7 +90,7 @@ try{
  await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r.waiting?.state==="installed";},null,{timeout:60000});
  assert((await cachesFor(page)).includes(name(candidate)));assert.equal(await bodyHash(page,"app/index.html"),hash(parent.files.get("app/index.html")));
  check("successor waits for existing controlled window to close");
- await page.close();const next=await context.newPage();await next.goto(origin+"/__transition_control__.html");await waitActive(next);await go(next);await waitControl(next);
+ await page.close();const next=await context.newPage();await next.goto(origin+"/__transition_control__.html");await waitActive(next);await go(next,"install/download.html");await waitControl(next);
  assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));
  for(const n of [name(parent),name(candidate)])assert((await cachesFor(next)).includes(n));
  disconnected=true;assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));disconnected=false;
@@ -95,7 +99,7 @@ try{
  await next.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");await r.update();});
  await next.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r.waiting?.state==="installed";},null,{timeout:60000});
  assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));
- await next.close();const rollback=await context.newPage();await rollback.goto(origin+"/__transition_control__.html");await waitActive(rollback);await go(rollback);await waitControl(rollback);
+ await next.close();const rollback=await context.newPage();await rollback.goto(origin+"/__transition_control__.html");await waitActive(rollback);await go(rollback,"install/download.html");await waitControl(rollback);
  assert.equal(await bodyHash(rollback,"app/index.html"),hash(parent.files.get("app/index.html")));
  const sentinel=await rollback.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open("bfit-cache-rehearsal-only",1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const d=r.result,q=d.transaction("sentinel").objectStore("sentinel").get("record");q.onsuccess=()=>{d.close();resolve(q.result);};q.onerror=()=>reject(q.error);};}));
  assert.equal(sentinel,"retain-me");
