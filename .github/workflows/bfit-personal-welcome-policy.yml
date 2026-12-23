@@ -17,3 +17,4 @@ jobs:
         with:
           node-version: '22'
       - run: node technical/personal-experience/welcome-policy.test.mjs
+      - run: node technical/personal-experience/welcome-activity.test.mjs
