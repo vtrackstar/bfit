@@ -28,7 +28,8 @@ const parent=packageAt(parentArg,parentSeal),candidate=packageAt(candidateArg,re
 assert.notEqual(parent.cohort.id,candidate.cohort.id);assert.equal(candidate.cohort.id,receipt.cohort);
 for(const e of parent.cohort.entries)assert(candidate.cohort.entries.some(n=>n.path===e.path),"Preserve prior cached paths");
 let selected=parent,disconnected=false,failPath=null;
-const prefix="/bfit/app/",testPage="__cache_rehearsal__.html",checks=[];
+const prefix="/bfit/app/",testPage="__cache_rehearsal__.html",controlledPage="guides/mobility/example-week.html",checks=[];
+assert(parent.cohort.entries.some(e=>e.path===controlledPage)&&candidate.cohort.entries.some(e=>e.path===controlledPage));
 const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",webmanifest:"application/manifest+json"};
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
@@ -48,15 +49,15 @@ try{
  const context=await browser.newContext();
  const page=await context.newPage();page.setDefaultTimeout(60000);
  const check=label=>{checks.push(label);console.log("CACHE_TRANSITION_PASS "+label);};
- const go=async p=>{const r=await p.goto(base+testPage);assert.equal(r.status(),200);};
+ const go=async(p,path=controlledPage)=>{const r=await p.goto(base+path,{waitUntil:"domcontentloaded"});assert.equal(r.status(),200);};
  const cachesFor=p=>p.evaluate(()=>caches.keys());
  const name=p=>"bfit-mobile-training-v1-"+p.cohort.id;
  async function waitActive(p){await p.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r?.active?.state==="activated"&&!r.installing&&!r.waiting;},null,{timeout:60000});}
  async function bodyHash(p,path){return p.evaluate(async path=>{const r=await fetch(path);if(!r.ok)throw Error("Fetch failed "+r.status);const b=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");},base+path);}
  async function waitControl(p){await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:60000});}
- await go(page);
+ await go(page,testPage);
  await page.evaluate(()=>navigator.serviceWorker.register("/bfit/app/install-worker.js",{scope:"/bfit/app/",updateViaCache:"none"}).then(()=>undefined));
- await waitActive(page);await go(page);await waitControl(page);
+ await waitActive(page);await page.goto(origin+"/__transition_control__.html");await go(page);await waitControl(page);
  assert((await cachesFor(page)).includes(name(parent)));assert.equal(await bodyHash(page,"app/index.html"),hash(parent.files.get("app/index.html")));
  // Sentinel in an isolated test-only database proves lifecycle does not
  // clear IndexedDB. Real authority record persistence is tested separately.
