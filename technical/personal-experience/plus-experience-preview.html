@@ -16,6 +16,8 @@ import {projectMembership,PLUS_OFFER} from "./plus-membership.mjs";
 import {reviewPersonalPeriods} from "./plus-period-review.mjs";
 import {buildOpaqueActivityPreview} from "./plus-opaque-preview.mjs";
 import {createReportDelivery} from "./plus-report-delivery.mjs";
+import {buildComprehensiveReport} from "./plus-comprehensive-report.mjs";
+import {demoPerformanceSource} from "./plus-comprehensive-demo.mjs";
 import {mountPlusReportControls,downloadLocalReport} from "./plus-report-controls.mjs";
 const $=id=>document.getElementById(id);let tab="progress",epoch=0,reportCleanup=()=>{};
 const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
@@ -36,8 +38,21 @@ function render(){
    panel.append(metrics,node("p","Previous equal-length period: "+r.prior.recordedCompleted,"quiet-compare"),node("p","With skipped work: "+r.current.completedWithSkips,"muted"),node("p",r.limitations[0],"muted"));
    root.append(panel);
    const mountedEpoch=epoch,eligible=()=>epoch===mountedEpoch&&tab==="progress"&&["active-plus","active-coaching"].includes($("scenario").value);
-   const delivery=createReportDelivery({enabled:true,now:()=>5,readEpoch:()=>epoch,readAuthorizedGrant:async()=>eligible()?{status:"authorized",feature:"personal-reports",ownerId:"example",sessionBinding:"fixture",entitlementRevision:1,formats:["pdf","xlsx"],checkedAtMs:1,validUntilMs:100}:null,readOwnedRecords:async()=>eligible()?{ownerId:"example",sessionBinding:"fixture",records:readback}:null});
-   reportCleanup=mountPlusReportControls({document,host:root,delivery,period:{startDay:"2026-12-01",endDay:"2027-01-01"},readEpoch:()=>epoch,eligible,download:result=>downloadLocalReport(document,result)});
+   const {observed,catalog,derive}=demoPerformanceSource(readback),endDay="2026-12-31";
+   const advanced=buildComprehensiveReport({observed,catalog,endDay,derive});
+   if(advanced.status==="ready"){
+    const summary=node("section","","review");summary.append(node("p","Your performance review · fictional records","eyebrow"),node("h2","Beyond workout counts"));
+    const grid=node("div","","metric-grid");
+    for(const [label,value] of advanced.highlights){const metric=node("div","","metric");metric.append(node("strong",String(value)),node("span",label));grid.append(metric);}
+    summary.append(grid);
+    const strength=advanced.tables.find(t=>t.name==="Strength comparison").rows[0];
+    if(strength)summary.append(node("p",strength[0]+" · "+strength[1]+" reps","eyebrow"),node("p","Comparable recorded loads: "+strength[6]+" → "+strength[5]+" "+strength[2],"quiet-compare"));
+    const nutrition=advanced.tables.find(t=>t.name==="Nutrition overview").rows.find(row=>row[0]==="Days with food logged");
+    if(nutrition)summary.append(node("p","Food logged on "+nutrition[1]+" days; "+nutrition[2]+" in the previous period.","quiet-compare"));
+    const coverage=node("details","","review-control");coverage.append(node("summary","Included report sections and coverage"));for(const t of advanced.tables)coverage.append(node("p",t.name+" · "+(t.rows.length?t.rows.length+" included rows":t.empty),"muted"));summary.append(coverage);root.append(summary);
+   }
+   const delivery=createReportDelivery({enabled:true,now:()=>5,readEpoch:()=>epoch,readAuthorizedGrant:async()=>eligible()?{status:"authorized",feature:"personal-reports",ownerId:"example",sessionBinding:"fixture",entitlementRevision:1,formats:["pdf","xlsx"],checkedAtMs:1,validUntilMs:100}:null,readOwnedRecords:async()=>eligible()?{ownerId:"example",sessionBinding:"fixture",records:readback}:null,readPerformanceSource:async()=>eligible()?{ownerId:"example",sessionBinding:"fixture",observed,catalog}:null,deriveProgress:derive});
+   reportCleanup=mountPlusReportControls({document,host:root,delivery,scope:"comprehensive",endDay,readEpoch:()=>epoch,eligible,download:result=>downloadLocalReport(document,result)});
   }else{
    root.append(node("p",m.state==="guest"?"Your records stay on this device.":"Basic progress remains available.","muted"));
    if(["guest","free","expired"].includes(m.state)){
