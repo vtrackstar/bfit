@@ -118,8 +118,9 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  assert.equal(now.revision,old.revision+1);assert.equal(JSON.parse(newRows.get("bfit-personal-session-history-v1")).attempts.length,2);
  for(const [k,v] of oldRows)if(k!=="bfit-personal-session-history-v1"&&k!=="bfit-personal-programs-v1")assert.equal(newRows.get(k),v);
  assert(newRows.has("bfit-fixture-receipt:44444444-4444-4444-8444-444444444444"));pass("actual authority commits additive workout and receipt atomically with all sidecars preserved");
+ const appliedBytes=await page.evaluate(()=>snapshot());
  assert.equal((await page.evaluate(()=>applyBox.prepare())).status,"local-already-applied");assert.equal((await page.evaluate(d=>applyBox.apply({reviewDigest:d,explicit:true}),fresh.reviewDigest)).status,"review-required");
- assert.equal(await page.evaluate(()=>snapshot()),JSON.stringify(JSON.parse(await page.evaluate(()=>snapshot()))));assert.equal((await page.evaluate(()=>pending.receipt)).status,"receipt-verified");pass("duplicate local apply held and pending receipt retained");
+ assert.equal(await page.evaluate(()=>snapshot()),appliedBytes);assert.equal((await page.evaluate(()=>pending.receipt)).status,"receipt-verified");pass("duplicate local apply held and pending receipt retained");
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}
