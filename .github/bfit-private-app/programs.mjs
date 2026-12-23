@@ -1130,6 +1130,56 @@ function formatPreviousEngineActual(actual){
     key+": "+formatEngineQuantity(value)).join(" · ");
   return formatEngineQuantity(actual);
 }
+// Read-only view of the active run; never advances or writes a training record.
+let liveOverviewOpen=false;
+function renderLiveOverview({rows,completed,skipped,total,unit,next=[]}){
+  const details=el("details","","live-workout-overview");
+  details.open=liveOverviewOpen;
+  details.append(el("summary","Workout overview · "+completed+"/"+total+" "+unit+" completed"));
+  details.addEventListener("toggle",()=>{liveOverviewOpen=details.open;});
+  details.append(el("p",completed+" completed · "+skipped+" skipped · "+Math.max(0,total-completed-skipped)+" remaining","muted"));
+  const list=el("ol","","live-overview-list");
+  for(const row of rows){
+    const li=el("li");li.append(el("strong",row.name));
+    const state=row.active?"Current":row.completed===row.total?"Completed":row.completed+row.skipped===row.total?"Finished with skips":row.completed||row.skipped?"In progress":"Upcoming";
+    li.append(el("p",state+" · "+row.completed+"/"+row.total+" completed"+(row.skipped?" · "+row.skipped+" skipped":""),"muted"));
+    if(row.target)li.append(el("p",row.target,"muted"));
+    if(row.original)li.append(el("p","Planned: "+row.original,"muted"));
+    list.append(li);
+  }
+  details.append(list);
+  if(next.length){
+    details.append(el("h4","Quick Prep — upcoming work"));
+    const upcoming=el("ol");
+    for(const item of next)upcoming.append(el("li",item));
+    details.append(upcoming);
+  }
+  return details;
+}
+function typedLiveOverview(queue,state){
+  const rows=new Map(),next=[];
+  let completed=0,skipped=0;
+  // The execution contract appends one entry per queue item in exact order.
+  queue.items.forEach((item,index)=>{
+    const entry=state.entries[index],name=entry?.movementName??item.movementName;
+    const key=JSON.stringify([item.movementIndex,item.circuitStationIndex??null,name]);
+    if(!rows.has(key))rows.set(key,{name,total:0,completed:0,skipped:0,active:false,original:entry?.substitution?.originalExercise??item.substitution?.originalExercise??null});
+    const row=rows.get(key);row.total++;
+    if(entry){if(entry.status==="skipped"){row.skipped++;skipped++;}else{row.completed++;completed++;}}
+    if(state.status==="active"&&index===state.activeIndex)row.active=true;
+    if(state.status==="active"&&index>state.activeIndex&&next.length<3)next.push(item.movementName+" · "+formatEngineTarget(item)+(item.prescribedLoad?" · "+formatEngineQuantity(item.prescribedLoad):"")+(item.circuitRound!=null?" · Round "+item.circuitRound:""));
+  });
+  return {rows:[...rows.values()],completed,skipped,total:queue.items.length,unit:"work items",next};
+}
+function nativeLiveOverview(plan,state){
+  const rows=plan.movements.map((movement,index)=>{
+    const entries=state.entries.filter(entry=>entry.movementIndex===index),skips=state.skipped.filter(entry=>entry.movementIndex===index);
+    const target=movement.target;
+    return {name:movement.name,total:target.sets.max,completed:entries.length,skipped:skips.length,active:state.status==="active"&&index===state.activeMovementIndex,target:range(target.reps)+" reps",original:movement.sourceMovement?.sourceDetails?.additionalFields?.bfitSubstitution?.originalExercise??null};
+  });
+  const next=state.status==="active"?plan.movements.slice(state.activeMovementIndex+1,state.activeMovementIndex+4).map(m=>m.name+" · "+range(m.target.sets)+" sets × "+range(m.target.reps)+" reps"):[];
+  return {rows,completed:state.entries.length,skipped:state.skipped.length,total:rows.reduce((sum,row)=>sum+row.total,0),unit:"sets",next};
+}
 function renderEngineRunner(){
   const run=current.engineRun, state=run.state, queue=run.queue;
   const panel=el("section","","panel");
@@ -1137,11 +1187,11 @@ function renderEngineRunner(){
   panel.append(runnerHeading,el("p",current.session.sourceSessionLabel??("Session "+(current.session.order+1)),"muted"));
   const announcement=el("p",state.status==="active"?"Workout ready.":"Session completed and saved.","sr-only");
   announcement.id="runner-announcement";runnerAnnouncement=announcement;announcement.setAttribute("aria-live","polite");announcement.setAttribute("aria-atomic","true");panel.append(announcement);
-  const total=queue.items.length,done=state.entries.length;
+  const overview=typedLiveOverview(queue,state),total=overview.total,done=overview.completed;
   const progress=el("div","","session-progress");
-  progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items logged","muted"));
-  const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items logged");
-  progress.append(meter);panel.append(progress);
+  progress.append(el("strong","Workout progress"),el("span",done+" of "+total+" work items completed"+(overview.skipped?" · "+overview.skipped+" skipped":""),"muted"));
+  const meter=document.createElement("progress");meter.max=Math.max(1,total);meter.value=done;meter.setAttribute("aria-label","Workout work items completed");
+  progress.append(meter);panel.append(progress,renderLiveOverview(overview));
   if(state.status!=="active"){
     panel.append(el("p","Session "+state.status.replaceAll("-"," ")+". Typed results are saved in Personal history."));
     const list=el("ul");
@@ -1379,16 +1429,16 @@ function renderRunner(){
   const context=[current.session.sourceContext?.phase? "Phase "+current.session.sourceContext.phase:null,current.session.sourceContext?.week? "Week "+current.session.sourceContext.week:null,current.session.sourceContext?.day??current.session.sourceContext?.date??null].filter(Boolean).join(" · ");
   if(context)panel.append(el("p",context,"muted"));
   const totalSets=current.plan.movements.reduce((sum,item)=>sum+item.target.sets.max,0);
-  const loggedSets=current.state.entries.length+current.state.skipped.length;
+  const overview=nativeLiveOverview(current.plan,current.state),loggedSets=overview.completed;
   const progressWrap=el("div","","session-progress");
   const progressHeading=el("div","","session-progress-heading");
-  progressHeading.append(el("strong","Workout progress"),el("span",loggedSets+" of "+totalSets+" sets recorded or skipped","muted"));
-  const progress=document.createElement("progress");progress.max=Math.max(1,totalSets);progress.value=Math.min(loggedSets,totalSets);progress.setAttribute("aria-label","Workout sets recorded or skipped");
+  progressHeading.append(el("strong","Workout progress"),el("span",loggedSets+" of "+totalSets+" sets completed"+(overview.skipped?" · "+overview.skipped+" skipped":""),"muted"));
+  const progress=document.createElement("progress");progress.max=Math.max(1,totalSets);progress.value=Math.min(loggedSets,totalSets);progress.setAttribute("aria-label","Workout sets completed");
   progressWrap.append(progressHeading,progress);
   if(current.state.status==="active"){
     progressWrap.append(el("p","Movement "+Math.min(current.state.activeMovementIndex+1,current.plan.movements.length)+" of "+current.plan.movements.length,"muted"));
   }
-  panel.append(progressWrap);
+  panel.append(progressWrap,renderLiveOverview(overview));
   if(current.state.status!=="active"){
     panel.append(el("p",current.state.entries.length+" sets completed · "+current.state.skipped.length+" sets skipped.","muted"));
     const hasUnfinishedWork=current.state.skipped.length>0||(Array.isArray(current.state.remainingMovements)&&current.state.remainingMovements.length>0);

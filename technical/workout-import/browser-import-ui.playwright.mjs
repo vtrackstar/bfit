@@ -312,7 +312,7 @@ try{
  const firstRunner=await second.locator("#runner").textContent();
  assert.match(firstRunner,/Sprint Plan/);
  assert.match(firstRunner,/Squat/);
- assert.match(firstRunner,/0 of 4 work items logged/);
+ assert.match(firstRunner,/0 of 4 work items completed/);
  assert.match(firstRunner,/Work item 1 of 4/);
  // The strength row is intentionally first in the source file. Complete its
  // three prescribed sets to verify the later typed sprint is in the same
@@ -322,7 +322,7 @@ try{
   await second.locator("#runner button").filter({hasText:"Save result"}).click();
    if(set<2){try{await second.waitForFunction(index=>document.querySelector("#runner")?.textContent?.includes("Work item "+index+" of 4"),set+2,{timeout:10000});}catch(error){const diagnostic=await second.evaluate(()=>({runner:document.querySelector("#runner")?.textContent??"",status:document.querySelector("#status")?.textContent??"",saveButtons:[...document.querySelectorAll("#runner button")].map(button=>({text:button.textContent,disabled:button.disabled}))}));throw new Error("Typed workout did not advance after set "+(set+1)+": "+JSON.stringify(diagnostic)+"; "+String(error));}}
  }
- await second.waitForFunction(()=>document.querySelector("#runner")?.textContent?.includes("Acceleration"),{timeout:10000});
+ await second.waitForFunction(()=>document.querySelector("#runner progress")?.value===3 && document.querySelector("#runner")?.innerText.includes("Work item 4 of 4"),{timeout:10000});
  const sprintRunner=await second.locator("#runner").textContent();
  assert.match(sprintRunner,/Acceleration/);
  assert.match(sprintRunner,/20\s*m/i);

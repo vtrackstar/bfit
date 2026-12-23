@@ -295,6 +295,12 @@ try{
      await page.locator("#pause-rest-timer").click();
      assert.equal(await page.locator("#pause-rest-timer").innerText(),"Resume");
      const frozen=await page.locator("#rest-countdown").innerText();
+     const overview=page.locator("#runner .live-workout-overview");
+     await overview.locator("summary").click();
+     assert((await overview.innerText()).includes("1 completed · 0 skipped · 1 remaining"));
+     assert((await overview.innerText()).includes("Box squat"));
+     assert.equal(await page.locator("#rest-countdown").innerText(),frozen,"Opening the overview does not disturb the paused recovery timer");
+     await overview.locator("summary").click();
      await page.locator("#add-rest-timer").click();
      assert.notEqual(await page.locator("#rest-countdown").innerText(),frozen);
      await page.locator("#subtract-rest-timer").click();
