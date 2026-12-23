@@ -38,6 +38,7 @@ try{
    const runtimeErrors=[];
    page.on("pageerror",error=>runtimeErrors.push(error.message));
    page.on("console",message=>{if(message.type()==="error")runtimeErrors.push("console: "+message.text());});
+   page.on("response",response=>{if(response.status()>=400)console.log("BFIT_APP_UI_RESOURCE_STATUS "+JSON.stringify({path:new URL(response.url()).pathname,status:response.status()}));});
    await page.goto(origin+name,{waitUntil:"domcontentloaded"});
    if(name==="app/index.html"){
     try{

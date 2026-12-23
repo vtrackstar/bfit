@@ -24,6 +24,67 @@ export function manualLibrarySuggestions(entries,query){
     return {e,rank};
   }).filter(x=>Number.isFinite(x.rank)).sort((a,b)=>a.rank-b.rank||a.e.name.localeCompare(b.e.name)||a.e.id.localeCompare(b.e.id)).slice(0,6).map(x=>x.e);
 }
+// Name-only consumers exclude collisions in the complete catalog, not just the eligible subset.
+export function uniqueLibraryNames(entries,catalog){
+  const key=s=>String(s).normalize("NFC").trim().toLowerCase().replace(/\s+/g," ");
+  const ids=new Map();
+  for(const e of catalog.entries)for(const n of new Set([e.name,...e.aliases].map(key))){
+    const hits=ids.get(n)??new Set();hits.add(e.id);ids.set(n,hits);
+  }
+  return entries.filter(e=>ids.get(key(e.name))?.size===1);
+}
+let manualCatalogPromise=null;
+function loadManualCatalog(){
+  if(!manualCatalogPromise)manualCatalogPromise=fetch("../exercise-library/catalog.json",{credentials:"same-origin"}).then(response=>{
+    if(!response.ok)throw Error("Exercise library unavailable");return response.json();
+  }).then(catalog=>({catalog,entries:manualLibraryEntries(catalog)})).catch(error=>{manualCatalogPromise=null;throw error;});
+  return manualCatalogPromise;
+}
+export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear=()=>{},uniqueOnly=false,excludeName="",isEnabled=()=>true}={}){
+  let selection=null;
+  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
+  const button=(text,handler)=>{const n=el("button",text,"secondary");n.type="button";n.addEventListener("click",handler);return n;};
+  const suggestions=el("div","","manual-library-suggestions"),message=el("p","","field-help");
+  suggestions.hidden=true;
+  suggestions.setAttribute("role","group");suggestions.setAttribute("aria-label","Exercise library suggestions");
+  message.setAttribute("role","status");message.setAttribute("aria-live","polite");
+  input.setAttribute("autocomplete","off");
+  let request=0;
+  const dismiss=()=>{++request;suggestions.replaceChildren();suggestions.hidden=true;};
+  const refresh=async()=>{
+    const token=++request,query=input.value.trim();
+    suggestions.replaceChildren();suggestions.hidden=true;
+    if(!query||selection||input.disabled||!isEnabled()){message.textContent="";return;}
+    try{
+      const {catalog,entries}=await loadManualCatalog();
+      if(token!==request||!panel.isConnected||input.value.trim()!==query||input.disabled||!isEnabled())return;
+      const pool=uniqueOnly?uniqueLibraryNames(entries,catalog):entries;
+      const matches=manualLibrarySuggestions(pool.filter(e=>searchKey(e.name)!==searchKey(excludeName)),query);
+      message.textContent=matches.length?matches.length+" exercise library suggestions. Choose an exact exercise, or keep typing your own name.":"No matching sets-and-reps exercise. Keep your own name or use Import for timed or distance-based work.";
+      for(const e of matches){
+        const choice=button(e.name,()=>{
+          if(input.disabled||!isEnabled())return;
+          input.value=e.name;input.dispatchEvent(new Event("input",{bubbles:true}));selection={id:e.id,name:e.name};onSelect(selection);
+          dismiss();message.textContent=(uniqueOnly?"Library name selected: ":"Linked to the Exercise Library: ")+e.name+".";
+          input.focus();
+        },true);
+        choice.classList.add("manual-library-option");
+        choice.append(el("span",e.domain+" · "+e.equipment,"manual-library-detail"));
+        suggestions.append(choice);
+      }
+      suggestions.hidden=!matches.length;
+    }catch{
+      if(token!==request||!panel.isConnected)return;
+      message.textContent="Exercise library is unavailable. You can still enter your own exercise name.";
+    }
+  };
+  input.addEventListener("input",()=>{selection=null;onClear();void refresh();});
+  input.addEventListener("bfit-mapping-reset",()=>{selection=null;dismiss();message.textContent="";});
+  input.addEventListener("focus",()=>{if(!selection)void refresh();});
+  panel.addEventListener("keydown",event=>{if(event.key==="Escape"&&!suggestions.hidden){event.preventDefault();dismiss();input.focus();}});
+  panel.addEventListener("focusout",event=>{if(event.relatedTarget&&!panel.contains(event.relatedTarget))dismiss();});
+  return {suggestions,message};
+}
 const workoutTypes=new Set(["strength","running","speed-power","conditioning","mobility","mixed"]);
 const hold=reason=>({status:"HOLD",reason,candidate:null,authority:"none",executionMetricBySourceRow:{},saveAuthorized:false,executionAuthorized:false});
 

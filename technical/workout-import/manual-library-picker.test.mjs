@@ -1,5 +1,5 @@
 import {readFileSync} from "node:fs";
-import {createManualWorkoutProgramCandidate,manualLibraryEntries,manualLibrarySuggestions} from "./manual-workout-candidate.mjs";
+import {createManualWorkoutProgramCandidate,manualLibraryEntries,manualLibrarySuggestions,uniqueLibraryNames} from "./manual-workout-candidate.mjs";
 import {createPersonalProgramRecord,validatePersonalProgramRecord} from "./personal-records-candidate.mjs";
 export function manualLibraryPickerTests(){
  const catalog=JSON.parse(readFileSync(new URL("../../exercise-library/catalog.json",import.meta.url)));
@@ -15,6 +15,7 @@ export function manualLibraryPickerTests(){
  const checks=[
  ["same catalog, bounded results",entries.length>0&&entries.length<=264&&result.length<=6],
  ["alias and case-insensitive search",result.some(e=>e.id==="BFIT-00025")&&manualLibrarySuggestions(entries,"DB BENCH PRESS").some(e=>e.id==="BFIT-00026")],
+ ["name-only review excludes ambiguous canonical names",!uniqueLibraryNames(entries,catalog).some(e=>e.id==="BFIT-00152"||e.id==="BFIT-00126")&&uniqueLibraryNames(entries,catalog).some(e=>e.id==="BFIT-00025")],
  ["ambiguous alias shows distinct choices",wall.some(e=>e.id==="BFIT-00152")&&wall.some(e=>e.id==="BFIT-00002")],
  ["no blank, withheld, distance-only or invented result",manualLibrarySuggestions(entries," ").length===0&&!entries.some(e=>e.id==="BFIT-00265"||e.domain==="Speed & running")&&manualLibrarySuggestions(entries,"invented unmapped name").length===0],
  ["selection survives saved record and serialized engine plan",validatePersonalProgramRecord(restored)&&restored.sessions[0].movements[0].sourceDetails.additionalFields.bfitLibrarySelection.id===selected.id&&restored.source.enginePlan.sessions[0].movements[0].sourceDetails.additionalFields.bfitLibrarySelection.id===selected.id],

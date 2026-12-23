@@ -1,3 +1,4 @@
+import { attachExerciseLibraryPicker } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { readDelimitedWorkoutFile } from "../shared/workout-import/browser-file-intake.mjs";
 import { readBrowserXlsxFile } from "../shared/workout-import/browser-xlsx-reader.mjs";
 import { assembleBrowserXlsxReviewDraft } from "../shared/workout-import/browser-xlsx-review-bridge.mjs";
@@ -337,7 +338,8 @@ function renderTrainingPlanMappingReview(candidateResult){
         const mappingGroup=trainingPlanNativeMappingGroups.get(mappingKey)??[];
         mappingGroup.push({nameInput,metricSelect});
         trainingPlanNativeMappingGroups.set(mappingKey,mappingGroup);
-        nameInput.addEventListener("input",()=>{for(const control of mappingGroup)if(control.nameInput!==nameInput)control.nameInput.value=nameInput.value;});
+        nameInput.addEventListener("input",()=>{for(const control of mappingGroup)if(control.nameInput!==nameInput){control.nameInput.value=nameInput.value;control.nameInput.dispatchEvent(new Event("bfit-mapping-reset"));}});
+        const picker=attachExerciseLibraryPicker(card,nameInput,{uniqueOnly:true,isEnabled:()=>!trainingPlanMappingConfirmed});card.append(picker.message,picker.suggestions);
         metricSelect.addEventListener("change",()=>{for(const control of mappingGroup)if(control.metricSelect!==metricSelect)control.metricSelect.value=metricSelect.value;});
       }
       const parsed=row.prescriptionReview;
@@ -655,6 +657,7 @@ function renderDraft(draft){
       exerciseNameInputs.set(String(sourceRow),input);
       input.addEventListener("input",()=>{titleNode.textContent=input.value.trim()||"Movement name needed";invalidateReviewConfirmation("Exercise correction changed. Confirm the reviewed selection again.");});
       label.append(input);item.append(label);
+      if(movementCanUse(movement).length){const picker=attachExerciseLibraryPicker(item,input,{uniqueOnly:true});item.append(picker.message,picker.suggestions);}
     }
     if(requiresMetric){
       const select=element("select");select.required=true;select.dataset.sourceRow=String(sourceRow);

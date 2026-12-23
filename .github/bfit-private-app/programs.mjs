@@ -1,7 +1,7 @@
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
-import { createManualWorkoutProgramCandidate, manualLibraryEntries, manualLibrarySuggestions } from "../shared/workout-import/manual-workout-candidate.mjs";
+import { createManualWorkoutProgramCandidate, attachExerciseLibraryPicker } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -105,51 +105,8 @@ function manualField(labelText, value, type="text", min=null, step=null){
   label.append(input);return {label,input};
 }
 const manualSelections=new WeakMap();
-let manualCatalogPromise=null;
-function loadManualCatalog(){
-  if(!manualCatalogPromise)manualCatalogPromise=fetch("../exercise-library/catalog.json",{credentials:"same-origin"}).then(response=>{
-    if(!response.ok)throw Error("Exercise library unavailable");return response.json();
-  }).then(manualLibraryEntries).catch(error=>{manualCatalogPromise=null;throw error;});
-  return manualCatalogPromise;
-}
-function attachManualLibraryPicker(panel,input,index){
-  const suggestions=el("div","","manual-library-suggestions"),message=el("p","","field-help");
-  suggestions.hidden=true;suggestions.id="manual-library-options-"+index;
-  suggestions.setAttribute("role","group");suggestions.setAttribute("aria-label","Exercise library suggestions");
-  message.setAttribute("role","status");message.setAttribute("aria-live","polite");
-  input.setAttribute("autocomplete","off");
-  let request=0;
-  const dismiss=()=>{++request;suggestions.replaceChildren();suggestions.hidden=true;};
-  const refresh=async()=>{
-    const token=++request,query=input.value.trim();
-    suggestions.replaceChildren();suggestions.hidden=true;
-    if(!query||manualSelections.has(panel)){message.textContent="";return;}
-    try{
-      const entries=await loadManualCatalog();
-      if(token!==request||!panel.isConnected||input.value.trim()!==query)return;
-      const matches=manualLibrarySuggestions(entries,query);
-      message.textContent=matches.length?matches.length+" exercise library suggestions. Choose an exact exercise, or keep typing your own name.":"No matching sets-and-reps exercise. Keep your own name or use Import for timed or distance-based work.";
-      for(const e of matches){
-        const choice=button(e.name,()=>{
-          input.value=e.name;manualSelections.set(panel,{id:e.id,name:e.name});
-          dismiss();message.textContent="Linked to the Exercise Library: "+e.name+".";
-          input.focus();
-        },true);
-        choice.classList.add("manual-library-option");
-        choice.append(el("span",e.domain+" · "+e.equipment,"manual-library-detail"));
-        suggestions.append(choice);
-      }
-      suggestions.hidden=!matches.length;
-    }catch{
-      if(token!==request||!panel.isConnected)return;
-      message.textContent="Exercise library is unavailable. You can still enter your own exercise name.";
-    }
-  };
-  input.addEventListener("input",()=>{manualSelections.delete(panel);void refresh();});
-  input.addEventListener("focus",()=>{if(!manualSelections.has(panel))void refresh();});
-  panel.addEventListener("keydown",event=>{if(event.key==="Escape"&&!suggestions.hidden){event.preventDefault();dismiss();input.focus();}});
-  panel.addEventListener("focusout",event=>{if(event.relatedTarget&&!panel.contains(event.relatedTarget))dismiss();});
-  return {suggestions,message};
+function attachManualLibraryPicker(panel,input){
+  return attachExerciseLibraryPicker(panel,input,{onSelect:selection=>manualSelections.set(panel,selection),onClear:()=>manualSelections.delete(panel)});
 }
 function addManualMovement(){
   if(manualMovements.children.length>=30){
@@ -711,16 +668,7 @@ function renderExerciseChangeForm(panel,heading,movement){
   const nameLabel=el("label","Replacement exercise name");
   const name=document.createElement("input");
   name.id="replacement-exercise-name";name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
-  const alternatives=[...new Map(current.program.sessions.flatMap(session=>session.movements)
-    .map(item=>String(item.name??"").trim()).filter(value=>value&&value.toLowerCase()!==movement.name.toLowerCase())
-    .map(value=>[value.toLowerCase(),value])).values()].sort((a,b)=>a.localeCompare(b));
-  if(alternatives.length){
-    const suggestions=document.createElement("datalist");suggestions.id="bfit-exercise-suggestions";
-    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
-    name.setAttribute("list",suggestions.id);form.append(suggestions);
-    name.setAttribute("aria-describedby","bfit-exercise-suggestion-help");
-    form.append(el("p","Suggestions from other sessions in this workout. You can also type any exercise name.","muted"));
-  }
+  const picker=attachExerciseLibraryPicker(form,name,{uniqueOnly:true,excludeName:movement.name});
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
   const reason=document.createElement("input");
@@ -758,7 +706,7 @@ function renderExerciseChangeForm(panel,heading,movement){
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
   });
   const cancel=button("Cancel",()=>form.remove(),true);
-  form.append(nameLabel,reasonLabel,save,cancel);
+  form.append(nameLabel,picker.message,picker.suggestions,reasonLabel,save,cancel);
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
@@ -771,15 +719,7 @@ function renderEngineExerciseChangeForm(panel,heading,item){
   const nameLabel=el("label","Replacement exercise name");
   const name=document.createElement("input");
   name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
-  const alternatives=[...new Set(current.program.source?.enginePlan?.sessions?.flatMap(session=>session.movements??[])
-    .flatMap(movement=>[movement.name,...(movement.prescription?.stations??[]).map(station=>typeof station==="string"?station:station?.name)])
-    .map(value=>String(value??"").trim()).filter(value=>value&&value.toLowerCase()!==(item.originalMovementName??item.movementName).toLowerCase()))].sort((a,b)=>a.localeCompare(b));
-  if(alternatives.length){
-    const suggestions=document.createElement("datalist");suggestions.id="bfit-engine-exercise-suggestions";
-    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
-    name.setAttribute("list",suggestions.id);form.append(suggestions);
-    form.append(el("p","Suggestions from other exercises in this workout. You can also type a different name.","muted"));
-  }
+  const picker=item.measure==="reps"?attachExerciseLibraryPicker(form,name,{uniqueOnly:true,excludeName:item.movementName}):null;
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
   const reason=document.createElement("input");reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
@@ -802,7 +742,8 @@ function renderEngineExerciseChangeForm(panel,heading,item){
     finally{if(save.isConnected){save.disabled=false;save.textContent="Save exercise change";}}
   });
   const cancel=button("Cancel",()=>form.remove(),true);
-  form.append(nameLabel,reasonLabel,save,cancel);
+  form.append(nameLabel);if(picker)form.append(picker.message,picker.suggestions);
+  form.append(reasonLabel,save,cancel);
   heading.insertAdjacentElement("afterend",form);
   name.focus();
 }
