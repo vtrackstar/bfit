@@ -7,6 +7,7 @@ on:
       - '.github/workflows/bfit-connected-personal-identity.yml'
 permissions:
   contents: read
+  actions: read
 jobs:
   identity:
     runs-on: ubuntu-24.04
@@ -64,3 +65,33 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
           bash technical/connected-personal/run-real-auth-fixture.sh
+
+  guest-migration-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-current-guest-source-readback
+          repository: vtrackstar/bfit
+          run-id: 51123887474
+          github-token: ${{ github.token }}
+          path: historical-importer-source
+      - name: Verify historical dependency capture, exact head and pinned test runner
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          python3 technical/workout-import/capture-current-guest-source.py --historical-archive historical-importer-source/bfit-current-guest-source.zip
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Real IndexedDB local migration checkpoint, two tabs and profiles
+        run: |
+          node technical/connected-personal/browser-guest-migration.playwright.mjs
+          BFIT_MIGRATION_BROWSER=webkit node technical/connected-personal/browser-guest-migration.playwright.mjs
