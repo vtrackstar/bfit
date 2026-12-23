@@ -54,7 +54,15 @@ try{
  const name=p=>"bfit-mobile-training-v1-"+p.cohort.id;
  async function waitActive(p){await p.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r?.active?.state==="activated"&&!r.installing&&!r.waiting;},null,{timeout:60000});}
  async function bodyHash(p,path){return p.evaluate(async path=>{const r=await fetch(path);if(!r.ok)throw Error("Fetch failed "+r.status);const b=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");},base+path);}
- async function waitControl(p){await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:60000});}
+ async function waitControl(p){
+  // Match the already qualified offline test: a normal reload after the
+  // registration becomes active, rather than assuming a goto is controlled.
+  await p.reload({waitUntil:"domcontentloaded"});
+  try{await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});}catch(error){
+   console.log("CACHE_CONTROL_DIAGNOSTIC "+JSON.stringify(await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return {href:location.href,scope:r?.scope,active:r?.active?.state??null,script:r?.active?.scriptURL??null,controller:navigator.serviceWorker.controller?.scriptURL??null,cacheNames:await caches.keys()};})));
+   throw error;
+  }
+ }
  await go(page,testPage);
  await page.evaluate(()=>navigator.serviceWorker.register("/bfit/app/install-worker.js",{scope:"/bfit/app/",updateViaCache:"none"}).then(()=>undefined));
  await waitActive(page);await page.goto(origin+"/__transition_control__.html");await go(page);await waitControl(page);
