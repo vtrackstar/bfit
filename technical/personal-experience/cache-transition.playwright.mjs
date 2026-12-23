@@ -61,17 +61,25 @@ try{
  const name=p=>"bfit-mobile-training-v1-"+p.cohort.id;
  async function waitActive(p){await p.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r?.active?.state==="activated"&&!r.installing&&!r.waiting;},null,{timeout:60000});}
  async function bodyHash(p,path){return p.evaluate(async path=>{const r=await fetch(path);if(!r.ok)throw Error("Fetch failed "+r.status);const b=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");},base+path);}
- // Await the specific waiting worker's activation while the old client is
- // alive, then navigate only after that exact worker becomes active. A
- // registration can otherwise report an old activated worker in the gap.
+ // CDP exposes service-worker version IDs across documents. Keep an
+ // out-of-scope observer alive before the update, so a fresh navigation
+ // cannot race the registration's per-document waiting reference.
+ const observer=await context.newPage();await observer.goto(origin+"/__transition_control__.html");
+ const cdp=await context.newCDPSession(observer),versions=new Map();
+ cdp.on("ServiceWorker.workerVersionUpdated",e=>{for(const v of e.versions)versions.set(v.versionId,v);});
+ await cdp.send("ServiceWorker.enable");
+ const states=()=>[...versions.values()].filter(v=>v.scriptURL===base+"install-worker.js");
+ async function waitVersion(predicate,label){
+  const start=Date.now();
+  while(Date.now()-start<60000){const matches=states().filter(predicate);if(matches.length===1)return matches[0];await new Promise(r=>setTimeout(r,100));}
+  console.log("CACHE_VERSION_DIAGNOSTIC "+JSON.stringify({label,versions:states()}));
+  throw Error(label);
+ }
  async function activateWaiting(oldPage){
-  const observer=await context.newPage();await observer.goto(origin+"/__transition_control__.html");
-  await observer.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");const w=r.waiting;if(!w||w.state!=="installed")throw Error("Expected specific installed waiting worker");
-   window.__transitionWorker={registration:r,worker:w};
-  });
+  const waiting=await waitVersion(v=>v.status==="installed","Expected one installed waiting worker");
   await oldPage.close();
-  await observer.waitForFunction(()=>{const t=window.__transitionWorker;return t.worker.state==="activated"&&t.registration.active===t.worker&&!t.registration.installing&&!t.registration.waiting;},null,{timeout:60000});
-  return observer;
+  await waitVersion(v=>v.versionId===waiting.versionId&&v.status==="activated","Expected exact waiting version to activate");
+  const next=await context.newPage();return next;
  }
  async function requireExactResponse(p,expected,label){
   const value=await bodyHash(p,"app/index.html");
@@ -140,7 +148,7 @@ try{
  const sentinel=await rollback.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open("bfit-cache-rehearsal-only",1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const d=r.result,q=d.transaction("sentinel").objectStore("sentinel").get("record");q.onsuccess=()=>{d.close();resolve(q.result);};q.onerror=()=>reject(q.error);};}));
  assert.equal(sentinel,"retain-me");
  check("normal rollback serves parent bytes and preserves local sentinel");
- await context.close();
+ await cdp.detach();await context.close();
 }finally{await browser.close();await new Promise(r=>server.close(r));}
 mkdirSync("artifacts/experience-cache-transition",{recursive:true});
 writeFileSync("artifacts/experience-cache-transition/report.json",JSON.stringify({parentSeal,candidateSeal:receipt.candidateSeal,checks,releaseAdmission:false,deploy:false,limitation:"Loopback test-only origin, sentinel storage; real workout and nutrition records covered separately."},null,2));
