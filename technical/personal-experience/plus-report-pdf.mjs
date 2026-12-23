@@ -45,8 +45,9 @@ function documentPages(report){
  table(overview.slice(9),[250,125,130]);
  paragraph("Previous comparison: "+overview[3][1]+" to "+overview[4][1]+" (end exclusive, UTC).",{size:9,color:muted});
  heading("Recorded work");table(work.slice(0,5),[350,155]);
- heading("Resistance observations");table(work.slice(6),[66,94,88,68,75,114]);
- heading("Coverage and interpretation");
+ heading("Resistance observations");const resistance=work.slice(6).map((row,i)=>i===0?row.map((v,j)=>j===4?"Reps":v):row);table(resistance,[66,94,88,68,75,114]);
+ // Keep the heading and first coverage paragraph together.
+ ensure(100);heading("Coverage and interpretation");
  for(const row of coverage.slice(1))for(const s of row)paragraph("- "+s,{size:9.5,color:muted,after:3});
  paragraph("Source revision "+report.revision+" / Calculation "+report.version,{size:9,color:muted});
  for(let i=0;i<pages.length;i++){const p=pages[i];p.push(line+" RG 0.65 w "+num(M)+" 40 m "+num(PAGE[0]-M)+" 40 l S");
