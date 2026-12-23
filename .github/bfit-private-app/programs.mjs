@@ -1,7 +1,7 @@
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
-import { createManualWorkoutProgramCandidate, attachExerciseLibraryPicker } from "../shared/workout-import/manual-workout-candidate.mjs";
+import { createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -105,6 +105,7 @@ function manualField(labelText, value, type="text", min=null, step=null){
   label.append(input);return {label,input};
 }
 const manualSelections=new WeakMap();
+const manualControls=new WeakMap();
 function attachManualLibraryPicker(panel,input){
   return attachExerciseLibraryPicker(panel,input,{onSelect:selection=>manualSelections.set(panel,selection),onClear:()=>manualSelections.delete(panel)});
 }
@@ -132,15 +133,16 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Search the Exercise Library for an exercise you can track with sets and reps, or enter your own name. Choose a suggestion to link it to Progress. Enter total reps per set. For running, distance, timed holds or other unsupported prescriptions, use Import a workout.","name");
+  const nameHelp=help(name,"Search the Exercise Library or enter your own name. Choose a suggestion to link it to Progress. Select the tracking method that matches the movement. For repetitions enter total reps per set. Use Import a workout for multi-week plans and more complex prescriptions.","name");
   const libraryPicker=attachManualLibraryPicker(panel,name.input,index);
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
-  for(const [value,label] of [["repetitions","Reps"],["loaded-repetitions","Reps with weight"]]){
+  for(const [value,{label}] of Object.entries(MANUAL_TRACKING_PROFILES)){
     const option=el("option",label);option.value=value;metric.append(option);
   }
   metricLabel.append(metric);
+  metric.value=manualWorkoutDefaultMetric(manualType.value);
   const load=manualField("Weight used","0","number",0,0.1);
   const loadHelp=el("p","Enter the weight you will use for this exercise. Choose lb or kg below. If you are not adding weight, leave this option off.","field-help");
   const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
@@ -151,10 +153,41 @@ function addManualMovement(){
   const tempo=manualField("Tempo (optional)","");
   tempo.input.maxLength=80;tempo.input.placeholder="e.g. 3-1-X-0";
   const tempoHelp=el("p","Tempo describes how quickly you lower, pause, and lift. Leave this blank if you are not sure.","field-help");
+  const distance=manualField("Distance per effort","","number",0.001,0.001);
+  distance.input.dataset.manualField="distance";
+  const distanceUnitLabel=el("label","Distance unit"),distanceUnit=document.createElement("select");
+  for(const value of ["m","km","mi","yd"]){const option=el("option",value);option.value=value;distanceUnit.append(option);}
+  distanceUnitLabel.append(distanceUnit);
+  const time=manualField("Time per effort (seconds)","","number",0.01,0.01);
+  time.input.dataset.manualField="seconds";
+  const contacts=manualField("Jump contacts per set","","number",1,1);
+  contacts.input.dataset.manualField="contacts";
+  const setLabel=sets.label.firstChild,restLabel=rest.label.firstChild,timeLabel=time.label.firstChild;
+  const show=(visible,...nodes)=>{for(const node of nodes){node.classList.toggle("hidden",!visible);for(const field of node.querySelectorAll("input,select"))field.disabled=!visible;}};
+  let restTouched=false,dirty=false;
+  const updateFields=()=>{
+    const profile=MANUAL_TRACKING_PROFILES[metric.value],repetition=profile.measure==="reps",weighted=metric.value==="loaded-repetitions";
+    setLabel.textContent=profile.countLabel;
+    setsHelp.textContent=profile.countLabel==="Sets"?"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.":"Enter the number of "+profile.countLabel.toLowerCase()+" to perform.";
+    show(repetition,reps.label,repsHelp,tempo.label,tempoHelp);show(weighted,load.label,loadHelp,unitLabel);
+    show(["distance","distance-and-time"].includes(profile.measure),distance.label,distanceUnitLabel);
+    show(["duration","distance-and-time","hold","interval"].includes(profile.measure),time.label);
+    show(profile.measure==="contacts",contacts.label);
+    timeLabel.textContent=profile.measure==="hold"?"Hold per set (seconds)":profile.measure==="interval"?"Work per interval (seconds)":profile.measure==="distance-and-time"?"Target time per effort (seconds)":"Duration per effort (seconds)";
+    restLabel.textContent=profile.measure==="interval"?"Recovery between intervals (seconds)":"Rest between "+profile.countLabel.toLowerCase()+" (seconds)";
+    restHelp.textContent=profile.measure==="interval"?"Enter recovery seconds after each interval. Enter 0 if no recovery is planned.":"How long to recover before the next set or effort. Leave blank if no recovery target is specified.";
+    if(!restTouched)rest.input.value=repetition?"90":"";
+  };
+  rest.input.addEventListener("input",()=>{restTouched=true;});
   const remove=button("Remove this item",()=>{const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
-  panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,remove);
-  metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);loadHelp.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
-  load.label.classList.add("hidden");loadHelp.classList.add("hidden");unitLabel.classList.add("hidden");
+  panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,distance.label,distanceUnitLabel,time.label,contacts.label,remove);
+  const number=field=>field.input.value.trim()===""?null:Number(field.input.value);
+  manualControls.set(panel,{metric,isDirty:()=>dirty,setDefault:()=>{metric.value=manualWorkoutDefaultMetric(manualType.value);updateFields();},
+    read:()=>{const selection=manualSelections.get(panel);return {name:name.input.value.trim(),librarySelection:selection?.name===name.input.value.trim()?selection:null,sets:number(sets),metric:metric.value,reps:number(reps),load:number(load),unit:unit.value,restSeconds:number(rest),tempo:tempo.input.value.trim()||null,distance:number(distance),distanceUnit:distanceUnit.value,seconds:number(time),contacts:number(contacts)};}});
+  panel.addEventListener("input",()=>{dirty=true;});
+  panel.addEventListener("change",()=>{dirty=true;});
+  metric.addEventListener("change",updateFields);
+  updateFields();
   manualMovements.append(panel);
   addManualMovementButton.disabled=manualMovements.children.length>=30;
   addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";
@@ -167,14 +200,7 @@ async function saveManualWorkoutRecord(){
     const rows=[...manualMovements.querySelectorAll(".manual-movement")];
     if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
     if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
-    const movements=rows.map((row,index)=>{
-      const fields=[...row.querySelectorAll("input")];
-      const [exercise,setsInput,repsInput,loadInput,restInput,tempoInput]=fields;
-      const selects=row.querySelectorAll("select"),metric=selects[0].value,unit=selects[1]?.value??"lb";
-      const selection=manualSelections.get(row);
-      return {name:exercise.value.trim(),librarySelection:selection?.name===exercise.value.trim()?selection:null,sets:Number(setsInput.value),reps:Number(repsInput.value),metric,
-        load:Number(loadInput.value),unit,restSeconds:Number(restInput.value),tempo:tempoInput.value.trim()||null};
-    });
+    const movements=rows.map(row=>manualControls.get(row).read());
     const candidate=createManualWorkoutProgramCandidate({name,workoutType:manualType.value,movements});
     if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
     const executionMetricBySourceRow=candidate.executionMetricBySourceRow;
@@ -184,7 +210,7 @@ async function saveManualWorkoutRecord(){
     const saved=await store.saveProgram(indexedDB,program,{expectedRevision:data.revision});
     if(saved?.ok!==true)throw new Error(saved?.error??"The workout was not saved. Refresh and try again.");
     const readback=await store.read(indexedDB);
-    if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.sessions[0].movements.length===rows.length))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
+    if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.source.enginePlan?.sessions?.[0]?.movements?.length===rows.length&&JSON.stringify(item.source.enginePlan)===JSON.stringify(program.source.enginePlan)))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
     manualName.value="";manualMovements.replaceChildren();addManualMovement();
     renderLibrary(readback);renderHistory(readback.attempts,readback.programs);
     status("One workout saved to your Personal library on this device.");
@@ -1291,6 +1317,10 @@ async function endSession(control=null){
   }
 }
 addManualMovement();
+manualType.addEventListener("change",()=>{
+  for(const row of manualMovements.children){const controls=manualControls.get(row);if(!controls?.isDirty())controls?.setDefault();}
+  status("Workout type sets the starting tracking method for new exercises. Existing entered items are unchanged.");
+});
 addManualMovementButton.addEventListener("click",addManualMovement);
 saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
 void loadLibrary();
