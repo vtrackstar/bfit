@@ -7,18 +7,22 @@
 /* Plus uses editorial hierarchy, not more cards, more color or more chrome. */
 .eyebrow{font-size:.72rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:#b8ddf2;margin:0 0 8px}
 .membership-hero{padding:22px 0 16px;border-bottom:1px solid #41525d}.membership-hero h2{font-size:1.7rem;letter-spacing:-.035em;margin:0 0 8px;color:#f7f7f4}.membership-price{display:flex;align-items:baseline;gap:7px;margin:12px 0}.membership-price strong{font-size:2.4rem;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.membership-price span{font-size:.88rem;color:#c0cbd0}.value-group{padding:16px 0;border-bottom:1px solid #41525d}.value-group h3{font-size:1rem;color:#f7f7f4;margin:0 0 5px}.value-group p{margin:0 0 6px}.benefit-line{font-size:.88rem;color:#b8ddf2;line-height:1.5}.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.metric{padding:10px 0;border-top:1px solid #41525d;min-width:0}.metric strong{display:block;font-size:1.55rem;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#f7f7f4}.metric span{display:block;font-size:.81rem;color:#c0cbd0;line-height:1.35}.review{background:#1b2832;border:1px solid #41525d}.review .big{font-size:2.6rem;line-height:1;letter-spacing:-.035em;margin:14px 0 4px}.review h2{margin:8px 0;font-size:1.2rem;color:#f7f7f4}.review p{margin:8px 0}.quiet-compare{padding:12px 0;border-top:1px solid #41525d;font-size:.9rem}.membership-footnote{margin:16px 0;color:#c0cbd0;font-size:.84rem}.review-control{border-bottom:1px solid #41525d;padding:10px 0}.review-control summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#c0cbd0;font-size:.88rem}.review-control summary:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}.locked-silhouette{min-height:154px}.silhouette-label{background:#10182066}
+.plus-report-actions{padding:16px 0;border-top:1px solid #41525d}.plus-report-actions button{display:block;width:100%;margin:8px 0;text-align:left}.plus-report-actions button:first-of-type{background:#a7e3aa;color:#14251a;font-weight:700;border-color:#a7e3aa}.plus-report-actions button:disabled{opacity:.6}
 </style><main><p class="muted">BFIT Personal · isolated prototype · fictional records only</p><details class="review-control" open><summary>Design review controls</summary><label for="scenario">Review membership state</label><select id="scenario"><option value="guest">Guest Free</option><option value="free">Connected Free</option><option value="active-plus">Plus</option><option value="active-coaching">Plus included with coaching</option><option value="expired">Expired</option><option value="offline">Offline</option><option value="unknown">Unverified</option></select></details>
 <nav aria-label="Prototype destinations"><button id="progress" aria-pressed="true">Progress</button><button id="more" aria-pressed="false">More</button></nav><div id="content" aria-live="polite"></div>
-<p class="muted">Design review only. No account access, purchases, report download or cloud operations.</p></main>
+<p class="muted">Design review only. No account access, purchases or cloud operations. Report downloads contain fictional records only.</p></main>
 <script type="module">
 import {projectMembership,PLUS_OFFER} from "./plus-membership.mjs";
 import {reviewPersonalPeriods} from "./plus-period-review.mjs";
 import {buildOpaqueActivityPreview} from "./plus-opaque-preview.mjs";
-const $=id=>document.getElementById(id);let tab="progress";
+import {createReportDelivery} from "./plus-report-delivery.mjs";
+import {mountPlusReportControls,downloadLocalReport} from "./plus-report-controls.mjs";
+const $=id=>document.getElementById(id);let tab="progress",epoch=0,reportCleanup=()=>{};
 const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
-const readback={status:"ready",revision:1,attempts:[["a","completed","2026-12-04"],["b","completed-with-skips","2026-12-05"],["c","completed","2026-11-09"],["d","completed","2026-12-12"],["e","completed","2026-12-19"],["f","completed","2026-12-20"]].map(([id,status,d])=>({id,status,startedAt:d+"T10:00:00.000Z",completedAt:d+"T11:00:00.000Z"}))};
+const readback={status:"ready",revision:1,attempts:[["a","completed","2026-12-04"],["b","completed-with-skips","2026-12-05"],["c","completed","2026-11-09"],["d","completed","2026-12-12"],["e","completed","2026-12-19"],["f","completed","2026-12-20"]].map(([id,status,d])=>({id,status,startedAt:d+"T10:00:00.000Z",completedAt:d+"T11:00:00.000Z",entries:[]}))};
 const names={"cloud-backup":"Automatic cloud backup","cross-device-sync":"Cross-device synchronization","advanced-insights":"Advanced training insights","monthly-review":"Monthly recorded-training review","formatted-pdf":"Detailed PDF reports","formatted-xlsx":"Detailed Excel reports","eligible-service-savings":"10% off eligible BFIT services (proposed)"};
 function render(){
+ reportCleanup();epoch++;
  const scenario=$("scenario").value;
  const m=projectMembership({identity:scenario==="guest"?{status:"guest"}:{status:"verified",ownerId:"example"},entitlement:scenario==="unknown"?null:{verified:true,ownerId:"example",state:scenario==="offline"?"active-plus":scenario,checkedAtMs:1,validUntilMs:100},nowMs:5,commercialReady:true,offline:scenario==="offline"});
  const root=$("content");root.replaceChildren(node("h1",tab==="progress"?"Progress":"More"));
@@ -30,7 +34,10 @@ function render(){
    const metrics=node("div","","metric-grid");
    for(const [value,label] of [[r.current.daysWithCompletion,"Days with recorded completion"],[r.current.fullyCompleted,"Fully completed workouts"]]){const metric=node("div","","metric");metric.append(node("strong",String(value)),node("span",label));metrics.append(metric);}
    panel.append(metrics,node("p","Previous equal-length period: "+r.prior.recordedCompleted,"quiet-compare"),node("p","With skipped work: "+r.current.completedWithSkips,"muted"),node("p",r.limitations[0],"muted"));
-   root.append(panel,node("h2","Advanced insights and reports"),node("p","Other metrics and detailed reports require separate calculation and export qualification.","muted"));
+   root.append(panel);
+   const mountedEpoch=epoch,eligible=()=>epoch===mountedEpoch&&tab==="progress"&&["active-plus","active-coaching"].includes($("scenario").value);
+   const delivery=createReportDelivery({enabled:true,now:()=>5,readEpoch:()=>epoch,readAuthorizedGrant:async()=>eligible()?{status:"authorized",feature:"personal-reports",ownerId:"example",sessionBinding:"fixture",entitlementRevision:1,formats:["pdf","xlsx"],checkedAtMs:1,validUntilMs:100}:null,readOwnedRecords:async()=>eligible()?{ownerId:"example",sessionBinding:"fixture",records:readback}:null});
+   reportCleanup=mountPlusReportControls({document,host:root,delivery,period:{startDay:"2026-12-01",endDay:"2027-01-01"},readEpoch:()=>epoch,eligible,download:result=>downloadLocalReport(document,result)});
   }else{
    root.append(node("p",m.state==="guest"?"Your records stay on this device.":"Basic progress remains available.","muted"));
    if(["guest","free","expired"].includes(m.state)){
