@@ -75,6 +75,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/provider-deletion-inventory.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/deletion-session-retirement.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/credential-lifecycle-fence.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/deletion-review-checkpoint.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  await qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest:digest});
  assert.equal(await inspectSession({subject:otherSubject,sessionId:claims.session_id},Object.freeze({...claims,sub:otherSubject})),null);
  pass("actual control lane rejects mismatched Auth subject");
@@ -134,6 +135,12 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const unrelated=await confirmations.issue({sessionRef:ref3,subject,session:claims3.session_id,account,operation:"pause",requestDigest:sha("fixture pending control")},{explicit:true,browserToken:input3.browserToken});assert(unrelated);
  const deletion=await run3("SELECT bfit_account.customer_confirmed_deletion_review($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,true) AS result",[sha(input3.browserToken),ref3,snap3.epoch,snap3.binding.generation,account,5,4,5,sha(dt3)]);assert.equal(deletion.status,"deletion-review-requested");
  assert.equal((await retire(account,5)).status,"review-required");assert.equal((await retire("22222222-2222-4222-8222-222222222222")).status,"review-required");assert(await vault.get(ref3));console.log("PASS deletion retirement requires exact account and review revision");
+ assert.match(deletion.jobId,/^[a-f0-9-]{36}$/);
+ const checkpoint=(job=deletion.jobId,approval=digest)=>JSON.parse(sql("SET SESSION AUTHORIZATION bfit_deletion_review_worker; SELECT bfit_account.inspect_deletion_review_job('"+job+"'::uuid,'"+approval+"')"));
+ const before=checkpoint();assert.equal(before.status,"deletion-review-checkpoint");assert.equal(before.sessionClearAtObservation,false);assert(before.counts.authSessions>=2);assert(before.counts.activeCredentials>=1);
+ assert.equal(before.deletionAuthorized,false);
+ assert.equal(sql("SELECT count(*) FROM bfit_account.deletion_review_job WHERE account_id='"+account+"'::uuid AND identity_revision=6"),"1");
+ console.log("PASS confirmed request creates durable job and worker holds while sessions remain");
  const syntheticInsert=()=>tryCredentialWrite("INSERT INTO bfit_customer_state.credential(ref,account,subject,session,generation,issued_at,expires_at,local_until,state,nonce,ciphertext) SELECT repeat('c',64),account,subject,gen_random_uuid(),0,issued_at,expires_at,local_until,'ready',decode(repeat('00',12),'hex'),decode(repeat('00',17),'hex') FROM bfit_customer_state.credential WHERE ref=$1",[ref3]);
  assert.equal(await syntheticInsert(),false);assert.equal(await pendingWrite(),false);assert(await vault.get(ref3));console.log("PASS deletion review denies new credential creation and existing renewal");
  const rolled=await retire(account,6,true);assert.equal(rolled.status,"connected-sessions-retired");assert(await vault.get(ref3));assert(await browserFence.snapshot(input3.browserToken,ref3));console.log("PASS rolled back session retirement preserves current credential and binding");
@@ -154,6 +161,18 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const independentClaims=Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,independent.claims[k]]));
  assert.equal(await inspectSession({subject,sessionId:independentClaims.session_id},independentClaims),null);
  console.log("PASS retained access-token claims cannot admit either revoked provider session");
+ const verified=checkpoint();assert.equal(verified.status,"deletion-review-checkpoint");assert.equal(verified.sessionClearAtObservation,true);assert(Object.values(verified.counts).every(x=>x===0));assert.equal(verified.providerInventoryComplete,false);assert.equal(verified.deletionAuthorized,false);
+ console.log("PASS independent read-only worker observes cleared sessions after customer logout");
+ assert.equal(checkpoint(deletion.jobId,"b".repeat(64)).status,"review-required");
+ assert.equal(checkpoint("22222222-2222-4222-8222-222222222222").status,"review-required");
+ const priorJob=sql("SELECT job_id FROM bfit_account.deletion_review_job WHERE account_id='"+account+"'::uuid AND identity_revision=4");
+ assert.equal(checkpoint(priorJob).status,"review-required");
+ assert.equal(sql("SELECT has_table_privilege('bfit_deletion_review_worker','bfit_account.deletion_review_job','SELECT')"),"f");
+ assert.equal(sql("SELECT has_table_privilege('bfit_scoped_deletion_inventory_owner','bfit_account.deletion_review_job','DELETE')"),"f");
+ sql("UPDATE bfit_account.customer_release_gate SET restricted_trial_enabled=false");
+ try{assert.equal(checkpoint().status,"review-required");}finally{sql("UPDATE bfit_account.customer_release_gate SET restricted_trial_enabled=true");}
+ console.log("PASS worker rejects stale or unknown jobs wrong approval and closed gate without data privileges");
+
 
  sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");
  // Test-only restore synthetic baseline after independently verified state changes.
