@@ -1,10 +1,11 @@
 // Deterministic non-admitting successor for private presentation review.
-// Only shell index markup and derived package/cache metadata may change.
+// Only explicitly reviewed shell/workflow HTML and derived cache metadata may change.
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,lstatSync,readdirSync} from "node:fs";
 import {resolve,join,dirname,sep} from "node:path";
 import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
+import {presentWorkouts,presentImport} from "./workflow-presentation.mjs";
 const [parentArg,outArg]=process.argv.slice(2);assert(parentArg&&outArg);
 const parent=resolve(parentArg),out=resolve(outArg);
 assert(parent!==out&&!out.startsWith(parent+sep)&&!parent.startsWith(out+sep)&&!existsSync(out));
@@ -36,19 +37,24 @@ const css=read(new URL("./shell-presentation.css",import.meta.url),"utf8");asser
 const insertion='<style id="bfit-personal-presentation-review">'+css+'</style>';
 const nextIndex=index.replace("</head>",insertion+"</head>");assert.equal(nextIndex.replace(insertion,""),index);
 files.set(INDEX,Buffer.from(nextIndex));
+const presentationPaths=[INDEX,"app/programs.html","app/import.html"];
+for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-app/programs.html",presentWorkouts],["app/import.html",".github/bfit-private-app/import.html",presentImport]]){
+ const original=files.get(p);assert(original.equals(read(source)),"Exact retained workflow differs from repository source: "+p);
+ const updated=transform(original.toString());assert.notEqual(updated,original.toString());files.set(p,Buffer.from(updated));
+}
 const row=p=>{const b=files.get(p);return {path:p,bytes:b.length,sha256:hash(b)};};
-const roots=[INDEX,"app/shell.mjs","app/empty-records.json","runtime/common-transaction.fixture.mjs"];
+const roots=[...presentationPaths,"app/shell.mjs","app/empty-records.json","runtime/common-transaction.fixture.mjs"];
 const partial=Buffer.from(JSON.stringify({releaseAdmission:false,entries:roots.map(row)}));
 const checked=buildMobileCohort({inventory:partial,inventorySha256:hash(partial),review:{inventorySha256:hash(partial),releaseAdmission:false,paths:roots},readBytes:p=>files.get(p)});
-const replacement=checked.entries.find(e=>e.path===INDEX);assert(replacement);
-assert(cohort.entries.some(e=>e.path===INDEX));
-const entries=cohort.entries.map(e=>e.path===INDEX?replacement:e);
+const replacements=new Map(checked.entries.filter(e=>presentationPaths.includes(e.path)).map(e=>[e.path,e]));
+for(const p of presentationPaths){assert(replacements.has(p));assert(cohort.entries.some(e=>e.path===p));}
+const entries=cohort.entries.map(e=>replacements.get(e.path)||e);
 for(const e of entries)assert.deepEqual(e,row(e.path));
 const nextCohort={id:hash(JSON.stringify(entries)),entries},offlineBytes=entries.reduce((n,e)=>n+e.bytes,0);assert(offlineBytes<=5_000_000);
 files.set(WORKER,Buffer.from("const COHORT="+JSON.stringify(nextCohort)+";"+worker.slice(line.length)));
 files.set(INFO,Buffer.from(JSON.stringify({files:186,bytes:offlineBytes,releaseAdmission:false})));
 const all=[...files.keys()].sort().map(row),changed=all.filter(e=>e.sha256!==prior.get(e.path).sha256).map(e=>e.path);
-assert.deepEqual(new Set(changed),new Set([INDEX,WORKER,INFO]));
+assert.deepEqual(new Set(changed),new Set([...presentationPaths,WORKER,INFO]));
 const next=Buffer.from(JSON.stringify({...manifest,stats:{files:all.length,bytes:all.reduce((n,e)=>n+e.bytes,0)},entries:all,releaseAdmission:false},null,2));
 for(const [p,b] of [...files,[INV,next]]){const target=join(out,"normal",p);mkdirSync(dirname(target),{recursive:true});write(target,b,{flag:"wx"});}
 const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:241,offlineFiles:186,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false};
