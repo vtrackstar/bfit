@@ -1,20 +1,25 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
-import {mkdirSync,writeFileSync} from "node:fs";
-import {pathToFileURL} from "node:url";
+import {mkdirSync,writeFileSync,readFileSync} from "node:fs";
+import {createServer} from "node:http";
+
 import {resolve} from "node:path";
 const engine=process.env.BFIT_PREVIEW_BROWSER||"chromium";
 const browser=await ({chromium,webkit}[engine]).launch({headless:true});
 const out=resolve("artifacts/experience-preview",engine);mkdirSync(out,{recursive:true});
 const reports=[];
+const html=readFileSync(resolve("technical/personal-experience/experience-preview.html"));
+const server=createServer((req,res)=>{if(req.url==="/"&&req.method==="GET"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(html);}else{res.writeHead(404);res.end();}});
+await new Promise((ok,fail)=>{server.once("error",fail);server.listen(0,"127.0.0.1",ok);});
+const origin="http://127.0.0.1:"+server.address().port;
 try{
  for(const width of [320,390,768,1440]){
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
   try{
    const requests=[],errors=[];
-   await context.route(/^https?:\/\//,route=>{requests.push(route.request().url());return route.abort();});
+   await context.route("**/*",route=>{if(route.request().url()===origin+"/")return route.continue();requests.push(route.request().url());return route.abort();});
    const page=await context.newPage();page.on("pageerror",e=>errors.push(String(e)));
-   await page.goto(pathToFileURL(resolve("technical/personal-experience/experience-preview.html")).href);
+   await page.goto(origin+"/");
    const nav=page.getByRole("navigation",{name:"App navigation"});
    const h=()=>page.locator("#screen h1");
    const check=async(name)=>{
@@ -42,6 +47,6 @@ try{
    assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length),0);
   }finally{await context.close();}
  }
-}finally{await browser.close();}
+}finally{await browser.close();await new Promise(ok=>server.close(ok));}
 writeFileSync(resolve(out,"report.json"),JSON.stringify({engine,reports,releaseAdmission:false,prototypeOnly:true},null,2));
 console.log(engine+": "+reports.length+" preview screen checks passed");
