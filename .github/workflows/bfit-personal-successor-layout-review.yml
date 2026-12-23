@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/bfit-personal-successor-layout-review.yml'
       - 'technical/post-release/prepare-personal-successor-layout-review.py'
+      - 'technical/post-release/prepare-personal-successor-host-review.py'
+      - 'technical/progress-release/verify-production-host.mjs'
       - 'technical/post-release/verify-personal-retained-review.py'
       - 'technical/combined-qualification/prepare-personal-import-host.py'
 permissions:
@@ -12,7 +14,7 @@ permissions:
 jobs:
   local-layout-review:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +46,52 @@ jobs:
             npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config wrangler.jsonc --outdir dry-run
             cd ../..
           done
+      - name: Review exact production-shaped configurations with dry runs
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          python -I technical/post-release/prepare-personal-successor-host-review.py layout-review
+          for mode in normal reference-v22; do
+            cd "layout-review/$mode"
+            npm exec --yes --offline --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config wrangler.production-review.jsonc --outdir production-dry-run
+            cd ../..
+          done
+      - name: Verify both exact packages through local Wrangler HTTP
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test ! -e local-beta-host
+          for mode in normal reference-v22; do
+            cp -R "layout-review/$mode" local-beta-host
+            setsid npm exec --yes --offline --package=wrangler@4.171.1 -- wrangler dev --local --ip 127.0.0.1 --port 8787 --config local-beta-host/wrangler.jsonc > "layout-review/$mode/local-host.log" 2>&1 &
+            pid=$!
+            trap 'kill -- -"$pid" 2>/dev/null || true' EXIT
+            for attempt in $(seq 1 60); do
+              if curl -fsS --max-time 2 http://127.0.0.1:8787/bfit/app/app/package-inventory.json > /dev/null; then break; fi
+              sleep 1
+            done
+            node technical/progress-release/verify-production-host.mjs
+            test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/bfit/api)" = 503
+            cp local-beta-host/production-host-readback.json "layout-review/$mode/local-host-readback.json"
+            kill -- -"$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            trap - EXIT
+            rm -rf local-beta-host
+          done
+      - name: Read back exact live v22 package without provider credentials
+        timeout-minutes: 5
+        env:
+          BFIT_VERIFY_ORIGIN: https://bfit-app.trainwithbfit.workers.dev
+        run: |
+          set -euo pipefail
+          test ! -e local-beta-host
+          cp -R layout-review/reference-v22 local-beta-host
+          node technical/progress-release/verify-production-host.mjs
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$BFIT_VERIFY_ORIGIN/bfit/api")" = 503
+          cp local-beta-host/production-host-readback.json layout-review/reference-v22/live-baseline-readback.json
+          rm -rf local-beta-host
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -52,5 +100,8 @@ jobs:
             layout-review/layout-review.json
             layout-review/normal/wrangler.jsonc
             layout-review/reference-v22/wrangler.jsonc
+            layout-review/*/production-layout-review.json
+            layout-review/*/local-host-readback.json
+            layout-review/reference-v22/live-baseline-readback.json
           if-no-files-found: error
           retention-days: 7
