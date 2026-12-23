@@ -214,6 +214,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");
  await qualifyPartitionedLoginLimits(sql);
 
+ {
  // Disposable-only experiment: clone one exact catalog policy expression onto
  // synthetic rows. The existing identity relation and grants are untouched.
  // No hosted throughput claim; indexed and forced-scan plans are both recorded.
@@ -233,7 +234,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
   FOREACH expected IN ARRAY ARRAY['${a}'::uuid,'${b}'::uuid,NULL::uuid,'33333333-3333-4333-8333-333333333333'::uuid,'${a}'::uuid] LOOP
    PERFORM set_config('${context}',coalesce(expected::text,''),true);
    SELECT coalesce(array_agg(auth_subject ORDER BY auth_subject),'{}'::uuid[]) INTO actual FROM ${table};
-   IF actual IS DISTINCT FROM CASE WHEN expected IN ('${a}'::uuid,'${b}'::uuid) THEN ARRAY[expected] ELSE '{}'::uuid[] END THEN RAISE EXCEPTION 'RLS subject isolation failed'; END IF;
+   IF actual IS DISTINCT FROM (CASE WHEN expected IN ('${a}'::uuid,'${b}'::uuid) THEN ARRAY[expected] ELSE '{}'::uuid[] END) THEN RAISE EXCEPTION 'RLS subject isolation failed'; END IF;
   END LOOP;
   PERFORM set_config('${context}','malformed',true);
   BEGIN PERFORM auth_subject FROM ${table}; RAISE EXCEPTION 'malformed context unexpectedly accepted'; EXCEPTION WHEN invalid_text_representation THEN NULL; END;
@@ -281,6 +282,8 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal(sql("SELECT qual FROM pg_policies WHERE schemaname='bfit_account' AND tablename='identity' AND policyname='customer_lookup_identity_read'"),observed);
  console.log("PASS exact restricted lookup role RLS baseline/candidate same-backend context isolation and denied writes");
  console.log("PASS disposable 20000-row indexed and forced-scan RLS plan comparison, initPlan observed, fixture rolled back "+JSON.stringify(measurements));
+
+ }
 
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
