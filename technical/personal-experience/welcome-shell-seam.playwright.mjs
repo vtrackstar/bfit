@@ -137,8 +137,8 @@ try{
   assert.equal(await workoutSignal(),true);
   if(review){
    const saved=JSON.parse(new Map(active.rows).get("bfit-personal-session-history-v1")).attempts.find(a=>a.status==="active");
-   assert.equal(saved.engineEntries[0].actual.effort,"RPE 7");
-   assert.equal(saved.engineEntries[0].actual.notes,"Disposable candidate note");
+   assert.equal(saved.engineEntries[0].effort,"RPE 7");
+   assert.equal(saved.engineEntries[0].notes,"Disposable candidate note");
    checks.push("optional result details retained across disclosure and save");
   }
   assert.deepEqual(await snapshot(),active);
