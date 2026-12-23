@@ -285,6 +285,90 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
 
  }
 
+
+ {
+ // Disposable policy-only scoped history experiment. It deliberately does
+ // not assert route consent or session admission: those are separate gates.
+ const schema="bfit_rls_history_plan_fixture",role="bfit_customer_history_reader";
+ assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+ assert.equal(sql("SELECT to_regnamespace('"+schema+"') IS NULL"),"t");
+ assert.equal(sql("SELECT NOT (rolsuper OR rolbypassrls OR rolcanlogin) FROM pg_roles WHERE rolname='"+role+"'"),"t");
+ const identityQual=sql("SELECT qual FROM pg_policies WHERE schemaname='bfit_account' AND tablename='identity' AND policyname='customer_history_identity_read' AND cmd='SELECT' AND roles=ARRAY['bfit_customer_history_reader']::name[]");
+ const eventQual=sql("SELECT qual FROM pg_policies WHERE schemaname='bfit_training_candidate' AND tablename='scoped_event' AND policyname='scoped_history_read' AND cmd='SELECT' AND roles=ARRAY['bfit_customer_history_reader']::name[]");
+ const contextExpr=/\(NULLIF\(current_setting\('bfit\.training_(?:account|subject)'::text, true\), ''::text\)\)::uuid/g;
+ const optimize=(expr,expected)=>{
+  assert.equal((expr.match(contextExpr)??[]).length,expected);
+  return expr.replace(contextExpr,part=>"(SELECT "+part+")");
+ };
+ assert(identityQual.includes("auth_subject")&&identityQual.includes("account_id"));
+ assert(eventQual.includes("bfit_account.identity")&&eventQual.includes("scoped_event.account_id")&&eventQual.includes("lifecycle")&&eventQual.includes("'active'"));
+ const identityCandidate=optimize(identityQual,2);
+ const eventBase=eventQual.replace("bfit_account.identity",schema+".identity");
+ const eventCandidate=optimize(eventBase,2);
+ const idTable=schema+".identity",eventTable=schema+".scoped_event";
+ const checks=`DO $check$ DECLARE v record; actual_count bigint; wrong_count bigint; BEGIN
+ FOR v IN SELECT * FROM (VALUES (1,1,16),(2,2,16),(1,2,0),(2,1,0),(3,3,0),(4,4,0),(5,99999,0),(NULL::integer,1,0),(1,NULL::integer,0),(1,1,16)) AS x(account_n,subject_n,expected_count) LOOP
+  PERFORM set_config('bfit.training_account',coalesce(md5('history-account-'||v.account_n)::uuid::text,''),true);
+  PERFORM set_config('bfit.training_subject',coalesce(md5('history-subject-'||v.subject_n)::uuid::text,''),true);
+  SELECT count(*),count(*) FILTER(WHERE account_id IS DISTINCT FROM md5('history-account-'||v.account_n)::uuid) INTO actual_count,wrong_count FROM ${eventTable};
+  IF actual_count<>v.expected_count OR wrong_count<>0 THEN RAISE EXCEPTION 'history account isolation failed'; END IF;
+ END LOOP;
+ PERFORM set_config('bfit.training_subject','malformed',true);
+ BEGIN PERFORM revision FROM ${eventTable}; RAISE EXCEPTION 'malformed subject accepted'; EXCEPTION WHEN invalid_text_representation THEN NULL; END;
+ PERFORM set_config('bfit.training_subject',md5('history-subject-1')::uuid::text,true);
+ PERFORM set_config('bfit.training_account','malformed',true);
+ BEGIN PERFORM revision FROM ${eventTable}; RAISE EXCEPTION 'malformed account accepted'; EXCEPTION WHEN invalid_text_representation THEN NULL; END;
+ PERFORM set_config('bfit.training_account',md5('history-account-1')::uuid::text,true);
+ BEGIN DELETE FROM ${eventTable}; RAISE EXCEPTION 'unexpected delete'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ END $check$;`;
+ const plans=label=>`SELECT '${label}_INDEX';
+ EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT revision FROM ${eventTable} WHERE account_id=md5('history-account-1')::uuid ORDER BY revision;
+ SET LOCAL enable_indexscan=off; SET LOCAL enable_indexonlyscan=off; SET LOCAL enable_bitmapscan=off;
+ SELECT '${label}_SCAN';
+ EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT revision FROM ${eventTable};
+ SET LOCAL enable_indexscan=on; SET LOCAL enable_indexonlyscan=on; SET LOCAL enable_bitmapscan=on;`;
+ const output=sql(`BEGIN;
+ CREATE SCHEMA ${schema};
+ CREATE TABLE ${idTable}(account_id uuid PRIMARY KEY,auth_subject uuid UNIQUE NOT NULL,lifecycle text NOT NULL,revision bigint NOT NULL);
+ CREATE TABLE ${eventTable}(account_id uuid NOT NULL REFERENCES ${idTable},revision bigint NOT NULL,PRIMARY KEY(account_id,revision));
+ INSERT INTO ${idTable} SELECT md5('history-account-'||i)::uuid,md5('history-subject-'||i)::uuid,CASE i WHEN 3 THEN 'paused' WHEN 4 THEN 'deletion-review' ELSE 'active' END,1 FROM generate_series(1,2000) i;
+ INSERT INTO ${eventTable} SELECT account_id,r FROM ${idTable} CROSS JOIN generate_series(1,16) r;
+ ANALYZE ${idTable}; ANALYZE ${eventTable};
+ ALTER TABLE ${idTable} ENABLE ROW LEVEL SECURITY; ALTER TABLE ${idTable} FORCE ROW LEVEL SECURITY;
+ ALTER TABLE ${eventTable} ENABLE ROW LEVEL SECURITY; ALTER TABLE ${eventTable} FORCE ROW LEVEL SECURITY;
+ GRANT USAGE ON SCHEMA ${schema} TO ${role}; GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON ${idTable} TO ${role}; GRANT SELECT ON ${eventTable} TO ${role};
+ CREATE POLICY lookup ON ${idTable} FOR SELECT TO ${role} USING (${identityQual});
+ CREATE POLICY history ON ${eventTable} FOR SELECT TO ${role} USING (${eventBase});
+ SET LOCAL ROLE ${role};
+ ${checks}
+ ${plans("HISTORY_BASE")}
+ RESET ROLE;
+ ALTER POLICY lookup ON ${idTable} USING (${identityCandidate});
+ ALTER POLICY history ON ${eventTable} USING (${eventCandidate});
+ SET LOCAL ROLE ${role};
+ ${checks}
+ ${plans("HISTORY_CANDIDATE")}
+ RESET ROLE;
+ SELECT 'END_HISTORY_PLANS';
+ ROLLBACK;`);
+ const labels=["HISTORY_BASE_INDEX","HISTORY_BASE_SCAN","HISTORY_CANDIDATE_INDEX","HISTORY_CANDIDATE_SCAN","END_HISTORY_PLANS"],measurements={};
+ for(let i=0;i<4;i++){
+  const start=output.indexOf(labels[i]+"\n"),end=output.indexOf(labels[i+1],start+labels[i].length);
+  assert(start>=0&&end>start);
+  const [report]=JSON.parse(output.slice(start+labels[i].length,end).trim());
+  assert.equal(report.Plan["Actual Rows"],16);
+  assert(Number.isFinite(report["Execution Time"]));
+  const hasInitPlan=node=>node["Parent Relationship"]==="InitPlan"||(node.Plans??[]).some(hasInitPlan);
+  measurements[labels[i]]={node:report.Plan["Node Type"],cost:report.Plan["Total Cost"],executionMs:report["Execution Time"],sharedHit:report.Plan["Shared Hit Blocks"],sharedRead:report.Plan["Shared Read Blocks"],initPlan:hasInitPlan(report.Plan)};
+ }
+ assert.equal(measurements.HISTORY_CANDIDATE_SCAN.initPlan,true);
+ assert.equal(sql("SELECT to_regnamespace('"+schema+"') IS NULL"),"t");
+ assert.equal(sql("SELECT qual FROM pg_policies WHERE schemaname='bfit_account' AND tablename='identity' AND policyname='customer_history_identity_read'"),identityQual);
+ assert.equal(sql("SELECT qual FROM pg_policies WHERE schemaname='bfit_training_candidate' AND tablename='scoped_event' AND policyname='scoped_history_read'"),eventQual);
+ console.log("PASS restricted history role baseline/candidate account-subject binding, inactive lifecycle, malformed context and denied deletes");
+ console.log("PASS disposable 32000-row scoped history indexed/forced scan plan comparison and rollback "+JSON.stringify(measurements));
+ }
+
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
