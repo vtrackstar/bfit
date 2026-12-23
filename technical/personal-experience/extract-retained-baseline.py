@@ -74,6 +74,19 @@ with zipfile.ZipFile(root/"17636037339.zip") as archive:
     for name in ("app/shell.mjs","app/programs.mjs","app/import.mjs","app/training-dashboard.mjs"):
         raw=archive.read(prefix+name).decode("utf-8")
         seams[name]=[i for i,line in enumerate(raw.splitlines(),1) if re.search(r"visibilitychange|pagehide|pageshow|popstate|hashchange|localStorage|sessionStorage|indexedDB|draft|recover",line,re.I)]
+    # Record small, deterministic snippets from the authenticated captured shell,
+    # rather than guessing at unpublished source paths. No user/browser data.
+    host_seams=[]
+    for name,pattern in [
+        ("app/shell.mjs",r"\bstorageState\b|\bbusy\b|\bviewEpoch\b|function (?:navigate|refresh|render|markTab)|visibilitychange|pageshow|pagehide|popstate|hashchange|\bselected\b"),
+        ("app/training-dashboard.mjs",r"projectGuestShellRows|function .*render|bfitNextWorkout|data-bfit|controls\.navigate")
+    ]:
+        for i,line in enumerate(archive.read(prefix+name).decode("utf-8").splitlines(),1):
+            if re.search(pattern,line):
+                host_seams.append({"path":name,"line":i,"source":line[:700]})
+    (out/"shell-host-seams.json").write_text(json.dumps({"seal":seal,"snippets":host_seams,"releaseAdmission":False},indent=2)+"\n")
+    for item in host_seams[:120]:
+        print("ENTRY_HOST_SEAM "+json.dumps(item,ensure_ascii=True))
 screens=[]
 for engine,artifact in [("chromium",17636281818),("webkit",17636127456)]:
     with zipfile.ZipFile(root/f"{artifact}.zip") as archive:
