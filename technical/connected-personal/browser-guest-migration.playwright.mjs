@@ -157,6 +157,33 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  const retired=await page.evaluate(()=>Promise.all([outbox.retire({request:pending.intent.request,explicit:true}),reopenOutbox().retire({request:pending.intent.request,explicit:true})]));
  assert.equal(retired.filter(v=>v.status==="receipt-retired").length,1);const checkpoint=retired.find(v=>v.status==="receipt-retired").checkpoint;
  assert.equal(checkpoint.revision,3);assert.equal(checkpoint.digest,await page.evaluate(()=>pending.receipt.digest));assert.equal((await page.evaluate(()=>reopenOutbox().inspect())).status,"empty");assert.equal(await page.evaluate(()=>snapshot()),appliedBytes);pass("exact applied checkpoint retires only one pending slot while authority stays intact");
+ await page.evaluate(async()=>{
+  const {createScopedNutritionAttachment,projectAttachedNutrition}=await import("/bfit/app/technical/connected-personal/scoped-local-nutrition-attachment.mjs");
+  const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
+  const s=(await a.inspectGuestAuthority(indexedDB)).snapshot,localOwner="fixture-guest";
+  const raw=projectAttachedNutrition(s,localOwner,localScope.subject);
+  globalThis.nutritionProof={status:"initial-nutrition-attachment-proof-verified",accountId:localScope.accountId,subject:localScope.subject,identityRevision:1,request:"66666666-6666-4666-8666-666666666666",sourceRevision:s.revision,sourceDigest:await sha256(JSON.stringify([s.schema,s.revision,s.quarantined,s.rows])),checkpointDigest:await sha256("fixture nutrition backup"),nutritionDigest:await sha256(raw),localOwner,backupVerified:true,releaseAdmission:false};
+  const cfg={enabled:true,indexedDBRef:indexedDB,readScope:async()=>structuredClone(localScope),readInitialProof:async()=>structuredClone(nutritionProof)};
+  globalThis.nutritionAttach=createScopedNutritionAttachment(cfg);globalThis.reopenNutrition=()=>createScopedNutritionAttachment(cfg);globalThis.projectFood=()=>projectAttachedNutrition(s,localOwner,localScope.subject);
+ });
+ const foodBefore=await page.evaluate(()=>snapshot());
+ assert.equal((await page.evaluate(()=>nutritionAttach.inspect())).status,"review-required");
+ await page.evaluate(()=>nutritionProof.backupVerified=false);assert.equal((await page.evaluate(()=>nutritionAttach.prepare())).status,"review-required");await page.evaluate(()=>nutritionProof.backupVerified=true);
+ assert.equal(await page.evaluate(()=>snapshot()),foodBefore);pass("training attachment does not admit nutrition without its separate proof");
+ const projected=JSON.parse(await page.evaluate(()=>projectFood()));const sourceFood=JSON.parse(JSON.parse(foodBefore).snapshot.rows.find(([k])=>k==="bfit-nutrition-v1:fixture-guest")[1]);const mapped=JSON.parse(projected[0][1]);
+ assert.equal(projected[0][0],"bfit-nutrition-v1:"+mapped.owner);assert.notEqual(mapped.owner,"fixture-guest");mapped.owner="fixture-guest";mapped.nutrition.owner="fixture-guest";assert.deepEqual(mapped,sourceFood);pass("nutrition projection changes only owner fields and retains original local diary");
+ const np=await page.evaluate(()=>nutritionAttach.prepare());assert.equal(np.status,"nutrition-attachment-reviewed");
+ assert.equal((await page.evaluate(d=>nutritionAttach.attach({reviewDigest:d,explicit:false}),np.reviewDigest)).status,"review-required");
+ await page.evaluate(()=>nutritionProof.localOwner="different-guest");assert.equal((await page.evaluate(()=>nutritionAttach.prepare())).status,"review-required");await page.evaluate(()=>nutritionProof.localOwner="fixture-guest");
+ assert.equal(await page.evaluate(()=>snapshot()),foodBefore);pass("nutrition attachment requires exact owner and explicit review");
+ const nr=await page.evaluate(d=>Promise.all([nutritionAttach.attach({reviewDigest:d,explicit:true}),reopenNutrition().attach({reviewDigest:d,explicit:true})]),np.reviewDigest);
+ assert.equal(nr.filter(x=>x.status==="nutrition-attachment-readback-verified").length,1);
+ assert.equal((await page.evaluate(()=>reopenNutrition().inspect())).status,"nutrition-attachment-verified");
+ const nAfter=JSON.parse(await page.evaluate(()=>snapshot())).snapshot,nBefore=JSON.parse(foodBefore).snapshot;assert.equal(nAfter.revision,nBefore.revision+1);assert.deepEqual(nAfter.rows.slice(0,-1),nBefore.rows);pass("nutrition attachment commits one marker without rekeying or altering local records");
+ await page.evaluate(other=>{localScope.accountId=other;nutritionProof.accountId=other;},other);
+ assert.equal((await page.evaluate(()=>reopenNutrition().inspect())).status,"review-required");assert.equal((await page.evaluate(()=>reopenNutrition().prepare())).status,"review-required");
+ await page.evaluate(account=>{localScope.accountId=account;nutritionProof.accountId=account;},account);
+ assert.equal((await page.evaluate(()=>reopenNutrition().inspect())).status,"nutrition-attachment-verified");assert.equal((await page.evaluate(()=>reopenAttach().inspect())).status,"local-attachment-verified");pass("separate attachment markers reject foreign scope and retain training binding");
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}

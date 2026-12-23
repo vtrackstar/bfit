@@ -13,20 +13,25 @@ const hold=()=>({status:"review-required",...flags()});
 const tag="bfit-scoped-attachment-v1",prefix="bfit-fixture-receipt:",training=new Set([...K.native,...K.routines,...K.personal]);
 const raw=s=>JSON.stringify(s.rows.filter(([k])=>training.has(k)).sort(([a],[b])=>a<b?-1:a>b?1:0));
 const snapDigest=s=>sha256(JSON.stringify([s.schema,s.revision,s.quarantined,s.rows]));
-function markers(snapshot){
+function markers(snapshot,scope=null){
  const out=[];
  for(const [key,value] of snapshot.rows){
   if(!key.startsWith(prefix))continue;
   const r=JSON.parse(value);let a;
   try{a=JSON.parse(r.action);}catch{if(r.action.includes(tag))throw Error("malformed attachment");continue;}
-  if(!Array.isArray(a)||a[0]!==tag)continue;
+  if(!Array.isArray(a))continue;
+  if(a[0]==="bfit-scoped-nutrition-attachment-v1"){
+   if(scope)need(a.length===11&&a[1]===scope.accountId&&a[2]===scope.subject&&a[3]===scope.identityRevision&&a[10]==="nutrition");
+   continue;
+  }
+  if(a[0]!==tag)continue;
   need(a.length===10&&uid(a[1])&&uid(a[2])&&a[1]!==a[2]&&uint(a[3])&&a[3]>0&&requestId(a[4])&&r.id===a[4]&&key===prefix+a[4]&&uint(a[5])&&[a[6],a[7],a[8]].every(hex)&&a[9]==="training"&&r.revision===a[5]+1);
   out.push({key,action:r.action,revision:r.revision});
  }
  need(out.length<=1);return out;
 }
 export function assertDurableTrainingAttachment(snapshot,attachment){
- const m=markers(snapshot);
+ const m=markers(snapshot,attachment);
  need(m.length===1&&m[0].key===prefix+attachment.request&&m[0].action===attachment.action&&m[0].revision===attachment.attachmentRevision);
  const a=JSON.parse(m[0].action);
  need(a[1]===attachment.accountId&&a[2]===attachment.subject&&a[3]===attachment.identityRevision);
@@ -42,7 +47,7 @@ export function createScopedLocalAttachment({enabled=false,indexedDBRef=globalTh
   // not by request JSON. This adapter is not mounted in the live app.
   need(exact(p,["status","accountId","subject","identityRevision","request","sourceRevision","sourceDigest","checkpointDigest","trainingDigest","backupVerified","releaseAdmission"])&&p.status==="initial-attachment-proof-verified"&&p.accountId===s.accountId&&p.subject===s.subject&&p.identityRevision===s.identityRevision&&requestId(p.request)&&uint(p.sourceRevision)&&[p.sourceDigest,p.checkpointDigest,p.trainingDigest].every(hex)&&p.backupVerified===true&&p.releaseAdmission===false);
   const action=JSON.stringify([tag,s.accountId,s.subject,s.identityRevision,p.request,p.sourceRevision,p.sourceDigest,p.checkpointDigest,p.trainingDigest,"training"]);
-  const o=await inspectGuestAuthority(indexedDBRef);need(o.status==="ready");const snapshot=o.snapshot,m=markers(snapshot);
+  const o=await inspectGuestAuthority(indexedDBRef);need(o.status==="ready");const snapshot=o.snapshot,m=markers(snapshot,s);
   need(same(s,await readScope())&&same(p,await readInitialProof()));
   const after=await inspectGuestAuthority(indexedDBRef);need(after.status==="ready"&&same(snapshot,after.snapshot));
   const attachment={status:"local-attachment-verified",accountId:s.accountId,subject:s.subject,identityRevision:s.identityRevision,backupVerified:true,releaseAdmission:false,request:p.request,action,attachmentRevision:p.sourceRevision+1};
