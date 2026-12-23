@@ -81,8 +81,9 @@ export function createConnectedHostedState({enabled=false,browserFenceEnabled=fa
  });
  const bindingHash=b=>sha(JSON.stringify(["bfit-confirmation-v1",...CF.map(k=>b[k])]));
  const confirmations=Object.freeze({
-  async issue(b,{explicit=false,ttl=60}={}){try{if(explicit!==true||!confirmOk(b)||b.account===null||!uint(ttl)||ttl<1||ttl>120)return null;b=structuredClone(b);const token=random(),start=sec(),[th,bh,sh]=await Promise.all([sha(token),bindingHash(b),sha(b.sessionRef)]);
+  async issue(b,{explicit=false,ttl=60,browserToken=null}={}){try{if(explicit!==true||!confirmOk(b)||b.account===null||!uint(ttl)||ttl<1||ttl>120)return null;b=structuredClone(b);const token=random(),start=sec(),[th,bh,sh]=await Promise.all([sha(token),bindingHash(b),sha(b.sessionRef)]);
    return await tx(async q=>{await locked(q,58241032);
+    if(browserFenceEnabled===true&&!await browserFence.lockAdmission(q,browserToken,b.sessionRef))return null;
     // Serialize account-bound grants against retirement of the same credential.
     if(b.account!==null){
      const row=await read(q,b.sessionRef,true),t=sec();
@@ -90,7 +91,8 @@ export function createConnectedHostedState({enabled=false,browserFenceEnabled=fa
        row.binding.account!==b.account||row.binding.subject!==b.subject||row.binding.session!==b.session)return null;
     }
     const t=sec();if(t<start||t>=start+ttl)return null;await q("DELETE FROM bfit_customer_state.confirmation WHERE expires<=$1",[t]);if(await count(q,"bfit_customer_state.confirmation")>=capacity)return null;return (await q("INSERT INTO bfit_customer_state.confirmation VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING token_hash",[th,bh,sh,start,start+ttl])).length===1?token:null;});}catch{return null;}},
-  async consume(token,b){try{if(!digest(token)||!confirmOk(b)||b.account===null)return false;b=structuredClone(b);const start=sec(),[th,bh,sh]=await Promise.all([sha(token),bindingHash(b),sha(b.sessionRef)]);return await tx(async q=>{
+  async consume(token,b,{browserToken=null}={}){try{if(!digest(token)||!confirmOk(b)||b.account===null)return false;b=structuredClone(b);const start=sec(),[th,bh,sh]=await Promise.all([sha(token),bindingHash(b),sha(b.sessionRef)]);return await tx(async q=>{
+    if(browserFenceEnabled===true&&!await browserFence.lockAdmission(q,browserToken,b.sessionRef))return false;
     // Same credential row lock as issuance/retirement; never accept a grant
     // from a pending, expired, mismatched or retired credential.
     const r=await read(q,b.sessionRef,true),now=sec();

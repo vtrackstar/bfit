@@ -21,7 +21,18 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity}){
   if(r.credential_ref)await retire(q,r.credential_ref);
   if(!one(await q("UPDATE bfit_customer_state.browser_fence SET epoch=epoch+1,phase='idle',flow_hash=NULL,credential_ref=NULL WHERE browser_hash=$1 AND epoch=$2 RETURNING epoch::text",[b,Number(r.epoch)])))throw Error("browser invalidation held");
  };
+ const lockAdmission=async(q,token,ref)=>{
+  if(!hex(token)||!hex(ref))return null;
+  const r=await row(q,await sha(token));
+  if(!r||r.phase!=="active"||r.credential_ref!==ref||!epoch(Number(r.epoch)))return null;
+  const v=await read(q,ref,true),t=sec();
+  if(!v||v.state!=="ready"||t<v.binding.issuedAt||t>=Math.min(v.binding.expiresAt,v.binding.localUntil)||t-v.binding.issuedAt>300)return null;
+  return {epoch:Number(r.epoch),binding:v.binding};
+ };
  return Object.freeze({
+  // Trusted state-lane callers only; q is the existing restricted transaction.
+  lockAdmission,
+  async snapshot(token,ref){return guarded(()=>tx(q=>lockAdmission(q,token,ref)));},
   async initialize(){return guarded(async()=>{
    const token=random(),b=await sha(token);
    return await tx(async q=>{
@@ -34,7 +45,7 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity}){
   async begin(token,flow){return guarded(async()=>{
    if(!hex(token)||!hex(flow))return null;const b=await sha(token),f=await sha(flow);
    return await tx(async q=>{const r=await row(q,b);if(!r||r.phase!=="idle"||!epoch(Number(r.epoch)))return null;
-    const live=one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1 FOR UPDATE",[f]));if(!live)return null;
+    const live=one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1",[f]));if(!live)return null;
     const a=one(await q("UPDATE bfit_customer_state.browser_fence SET epoch=epoch+1,phase='pending',flow_hash=$2 WHERE browser_hash=$1 AND epoch=$3 RETURNING epoch::text",[b,f,Number(r.epoch)]));
     return a?Number(a.epoch):null;});
   });},
@@ -62,7 +73,7 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity}){
   });},
   async allows(token,ref){return guarded(async()=>{
    if(!hex(token)||!hex(ref))return false;const b=await sha(token);
-   return await tx(async q=>{const r=await row(q,b);if(!r||r.phase!=="active"||r.credential_ref!==ref)return false;const v=await read(q,ref,true),t=sec();return !!v&&v.state==="ready"&&t>=v.binding.issuedAt&&t<Math.min(v.binding.expiresAt,v.binding.localUntil)&&t-v.binding.issuedAt<=300;});
+   return await tx(async q=>!!await lockAdmission(q,token,ref));
   },false);}
  });
 }
