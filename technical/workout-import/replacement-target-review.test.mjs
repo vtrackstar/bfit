@@ -10,6 +10,8 @@ export function replacementTargetReviewTests(){
  {name:"review cannot mutate original queue or authorize execution",pass:JSON.stringify({queue,state})===original&&!review.saveAuthorized&&!review.executionAuthorized},
  {name:"stale work item, invalid repetitions, missing load and unit changes held",pass:[{workIndex:0},{reps:0},{reps:6.5},{load:null},{load:-1},{unit:"kg"},{selectedExercise:"Chest Press Machine"},{reason:""}].every(r=>run(r).status==="HOLD")},
  {name:"unloaded replacement cannot silently gain a weighted metric",pass:reviewReplacementTargets({items:[{...item(0),prescribedLoad:null}]},{status:"active",activeIndex:0},{...request,workIndex:0}).status==="HOLD"},
+ {name:"missing or duplicate queue identities and null request fail closed",pass:reviewReplacementTargets(queue,state,null).status==="HOLD"&&reviewReplacementTargets({items:[item(0),item(0)]},{status:"active",activeIndex:0},{...request,workIndex:0}).status==="HOLD"&&reviewReplacementTargets({items:[item(0),null]},{status:"active",activeIndex:0},{...request,workIndex:0}).status==="HOLD"},
+ {name:"current replacement cannot be selected again",pass:reviewReplacementTargets({items:[{...item(0),originalMovementName:"Chest Press Machine",movementName:"Dumbbell Bench Press"}]},{status:"active",activeIndex:0},{...request,workIndex:0}).status==="HOLD"},
  {name:"incompatible later matching item fails closed",pass:reviewReplacementTargets({items:[item(0),{...item(1),loadBasis:"per-implement"}]},{status:"active",activeIndex:0},{...request,workIndex:0}).status==="HOLD"}
  ];
 }
