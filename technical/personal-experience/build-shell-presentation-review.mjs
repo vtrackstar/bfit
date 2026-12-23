@@ -6,6 +6,7 @@ import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,lstatSy
 import {resolve,join,dirname,sep} from "node:path";
 import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
 import {presentWorkouts,presentImport,presentRunner,presentNutritionDiary} from "./workflow-presentation.mjs";
+import {presentEntryWorker} from "./welcome-worker-evidence.mjs";
 const [parentArg,outArg]=process.argv.slice(2);assert(parentArg&&outArg);
 const parent=resolve(parentArg),out=resolve(outArg);
 assert(parent!==out&&!out.startsWith(parent+sep)&&!parent.startsWith(out+sep)&&!existsSync(out));
@@ -123,12 +124,12 @@ for(const p of presentationPaths){assert(replacements.has(p));assert(cohort.entr
 const entries=[...cohort.entries.map(e=>replacements.get(e.path)||e),...additions.map(p=>replacements.get(p))].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);assert.equal(entries.length,186+additions.length);
 for(const e of entries)assert.deepEqual(e,row(e.path));
 const nextCohort={id:hash(JSON.stringify(entries)),entries},offlineBytes=entries.reduce((n,e)=>n+e.bytes,0);assert(offlineBytes<=5_000_000);
-files.set(WORKER,Buffer.from("const COHORT="+JSON.stringify(nextCohort)+";"+worker.slice(line.length)));
+files.set(WORKER,Buffer.from(presentEntryWorker("const COHORT="+JSON.stringify(nextCohort)+";"+worker.slice(line.length))));
 files.set(INFO,Buffer.from(JSON.stringify({files:entries.length,bytes:offlineBytes,releaseAdmission:false})));
 const all=[...files.keys()].sort().map(row),changed=all.filter(e=>e.sha256!==prior.get(e.path)?.sha256).map(e=>e.path);
 assert.deepEqual(new Set(changed),new Set([...presentationPaths,...additions,WORKER,INFO]));
 const next=Buffer.from(JSON.stringify({...manifest,stats:{files:all.length,bytes:all.reduce((n,e)=>n+e.bytes,0)},entries:all,releaseAdmission:false},null,2));
 for(const [p,b] of [...files,[INV,next]]){const target=join(out,"normal",p);mkdirSync(dirname(target),{recursive:true});write(target,b,{flag:"wx"});}
-const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:all.length,offlineFiles:entries.length,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false,freshSetupWelcome:true,manualWelcome:true};
+const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:all.length,offlineFiles:entries.length,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false,freshSetupWelcome:true,manualWelcome:true,windowEvidence:true};
 write(join(out,"review.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});
 console.log("BFIT_PERSONAL_PRESENTATION_ASSEMBLED "+JSON.stringify(report));
