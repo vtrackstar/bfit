@@ -81,6 +81,8 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - name: Exercise isolated welcome component against exact retained guest shell
         run: node technical/personal-experience/welcome-shell-seam.playwright.mjs "$RUNNER_TEMP/bfit-entry-exact-parent"
+      - name: Validate comprehensive reports against authenticated retained source
+        run: node technical/personal-experience/plus-comprehensive-source.test.mjs "$RUNNER_TEMP/bfit-entry-exact-parent"
       - name: Build sealed private shell presentation candidate
         run: node technical/personal-experience/build-shell-presentation-review.mjs "$RUNNER_TEMP/bfit-entry-exact-parent" "$RUNNER_TEMP/bfit-presentation-review"
       - name: Exercise compact runner and optional detail persistence
@@ -127,6 +129,7 @@ jobs:
             artifacts/nutrition-sealed-evidence/
             artifacts/experience-cache-transition/
             artifacts/experience-foreground/
+            artifacts/plus-comprehensive-source/
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v4
