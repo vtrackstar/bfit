@@ -1,0 +1,56 @@
+name: BFIT Personal successor local layout review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bfit-personal-successor-layout-review.yml'
+      - 'technical/post-release/prepare-personal-successor-layout-review.py'
+      - 'technical/post-release/verify-personal-retained-review.py'
+      - 'technical/combined-qualification/prepare-personal-import-host.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  local-layout-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Authenticate retained private packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745 > evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745/jobs > evidence/jobs.json
+          for id in 17636037339 17636281818 17636127456; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" > "evidence/$id.json"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id/zip" > "evidence/$id.zip"
+          done
+          python -I technical/post-release/prepare-personal-successor-layout-review.py evidence layout-review
+      - name: Validate local layouts with Wrangler dry run only
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          for mode in normal reference-v22; do
+            cd "layout-review/$mode"
+            node --check worker.mjs
+            npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config wrangler.jsonc --outdir dry-run
+            cd ../..
+          done
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: personal-successor-local-layout-review-receipt
+          path: |
+            layout-review/layout-review.json
+            layout-review/normal/wrangler.jsonc
+            layout-review/reference-v22/wrangler.jsonc
+          if-no-files-found: error
+          retention-days: 7
