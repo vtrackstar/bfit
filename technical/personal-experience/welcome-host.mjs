@@ -1,12 +1,12 @@
-// Actual guest shell adapter for explicit user invocation only.
-// Automatic welcome remains unadmitted. No storage writes, background checks,
+// Actual guest shell adapter for explicit entry and the successful fresh-setup continuation.
+// Inactivity/relaunch automatic welcome remains unadmitted. No storage writes, background checks,
 // account access, session starts, synthetic all-clear signals or new history rules.
 import {createManualWelcomeDialog} from "./welcome-dialog.mjs";
 import {readPersonalWorkoutSignal,quickTimerCheckpointSignal} from "./welcome-activity.mjs";
 import {inspectGuestAuthority} from "../runtime/guest-record-authority.mjs";
 import {createPersonalLocalStore} from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 const store=createPersonalLocalStore({inspectAuthority:inspectGuestAuthority,mutateAuthority:()=>{throw Error("Welcome is read-only");}});
-export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,notify}){
+export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,notify,openAfterSetup=false}){
  if(!screen||typeof eligible!=="function"||typeof readEpoch!=="function"||typeof navigate!=="function"||typeof notify!=="function")return ()=>{};
  const win=document.defaultView;
  const button=document.createElement("button");
@@ -49,5 +49,8 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
  document.addEventListener("visibilitychange",onVisibility);
  win.addEventListener("pagehide",onPageHide);
  screen.append(button);
+ // Fresh setup is a one-shot continuation of the user's explicit successful
+ // admission action, not a guessed first visit, reload or inactivity event.
+ if(openAfterSetup===true){const setupEpoch=readEpoch();queueMicrotask(()=>{if(!disposed&&readEpoch()===setupEpoch&&eligible()===true&&document.visibilityState==="visible")void show();});}
  return ()=>{disposed=true;close();button.remove();document.removeEventListener("visibilitychange",onVisibility);win.removeEventListener("pagehide",onPageHide);};
 }
