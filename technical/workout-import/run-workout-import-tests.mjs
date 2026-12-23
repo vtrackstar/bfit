@@ -24,7 +24,10 @@ import { xlsxAssemblyRegressionTests } from "./assemble-xlsx-review-draft.test.m
 
 import { manualLibraryPickerTests } from "./manual-library-picker.test.mjs";
 
+import { runningSessionPlannerTests } from "./running-session-planner.test.mjs";
+
 const suites = [
+  ["Running timeline and bounded randomized fartlek",runningSessionPlannerTests],
   ["Manual exercise library selection",manualLibraryPickerTests],
   ["Delimited CSV/TSV", () => delimitedTests(previewImport)],
   ["Session assembly", draftTests],
