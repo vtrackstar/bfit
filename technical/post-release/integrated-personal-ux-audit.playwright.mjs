@@ -99,6 +99,60 @@ try{
     assert.equal(await guide.evaluate(e=>e===document.activeElement),true,"Guide restores focus");
     assert.equal(await inputs.nth(2).inputValue(),"8","Guide preserves draft input");
     assert.deepEqual(await authority(),before,"Reference and timer must not mutate training authority");
+    // Run the already qualified loaded substitution journey on the exact
+    // combined package in both engines, at the representative phone width.
+    if(width===390){
+     await go("app/programs.html");
+     await page.locator("#save-manual-workout").waitFor();
+     const programBytes=async()=>new Map((await authority()).rows).get("bfit-personal-programs-v1");
+     await page.locator("#manual-workout-name").fill("Exact package loaded today-only");
+     const loadedRow=page.locator("#manual-movements .manual-movement").first();
+     await loadedRow.locator("input").first().fill("Chest Press Machine");
+     await loadedRow.getByLabel("How will you track it?").selectOption("loaded-repetitions");
+     await loadedRow.getByLabel("Sets",{exact:true}).fill("2");
+     await loadedRow.getByLabel("Reps per set",{exact:true}).fill("8");
+     await loadedRow.getByLabel("Weight used",{exact:true}).fill("100");
+     await loadedRow.getByLabel("Weight unit",{exact:true}).selectOption("lb");
+     await page.locator("#save-manual-workout").click();
+     await page.getByText("One workout saved to your Personal library on this device.").waitFor();
+     const loadedPanel=page.locator("#library>section").filter({has:page.getByRole("heading",{name:"Exact package loaded today-only",exact:true})});
+     await loadedPanel.getByRole("button",{name:"Start with today-only exercise changes",exact:true}).click();
+     const loadedOriginal=await programBytes();
+     await page.locator("#engine-actual-value").fill("8");
+     await page.locator("#engine-actual-load").fill("100");
+     await page.locator("#runner").getByRole("button",{name:"Save result",exact:true}).click();
+     await page.locator("#runner").getByText("Work item 2 of 2",{exact:true}).waitFor();
+     await page.locator("#runner details.exercise-options summary").click();
+     await page.locator("#runner").getByRole("button",{name:"Change exercise",exact:true}).click();
+     const loadedChange=page.locator("#runner .engine-exercise-change-form");
+     await loadedChange.getByLabel("Replacement exercise name",{exact:true}).fill("Dumbbell Bench Press");
+     await loadedChange.getByLabel("Why are you changing it? (required)",{exact:true}).fill("Machine occupied");
+     await loadedChange.getByRole("button",{name:"Save exercise change",exact:true}).click();
+     await page.locator("#status").getByText("Review the replacement weight and tracking units before saving.",{exact:true}).waitFor();
+     assert.equal(await programBytes(),loadedOriginal);
+     await loadedChange.getByLabel("I reviewed the replacement weight and tracking units.",{exact:true}).check();
+     await loadedChange.getByRole("button",{name:"Save exercise change",exact:true}).click();
+     await page.locator("#runner").getByText("Substituted from Chest Press Machine",{exact:true}).waitFor();
+     await page.reload();
+     await loadedPanel.getByRole("button",{name:"Resume session",exact:true}).click();
+     await page.locator("#runner").getByText("Substituted from Chest Press Machine",{exact:true}).waitFor();
+     await page.locator("#runner").getByText("Original planned load (not a replacement recommendation)",{exact:true}).waitFor();
+     assert.equal(await page.locator("#engine-actual-load").inputValue(),"");
+     assert.equal(await page.locator("#engine-actual-load").getAttribute("placeholder"),null);
+     await page.locator("#engine-actual-value").fill("6");
+     await page.locator("#engine-actual-load").fill("40");
+     await page.locator("#runner").getByRole("button",{name:"Save result",exact:true}).click();
+     await page.locator("#status").getByText("Workout completed and saved to Personal history.",{exact:true}).waitFor();
+     assert.equal(await programBytes(),loadedOriginal);
+     const loadedResults=await page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");const rows=new Map((await a.inspectAuthority(indexedDB)).snapshot.rows);const program=JSON.parse(rows.get("bfit-personal-programs-v1")).programs.find(p=>p.name==="Exact package loaded today-only");return JSON.parse(rows.get("bfit-personal-session-history-v1")).attempts.find(a=>a.programId===program.id);});
+     assert.equal(loadedResults.status,"completed");
+     assert.deepEqual(loadedResults.engineEntries.map(e=>e.context.movementName),["Chest Press Machine","Dumbbell Bench Press"]);
+     assert.deepEqual(loadedResults.engineEntries.map(e=>e.actual.load),[{value:100,unit:"lb"},{value:40,unit:"lb"}]);
+     assert.deepEqual(loadedResults.engineEntries.map(e=>e.actual.value),[8,6]);
+     assert.deepEqual(loadedResults.engineEntries.map(e=>e.target),[8,8]);
+     checks.push({screen:"loaded-substitution-record-preservation",width});
+     console.log("BFIT_EXACT_LOADED_SUBSTITUTION_PASS",JSON.stringify({engine,seal,originalLoad:100,replacementLoad:40,originalReps:8,replacementReps:6,programPreserved:true,reloaded:true}));
+    }
    }
    await go("nutrition/full-session-preview.html");await page.locator("#workspace").waitFor({state:"visible"});await audit("nutrition");
    await go("exercise-library/index.html");await page.getByRole("searchbox").first().waitFor();await audit("library");
