@@ -84,6 +84,18 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal(JSON.parse(synced.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts.length,4);
   assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);assert.equal(JSON.stringify(local),JSON.stringify(oldLocal));
   pass("verified merged history retains both devices and unchanged local source");
+  const frozen=statement=>assert.throws(()=>sql(statement),e=>String(e.stderr??e.message).includes("legacy snapshot frozen"));
+  const legacyCount=()=>sql("SELECT count(*) FROM public.bfit_account_sync_training_snapshot");
+  assert.equal(legacyCount(),"1");
+  frozen("INSERT INTO public.bfit_account_sync_training_snapshot(user_id) VALUES('"+claims.sub+"'::uuid)");
+  frozen("UPDATE public.bfit_account_sync_training_snapshot SET user_id=user_id");
+  assert.equal(legacyCount(),"1");assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);
+  pass("legacy freeze denies insert and update while independent scoped history works");
+  frozen("SET session_replication_role=replica; UPDATE public.bfit_account_sync_training_snapshot SET user_id=user_id");
+  frozen("DELETE FROM public.bfit_account_sync_training_snapshot");frozen("TRUNCATE public.bfit_account_sync_training_snapshot");
+  assert.equal(legacyCount(),"1");pass("always-enabled statement fence preserves historical rows even under privileged data writes");
+  for(const role of ["anon","authenticated","service_role"])for(const privilege of ["INSERT","UPDATE","DELETE","TRUNCATE"])assert.equal(sql("SELECT has_table_privilege('"+role+"','public.bfit_account_sync_training_snapshot','"+privilege+"')"),"f");
+  pass("public and service roles have no legacy snapshot mutation grant");
   held(await tx.write(ctx,claims,plan.intent));held(await tx.receipt(claims,{...plan.intent,nextDigest:sha("wrong")}));assert.equal(count(),"3");
   held(await tx.prepare(binding,claims,"training",randomUUID()));
   pass("duplicate request and already-matching history cannot write another revision");
@@ -155,6 +167,7 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal((await requestDeletion(input.browserToken,3,true)).status,"deletion-review-requested");held(await inventory());assert.equal(count(),"4");pass("rolled back deletion review preserves account state and records");
   const requested=await requestDeletion();assert.equal(requested.status,"deletion-review-requested");assert.equal(requested.identityRevision,4);assert.equal(requested.deletionAuthorized,false);
   held(await requestDeletion());assert.equal(await read({...binding,identityRevision:4},claims,"training","head"),null);assert.equal(count(),"4");pass("confirmed deletion review closes access but retains data and denies replay");
+  frozen("INSERT INTO public.bfit_account_sync_training_snapshot(user_id) VALUES('"+claims.sub+"'::uuid)");assert.equal(legacyCount(),"1");pass("legacy writer cannot recreate records during deletion review");
   try{
    held(await inventory(account,2));held(await inventory("22222222-2222-4222-8222-222222222222",3));
    const inv=await inventory(account,4);assert.equal(inv.status,"deletion-inventory-reviewed");assert.equal(inv.deletionAuthorized,false);assert.equal(inv.providerInventoryComplete,false);
