@@ -6,6 +6,7 @@ on:
       - 'technical/post-release/build-personal-refinement-review.mjs'
       - 'technical/post-release/verify-personal-record-compatibility.mjs'
       - 'technical/post-release/personal-cross-package-browser.playwright.mjs'
+      - 'technical/post-release/personal-cross-package-offline.playwright.mjs'
       - 'technical/post-release/integrated-personal-ux-audit.playwright.mjs'
       - 'technical/nutrition/sealed-personal-offline.test.mjs'
   workflow_dispatch:
@@ -47,6 +48,10 @@ jobs:
         env:
           BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
         run: node technical/post-release/personal-cross-package-browser.playwright.mjs artifacts/personal-combined-review
+      - name: Rehearse exact offline cache update and reference recovery
+        env:
+          BFIT_PROGRESS_BROWSER: ${{ matrix.browser }}
+        run: node technical/post-release/personal-cross-package-offline.playwright.mjs artifacts/personal-combined-review
       - name: Audit exact private candidate
         env:
           BFIT_UX_BROWSER: ${{ matrix.browser }}
@@ -81,6 +86,7 @@ jobs:
             artifacts/personal-combined-review/review.json
             artifacts/personal-combined-review/record-compatibility.json
             artifacts/personal-combined-review/browser-record-compatibility-*.json
+            artifacts/personal-combined-review/cache-migration-*/report.json
             artifacts/integrated-ux/
             artifacts/integrated-restore-browser/
             artifacts/nutrition-sealed-evidence/
