@@ -33,6 +33,7 @@ const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",json:"a
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
  if(disconnected){req.socket.destroy();return;}
+ if(pathname==="/__transition_control__.html"){res.writeHead(200,{"Content-Type":"text/html","Cache-Control":"no-store"});res.end("<!doctype html><title>Outside worker scope</title>");return;}
  if(!pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=pathname.slice(prefix.length);
  if(path===failPath){res.writeHead(503);res.end();return;}
@@ -71,7 +72,7 @@ try{
  await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r.waiting?.state==="installed";},null,{timeout:60000});
  assert((await cachesFor(page)).includes(name(candidate)));assert.equal(await bodyHash(page,"app/index.html"),hash(parent.files.get("app/index.html")));
  check("successor waits for existing controlled window to close");
- await page.close();const next=await context.newPage();await go(next);await waitActive(next);await go(next);await waitControl(next);
+ await page.close();const next=await context.newPage();await next.goto(origin+"/__transition_control__.html");await waitActive(next);await go(next);await waitControl(next);
  assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));
  for(const n of [name(parent),name(candidate)])assert((await cachesFor(next)).includes(n));
  disconnected=true;assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));disconnected=false;
@@ -80,7 +81,7 @@ try{
  await next.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");await r.update();});
  await next.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r.waiting?.state==="installed";},null,{timeout:60000});
  assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));
- await next.close();const rollback=await context.newPage();await go(rollback);await waitActive(rollback);await go(rollback);await waitControl(rollback);
+ await next.close();const rollback=await context.newPage();await rollback.goto(origin+"/__transition_control__.html");await waitActive(rollback);await go(rollback);await waitControl(rollback);
  assert.equal(await bodyHash(rollback,"app/index.html"),hash(parent.files.get("app/index.html")));
  const sentinel=await rollback.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open("bfit-cache-rehearsal-only",1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const d=r.result,q=d.transaction("sentinel").objectStore("sentinel").get("record");q.onsuccess=()=>{d.close();resolve(q.result);};q.onerror=()=>reject(q.error);};}));
  assert.equal(sentinel,"retain-me");
