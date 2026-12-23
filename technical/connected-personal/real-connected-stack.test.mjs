@@ -24,7 +24,7 @@ const token=c=>c.split("=")[1];
 const hold=r=>assert.equal(r.status,"identity-review-required");
 function sql(q){return execFileSync("psql",["-X","-U","postgres","-Atq","-v","ON_ERROR_STOP=1","-c",q],{encoding:"utf8",timeout:10000,stdio:["ignore","pipe","pipe"]}).trim();}
 const req=(path,{cookie,body}={})=>new Request(base+path,{method:"POST",headers:{origin,"sec-fetch-site":"same-origin",...(cookie?{cookie}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
-export async function qualifyRealConnected({account,subject,otherSubject,issuer,publishableKey,fetcher,beginEmail,revokeProvider}){
+export async function qualifyRealConnected({account,subject,otherSubject,issuer,publishableKey,fetcher,beginEmail,revokeProvider,revokeAllProvider,createIndependentSession}){
  assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
  for(const file of ["connected-hosted-state.fixture.sql","browser-fence.candidate.sql","control-confirmation-fence.candidate.sql","initial-history-inventory.fixture.sql"])execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/"+file],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
@@ -129,6 +129,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal(await pendingWrite(),true);
  const lock=connectRealFixtureLane("control");try{await lock.query("BEGIN",[]);await lock.query("SELECT pg_advisory_xact_lock(hashtextextended($1,58241029))",[account]);assert.equal(await pendingWrite(),false);}finally{await lock.query("ROLLBACK",[]);await lock.close();}
  assert(await vault.get(ref3));console.log("PASS credential publication or renewal holds on concurrent account lifecycle lock");
+ const independent=await createIndependentSession();assert.equal(independent.claims.sub,subject);assert.notEqual(independent.claims.session_id,claims3.session_id);
  const dt3=await confirmations.issue({sessionRef:ref3,subject,session:claims3.session_id,account,operation:"request-deletion",requestDigest:sha(JSON.stringify(["bfit-control-review-v1",account,"request-deletion",5,4,5,true]))},{explicit:true,browserToken:input3.browserToken});assert(dt3);
  const unrelated=await confirmations.issue({sessionRef:ref3,subject,session:claims3.session_id,account,operation:"pause",requestDigest:sha("fixture pending control")},{explicit:true,browserToken:input3.browserToken});assert(unrelated);
  const deletion=await run3("SELECT bfit_account.customer_confirmed_deletion_review($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,true) AS result",[sha(input3.browserToken),ref3,snap3.epoch,snap3.binding.generation,account,5,4,5,sha(dt3)]);assert.equal(deletion.status,"deletion-review-requested");
@@ -141,8 +142,19 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal(sql("SELECT count(*) FROM bfit_customer_state.confirmation WHERE session_hash='"+sha(ref3)+"'"),"0");
  const replay=await retire();assert.equal(replay.status,"connected-sessions-retired");assert.deepEqual(replay.counts,{credentialsRetired:0,browsersRetired:0,confirmationsRetired:0});console.log("PASS committed retirement invalidates bound credential browser and confirmations without replay effects");
  assert.equal(await tryCredentialWrite("UPDATE bfit_customer_state.credential SET state='ready',nonce=decode(repeat('00',12),'hex'),ciphertext=decode(repeat('00',17),'hex') WHERE ref=$1",[ref3]),false);assert(await vault.verifyRetired(ref3));console.log("PASS retired credential cannot be resurrected");
- assert(await revokeProvider(saved3.authorization));assert.equal(sql("SELECT EXISTS(SELECT 1 FROM auth.sessions WHERE id='"+claims3.session_id+"'::uuid)"),"f");
- console.log("PASS separate actual provider logout retires the test session after connected retirement");
+ const subjectSessions=()=>Number(sql("SELECT count(*) FROM auth.sessions WHERE user_id='"+subject+"'::uuid"));
+ const unrelatedSessions=()=>Number(sql("SELECT count(*) FROM auth.sessions WHERE user_id='"+otherSubject+"'::uuid"));
+ const otherBefore=unrelatedSessions();assert(otherBefore>=1);assert(subjectSessions()>=2);
+ assert(await revokeAllProvider(saved3.authorization));assert.equal(subjectSessions(),0);
+ console.log("PASS actual global provider logout retires all existing subject sessions after connected retirement");
+ assert.equal(unrelatedSessions(),otherBefore);
+ assert.equal(await independent.refreshRejected(),true);
+ console.log("PASS global provider logout rejects independent device refresh without affecting other subject");
+ assert.equal(await inspectSession({subject,sessionId:claims3.session_id},claims3),null);
+ const independentClaims=Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,independent.claims[k]]));
+ assert.equal(await inspectSession({subject,sessionId:independentClaims.session_id},independentClaims),null);
+ console.log("PASS retained access-token claims cannot admit either revoked provider session");
+
  sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");

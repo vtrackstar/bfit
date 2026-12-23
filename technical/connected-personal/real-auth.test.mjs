@@ -181,5 +181,16 @@ try{
   await wait(1200);
   await json(await api("/otp",{email,create_user:false,code_challenge:challenge,code_challenge_method:"s256"}),"connected stack OTP");
   const target=await followLocalEmail(await messageAfter(seen,email));return target.searchParams.get("code");
- },revokeProvider:async authorization=>(await api("/logout?scope=local",{},authorization.slice(7))).ok})});
+ },revokeProvider:async authorization=>(await api("/logout?scope=local",{},authorization.slice(7))).ok,
+ revokeAllProvider:async authorization=>(await api("/logout?scope=global",{},authorization.slice(7))).ok,
+ createIndependentSession:async()=>{
+  // Pinned disposable provider only; never log or persist raw credentials.
+  const verifier=randomBytes(32).toString("base64url"),challenge=createHash("sha256").update(verifier).digest("base64url");
+  await wait(1200);
+  await json(await api("/otp",{email,create_user:false,code_challenge:challenge,code_challenge_method:"s256"}),"independent deletion fixture OTP");
+  const target=await followLocalEmail(await messageAfter(seen,email));
+  const pair=await json(await api("/token?grant_type=pkce",{auth_code:target.searchParams.get("code"),code_verifier:verifier}),"independent deletion fixture session");
+  const proof=await verify(pair.access_token);must(proof&&proof.claims.sub===subject&&actualSession(subject,proof.claims.session_id),"independent deletion session not verified");
+  return {claims:proof.claims,refreshRejected:async()=>!(await api("/token?grant_type=refresh_token",{refresh_token:pair.refresh_token})).ok};
+ }})});
 }finally{db.close();}
