@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "hosted_url": "https://bfittraining.tiiny.site/",
+  "status": "blocked",
+  "archive": {
+    "path": "storefront/archive/2026-12-05-inquiry-first.html.txt",
+    "sha256": "1d3fa0362bf8de25498e68f42a35db8f81fe106f78a280a5e30a4a86e8c8ae65",
+    "bytes": 174607,
+    "git_blob": "5b882c121f07a882e7e00f620161638afe9aa777",
+    "classification": "superseded_recovery_only"
+  },
+  "current": null,
+  "reported_live": {
+    "offer_count": 36,
+    "verified": false,
+    "owner_confirmed_upload": true,
+    "date": "2026-12-07",
+    "candidate_sha256": "e3b50b997b9244a07a12ae4fb83b6d7d58f4441c11cf96ef43e9e7755fdeb555",
+    "notes": "Owner confirmed replacement upload and working storefront. Accept owner operational confirmation; independent hosted byte parity is unavailable to the assistant and is a recorded evidence limitation, not a publication priority or ecosystem blocker. Exact local artifact backed up privately; Stripe reconciled to 36 active product and price keys.",
+    "owner_confirmed_working": true
+  },
+  "blockers": [
+    "Actual live customer checkout, fulfillment, policy/retention and applicable owner account/business requirements remain separate from Stripe catalog reconciliation."
+  ],
+  "reconstruction": {
+    "status": "review_only_not_uploadable",
+    "filename": "BFit-38-offering-NAV-TONE-REVIEW.html",
+    "sha256": "b467098adbe6d8991b6d0f0ec3142802858f12742fc7de5868db9e18bb25d465",
+    "bytes": 182815,
+    "offer_count": 38,
+    "program_checkout_count": 30,
+    "review_inquiry_count": 6,
+    "coaching_inquiry_count": 2,
+    "static_ids": 97,
+    "anchor_count": 467,
+    "source": "Recovered 36-offer review, 28 exact live URL matches plus 2 verified new Stripe URLs; all four script bodies unchanged",
+    "policy": "Recovered later owner decision from Dec 6: new video reviews schedule first, complete all reviews and included follow-up within 30 days of payment; 12-month credit model deferred. Terms now explicitly match this and 30-day program service completion, with 33 direct terms links and 33 privacy links; all 38 offer URLs and four scripts unchanged. Terms/privacy remain review text until current provider disclosures and raw footage retention verified.",
+    "runtime": "Exact revised file: 648/648 Chromium regression assertions plus 744/744 targeted navigation/CTA/terms-return assertions across 320/390/768/1440 widths. All 30 program details, purchase button visual hierarchy/44px targets, terms return, Physique crosslink/history, contact and free guides labels. Network blocked; no external links clicked, Firefox/WebKit, real reader testing, host parity or full accessibility conformance verified. Previous candidate 936 checks not claimed for this digest.",
+    "artifact_location": "Owner's private Library /BFit Storefront Releases/2026-12-07-BFit-38-offering-nav-tone-review.html; no live links in public repo.",
+    "fulfillment": "Live Stripe 36/36 active link IDs, service keys and amounts match published acknowledgment workflow and nine intake destination URLs. Latest four draft tests: both new offers return preview only, two negative cases skip correctly. No live delivery verified; no explicit cross-event deduplication visible in workflow source. Both current coaching Stripe descriptions match comparison table. All nine post-payment form edit identities and coaching questionnaire recovered via connected business Forms enumeration. Authenticated definition read blocked by Zapier daily call cap; all public responder URLs inaccessible from web environment. No submission, new workflow, charge or email.",
+    "prior_sha256": "f943ed9e0dad7da051767c5f940bf35972e2601d2cc0d475fea772d8c1345d0c",
+    "account": "Live Stripe account charges and payouts enabled; no current disabled reason. Outstanding identity live-capture document requirement (owner action); payment link terms acceptance required, actual merchant policy destinations not confirmed. No account changes.",
+    "navigation_tone": "55 exact substitution rules, 235 text/style occurrences, including repeated controls. More explicit service choice, early free Hub access, purchase CTA hierarchy, plain-language program descriptions, Physique vs Hypertrophy crosslink, coaching questionnaire and ordering/contact labels. All 38 offer keys/hrefs, 97 original IDs, four script bodies and terms/privacy text unchanged; 534 anchor occurrences; all internal fragments resolved."
+  },
+  "pendingCatalogConsolidation": {
+    "status": "owner_reported_live_stripe_reconciled",
+    "manifest": "storefront/catalog-consolidation-2026-12-07.json",
+    "filename": "BFit-Storefront-2026-12-07.html",
+    "sha256": "e3b50b997b9244a07a12ae4fb83b6d7d58f4441c11cf96ef43e9e7755fdeb555",
+    "bytes": 178339,
+    "programs": 28,
+    "existingProgramCheckouts": 28,
+    "newProgramInquiry": 0,
+    "videoInquiries": 6,
+    "coachingInquiries": 2,
+    "total": 36,
+    "staticAudit": "Final exact file: 36 unique offer keys, 28 program cards and direct Stripe links, unique IDs, resolved internal links, scripts byte-identical to previous 616-check browser-tested source. Three localized Bodyweight text/link changes; exact final file static checks passed. Full browser regression was on prior source; owner confirms hosted operation; independent byte parity not measured, nonblocking.",
+    "stripe": "Verified 36 active products and 36 active prices, 34 active payment links (28 program direct, 6 schedule-first video, no coaching links); all 36 expected keys, no extras or missing. Three legacy products, prices and links inactive, historical order mappings retained. Bodyweight active with correct $39.99 inclusive price. Owner confirmed upload before retirement.",
+    "images": "Owner deferred all photography on December 7. Not a release requirement; no images installed.",
+    "blockers": [
+      "No live customer checkout/delivery exercised in this pass; monitor actual orders. Owner remains responsible for account/legal/business prerequisites."
+    ],
+    "fulfillment": "Published Zapier paid-order workflow 01a25243-6819-72ec-a181-d77c26cdfa1f, enabled, live Stripe trigger active; four fictional preview tests passed including new Bodyweight and Muscle names, historical physique and wrong amount rejection. No charge or email was sent; manual coach-authored fulfillment uses verified private four-week master.",
+    "artifact_location": "Private Library /BFit Storefront Releases/2026-12-07-BFit-36-offering-owner-upload.html (exact local SHA-256 verified before backup)"
+  },
+  "verification_scope": {
+    "registry_status": "blocked only for independently verified canonical GitHub candidate promotion; not storefront operation or ecosystem publication",
+    "owner_operational_check": "complete",
+    "independent_host_access": "unavailable_nonblocking",
+    "optional_jump_guidance": "deferred_nonblocking",
+    "reopen_when": "owner reports a defect, materially changes the artifact, or new contradictory evidence arises"
+  }
+}
