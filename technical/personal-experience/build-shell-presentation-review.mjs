@@ -33,11 +33,11 @@ assert.equal(cohort.entries.length,186);assert.equal(new Set(cohort.entries.map(
 for(const e of cohort.entries)assert.deepEqual(e,prior.get(e.path));
 assert.deepEqual(JSON.parse(files.get(INFO)),{files:186,bytes:4597649,releaseAdmission:false});
 const index=files.get(INDEX).toString();assert.equal(index.split("</head>").length,2);assert(index.includes("data-athlete-primary"));assert(!index.includes("bfit-personal-presentation-review"));
-const css=read(new URL("./shell-presentation.css",import.meta.url),"utf8");assert(!/<\/style/i.test(css));assert(css.length<16000);
+const css=read(new URL("./shell-presentation.css",import.meta.url),"utf8")+"\n"+read(new URL("./welcome-dialog.css",import.meta.url),"utf8");assert(!/<\/style/i.test(css));assert(css.length<16000);
 const insertion='<style id="bfit-personal-presentation-review">'+css+'</style>';
 const nextIndex=index.replace("</head>",insertion+"</head>");assert.equal(nextIndex.replace(insertion,""),index);
 files.set(INDEX,Buffer.from(nextIndex));
-const presentationPaths=[INDEX,"app/programs.html","app/import.html","app/programs.mjs","nutrition/diary-preview.html"];
+const presentationPaths=[INDEX,"app/shell.mjs","app/programs.html","app/import.html","app/programs.mjs","nutrition/diary-preview.html"];
 for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-app/programs.html",presentWorkouts],["app/import.html",".github/bfit-private-app/import.html",presentImport],["app/programs.mjs",".github/bfit-private-app/programs.mjs",presentRunner]]){
  const original=files.get(p);assert(original.equals(read(source)),"Exact retained workflow differs from repository source: "+p);
  const updated=transform(original.toString());assert.notEqual(updated,original.toString());files.set(p,Buffer.from(updated));
@@ -47,21 +47,31 @@ for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-ap
 const diaryPath="nutrition/diary-preview.html";
 const diary=files.get(diaryPath).toString();
 files.set(diaryPath,Buffer.from(presentNutritionDiary(diary)));
+// Exact captured shell seams authenticated above. Only manual, explicit entry.
+const shell=files.get("app/shell.mjs").toString();
+const once=(source,anchor,replacement)=>{assert.equal(source.split(anchor).length,2,"Missing unique shell seam: "+anchor);return source.replace(anchor,()=>replacement);};
+const prefix='import {mountManualWelcome} from "./welcome-host.mjs";\nlet manualEntryCleanup=()=>{};\n';
+let nextShell=prefix+once(shell,' const epoch=++viewEpoch,tab=selected;',' manualEntryCleanup();manualEntryCleanup=()=>{};\n const epoch=++viewEpoch,tab=selected;');
+nextShell=once(nextShell,'screen.removeAttribute("aria-busy");draw();if(focus)', 'screen.removeAttribute("aria-busy");draw();if(lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable){manualEntryCleanup=mountManualWelcome({document,screen,eligible:()=>lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable&&!screen.hasAttribute("aria-busy"),readEpoch:()=>viewEpoch,navigate,notify:message=>{status.textContent=message;}});}if(focus)');
+files.set("app/shell.mjs",Buffer.from(nextShell));
+const additions=["welcome-host.mjs","welcome-dialog.mjs","welcome-policy.mjs","welcome-activity.mjs"].map(name=>{
+ const p="app/"+name;assert(!files.has(p));files.set(p,read(new URL("./"+name,import.meta.url)));return p;
+});
 const row=p=>{const b=files.get(p);return {path:p,bytes:b.length,sha256:hash(b)};};
-const roots=[...presentationPaths,"app/shell.mjs","app/empty-records.json","runtime/common-transaction.fixture.mjs"];
+const roots=[...presentationPaths,...additions,"app/empty-records.json","runtime/common-transaction.fixture.mjs"];
 const partial=Buffer.from(JSON.stringify({releaseAdmission:false,entries:roots.map(row)}));
 const checked=buildMobileCohort({inventory:partial,inventorySha256:hash(partial),review:{inventorySha256:hash(partial),releaseAdmission:false,paths:roots},readBytes:p=>files.get(p)});
-const replacements=new Map(checked.entries.filter(e=>presentationPaths.includes(e.path)).map(e=>[e.path,e]));
+const replacements=new Map(checked.entries.filter(e=>[...presentationPaths,...additions].includes(e.path)).map(e=>[e.path,e]));
 for(const p of presentationPaths){assert(replacements.has(p));assert(cohort.entries.some(e=>e.path===p));}
-const entries=cohort.entries.map(e=>replacements.get(e.path)||e);
+const entries=[...cohort.entries.map(e=>replacements.get(e.path)||e),...additions.map(p=>replacements.get(p))].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);assert.equal(entries.length,186+additions.length);
 for(const e of entries)assert.deepEqual(e,row(e.path));
 const nextCohort={id:hash(JSON.stringify(entries)),entries},offlineBytes=entries.reduce((n,e)=>n+e.bytes,0);assert(offlineBytes<=5_000_000);
 files.set(WORKER,Buffer.from("const COHORT="+JSON.stringify(nextCohort)+";"+worker.slice(line.length)));
-files.set(INFO,Buffer.from(JSON.stringify({files:186,bytes:offlineBytes,releaseAdmission:false})));
-const all=[...files.keys()].sort().map(row),changed=all.filter(e=>e.sha256!==prior.get(e.path).sha256).map(e=>e.path);
-assert.deepEqual(new Set(changed),new Set([...presentationPaths,WORKER,INFO]));
+files.set(INFO,Buffer.from(JSON.stringify({files:entries.length,bytes:offlineBytes,releaseAdmission:false})));
+const all=[...files.keys()].sort().map(row),changed=all.filter(e=>e.sha256!==prior.get(e.path)?.sha256).map(e=>e.path);
+assert.deepEqual(new Set(changed),new Set([...presentationPaths,...additions,WORKER,INFO]));
 const next=Buffer.from(JSON.stringify({...manifest,stats:{files:all.length,bytes:all.reduce((n,e)=>n+e.bytes,0)},entries:all,releaseAdmission:false},null,2));
 for(const [p,b] of [...files,[INV,next]]){const target=join(out,"normal",p);mkdirSync(dirname(target),{recursive:true});write(target,b,{flag:"wx"});}
-const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:241,offlineFiles:186,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false};
+const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:all.length,offlineFiles:entries.length,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false,manualWelcome:true};
 write(join(out,"review.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});
 console.log("BFIT_PERSONAL_PRESENTATION_ASSEMBLED "+JSON.stringify(report));
