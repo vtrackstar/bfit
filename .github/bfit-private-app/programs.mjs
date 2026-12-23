@@ -252,6 +252,7 @@ function addManualMovement(){
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
+  metric.setAttribute("aria-label","How will you track it?");
   for(const [value,{label}] of Object.entries(MANUAL_TRACKING_PROFILES)){
     const option=el("option",label);option.value=value;metric.append(option);
   }
@@ -261,6 +262,7 @@ function addManualMovement(){
   const load=manualField("Weight used","0","number",0,0.1);
   const loadHelp=el("p","Enter the weight you will use for this exercise. Choose lb or kg below. If you are not adding weight, leave this option off.","field-help");
   const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
+  unit.setAttribute("aria-label","Weight unit");
   for(const value of ["lb","kg"]){const option=el("option",value);option.value=value;unit.append(option);}
   unitLabel.append(unit);
   const rest=manualField("Rest between sets (seconds)","90","number",0,1);
@@ -271,6 +273,7 @@ function addManualMovement(){
   const distance=manualField("Distance per effort","","number",0.001,0.001);
   distance.input.dataset.manualField="distance";
   const distanceUnitLabel=el("label","Distance unit"),distanceUnit=document.createElement("select");
+  distanceUnit.setAttribute("aria-label","Distance unit");
   for(const value of ["m","km","mi","yd"]){const option=el("option",value);option.value=value;distanceUnit.append(option);}
   distanceUnitLabel.append(distanceUnit);
   const time=manualField("Time per effort (seconds)","","number",0.01,0.01);
