@@ -24,7 +24,7 @@ async function pageFor(context){
  await page.evaluate(async account=>{
   const a=await import("/bfit/app/runtime/guest-record-authority.mjs"),m=await import("/bfit/app/technical/connected-personal/browser-guest-migration.mjs");
   globalThis.a=a;globalThis.target={status:"identity-inspected",accountId:account,identityRevision:1,lifecycle:"active",uploadAuthorized:false,releaseAdmission:false};
-  globalThis.m=m.createBrowserGuestMigration({enabled:true,readDestination:async()=>structuredClone(target),guestNutritionOwner:"fixture-guest"});
+  globalThis.m=m.createBrowserGuestMigration({enabled:true,readDestination:async()=>structuredClone(target),guestNutritionOwner:"fixture-guest",readPersonalDestination:async()=>({status:"verified-personal-history",accountId:target.accountId,identityRevision:target.identityRevision,revision:0,complete:true,rows:[]})});
   globalThis.snapshot=async()=>JSON.stringify(await a.inspectAdmissionFixture(indexedDB));
   globalThis.approve=async()=>{const p=await globalThis.m.preview();if(p.status!=="preview-ready")throw Error("preview not ready");const r=await globalThis.m.review({ticket:p.ticket,selection:{training:true,nutrition:false},explicit:true});if(r.status!=="reviewed-local-only")throw Error("review not ready");return r;};
  },account);
@@ -51,15 +51,20 @@ try{
  const generated=await page.evaluate(async ({r,phrase})=>m.createCheckpoint({reviewDigest:r.reviewDigest,passphrase:phrase,explicit:true}),{r,phrase});
  assert.equal(generated.status,"encrypted-checkpoint-generated");assert.equal(generated.savedFileVerified,false);assert(!JSON.stringify(generated.envelope).includes("fixture-guest"));
  assert.equal(await page.evaluate(()=>snapshot()),mixed);pass("existing encrypted backup roundtrip preserves full source and sidecars");
+ assert.equal((await page.evaluate(()=>m.reconcilePersonal())).status,"checkpoint-review-required");pass("generated but unopened checkpoint cannot authorize reconciliation");
  const fileText=JSON.stringify(generated.envelope,null,2);
  const verify=async(passphrase=phrase,text=fileText)=>page.evaluate(async x=>m.verifyCheckpoint(x),{reviewDigest:r.reviewDigest,fileText:text,passphrase,explicit:true});
  assert.equal((await verify()).status,"checkpoint-bytes-verified");assert.equal((await verify("incorrect fixture passphrase")).status,"checkpoint-review-required");pass("reopened backup bytes verified and wrong passphrase denied");
+ assert.equal((await page.evaluate(()=>m.reconcilePersonal())).status,"checkpoint-review-required");
+ assert.equal((await verify()).status,"checkpoint-bytes-verified");
+ const comparison=await page.evaluate(()=>m.reconcilePersonal());assert.equal(comparison.status,"personal-reconciliation-reviewed");assert.equal(comparison.uploadAuthorized,false);assert.equal(comparison.sourcePreserved,true);pass("verified actual checkpoint enables read-only reconciliation with trusted fixture destination");
  const tampered=structuredClone(generated.envelope);tampered.ciphertext=(tampered.ciphertext[0]==="A"?"B":"A")+tampered.ciphertext.slice(1);
  assert.equal((await verify(phrase,JSON.stringify(tampered))).status,"checkpoint-review-required");pass("modified encrypted backup denied");
  await page.evaluate(other=>target.accountId=other,other);assert.equal((await verify()).status,"checkpoint-review-required");await page.evaluate(account=>target.accountId=account,account);pass("destination switch invalidates checkpoint verification");
  const page2=await c.newPage();await page2.goto(origin+prefix+"migration-test.html");
  await page2.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs"),o=await a.inspectGuestAuthority(indexedDB);const r=await a.mutateGuestAuthority(indexedDB,{expectedRevision:o.snapshot.revision,decide(s){s.setItem("bfit-safety-v1:hold:abcdefghijklmnop",JSON.stringify({version:1,id:"abcdefghijklmnop",source:"first-push-up",scope:"local",day:"2026-12-23"}));return {ok:true};}});if(!r.ok)throw Error("second tab write held");});
  assert.equal((await verify()).status,"checkpoint-review-required");pass("actual second-tab authority change invalidates checkpoint");
+ assert.equal((await page.evaluate(()=>m.reconcilePersonal())).status,"checkpoint-review-required");pass("changed local authority invalidates reconciliation");
  const r2=await page.evaluate(()=>approve());await page.evaluate(()=>m.cancel());assert.equal((await page.evaluate(async ({r2,phrase})=>m.createCheckpoint({reviewDigest:r2.reviewDigest,passphrase:phrase,explicit:true}),{r2,phrase})).status,"checkpoint-review-required");pass("canceled review cannot create checkpoint");
  const context2=await browser.newContext(),otherPage=await pageFor(context2);
  assert.equal((await otherPage.evaluate(()=>m.preview())).status,"review-required");assert.equal(await otherPage.evaluate(async()=> (await indexedDB.databases()).length),0);

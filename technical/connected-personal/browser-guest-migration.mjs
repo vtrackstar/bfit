@@ -1,3 +1,4 @@
+import {reviewInitialPersonalTraining} from "./initial-personal-reconciliation.mjs";
 // Isolated browser adapter. Reuse actual guest authority and existing encrypted
 // portable export. No new DB, restore, upload, download side effect or durable
 // account attachment. The host must supply verified destination reader.
@@ -12,8 +13,8 @@ const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SH
 const digest=s=>hash(JSON.stringify([s.schema,s.revision,s.quarantined,s.rows]));
 const collection="legacy.indexeddb.bfit-guest-records-v1.authority";
 const destination=(d,t)=>d?.status==="identity-inspected"&&d.accountId===t.accountId&&d.identityRevision===t.identityRevision&&d.lifecycle==="active"&&d.uploadAuthorized===false&&d.releaseAdmission===false;
-export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalThis.indexedDB,localStorageRef=globalThis.localStorage,readDestination,guestNutritionOwner=null,clock=Date.now}={}){
- if(enabled!==true)return Object.freeze({preview:async()=>hold(),review:async()=>hold(),createCheckpoint:async()=>hold(),verifyCheckpoint:async()=>hold(),cancel:()=>({status:"canceled",...flags()})});
+export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalThis.indexedDB,localStorageRef=globalThis.localStorage,readDestination,readPersonalDestination=null,guestNutritionOwner=null,clock=Date.now}={}){
+ if(enabled!==true)return Object.freeze({preview:async()=>hold(),review:async()=>hold(),createCheckpoint:async()=>hold(),verifyCheckpoint:async()=>hold(),reconcilePersonal:async()=>hold(),cancel:()=>({status:"canceled",...flags()})});
  if(!indexedDBRef||!localStorageRef||typeof readDestination!=="function")throw Error("private migration browser configuration");
  const readAuthority=()=>inspectGuestAuthority(indexedDBRef);
  const core=createGuestMigrationPreview({enabled:true,readAuthority,validateSnapshot:validateGuestSnapshot,readDestination,guestNutritionOwner,clock});
@@ -33,7 +34,7 @@ export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalTh
  const validTime=(r)=>{const t=clock();return Number.isSafeInteger(t)&&t>=r.created&&t-r.created<300000;};
  return Object.freeze({
   async preview(){cancel();return core.preview();},
-  async review(input){const g=generation,result=await core.review(input);if(g!==generation||result.status!=="reviewed-local-only")return result;reviewed={ticket:structuredClone(result.ticket),reviewDigest:result.reviewDigest,created:clock()};return result;},
+  async review(input){const g=generation,result=await core.review(input);if(g!==generation||result.status!=="reviewed-local-only")return result;reviewed={ticket:structuredClone(result.ticket),reviewDigest:result.reviewDigest,selection:structuredClone(result.selection),created:clock()};return result;},
   async createCheckpoint(input){
    if(!exact(input,["reviewDigest","passphrase","explicit"])||input.explicit!==true||typeof input.passphrase!=="string"||!reviewed||input.reviewDigest!==reviewed.reviewDigest||!validTime(reviewed))return hold();
    const r=reviewed,g=++generation;reviewed=null;checkpoint=null;
@@ -46,13 +47,13 @@ export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalTh
     if(decoded.integrity.digest!==bundle.integrity.digest||!await matches(decoded,r.ticket)||!await live(r.ticket)||g!==generation||!validTime(r))return hold();
     const envelopeDigest=await hash(JSON.stringify(envelope));
     if(g!==generation)return hold();
-    checkpoint={...r,envelopeDigest,bundleDigest:bundle.integrity.digest};
+    checkpoint={...r,envelopeDigest,bundleDigest:bundle.integrity.digest,verified:false};
     return {status:"encrypted-checkpoint-generated",envelope,envelopeDigest,sourcePreserved:true,savedFileVerified:false,...flags()};
    }catch{return hold();}
   },
   async verifyCheckpoint(input){
    if(!exact(input,["reviewDigest","fileText","passphrase","explicit"])||input.explicit!==true||typeof input.fileText!=="string"||input.fileText.length>40000000||typeof input.passphrase!=="string"||!checkpoint||checkpoint.reviewDigest!==input.reviewDigest||!validTime(checkpoint))return hold();
-   const c=checkpoint,g=generation;
+   const c=checkpoint,g=generation; c.verified=false;
    try{
     const envelope=JSON.parse(input.fileText);
     if(await hash(JSON.stringify(envelope))!==c.envelopeDigest)return hold();
@@ -60,8 +61,20 @@ export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalTh
     if(decoded.integrity.digest!==c.bundleDigest||!await matches(decoded,c.ticket)||!await live(c.ticket)||g!==generation||!validTime(c))return hold();
     // File bytes were independently provided and validated, but this is not
     // evidence of durable filesystem persistence or an admitted restore.
+    c.verified=true;
     return {status:"checkpoint-bytes-verified",reviewDigest:c.reviewDigest,envelopeDigest:c.envelopeDigest,sourcePreserved:true,restoreAuthorized:false,...flags()};
    }catch{return hold();}
+  },
+  async reconcilePersonal(){
+   const c=checkpoint,g=generation;
+   if(!c?.verified||c.selection?.training!==true||!validTime(c)||typeof readPersonalDestination!=="function")return hold();
+   const readVerifiedReview=async()=>{
+    if(g!==generation||checkpoint!==c||!c.verified||!validTime(c)||!await live(c.ticket)||g!==generation||checkpoint!==c||!c.verified)return null;
+    return {accountId:c.ticket.accountId,identityRevision:c.ticket.identityRevision,sourceRevision:c.ticket.sourceRevision,sourceDigest:c.ticket.sourceDigest,reviewDigest:c.reviewDigest,checkpointDigest:c.envelopeDigest,trainingSelected:true};
+   };
+   const result=await reviewInitialPersonalTraining({enabled:true,readSource:readAuthority,validateSource:validateGuestSnapshot,readDestination:readPersonalDestination,readVerifiedReview});
+   if(!await readVerifiedReview())return hold();
+   return result;
   },cancel
  });
 }
