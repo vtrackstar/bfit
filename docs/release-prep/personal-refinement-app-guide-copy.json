@@ -1,0 +1,62 @@
+{
+  "status": "draft-not-for-publication",
+  "candidate": {
+    "commit": "6cff52f518b7f03ee0eada1149d350fbd594be7f",
+    "seal": "059a0aa5387757deaaba33940a3e387dd977111fa4aeb6ff17544665ac91a782",
+    "qualificationRun": 51270559745
+  },
+  "publishOnlyAfter": "Protected owner-authorized release and exact HTTPS readback; confirm actual features and device limitations. Never copy the draft status or candidate evidence into production approval fields.",
+  "releaseNote": {
+    "title": "[Actual release date] · More ways to train",
+    "description": "Build strength, running and mixed workouts with flexible tracking, supersets, circuits and individual set targets. Use recovery and interval timers, including randomized fartlek, see your workout progress and upcoming exercises, and look up movements without leaving your session. Find equipment-aware alternatives and make today-only substitutions in eligible workouts. BFIT remains free and account-free, with workout and Nutrition records stored locally.",
+    "evidence": null
+  },
+  "featureCopy": {
+    "train": {
+      "available": "Choose from nine free programs, build your own workouts or import a workout file for review. Organize exercises into supersets and circuits and customize individual sets.",
+      "help": "Open Train and choose Continue or choose a workout, Create a workout, or Import a workout. Review your exercises and targets before saving. During a workout, expand Workout overview for completed work and upcoming exercises."
+    },
+    "learn": {
+      "available": "Read guides, browse the Exercise Library and open quick exercise references where available.",
+      "help": "In More, open Learn & resources. Search the library and use Reset filters beside the filters. Where an Exercise guide button appears, open it without leaving your workout. Review equipment and readiness before trying a movement."
+    }
+  },
+  "proposedAdditionalFeatures": [
+    {
+      "id": "timers",
+      "title": "Timers and recovery",
+      "planned": "Use flexible timers for recovery, circuits and running.",
+      "available": "Use countdown, circuit, easy run, fixed intervals, run/walk and randomized fartlek timers. Choose sound, halfway and final countdown alerts; vibration and screen-awake options depend on device support.",
+      "status": "planned",
+      "access": "free",
+      "help": "Open Quick Timer in the workout area, choose a format, review your schedule and start. Preview sound before training. Keep the app visible; browser alerts may stop when the phone locks or the app is backgrounded.",
+      "verify": "Timer formats, alert controls and interruption behavior; physical-device limits",
+      "evidence": null
+    },
+    {
+      "id": "workout-flexibility",
+      "title": "Adapt your workout",
+      "planned": "Find alternative exercises and make eligible temporary substitutions.",
+      "available": "Review related movements and equipment requirements. For eligible workouts, choose Start with today-only exercise changes to preserve the original saved plan.",
+      "status": "planned",
+      "access": "free",
+      "help": "Use the exercise options menu and Change exercise. Review the scope before saving. For loaded replacements, choose a suitable actual weight using the existing tracking units and load basis; original targets are reference only.",
+      "verify": "Substitution scope, actual recorded results, reload and original plan preservation",
+      "evidence": null
+    }
+  ],
+  "hubTeaser": "Create or follow workouts, track Nutrition and review your progress in the free BFit App.",
+  "releaseFieldsRequired": [
+    "actual publication date",
+    "approvedRevision and reviewedCandidate",
+    "ownerApproval",
+    "hostVerification",
+    "browserVerification",
+    "sourceFingerprint",
+    "privacyVerification",
+    "supportVerification",
+    "installVerification only if physically verified",
+    "feature evidence",
+    "release note evidence"
+  ]
+}
