@@ -5,7 +5,7 @@ const sha=v=>createHash("sha256").update(v).digest("hex");
 export async function qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest}){
  const snap=await browserFence.snapshot(input.browserToken,ref);assert(snap);
  const baseRaw=sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"),base=sha(baseRaw),nutrition=sql("SELECT digest FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'");
- const nextRaw=(id,reps)=>{const rows=JSON.parse(baseRaw);const row=rows.find(r=>r[0]==="bfit-personal-session-history-v1");const a=JSON.parse(row[1]);a.attempts.push({...a.attempts[0],id,entries:a.attempts[0].entries.map(e=>({...e,reps,aboveTarget:reps>5}) )});row[1]=JSON.stringify(a);return JSON.stringify(rows);};
+ const nextRaw=(id,reps,from=baseRaw)=>{const rows=JSON.parse(from);const row=rows.find(r=>r[0]==="bfit-personal-session-history-v1");const a=JSON.parse(row[1]);a.attempts.push({...a.attempts[0],id,entries:a.attempts[0].entries.map(e=>({...e,reps,aboveTarget:reps>5}) )});row[1]=JSON.stringify(a);return JSON.stringify(rows);};
  async function make(raw,baseDigest=base,revision=1,request=randomUUID()){
   const source=sha("fixture-update-source"),digest=sha(raw),domain="training";
   const requestDigest=sha(JSON.stringify(["bfit-scoped-update-review-v1",account,request,1,0,1,source,digest,domain,baseDigest,revision,true]));
@@ -32,7 +32,7 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const results=await Promise.all([write(a),write(b)]);assert.equal(results.filter(v=>v.status==="committed").length,1);assert.equal(count(),"1");
   const winner=results[0].status==="committed"?a:b,loser=winner===a?b:a;assert.equal((await receipt(winner)).status,"receipt-verified");held(await receipt(loser));pass("parallel devices on same revision admit exactly one update");
   held(await write(loser));held(await write(winner));assert.equal(count(),"1");pass("stale base and replay cannot overwrite committed history");
-  const c=await make(nextRaw("attempt_04",8),winner.digest,2);assert.equal((await write(c)).status,"committed");assert.equal((await receipt(c)).status,"receipt-verified");assert.equal((await receipt(winner)).status,"receipt-verified");pass("next revision and prior receipt independently verified");
+  const c=await make(nextRaw("attempt_04",8,winner.raw),winner.digest,2);assert.equal((await write(c)).status,"committed");assert.equal((await receipt(c)).status,"receipt-verified");assert.equal((await receipt(winner)).status,"receipt-verified");const newest=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE revision=3"));assert.equal(JSON.parse(newest.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts.length,3);pass("next revision preserves winning workout and prior receipt independently verified");
   held(await receipt({...c,baseDigest:base}));held(await receipt({...c,digest:sha("wrong")}));pass("wrong base or next digest cannot verify receipt");
   assert.equal(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"),baseRaw);assert.equal(sql("SELECT digest FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"),nutrition);assert.equal(count(),"2");pass("initial training and independent nutrition remain unchanged");
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_event");}
