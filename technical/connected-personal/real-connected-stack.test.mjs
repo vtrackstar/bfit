@@ -76,6 +76,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/deletion-session-retirement.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/credential-lifecycle-fence.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/deletion-review-checkpoint.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/post-logout-inventory.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  await qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest:digest});
  assert.equal(await inspectSession({subject:otherSubject,sessionId:claims.session_id},Object.freeze({...claims,sub:otherSubject})),null);
  pass("actual control lane rejects mismatched Auth subject");
@@ -137,6 +138,9 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal((await retire(account,5)).status,"review-required");assert.equal((await retire("22222222-2222-4222-8222-222222222222")).status,"review-required");assert(await vault.get(ref3));console.log("PASS deletion retirement requires exact account and review revision");
  assert.match(deletion.jobId,/^[a-f0-9-]{36}$/);
  const checkpoint=(job=deletion.jobId,approval=digest)=>JSON.parse(sql("SET SESSION AUTHORIZATION bfit_deletion_review_worker; SELECT bfit_account.inspect_deletion_review_job('"+job+"'::uuid,'"+approval+"')"));
+ const postInventory=(job=deletion.jobId,approval=digest)=>JSON.parse(sql("SET SESSION AUTHORIZATION bfit_deletion_review_worker; SELECT bfit_account.inspect_deletion_review_inventory('"+job+"'::uuid,'"+approval+"')"));
+ assert.equal(postInventory().status,"review-required");
+ console.log("PASS post-logout inventory holds while sessions remain");
  const before=checkpoint();assert.equal(before.status,"deletion-review-checkpoint");assert.equal(before.sessionClearAtObservation,false);assert(before.counts.authSessions>=2);assert(before.counts.activeCredentials>=1);
  assert.equal(before.deletionAuthorized,false);
  assert.equal(sql("SELECT count(*) FROM bfit_account.deletion_review_job WHERE account_id='"+account+"'::uuid AND identity_revision=6"),"1");
@@ -163,6 +167,17 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  console.log("PASS retained access-token claims cannot admit either revoked provider session");
  const verified=checkpoint();assert.equal(verified.status,"deletion-review-checkpoint");assert.equal(verified.sessionClearAtObservation,true);assert(Object.values(verified.counts).every(x=>x===0));assert.equal(verified.providerInventoryComplete,false);assert.equal(verified.deletionAuthorized,false);
  console.log("PASS independent read-only worker observes cleared sessions after customer logout");
+ const observed=postInventory();assert.equal(observed.status,"post-logout-inventory-reviewed");assert.equal(observed.jobId,deletion.jobId);assert.equal(observed.identityRevision,6);
+ assert.equal(observed.provider.authUsers,1);assert.equal(observed.provider.authSessions,0);assert.equal(observed.provider.authRefreshTokens,Number(sql("SELECT count(*) FROM auth.refresh_tokens WHERE user_id::text='"+subject+"'")));
+ assert.equal(observed.provider.credentials,Number(sql("SELECT count(*) FROM bfit_customer_state.credential WHERE account='"+account+"'::uuid AND subject='"+subject+"'::uuid")));
+ assert.equal(observed.legacy.publicSnapshot,0);assert.equal(sql("SELECT count(*) FROM public.bfit_account_sync_training_snapshot"),"1");
+ assert.deepEqual(observed.scoped,{training:{consent:0,initial:0,events:0},nutrition:{consent:0,initial:0,events:0}});
+ assert.equal(observed.providerInventoryComplete,false);assert.equal(observed.deletionAuthorized,false);
+ console.log("PASS post-logout worker counts actual account records without foreign inventory or erasure authority");
+ assert.equal(postInventory(deletion.jobId,"b".repeat(64)).status,"review-required");assert.equal(postInventory("22222222-2222-4222-8222-222222222222").status,"review-required");
+ assert.equal(sql("SELECT has_function_privilege('bfit_customer_control_gateway','bfit_account.inspect_deletion_review_inventory(uuid,text)','EXECUTE')"),"f");
+ console.log("PASS post-logout inventory is restricted to exact worker job and approval");
+
  assert.equal(checkpoint(deletion.jobId,"b".repeat(64)).status,"review-required");
  assert.equal(checkpoint("22222222-2222-4222-8222-222222222222").status,"review-required");
  const priorJob=sql("SELECT job_id FROM bfit_account.deletion_review_job WHERE account_id='"+account+"'::uuid AND identity_revision=4");

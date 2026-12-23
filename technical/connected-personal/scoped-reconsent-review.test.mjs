@@ -12,4 +12,7 @@ await test("same account recovery review preserves all authorization holds",asyn
 await test("paused deleted or already enabled scope held",async()=>{for(const x of [{lifecycle:"paused"},{lifecycle:"deletion-review"},{enabled:true}])held(await run({readConsent:async()=>({...consent,...x})}));});
 await test("foreign attachment stale backup and absent recovery history held",async()=>{held(await run({readAttachment:async()=>({...attachment,subject:accountId})}));held(await run({readBackup:async()=>({...backup,localDigest:h})}));held(await run({readHead:async()=>null}));});
 await test("changed consent after review held",async()=>{let n=0;held(await run({readConsent:async()=>++n===1?consent:{...consent,epoch:3}}));});
+await test("transient account revision replacement during nested review held",async()=>{let n=0;held(await run({readScope:async()=>{n++;return n===1||n>=5?scope:{...scope,identityRevision:4};},readHead:async()=>({...head,identityRevision:4})}));});
+await test("transient local snapshot replacement cannot be reconciled against original backup",async()=>{let n=0;held(await run({readLocal:async()=>++n===1||n>=5?snapshot:{...snapshot,digest:h}}));});
+await test("transient checkpoint replacement held even if later restored",async()=>{let n=0;held(await run({readCheckpoint:async()=>++n===1||n>=5?checkpoint:{...checkpoint,digest:h}}));});
 console.log("PASS "+n+" scoped reconsent review contract cases; no data or consent mutation");

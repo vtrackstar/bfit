@@ -19,7 +19,10 @@ export async function prepareScopedReconsent({enabled=false,explicit=false,domai
   need(bound(k)&&bound(l)&&k.revision===l.revision);
   // Special read-only revoked-scope recovery adapter is a prerequisite.
   // Normal sync history readers intentionally refuse revoked consent.
-  const result=await reviewConflictFromVerifiedHistory({enabled:true,domain,readScope,readHead,readHistory,readCheckpoint,readLocal});
+  // Pin every nested review read to the exact outer snapshot. A temporary
+  // replacement that later reverts must not produce a mixed-snapshot proof.
+  const pinned=(reader,expected)=>async()=>{const value=structuredClone(await reader());need(same(value,expected));return value;};
+  const result=await reviewConflictFromVerifiedHistory({enabled:true,domain,readScope:pinned(readScope,s),readHead,readHistory,readCheckpoint:pinned(readCheckpoint,k),readLocal:pinned(readLocal,l)});
   need(["cloud-already-matches","merge-preview-reviewed"].includes(result.status)&&hex(result.historyProofDigest)&&hex(result.nextDigest)&&same([s,c,a,b,k,l],await read()));
   const reviewDigest=await sha256(["bfit-scoped-reconsent-review-v1",s,c,a,b,k,l.digest,result.historyProofDigest,result.nextDigest]);
   return {status:"reconsent-reviewed",domain,reviewDigest,scopeRevision:c.revision,scopeEpoch:c.epoch,baseRevision:result.baseRevision,nextDigest:result.nextDigest,counts:result.counts,...flags()};
