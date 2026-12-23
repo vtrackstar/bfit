@@ -69,6 +69,10 @@ unset GOTRUE_JWT_KEYS GOTRUE_JWT_SECRET
 # Only copy the Node executable and repository test sources, never mount Docker socket.
 docker cp "$NODE_TMP/node" "$PG_CONTAINER:/tmp/bfit-node"
 docker cp technical/connected-personal "$PG_CONTAINER:/tmp/bfit-connected-personal"
+docker exec "$PG_CONTAINER" mkdir -p /tmp/workout-import /tmp/nutrition /tmp/personal-migration
+for f in guest-authority-snapshot-validator.mjs personal-records.mjs; do docker cp "technical/workout-import/$f" "$PG_CONTAINER:/tmp/workout-import/$f"; done
+for f in nutrition-authority-bridge.mjs nutrition-local-adapter.mjs nutrition-core.mjs diary-core.mjs diary-storage-contract.mjs habit-core.mjs; do docker cp "technical/nutrition/$f" "$PG_CONTAINER:/tmp/nutrition/$f"; done
+docker cp technical/personal-migration/portable-migration.mjs "$PG_CONTAINER:/tmp/personal-migration/portable-migration.mjs"
 docker exec -u postgres "$PG_CONTAINER" /tmp/bfit-node --version
 probe() { docker exec -u postgres "$PG_CONTAINER" /tmp/bfit-node -e 'fetch(process.argv[1],{signal:AbortSignal.timeout(1500)}).then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})' "$1"; }
 for i in $(seq 1 90); do
