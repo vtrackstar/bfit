@@ -32,7 +32,10 @@ import {manualSetCustomizationTests} from "./manual-set-customization-candidate.
 
 import {personalIntervalTimerTests} from "./personal-interval-timer.test.mjs";
 
+import {replacementTargetReviewTests} from "./replacement-target-review.test.mjs";
+
 const suites = [
+  ["Replacement target review only",replacementTargetReviewTests],
   ["Local interval timer clock and transitions",personalIntervalTimerTests],
   ["Individual manual set prescriptions",manualSetCustomizationTests],
   ["Manual grouping and exact alternating execution",manualGroupingCandidateTests],
