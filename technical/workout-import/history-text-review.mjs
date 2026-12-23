@@ -39,7 +39,7 @@ function observation(text,context){
  m=sides.exec(text);if(m&&bounded(+m[2],1000)&&bounded(+m[3],1000))return {ordinal:m[1],count:1,sideReps:{right:+m[2],left:+m[3]},reps:null,load:context};
  return null;
 }
-export function reviewHistoricalText(text){
+export function reviewHistoricalText(text,{exerciseLookup=null}={}){
  const inventory=inventoryHistoricalText(text);if(inventory.status==='HOLD')return inventory;
  const dates=new Map(inventory.candidates.map(d=>[d.line,d]));const rows=[];let dateLine=null,exerciseLine=null,context=null,contextLine=null;
  for(const src of inventory.source){
@@ -48,12 +48,13 @@ export function reviewHistoricalText(text){
    dateLine=src.line;exerciseLine=null;context=null;contextLine=null;row={...row,kind:'date-candidate',dateLine,exerciseLine:null,date:dates.get(src.line)};
   }else if(!value){row.kind='blank';}
   else{
-   const head=/^([^()]+?)(?:\s*\(([^()]*)\))?:?$/.exec(value);const label=head?aliases.get(normalize(head[1])):null;
+   const head=/^([^()]+?)(?:\s*\(([^()]*)\))?:?$/.exec(value);const recognized=head&&typeof exerciseLookup==='function'?exerciseLookup(head[1]):null;
+   const label=head?(aliases.get(normalize(head[1]))??recognized?.label):null;
    if(label){
     exerciseLine=src.line;context=null;contextLine=null;
     const q=head[2]?/^(\d+(?:\.\d+)?)(?:[’']?s)?\s*(lb|lbs|pounds?|kg)?$/i.exec(head[2].trim()):null;
     if(q){context=load(q[1],q[2]);if(context)contextLine=src.line;}
-    row={...row,kind:'exercise-candidate',exerciseLine,label,qualifier:head[2]??null,libraryId:null,loadContext:context};
+    row={...row,kind:'exercise-candidate',exerciseLine,label,qualifier:head[2]??null,libraryId:null,loadContext:context,catalogMatch:recognized?.match??null};
    }
    else if(/^(?:upper body(?: day| workout)?|lower body(?: day| workout)?|leg day|pool edition|home gym workout)$/i.test(value)){exerciseLine=null;context=null;contextLine=null;row.kind='session-label';row.exerciseLine=null;}
    else if(/^(?:try|stay|stick|go (?:back|up|to|for)|up to|work on|let[’']s|might need|add)\b/i.test(value)||/^\(/.test(value)){row.kind='note-candidate';}
