@@ -73,6 +73,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  sql("INSERT INTO public.bfit_account_sync_training_snapshot(user_id) VALUES('"+otherSubject+"'::uuid)");
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/legacy-snapshot-freeze.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/provider-deletion-inventory.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/deletion-session-retirement.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  await qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest:digest});
  assert.equal(await inspectSession({subject:otherSubject,sessionId:claims.session_id},Object.freeze({...claims,sub:otherSubject})),null);
  pass("actual control lane rejects mismatched Auth subject");
@@ -110,6 +111,30 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const saved2=await vault.get(ref2);assert(saved2);
  await qualifyConsentTransaction({issuer,trialApprovalDigest:digest,browserFence,confirmations,verifyProvider,vault,input:input2,ref:ref2,account,sql,inspect});
  assert(await revokeProvider(saved2.authorization));
+ // Independent real sign-in after lifecycle tests. This time commit actual
+ // deletion review and connected session retirement before provider logout.
+ const third=await route(req("start",{cookie:browser,body:{email:"fixture@example.invalid",kind:"established-sign-in",explicit:true}}));assert.equal(third.status,202);
+ const flow3=cookie(third.headers.get("set-cookie")),u3=new URL(callbackUrl);u3.searchParams.set("code",code);
+ const signed3=await route2(new Request(u3,{headers:{cookie:browser+"; "+flow3}}));assert.equal(signed3.status,303);
+ const session3=cookie(signed3.headers.getSetCookie().find(c=>c.startsWith("__Host-bfit-customer="))),ref3=sha(token(session3)),input3={browserToken:token(browser),sessionToken:token(session3)};
+ const saved3=await vault.get(ref3);assert(saved3);const proof3=await verifyProvider(saved3.authorization.slice(7));assert(proof3);
+ const claims3=Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,proof3.claims[k]]));
+ const snap3=await browserFence.snapshot(input3.browserToken,ref3);assert(snap3);
+ const run3=async(statement,args,rollback=false)=>{const db=connectRealFixtureLane("control");try{await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE bfit_customer_control_gateway",[]);await db.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims3)]);await db.query("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[digest]);const result=(await db.query(statement,args))[0].result;await db.query(rollback?"ROLLBACK":"COMMIT",[]);return result;}catch{return {status:"review-required"};}finally{try{await db.query("ROLLBACK",[]);}catch{}await db.close();}};
+ const retire=(id=account,rev=6,rollback=false)=>run3("SELECT bfit_account.customer_retire_deletion_review_sessions($1::uuid,$2) AS result",[id,rev],rollback);
+ assert.equal((await retire()).status,"review-required");assert(await vault.get(ref3));console.log("PASS active account cannot enter deletion session retirement");
+ const dt3=await confirmations.issue({sessionRef:ref3,subject,session:claims3.session_id,account,operation:"request-deletion",requestDigest:sha(JSON.stringify(["bfit-control-review-v1",account,"request-deletion",5,4,5,true]))},{explicit:true,browserToken:input3.browserToken});assert(dt3);
+ const unrelated=await confirmations.issue({sessionRef:ref3,subject,session:claims3.session_id,account,operation:"pause",requestDigest:sha("fixture pending control")},{explicit:true,browserToken:input3.browserToken});assert(unrelated);
+ const deletion=await run3("SELECT bfit_account.customer_confirmed_deletion_review($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,true) AS result",[sha(input3.browserToken),ref3,snap3.epoch,snap3.binding.generation,account,5,4,5,sha(dt3)]);assert.equal(deletion.status,"deletion-review-requested");
+ assert.equal((await retire(account,5)).status,"review-required");assert.equal((await retire("22222222-2222-4222-8222-222222222222")).status,"review-required");assert(await vault.get(ref3));console.log("PASS deletion retirement requires exact account and review revision");
+ const rolled=await retire(account,6,true);assert.equal(rolled.status,"connected-sessions-retired");assert(await vault.get(ref3));assert(await browserFence.snapshot(input3.browserToken,ref3));console.log("PASS rolled back session retirement preserves current credential and binding");
+ const retired=await retire();assert.equal(retired.status,"connected-sessions-retired");assert.equal(retired.providerSessionsRevoked,false);assert.equal(retired.deletionAuthorized,false);assert(retired.counts.credentialsRetired>=1);assert(retired.counts.browsersRetired>=1);assert(retired.counts.confirmationsRetired>=1);
+ assert(await vault.verifyRetired(ref3));assert.equal(await browserFence.snapshot(input3.browserToken,ref3),null);hold(await inspect(input3));
+ assert.equal(sql("SELECT count(*) FROM bfit_customer_state.confirmation WHERE session_hash='"+sha(ref3)+"'"),"0");
+ const replay=await retire();assert.equal(replay.status,"connected-sessions-retired");assert.deepEqual(replay.counts,{credentialsRetired:0,browsersRetired:0,confirmationsRetired:0});console.log("PASS committed retirement invalidates bound credential browser and confirmations without replay effects");
+ assert(await revokeProvider(saved3.authorization));assert.equal(sql("SELECT EXISTS(SELECT 1 FROM auth.sessions WHERE id='"+claims3.session_id+"'::uuid)"),"f");
+ console.log("PASS separate actual provider logout retires the test session after connected retirement");
+ sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
