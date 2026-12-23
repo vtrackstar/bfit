@@ -100,3 +100,5 @@ jobs:
         run: |
           node technical/connected-personal/browser-guest-migration.playwright.mjs
           BFIT_MIGRATION_BROWSER=webkit node technical/connected-personal/browser-guest-migration.playwright.mjs
+          node technical/connected-personal/scoped-receipt-outbox.playwright.mjs
+          BFIT_MIGRATION_BROWSER=webkit node technical/connected-personal/scoped-receipt-outbox.playwright.mjs
