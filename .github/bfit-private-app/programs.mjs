@@ -204,6 +204,7 @@ function formatEngineQuantity(value){
   return String(value);
 }
 function formatEngineTarget(item){
+  if(item.substitution&&item.measure==="reps")return "Original plan: "+formatEngineQuantity(item.target)+" reps";
   if(item.measure==="distance-and-time")return "Target: "+formatEngineQuantity(item.target.distance)+" in "+formatEngineQuantity(item.target.time);
   if(item.measure==="interval")return "Work: "+formatEngineQuantity(item.target.work)+" · Recovery: "+formatEngineQuantity(item.target.recovery);
   const label={reps:"Reps",contacts:"Contacts",duration:"Duration",distance:"Distance",interval:"Work"}[item.measure]??"Target";
@@ -251,6 +252,7 @@ function addManualMovement(){
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
+  metric.setAttribute("aria-label","How will you track it?");
   for(const [value,{label}] of Object.entries(MANUAL_TRACKING_PROFILES)){
     const option=el("option",label);option.value=value;metric.append(option);
   }
@@ -260,6 +262,7 @@ function addManualMovement(){
   const load=manualField("Weight used","0","number",0,0.1);
   const loadHelp=el("p","Enter the weight you will use for this exercise. Choose lb or kg below. If you are not adding weight, leave this option off.","field-help");
   const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
+  unit.setAttribute("aria-label","Weight unit");
   for(const value of ["lb","kg"]){const option=el("option",value);option.value=value;unit.append(option);}
   unitLabel.append(unit);
   const rest=manualField("Rest between sets (seconds)","90","number",0,1);
@@ -270,6 +273,7 @@ function addManualMovement(){
   const distance=manualField("Distance per effort","","number",0.001,0.001);
   distance.input.dataset.manualField="distance";
   const distanceUnitLabel=el("label","Distance unit"),distanceUnit=document.createElement("select");
+  distanceUnit.setAttribute("aria-label","Distance unit");
   for(const value of ["m","km","mi","yd"]){const option=el("option",value);option.value=value;distanceUnit.append(option);}
   distanceUnitLabel.append(distanceUnit);
   const time=manualField("Time per effort (seconds)","","number",0.01,0.01);
@@ -886,7 +890,7 @@ function renderLibrary(data){
         const activeCount=attempts.filter(a=>a.status==="active").length;
         const attemptSummary=attempts.length?[attempts.length+" attempt(s)",completedCount+" completed",partialCount+" partial",activeCount+" in progress"].join(" · "):"No sessions recorded yet";
         section.append(el("p",attemptSummary,"muted"),action);
-        if(canStartFlexibleRepetitionSession(program,session,data.attempts)){
+        if(canStartFlexibleRepetitionSession(program,session,data.attempts,{reviewLoaded:true})){
           const flexible=button("Start with today-only exercise changes",()=>void startFlexibleRepetitionSession(program,session),true);
           section.append(flexible,el("p","Optional: use the shared runner to change exercises for this attempt only. Your saved workout stays unchanged.","muted"));
         }
@@ -969,7 +973,7 @@ async function startFlexibleRepetitionSession(program,session){
     const latest=await store.read(indexedDB);
     const saved=latest.status==="ready"?latest.programs.find(p=>p.id===program.id):null;
     const savedSession=saved?.sessions.find(s=>s.id===session.id);
-    if(!savedSession||!canStartFlexibleRepetitionSession(saved,savedSession,latest.attempts)){status("This workout cannot start in today-only mode. Refresh your library and resume any unfinished session.");return;}
+    if(!savedSession||!canStartFlexibleRepetitionSession(saved,savedSession,latest.attempts,{reviewLoaded:true})){status("This workout cannot start in today-only mode. Refresh your library and resume any unfinished session.");return;}
     await startEngineSession(saved,savedSession,latest);
   }catch(error){status(String(error?.message??error));}
 }
@@ -1096,6 +1100,15 @@ function renderEngineExerciseChangeForm(panel,heading,item){
     form.append(el("p","Suggestions from other exercises in this workout. You can also type a different name.","muted"));
   }
   const picker=item.measure==="reps"?attachExerciseLibraryPicker(form,name,{uniqueOnly:true,excludeName:item.movementName}):null;
+  const loaded=item.prescribedLoad!=null||Array.isArray(item.prescribedLoadRange);
+  let acknowledgement=null;
+  if(loaded){
+    const note=el("p","The original weight belongs to the planned exercise. Choose a suitable weight for the replacement; BFIT does not convert loads. The existing tracking unit and load basis remain unchanged. If they do not suit the replacement, cancel and choose another exercise.","muted");
+    const label=el("label","","timer-option");
+    acknowledgement=document.createElement("input");acknowledgement.type="checkbox";acknowledgement.required=true;
+    label.append(acknowledgement,document.createTextNode("I reviewed the replacement weight and tracking units."));
+    form.append(note,label);
+  }
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
   const reason=document.createElement("input");reason.maxLength=240;reason.required=true;reason.placeholder="e.g. No barbell available";
@@ -1104,6 +1117,7 @@ function renderEngineExerciseChangeForm(panel,heading,item){
     const replacement=name.value.trim(),why=reason.value.trim();
     if(!replacement){status("Enter the replacement exercise name.");name.focus();return;}
     if(!why){status("Add a short reason so your history keeps the context.");reason.focus();return;}
+    if(acknowledgement&&!acknowledgement.checked){status("Review the replacement weight and tracking units before saving.");acknowledgement.focus();return;}
     save.disabled=true;save.textContent="Saving exercise change…";
     try{
       await savePersonalEngineSubstitution(current.engineRun,{
@@ -1197,7 +1211,7 @@ function typedLiveOverview(queue,state){
     const row=rows.get(key);row.total++;
     if(entry){if(entry.status==="skipped"){row.skipped++;skipped++;}else{row.completed++;completed++;}}
     if(state.status==="active"&&index===state.activeIndex)row.active=true;
-    if(state.status==="active"&&index>state.activeIndex&&next.length<3)next.push({link:exerciseLink(item,item.movementName),text:item.movementName+" · "+formatEngineTarget(item)+(item.prescribedLoad?" · "+formatEngineQuantity(item.prescribedLoad):"")+(item.circuitRound!=null?" · Round "+item.circuitRound:"")});
+    if(state.status==="active"&&index>state.activeIndex&&next.length<3)next.push({link:exerciseLink(item,item.movementName),text:item.movementName+" · "+formatEngineTarget(item)+(item.prescribedLoad?" · "+(item.substitution?"Original load: ":"")+formatEngineQuantity(item.prescribedLoad):"")+(item.circuitRound!=null?" · Round "+item.circuitRound:"")});
   });
   return {rows:[...rows.values()],completed,skipped,total:queue.items.length,unit:"work items",next};
 }
@@ -1284,7 +1298,7 @@ function renderEngineRunner(){
     ["Intensity",item.intensity??item.prescription?.intensity],
     ["Effort target",item.effort??item.prescription?.effort],
     ["Cadence",item.cadence??item.prescription?.cadence],
-    ["Target load",item.prescribedLoad],
+    [item.substitution?"Original planned load (not a replacement recommendation)":"Target load",item.prescribedLoad],
     ["Recovery",item.rest]
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
   const additionalPrescriptionRows=[
@@ -1294,7 +1308,7 @@ function renderEngineRunner(){
     ["Implement",item.prescription?.implement??item.implement],
     ["Side",item.prescription?.sideBasis??item.prescription?.side??item.sideBasis],
     ["Landing notes",item.prescription?.landingNotes??item.landingNotes],
-    ["Load range",item.prescribedLoadRange],
+    [item.substitution?"Original recorded load range":"Load range",item.prescribedLoadRange],
     ["Load basis",item.loadBasis??item.prescription?.loadBasis],
     ["Coaching notes",item.notes??item.prescription?.notes]
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
@@ -1351,7 +1365,7 @@ function renderEngineRunner(){
     const wrap=el("label",label+(unit?" ("+unit+")":""));
     const discrete=["reps","contacts"].includes(item.measure)&&key==="value";
     const input=document.createElement("input");input.type="number";input.min=discrete?"1":"0";input.step=discrete?"1":"any";input.required=true;input.inputMode=discrete?"numeric":"decimal";input.id="engine-actual-"+key;input.setAttribute("aria-describedby","engine-actual-help");
-    if(target!==null&&target!==undefined)input.placeholder="Target: "+formatEngineQuantity(target);
+    if(target!==null&&target!==undefined&&!item.substitution)input.placeholder="Target: "+formatEngineQuantity(target);
     wrap.append(input);panel.append(wrap);fields[key]=input;
   };
   if(item.measure==="distance-and-time"){
@@ -1365,8 +1379,11 @@ function renderEngineRunner(){
   }
   if(item.prescription?.height!==null&&item.prescription?.height!==undefined)
     addNumber("height","Actual height",item.prescription.height,item.prescription.height?.unit??null);
-  if(Number.isFinite(item.prescribedLoad)||(item.prescribedLoad&&Number.isFinite(item.prescribedLoad.value))||Array.isArray(item.prescribedLoadRange))addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad?.unit??item.prescribedLoadUnit??null);
-  const actualHelp=el("p","Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
+  if(Number.isFinite(item.prescribedLoad)||(item.prescribedLoad&&Number.isFinite(item.prescribedLoad.value))||Array.isArray(item.prescribedLoadRange)){
+    addNumber("load","Actual load",item.prescribedLoad,item.prescribedLoad?.unit??item.prescribedLoadUnit??null);
+    if(item.substitution)panel.append(el("p","Record the actual weight using the original tracking basis: "+(item.loadBasis??item.prescription?.loadBasis??"as prescribed")+". Do not copy the original weight unless appropriate.","muted"));
+  }
+  const actualHelp=el("p",item.substitution?"Enter what you actually completed for the replacement. Original targets are retained for comparison, not recommended replacement targets.":"Enter what you actually completed. The target is a guide, not an automatic entry.","muted");
   actualHelp.id="engine-actual-help";panel.append(actualHelp);
   const effort=document.createElement("input");effort.type="text";effort.maxLength=80;
   const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);
