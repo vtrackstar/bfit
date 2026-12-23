@@ -9,7 +9,7 @@ const browser=await ({chromium,webkit}[engine]).launch({headless:true});
 const out=resolve("artifacts/experience-preview",engine);mkdirSync(out,{recursive:true});
 const reports=[];
 const html=readFileSync(resolve("technical/personal-experience/experience-preview.html"));
-const plusFiles=new Map(["plus-experience-preview.html","plus-membership.mjs","plus-period-review.mjs","plus-opaque-preview.mjs","plus-report-controls.mjs","plus-report-delivery.mjs","plus-report.mjs","plus-report-pdf.mjs","plus-report-xlsx.mjs","plus-set-observations.mjs","welcome-activity.mjs"].map(name=>["/"+name,readFileSync(resolve("technical/personal-experience",name))]));
+const plusFiles=new Map(["plus-experience-preview.html","plus-membership.mjs","plus-period-review.mjs","plus-opaque-preview.mjs","plus-report-controls.mjs","plus-report-delivery.mjs","plus-report.mjs","plus-report-pdf.mjs","plus-report-xlsx.mjs","plus-set-observations.mjs","plus-comprehensive-report.mjs","plus-performance-review.mjs","welcome-activity.mjs"].map(name=>["/"+name,readFileSync(resolve("technical/personal-experience",name))]));
 const server=createServer((req,res)=>{
  if(req.method!=="GET"){res.writeHead(405);res.end();return;}
  const bytes=req.url==="/"?html:plusFiles.get(req.url);
@@ -53,7 +53,7 @@ try{
    // Independent Plus fixture, never included in the sealed guest package.
    await page.goto(origin+"/plus-experience-preview.html");
    const scenario=page.getByLabel("Review membership state");
-   await page.getByText("Basic workout history and raw exports remain Free.",{exact:true}).waitFor();
+   await page.getByText("Basic workout history and raw exports remain Free.",{exact:true}).waitFor().catch(e=>{throw Error("Plus preview failed to initialize: "+JSON.stringify({errors,requests})+"; "+e.message);});
    for(const state of ["guest","free","active-plus","active-coaching","expired","offline","unknown"]){
     await scenario.selectOption(state);
     await page.locator("#progress").click();
