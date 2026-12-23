@@ -106,8 +106,8 @@ function manualField(labelText, value, type="text", min=null, step=null){
 }
 const manualSelections=new WeakMap();
 const manualControls=new WeakMap();
-function attachManualLibraryPicker(panel,input){
-  return attachExerciseLibraryPicker(panel,input,{onSelect:selection=>manualSelections.set(panel,selection),onClear:()=>manualSelections.delete(panel)});
+function attachManualLibraryPicker(panel,input,getMetric){
+  return attachExerciseLibraryPicker(panel,input,{getMetric,onSelect:selection=>manualSelections.set(panel,selection),onClear:()=>manualSelections.delete(panel)});
 }
 function addManualMovement(){
   if(manualMovements.children.length>=30){
@@ -134,7 +134,6 @@ function addManualMovement(){
     return note;
   };
   const nameHelp=help(name,"Search the Exercise Library or enter your own name. Choose a suggestion to link it to Progress. Select the tracking method that matches the movement. For repetitions enter total reps per set. Use Import a workout for multi-week plans and more complex prescriptions.","name");
-  const libraryPicker=attachManualLibraryPicker(panel,name.input,index);
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
@@ -143,6 +142,7 @@ function addManualMovement(){
   }
   metricLabel.append(metric);
   metric.value=manualWorkoutDefaultMetric(manualType.value);
+  const libraryPicker=attachManualLibraryPicker(panel,name.input,()=>metric.value);
   const load=manualField("Weight used","0","number",0,0.1);
   const loadHelp=el("p","Enter the weight you will use for this exercise. Choose lb or kg below. If you are not adding weight, leave this option off.","field-help");
   const unitLabel=el("label","Weight unit"), unit=document.createElement("select");
@@ -180,13 +180,13 @@ function addManualMovement(){
   };
   rest.input.addEventListener("input",()=>{restTouched=true;});
   const remove=button("Remove this item",()=>{const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
-  panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,distance.label,distanceUnitLabel,time.label,contacts.label,remove);
+  panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,metricLabel,sets.label,setsHelp,reps.label,repsHelp,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,distance.label,distanceUnitLabel,time.label,contacts.label,remove);
   const number=field=>field.input.value.trim()===""?null:Number(field.input.value);
   manualControls.set(panel,{metric,isDirty:()=>dirty,setDefault:()=>{metric.value=manualWorkoutDefaultMetric(manualType.value);updateFields();},
     read:()=>{const selection=manualSelections.get(panel);return {name:name.input.value.trim(),librarySelection:selection?.name===name.input.value.trim()?selection:null,sets:number(sets),metric:metric.value,reps:number(reps),load:number(load),unit:unit.value,restSeconds:number(rest),tempo:tempo.input.value.trim()||null,distance:number(distance),distanceUnit:distanceUnit.value,seconds:number(time),contacts:number(contacts)};}});
   panel.addEventListener("input",()=>{dirty=true;});
   panel.addEventListener("change",()=>{dirty=true;});
-  metric.addEventListener("change",updateFields);
+  metric.addEventListener("change",()=>{updateFields();void libraryPicker.refresh();});
   updateFields();
   manualMovements.append(panel);
   addManualMovementButton.disabled=manualMovements.children.length>=30;
