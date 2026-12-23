@@ -172,7 +172,7 @@ function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
   for(const control of [pause,minus,plus])control.disabled=!timerActive();
   controls.append(start,skip,pause,minus,plus);timer.append(controls);
   const settings=el("details","","rest-timer-settings");settings.append(el("summary","Timer preferences"));
-  const note=el("p","This browser can remember your settings. Reloading stops the timer. Keep the app open for alerts. Device volume and browser restrictions apply; locked-screen alerts are not guaranteed.","muted");
+  const note=el("p","This browser can remember your settings. Reloading stops workout recovery. Keep the app open for alerts. Device volume and browser restrictions apply; locked-screen alerts are not guaranteed.","muted");
   const update=(key,value)=>{saveTimerPreferences({...restPreferences,[key]:value});if(activeRestTimer)activeRestTimer={...activeRestTimer,preferences:restPreferences};quickTool?.refreshPreferences();};
   for(const [key,label] of [["sound","Sound alerts"],["vibration","Vibrate (supported devices)"],["halfway","Halfway beep"],["finalCountdown","Final 3-second countdown"],["autoStart","Start recovery automatically after saving"],["keepAwake","Keep screen awake (supported devices)"]]){
     const wrap=el("label","","timer-option"),input=el("input");input.type="checkbox";input.checked=restPreferences[key];
@@ -187,7 +187,7 @@ function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
   settings.append(button("Preview sound",async()=>{if(!restPreferences.sound){note.textContent="Enable Sound alerts before previewing.";return;}if(await enableTimerAudio())playTimerCue({type:"finish"},{preview:true});else note.textContent="Audio is unavailable. Visual alerts remain available.";},true),note);timer.append(settings);return timer;
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseWakeLock();else{if(timerActive()){const next=tickIntervalTimer(activeRestTimer,Date.now(),{audible:false});activeRestTimer=next.state;if(!timerActive()){clearRestClock();updateRestDisplay(true);status("Recovery completed while away.");}else updateRestDisplay();}void syncWakeLock();}});
-window.addEventListener("pagehide",()=>{clearRestClock();quickTool?.stop();});
+window.addEventListener("pagehide",()=>{clearRestClock();quickTool?.suspend();});
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};

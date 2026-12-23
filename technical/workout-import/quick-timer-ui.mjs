@@ -1,4 +1,4 @@
-import {createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,buildCircuitTimerSegments,timerFromRunningTimeline,timerPreferences} from "./personal-interval-timer.mjs";
+import {recoverQuickTimer,createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,buildCircuitTimerSegments,timerFromRunningTimeline,timerPreferences} from "./personal-interval-timer.mjs";
 import {buildRunningSession} from "./running-session-planner.mjs";
 export function mountQuickTimer(root,{canStart=()=>true,onCue=()=>{},getPreferences=()=>timerPreferences(),setPreferences=()=>{},enableAudio=async()=>false,onClock=()=>{}}={}){
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -13,7 +13,44 @@ export function mountQuickTimer(root,{canStart=()=>true,onCue=()=>{},getPreferen
  const fields=el("div"),notice=el("p","","muted"),preview=el("div"),display=el("output","0:00"),phase=el("p","Not started"),controls=el("div","","quick-controls");
  display.setAttribute("aria-label","Quick timer time remaining");display.setAttribute("aria-live","off");phase.setAttribute("role","status");notice.setAttribute("role","status");config.append(fields);
  const activeNow=()=>active&&["running","paused"].includes(active.status);
- const clock=()=>onClock(activeNow()?active:null);
+ const key="personal.quick.timer.tab.v1";
+ function checkpoint(){
+  try{
+   if(!activeNow())sessionStorage.removeItem(key);
+   else{
+    const {preferences,...timer}=active;
+    sessionStorage.setItem(key,JSON.stringify({timer,surprise:hideFuture}));
+   }
+  }catch{
+   try{sessionStorage.removeItem(key);}catch{}
+   notice.textContent="Timer recovery is unavailable in this tab.";
+  }
+ }
+ function clock(){checkpoint();onClock(activeNow()?active:null);}
+ function recover(){
+  try{
+   const raw=sessionStorage.getItem(key);
+   if(!raw||!canStart())return;
+   if(raw.length>200000)throw Error();
+   const saved=recoverQuickTimer(JSON.parse(raw),Date.now(),getPreferences());
+   if(!saved){sessionStorage.removeItem(key);notice.textContent="Timer ended while you were away.";return;}
+   active=saved.timer;hideFuture=saved.surprise;
+   const panel=root.closest("details");
+   if(panel)panel.open=true;
+   review=null;preview.replaceChildren();config.hidden=true;
+   notice.textContent="Recovered timer paused. Resume when ready or stop to set up another timer.";
+   clock();render();
+  }catch{
+   try{sessionStorage.removeItem(key);}catch{}
+   notice.textContent="Could not recover a timer in this tab.";
+  }
+ }
+ function suspend(){
+  if(interval!==null)clearInterval(interval);
+  interval=null;
+  if(activeNow()){active=tickIntervalTimer(active,Date.now(),{audible:false}).state;checkpoint();}
+  onClock(null);
+ }
  const time=value=>Math.floor(value/60)+":"+String(value%60).padStart(2,"0");
  function render(){
   const running=!!activeNow(),segment=active?.segments[active.index];
@@ -28,13 +65,20 @@ export function mountQuickTimer(root,{canStart=()=>true,onCue=()=>{},getPreferen
    if(phase.textContent!==label)phase.textContent=label;
   }
  }
- function finishClock(){if(interval!==null){clearInterval(interval);interval=null;}clock();render();}
+ function finishClock(){config.hidden=false;if(interval!==null){clearInterval(interval);interval=null;}clock();render();}
  function tick(audible=true){if(!activeNow())return;const r=tickIntervalTimer(active,Date.now(),{audible:audible&&!document.hidden});active=r.state;r.cues.forEach(onCue);if(!activeNow())finishClock();else render();}
  function stopTimer(message="Timer stopped. No training results recorded."){
   if(activeNow())active=controlIntervalTimer(active,"stop",Date.now()).state;
   finishClock();notice.textContent=message;
  }
- function act(action){if(!activeNow())return;active=controlIntervalTimer(active,action,Date.now()).state;if(!activeNow())finishClock();else{clock();render();}}
+ function act(action){if(!activeNow())return;
+  if(["resume","restart"].includes(action)){
+   if(!canStart()){stopTimer();return;}
+   if(getPreferences().sound)void enableAudio();
+   if(interval===null)interval=setInterval(()=>tick(),250);
+   notice.textContent="Timer running. No results will be automatically recorded.";
+  }
+  active=controlIntervalTimer(active,action,Date.now()).state;if(!activeNow())finishClock();else{clock();render();}}
  const start=button("Start reviewed timer",()=>{
   if(!review||!canStart()){notice.textContent="Finish or leave the saved workout before starting a quick timer.";return;}
   if(getPreferences().sound)void enableAudio();
@@ -115,5 +159,7 @@ export function mountQuickTimer(root,{canStart=()=>true,onCue=()=>{},getPreferen
  settings.addEventListener("toggle",()=>{if(settings.open)refreshPreferences();});
  root.append(config,preview,phase,display,controls,settings,notice);renderFields();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick(false);});
- return {stop:stopTimer,isActive:activeNow,refreshPreferences};
+ recover();
+ window.addEventListener("pageshow",event=>{if(event.persisted){active=null;phase.textContent="Not started";config.hidden=false;renderFields();recover();}});
+ return {suspend,stop:stopTimer,isActive:activeNow,refreshPreferences};
 }

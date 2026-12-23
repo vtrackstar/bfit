@@ -5,3 +5,7 @@ Base d60e8d89a7466cd3bb8248f6b313794ed6e877be, individual-set editor qualificati
 ## Runner integration candidate
 
 Connect shared clock to both native and typed recovery panels. Pause/resume, +/-15 seconds, skip/restart, session-only preferences for sound/volume, vibration, halfway, final countdown, automatic recovery and feature-detected wake lock. Audio uses explicit interaction, brief synthesized cues, and device volume; no hidden/background promises. Visibility reconciliation suppresses stale cues, leave/pagehide releases clock and wake lock. No training results recorded by timer. Preferences are intentionally page-session only pending integration with existing data authority. Existing browser assertions updated to check shared state rather than obsolete deadline implementation; native browser journey adds real controls and settings interaction. Package and standalone harness include timer module. Standalone circuit/running editors and checkpoint recovery are still outstanding; verify real iOS and Android behavior, especially audio and wake lock. No production change.
+
+## Personal Free candidate after #269
+
+[Quick timer](QUICK-TIMER-INCREMENT.md) supersedes the earlier session-only plan. Alert choices use browser-local settings. The standalone timer keeps a validated, tab-scoped snapshot and pauses on recovery. Guest workout authority, encrypted backup contents and raw history stay separate. A rest countdown still ends on page exit. No platform guarantees, deployment or release admission.

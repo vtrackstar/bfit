@@ -113,3 +113,21 @@ export function buildCircuitTimerSegments({stations,rounds,prepSeconds=0,transit
  add("Cool-down",cooldownSeconds,"cooldown");
  return validateSegments(segments);
 }
+
+// Restore only a validated standalone timer. Reconcile missed deadlines silently,
+// never autoplay audio or acquire a wake lock until the user resumes.
+export function recoverQuickTimer(snapshot,now,preferences={}){
+ const s=snapshot?.timer;
+ if(s?.version!==1||!["countdown","running","circuit"].includes(s.mode)||
+    !["paused","running"].includes(s.status)||typeof snapshot.surprise!=="boolean"||
+    (snapshot.surprise&&s.mode!=="running"))fail("Invalid timer checkpoint.");
+ const base=createIntervalTimer(s.segments,now,{mode:s.mode,preferences});
+ if(!integer(s.index,0,base.segments.length-1)||!integer(s.lastNow,0,now)||
+    !integer(s.startedAt,0,s.lastNow)||!integer(s.durationMs,1,86400000)||
+    (s.status==="paused"?!integer(s.remainingMs,1,s.durationMs):s.remainingMs!==null)||
+    !Array.isArray(s.flags)||s.flags.length>4||s.flags.some(f=>!["halfway","count-1","count-2","count-3"].includes(f))||
+    s.segments.some((segment,i)=>segment.kind!==base.segments[i].kind))fail("Invalid timer checkpoint.");
+ const {index,status,startedAt,lastNow,durationMs,remainingMs,flags}=s;
+ const state=controlIntervalTimer({...base,index,status,startedAt,lastNow,durationMs,remainingMs,flags},"pause",now).state;
+ return state.status==="paused"?{timer:state,surprise:snapshot.surprise}:null;
+}

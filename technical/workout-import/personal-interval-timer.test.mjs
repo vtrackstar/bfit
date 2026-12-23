@@ -1,4 +1,4 @@
-import {createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,timerPreferences,timerFromRunningTimeline,buildCircuitTimerSegments} from "./personal-interval-timer.mjs";
+import {recoverQuickTimer,createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,timerPreferences,timerFromRunningTimeline,buildCircuitTimerSegments} from "./personal-interval-timer.mjs";
 import {buildRunningSession} from "./running-session-planner.mjs";
 export function personalIntervalTimerTests(){
  const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(e){tests.push({name,pass:false,error:String(e?.message??e)});}};
@@ -26,6 +26,17 @@ export function personalIntervalTimerTests(){
   const longer=controlIntervalTimer(skipped,"add15",9000).state;
   const restart=controlIntervalTimer(longer,"restart",10000).state;
   return skipped.status==="paused"&&timerRemaining(skipped,9000)===20&&timerRemaining(longer,10000)===35&&restart.index===0&&JSON.stringify(initial.segments)===JSON.stringify(restart.segments);
+ });
+ check("reload keeps the realized surprise timeline, catches up silently and waits for resume",()=>{
+  const timer=timerFromRunningTimeline(buildRunningSession({main:{mode:"random-fartlek",totalSeconds:140,easySeconds:[60,60],fastSeconds:[20,20]}},()=>0),0);
+  const saved=JSON.parse(JSON.stringify({timer,surprise:true}));
+  const r=recoverQuickTimer(saved,65000);
+  return r.surprise&&r.timer.index===1&&r.timer.status==="paused"&&timerRemaining(r.timer,80000)===15&&JSON.stringify(r.timer.segments)===JSON.stringify(timer.segments)&&recoverQuickTimer(saved,140000)===null;
+ });
+ check("paused checkpoint survives elapsed time and rejects invalid indices, clocks and durations",()=>{
+  const timer=controlIntervalTimer(createIntervalTimer([{label:"A",seconds:30}],0),"pause",3000).state;
+  const restore=patch=>recoverQuickTimer({timer:{...timer,...patch},surprise:false},100000);
+  return restore({}).timer.remainingMs===27000&&[{index:1},{durationMs:-1},{lastNow:100001},{remainingMs:32000},{flags:["unknown"]}].every(x=>{try{restore(x);return false;}catch{return true;}});
  });
  return tests;
 }

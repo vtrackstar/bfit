@@ -203,6 +203,17 @@ try{
      await quick.getByLabel("Timer format",{exact:true}).selectOption("random-fartlek");
      await quick.getByRole("button",{name:"Review timer",exact:true}).click();
      assert((await quick.innerText()).includes("Surprise schedule ready"));
+     await quick.getByRole("button",{name:"Start reviewed timer",exact:true}).click();
+     const realized=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem("personal.quick.timer.tab.v1"))?.timer.segments);
+     const schedule=await realized();
+     assert(schedule.length>1);
+     await page.reload();
+     await quick.getByRole("button",{name:"Resume",exact:true}).waitFor();
+     assert.deepEqual(await realized(),schedule);
+     assert.equal(await quick.locator("output").innerText(),"—");
+     await quick.getByRole("button",{name:"Resume",exact:true}).click();
+     await quick.getByRole("button",{name:"Stop timer",exact:true}).click();
+     assert.equal(await realized(),undefined);
      await quick.locator("summary").first().click();
      const afterQuick=await page.evaluate(async()=>{const runtime=await import("/bfit/app/runtime/guest-record-authority.mjs");return await runtime.inspectAuthority(indexedDB);});
      assert.equal(afterQuick.snapshot.revision,admission.snapshot.revision,"Quick timer must not mutate workout records or guest revision");
