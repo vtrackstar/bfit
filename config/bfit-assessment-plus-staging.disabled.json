@@ -28,7 +28,8 @@
       "other"
     ],
     "productIds": [],
-    "priceIds": []
+    "priceIds": [],
+    "mappings": []
   },
   "assessment": {
     "key": "professional_training_assessment",
