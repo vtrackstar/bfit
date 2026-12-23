@@ -57,7 +57,10 @@ function documentPages(report){
 }
 export function renderReportPdf(report){
  if(report?.status!=="ready"||report.version!=="recorded-personal-review-v1"||report.tables?.map(t=>t.name).join("|")!=="Overview|Recorded work|Coverage")throw Error("Report unavailable");
- const streams=documentPages(report);if(!streams.length||streams.length>100)throw Error("Unsupported report length");
+ return serializePages(documentPages(report));
+}
+function serializePages(streams){
+ if(!streams.length||streams.length>100)throw Error("Unsupported report length");
  const objects=[null,"<< /Type /Catalog /Pages 2 0 R >>",null,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
  const kids=[];
  for(const stream of streams){const page=objects.length,content=page+1;kids.push(page+" 0 R");objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+PAGE.join(" ")+"] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+content+" 0 R >>");objects.push("<< /Length "+enc.encode(stream).length+" >>\nstream\n"+stream+"endstream");}
@@ -66,4 +69,63 @@ export function renderReportPdf(report){
  for(let i=1;i<objects.length;i++){offsets.push(enc.encode(pdf).length);pdf+=i+" 0 obj\n"+objects[i]+"\nendobj\n";}
  const xref=enc.encode(pdf).length;pdf+="xref\n0 "+objects.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+objects.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
  return enc.encode(pdf);
+}
+
+// Editorial report: cover with period and key data, then selected observations
+// from each available domain. Long detailed tables belong in the companion
+// workbook; the PDF reports explicit coverage and truncation per section.
+export function renderComprehensivePdf(report){
+ if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||report.tables?.length!==15)throw Error("Comprehensive report unavailable");
+ const pages=[];let ops,y;
+ const add=s=>ops.push(s);
+ const text=(v,x,top,size=10,bold=false,color=ink)=>add("BT /"+(bold?"F2":"F1")+" "+num(size)+" Tf "+color+" rg 1 0 0 1 "+num(x)+" "+num(PAGE[1]-top-size)+" Tm "+literal(v)+" Tj ET");
+ const rect=(x,top,w,h,color)=>add(color+" rg "+[x,PAGE[1]-top-h,w,h].map(num).join(" ")+" re f");
+ const rule=top=>rect(M,top,W,.65,line);
+ function start(){ops=[];pages.push(ops);rect(M,35,W,4,blue);text("BFIT PERSONAL PLUS  /  PERFORMANCE REVIEW",M,48,10,true,blue);y=77;}
+ function ensure(h){if(h>PAGE[1]-145)throw Error("Oversized report row");if(y+h>PAGE[1]-55)start();}
+ function para(v,{size=10,color=ink,bold=false,after=8}={}){
+  const lines=wrap(v,W,size);for(const s of lines){ensure(size+4);text(s,M,y,size,bold,color);y+=size+4;}y+=after;
+ }
+ function section(t){
+  // Unavailable domains are covered in a single data-coverage index
+  // rather than wasting report pages on empty graphs.
+  if(!t.rows.length)return;
+  ensure(125);y+=10;text(t.name,M,y,16,true,blue);y+=23;rule(y);y+=8;para(t.description,{size:9,color:muted,after:8});
+  const max=t.name==="Activity calendar"?30:t.name==="Nutrition daily"?12:t.name==="Training summary"?20:12;
+  if(t.name==="Activity calendar"){
+   const rows=t.rows,training=rows.map(r=>r[1]),food=rows.map(r=>typeof r[2]==="number"&&r[2]>0);
+   ensure(110);const cw=14,gap=2,initial=M;
+   text("Recorded training",M,y,9,true);y+=15;
+   for(let i=0;i<training.length;i++)rect(initial+i*(cw+gap),y,cw,17,training[i]==="Yes"?green:training[i]==="Unavailable"?"0.83 0.83 0.83":"0.92 0.94 0.94");
+   y+=28;text("Food logging",M,y,9,true);y+=15;
+   for(let i=0;i<food.length;i++)rect(initial+i*(cw+gap),y,cw,17,food[i]?blue:typeof rows[i][2]!=="number"?"0.83 0.83 0.83":"0.92 0.94 0.94");
+   y+=24;para("Each block is a local calendar day from "+report.period.start+" to "+report.period.end+". Dark blocks indicate recorded activity; light blocks mean no record; gray means unavailable.",{size:9,color:muted});
+   return;
+  }
+  // Key/value rows avoid narrow ten-column tables in portrait PDF.
+  for(const row of t.rows.slice(0,max)){
+   const heading=String(row[0]??"Observation"),rest=row.slice(1).map((v,i)=>t.headers[i+1]+": "+String(v)).join("  |  ");
+   const a=wrap(heading,W-14,10.5),b=wrap(rest,W-14,9.2),h=a.length*14+b.length*12.5+14;
+   ensure(h);
+   for(const s of a){text(s,M+5,y+3,10.5,true,ink);y+=14;}
+   for(const s of b){text(s,M+5,y+3,9.2,false,muted);y+=12.5;}
+   y+=7;rule(y);y+=7;
+  }
+  if(t.totalRows>max)para("Showing "+Math.min(max,t.rows.length)+" of "+t.totalRows+" projected rows. See the companion Excel workbook for additional included detail.",{size:9,color:muted});
+ }
+ start();para("Your performance review",{size:26,bold:true,after:6});
+ para(report.period.start+" to "+report.period.end+" (local inclusive dates)",{size:11,color:muted});
+ para("Compared with "+report.period.priorStart+" to "+report.period.priorEnd+".",{size:10,color:muted});
+ ensure(100);
+ for(let i=0;i<report.highlights.length;i++){const [label,v]=report.highlights[i],x=M+(i%2)*(W/2),top=y+Math.floor(i/2)*53;rect(x,top,W/2-12,.8,line);text(v,x,top+7,typeof v==="number"?21:13,true,green);text(label,x,top+31,9,false,muted);}
+ y+=119;para("Recorded observations, not a clinical or coach-interpreted assessment. All domains are subject to recording coverage.",{size:10,color:muted});
+ const available=report.tables.filter(t=>t.rows.length).length;
+ para("Included sections: "+available+" of "+report.tables.length+".",{size:12,bold:true});
+ for(const t of report.tables)if(t.name!=="Data coverage")section(t);
+ section(report.tables.find(t=>t.name==="Data coverage"));
+ ensure(100);para("Data availability and methodology",{size:16,bold:true,color:blue});
+ for(const t of report.tables.filter(t=>!t.rows.length))para(t.name+" - "+t.empty,{size:9,color:muted,after:3});
+ for(const note of report.limitations)para("- "+note,{size:9,color:muted,after:4});
+ for(let i=0;i<pages.length;i++){const p=pages[i];p.push(line+" RG 0.65 w "+num(M)+" 40 m "+num(PAGE[0]-M)+" 40 l S");p.push("BT /F1 8 Tf "+muted+" rg 1 0 0 1 "+M+" 26 Tm "+literal("BFIT / Private candidate / Recorded data only")+" Tj ET");p.push("BT /F1 8 Tf "+muted+" rg 1 0 0 1 "+num(PAGE[0]-M-65)+" 26 Tm "+literal("Page "+(i+1)+" of "+pages.length)+" Tj ET");}
+ return serializePages(pages.map(p=>p.join("\n")+"\n"));
 }
