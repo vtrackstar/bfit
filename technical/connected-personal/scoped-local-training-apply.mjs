@@ -1,3 +1,4 @@
+import {assertDurableTrainingAttachment} from "./scoped-local-attachment.mjs";
 // Private, default-off additive Personal training apply candidate. The host
 // must supply independent authenticated scope, durable attachment, verified
 // pending receipt and verified historical cloud revision readers. No guest
@@ -22,7 +23,7 @@ export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globa
  async function derive(){
   const scope=structuredClone(await readScope()),attachment=structuredClone(await readAttachment()),pending=structuredClone(await readPending());
   need(exact(scope,["status","accountId","subject","identityRevision","releaseAdmission"])&&scope.status==="scope-verified"&&uid(scope.accountId)&&uid(scope.subject)&&scope.accountId!==scope.subject&&Number.isSafeInteger(scope.identityRevision)&&scope.identityRevision>=1&&scope.releaseAdmission===false);
-  need(exact(attachment,["status","accountId","subject","identityRevision","backupVerified","releaseAdmission"])&&attachment.status==="local-attachment-verified"&&attachment.accountId===scope.accountId&&attachment.subject===scope.subject&&attachment.identityRevision===scope.identityRevision&&attachment.backupVerified===true&&attachment.releaseAdmission===false);
+  need(exact(attachment,["status","accountId","subject","identityRevision","backupVerified","releaseAdmission","request","action","attachmentRevision"])&&attachment.status==="local-attachment-verified"&&attachment.accountId===scope.accountId&&attachment.subject===scope.subject&&attachment.identityRevision===scope.identityRevision&&attachment.backupVerified===true&&attachment.releaseAdmission===false);
   need(exact(pending,["schema","intent","receipt"])&&pending.schema==="bfit-scoped-receipt-v1");
   const i=pending.intent,r=pending.receipt;
   need(exact(i,keys)&&i.account===scope.accountId&&i.subject===scope.subject&&i.identityRevision===scope.identityRevision&&i.domain==="training"&&i.explicit===true&&requestId(i.request)&&Number.isSafeInteger(i.baseRevision)&&i.baseRevision>=1&&i.baseRevision<=63&&Number.isSafeInteger(i.consentRevision)&&i.consentRevision>=0&&Number.isSafeInteger(i.epoch)&&i.epoch>=1&&[i.sourceDigest,i.nextDigest,i.baseDigest,i.historyProofDigest,i.localDigest].every(hex)&&i.nextDigest!==i.baseDigest&&i.sourceDigest===await sha256(JSON.stringify(["bfit-scoped-update-source-v1",i.historyProofDigest,i.localDigest])));
@@ -31,7 +32,8 @@ export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globa
   need(cloud?.revision===r.revision&&cloud.digest===r.digest);
   const c=await validateScopedSnapshot(cloud,scope,"training");
   const observed=await inspectGuestAuthority(indexedDBRef);need(observed.status==="ready");
-  const snapshot=observed.snapshot,localRaw=raw(snapshot),localDigest=await sha256(localRaw);
+  const snapshot=observed.snapshot;assertDurableTrainingAttachment(snapshot,attachment);
+  const localRaw=raw(snapshot),localDigest=await sha256(localRaw);
   const local=await validateScopedSnapshot({accountId:i.account,subject:i.subject,domain:"training",revision:i.baseRevision,digest:localDigest,raw:localRaw},scope,"training");
   const action=JSON.stringify(["bfit-scoped-local-apply-v1",i.account,i.subject,i.request,i.identityRevision,i.consentRevision,i.epoch,r.revision,r.digest,i.sourceDigest]);
   const key="bfit-fixture-receipt:"+i.request,old=new Map(snapshot.rows),prior=old.get(key);
