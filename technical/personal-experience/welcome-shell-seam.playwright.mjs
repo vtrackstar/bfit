@@ -12,8 +12,8 @@ if(review){assert.equal(review.parentSeal,parentSeal);assert.equal(review.releas
 const seal=review?.candidateSeal||parentSeal;
 const raw=readFileSync(resolve(root,"app/package-inventory.json"));assert.equal(hash(raw),seal);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const path=resolve(root,e.path);assert(path.startsWith(root+sep));const b=readFileSync(path);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
-assert.equal(files.size,review?.manualWelcome===true?245:241);
-if(review?.manualWelcome===true){assert.equal(review.files,245);assert.equal(review.offlineFiles,190);assert.equal(review.automaticWelcome,false);}
+assert.equal(files.size,review?.foregroundOnly===true?248:review?.manualWelcome===true?245:241);
+if(review?.manualWelcome===true){const foreground=review.foregroundOnly===true;assert.equal(review.files,foreground?248:245);assert.equal(review.offlineFiles,foreground?193:190);assert.equal(review.automaticWelcome,foreground);}
 files.set("app/package-inventory.json",raw);
 const clear=Object.fromEntries(protectedKeys.map(k=>[k,false]));
 assert.equal(protectedTaskFrom(clear),false);assert.equal(protectedTaskFrom({}),undefined);
@@ -304,6 +304,22 @@ try{
     assert.deepEqual(await snap(),ready);
     await page.reload();await page.getByRole("button",{name:"Choose what to do today",exact:true}).waitFor();
     assert.equal(await modal.count(),0);assert.deepEqual(await snap(),ready);
+    if(review.foregroundOnly===true){
+     // This intercepted browser explicitly blocks service workers. An hour
+     // of synthetic visibility events must NOT open an automatic modal when
+     // the controlling worker/window evidence is unavailable.
+     await page.getByText("Welcome preferences",{exact:true}).click();
+     const preference=page.getByRole("checkbox",{name:"Show choices after an hour away"});
+     assert.equal(await preference.isChecked(),true);
+     await preference.uncheck();await page.reload();
+     await page.getByText("Welcome preferences",{exact:true}).click();
+     assert.equal(await preference.isChecked(),false);
+     await preference.check();await page.getByText("Welcome preferences",{exact:true}).click();
+     await page.evaluate(()=>{let hidden=true;const real=Date.now();Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>hidden?"hidden":"visible"});const OriginalDate=window.Date;let offset=0;window.Date=class extends OriginalDate{constructor(...args){super(...(args.length?args:[real+offset]));}static now(){return real+offset;}};document.dispatchEvent(new Event("visibilitychange"));offset=3600000;hidden=false;document.dispatchEvent(new Event("visibilitychange"));});
+     await page.waitForTimeout(1500);
+     assert.equal(await modal.count(),0);assert.deepEqual(await snap(),ready);
+     checks.push("tab preference persists across reload; unknown worker evidence refuses automatic interruption");
+    }
     await page.goto(base+"app/index.html#train");
     await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).waitFor();
     assert.equal(await modal.count(),0);assert.deepEqual(await snap(),ready);
