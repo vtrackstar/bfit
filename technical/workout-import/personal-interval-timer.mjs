@@ -81,7 +81,7 @@ export function controlIntervalTimer(state,action,now){
  if(action==="skip"&&["running","paused"].includes(s.status))return result({...advance(s,t),lastNow:t,status:s.index===s.segments.length-1?"finished":"running"});
  if((action==="add15"||action==="subtract15")&&["running","paused"].includes(s.status)){
   const remaining=s.status==="paused"?s.remainingMs:Math.max(0,deadline(s)-t);
-  const delta=action==="add15"?Math.min(15000,86400000-s.durationMs):Math.max(-15000,1000-remaining);
+  const delta=action==="add15"?Math.min(15000,86400000-s.durationMs):Math.min(0,Math.max(-15000,1000-remaining));
   if(delta===0)return result(s);
   s.durationMs+=delta;
   if(s.status==="paused")s.remainingMs+=delta;
@@ -94,4 +94,18 @@ export function timerFromRunningTimeline(plan,now,preferences={}){
  if(!plan||!Array.isArray(plan.segments)||plan.segments.some(s=>s.target?.unit!=="s"))fail("Distance-based efforts require manual completion; no estimated duration.");
  const segments=plan.segments.map(s=>({label:s.label,seconds:s.target.value,kind:s.section==="warmup"?"warmup":s.section==="cooldown"?"cooldown":s.effort==="faster"?"faster":s.effort==="easy"?"easy":s.effort==="walk"?"walk":"work"}));
  return createIntervalTimer(segments,now,{mode:"running",preferences});
+}
+
+export function buildCircuitTimerSegments({stations,rounds,prepSeconds=0,transitionSeconds=0,roundRestSeconds=0,cooldownSeconds=0}={}){
+ if(!Array.isArray(stations)||stations.length<1||stations.length>30||!integer(rounds,1,100)||![prepSeconds,transitionSeconds,roundRestSeconds,cooldownSeconds].every(v=>integer(v,0,86400)))fail("Review stations, rounds and recovery durations.");
+ const work=validateSegments(stations.map(s=>({...s,kind:"work"}))),segments=[];
+ const add=(label,seconds,kind)=>{if(seconds>0)segments.push({label,seconds,kind});};
+ add("Prepare",prepSeconds,"warmup");
+ for(let round=1;round<=rounds;round++){
+  for(let i=0;i<work.length;i++){segments.push({...work[i]});if(i<work.length-1)add("Transition",transitionSeconds,"rest");}
+  if(round<rounds)add("Between rounds",roundRestSeconds,"rest");
+  if(segments.length>203)fail("Choose fewer stations or rounds (203 timed segments maximum).");
+ }
+ add("Cool-down",cooldownSeconds,"cooldown");
+ return validateSegments(segments);
 }
