@@ -5,6 +5,7 @@ on:
       - '.github/workflows/bfit-personal-combined-review.yml'
       - 'technical/post-release/build-personal-refinement-review.mjs'
       - 'technical/post-release/verify-personal-record-compatibility.mjs'
+      - 'technical/post-release/personal-cross-package-browser.playwright.mjs'
       - 'technical/post-release/integrated-personal-ux-audit.playwright.mjs'
       - 'technical/nutrition/sealed-personal-offline.test.mjs'
   workflow_dispatch:
@@ -42,6 +43,10 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
           npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Exercise real browser record compatibility
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+        run: node technical/post-release/personal-cross-package-browser.playwright.mjs artifacts/personal-combined-review
       - name: Audit exact private candidate
         env:
           BFIT_UX_BROWSER: ${{ matrix.browser }}
@@ -75,6 +80,7 @@ jobs:
           path: |
             artifacts/personal-combined-review/review.json
             artifacts/personal-combined-review/record-compatibility.json
+            artifacts/personal-combined-review/browser-record-compatibility-*.json
             artifacts/integrated-ux/
             artifacts/integrated-restore-browser/
             artifacts/nutrition-sealed-evidence/
