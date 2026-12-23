@@ -17,6 +17,8 @@ export function mountQuickTimer(root,{canStart=()=>true,onCue=()=>{},getPreferen
  const time=value=>Math.floor(value/60)+":"+String(value%60).padStart(2,"0");
  function render(){
   const running=!!activeNow(),segment=active?.segments[active.index];
+  adjust.hidden=!running;
+  if(!running)adjust.open=false;
   config.disabled=running;start.disabled=running||!review;pause.disabled=!running;skip.disabled=!running;stop.disabled=!running;
   pause.textContent=active?.status==="paused"?"Resume":"Pause";
   if(active){
@@ -40,7 +42,12 @@ export function mountQuickTimer(root,{canStart=()=>true,onCue=()=>{},getPreferen
   if(interval!==null)clearInterval(interval);interval=setInterval(()=>tick(),250);notice.textContent="Timer running. No results will be automatically recorded.";clock();render();
  });
  const pause=button("Pause",()=>act(active?.status==="paused"?"resume":"pause")),skip=button("Skip segment",()=>act("skip")),stop=button("Stop timer",()=>stopTimer());
- controls.append(start,pause,skip,stop);
+ const adjust=el("details");adjust.style.gridColumn="1 / -1";
+ adjust.append(el("summary","Adjust timer"),
+   button("−15 seconds",()=>act("subtract15")),
+   button("+15 seconds",()=>act("add15")),
+   button("Restart from beginning",()=>act("restart")));
+ controls.append(start,pause,skip,stop,adjust);
  function invalidate(){review=null;active=null;preview.replaceChildren();display.textContent="0:00";phase.textContent="Not started";notice.textContent="Review the timer before starting.";render();}
  let read=()=>[];
  function renderFields(){

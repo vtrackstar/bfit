@@ -70,7 +70,7 @@ required_changed = {
     "install-worker.js", "install/download-info.json"
 }
 if library_rehearsal:
-    exact_changed = {"exercise-library/app.js", "exercise-library/index.html", "install-worker.js", "install/download-info.json"}
+    exact_changed = {"exercise-library/index.html", "install-worker.js", "install/download-info.json"}
     assert set(by_path) == set(parent_rows)
     assert changed == exact_changed == {p for p in by_path if by_path[p] != parent_rows[p]}
     assert len(entries) == 236

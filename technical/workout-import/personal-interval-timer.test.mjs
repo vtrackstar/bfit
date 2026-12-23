@@ -19,5 +19,13 @@ export function personalIntervalTimerTests(){
  check("zero optional rest creates no empty or final recovery interval",()=>buildCircuitTimerSegments({stations:[{label:"A",seconds:10}],rounds:2}).map(x=>x.label).join(",")==="A,A");
  check("circuit limits reject invalid station duration and excess segments",()=>[{stations:[{label:"A",seconds:0}],rounds:1},{stations:Array.from({length:30},()=>({label:"A",seconds:1})),rounds:100}].every(input=>{try{buildCircuitTimerSegments(input);return false;}catch{return true;}}));
  check("subtract near finish cannot add time",()=>controlIntervalTimer(createIntervalTimer([{label:"A",seconds:5}],0),"subtract15",4500).state.durationMs===5000);
+ check("paused skip retains pause and exact reviewed timeline",()=>{
+  const initial=createIntervalTimer([{label:"Easy",seconds:30},{label:"Fast",seconds:20}],0);
+  const paused=controlIntervalTimer(initial,"pause",4000).state;
+  const skipped=controlIntervalTimer(paused,"skip",8000).state;
+  const longer=controlIntervalTimer(skipped,"add15",9000).state;
+  const restart=controlIntervalTimer(longer,"restart",10000).state;
+  return skipped.status==="paused"&&timerRemaining(skipped,9000)===20&&timerRemaining(longer,10000)===35&&restart.index===0&&JSON.stringify(initial.segments)===JSON.stringify(restart.segments);
+ });
  return tests;
 }

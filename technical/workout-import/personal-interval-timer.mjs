@@ -78,7 +78,11 @@ export function controlIntervalTimer(state,action,now){
  if(action==="stop")return result({...s,status:"stopped",remainingMs:0});
  if(action==="pause"&&s.status==="running")return result({...s,status:"paused",remainingMs:Math.max(0,deadline(s)-t)});
  if(action==="resume"&&s.status==="paused")return result({...s,status:"running",startedAt:t-(s.durationMs-s.remainingMs),remainingMs:null});
- if(action==="skip"&&["running","paused"].includes(s.status))return result({...advance(s,t),lastNow:t,status:s.index===s.segments.length-1?"finished":"running"});
+ if(action==="skip"&&["running","paused"].includes(s.status)){
+  const next=advance(s,t);
+  if(next.status==="paused")next.remainingMs=next.durationMs;
+  return result(next);
+ }
  if((action==="add15"||action==="subtract15")&&["running","paused"].includes(s.status)){
   const remaining=s.status==="paused"?s.remainingMs:Math.max(0,deadline(s)-t);
   const delta=action==="add15"?Math.min(15000,86400000-s.durationMs):Math.min(0,Math.max(-15000,1000-remaining));

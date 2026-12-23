@@ -189,6 +189,16 @@ try{
      await quick.getByRole("button",{name:"Start reviewed timer",exact:true}).click();
      await quick.getByRole("button",{name:"Pause",exact:true}).click();
      assert(await quick.getByRole("button",{name:"Resume",exact:true}).isVisible());
+     await quick.getByText("Adjust timer",{exact:true}).click();
+     const pausedTime=await quick.locator("output").innerText();
+     await quick.getByText("+15 seconds",{exact:true}).click();
+     assert.notEqual(await quick.locator("output").innerText(),pausedTime);
+     await quick.getByText("−15 seconds",{exact:true}).click();
+     assert.equal(await quick.locator("output").innerText(),pausedTime);
+     await quick.getByText("Skip segment",{exact:true}).click();
+     assert(await quick.getByRole("button",{name:"Resume",exact:true}).isVisible());
+     await quick.getByText("Restart from beginning",{exact:true}).click();
+     assert(await quick.getByRole("button",{name:"Pause",exact:true}).isVisible());
      await quick.getByRole("button",{name:"Stop timer",exact:true}).click();
      await quick.getByLabel("Timer format",{exact:true}).selectOption("random-fartlek");
      await quick.getByRole("button",{name:"Review timer",exact:true}).click();
@@ -324,6 +334,8 @@ try{
      assert.equal(await completionAnnouncement.getAttribute("aria-atomic"),"true","Workout completion must be announced as one complete update.");
      await page.locator("#runner button").filter({hasText:"Back to my programs"}).click();
      await page.reload();
+     assert.equal(await quick.getByLabel("Quick timer alert volume",{exact:true}).inputValue(),"high");
+     assert(await quick.getByLabel("Halfway beep",{exact:true}).isChecked());
      await page.locator("#history-content .history-row").getByText("UI audit manual workout").waitFor();
      await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
     }

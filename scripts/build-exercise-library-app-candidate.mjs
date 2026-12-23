@@ -25,9 +25,10 @@ for(const e of previous.entries){const b=files.get(e.path);assert(b);assert.equa
 const library=["index.html","catalog.json","app.js","catalog-feed.js","feed-config.js","glossary.js"].map(n=>"exercise-library/"+n);
 assert(library.every(p=>files.has(p)&&previous.entries.some(e=>e.path===p)),"Current parent must already contain the library");
 const liveHtml=files.get("exercise-library/index.html").toString();
-// Only update the two discovery assets; preserve app-specific feed, catalog, navigation and all other bytes.
+// Only update the discovery HTML; preserve app-specific feed, catalog, navigation and all other bytes.
 assert.deepEqual(JSON.parse(files.get("exercise-library/catalog.json")),JSON.parse(read("exercise-library/catalog.json")));
-for(const path of ["exercise-library/index.html","exercise-library/app.js"])files.set(path,read(path));
+assert(files.get("exercise-library/app.js").equals(read("exercise-library/app.js")),"Review any library script change separately");
+files.set("exercise-library/index.html",read("exercise-library/index.html"));
 assert(files.has("shared/guide-navigation.js"),"Retain existing app-specific shared navigation");
 const catalog=JSON.parse(files.get("exercise-library/catalog.json"));
 assert.equal(catalog.entries.length,264);
@@ -49,12 +50,12 @@ files.set("exercise-library/index.html",Buffer.from(html));
 const entries=()=>[...files].sort(([a],[b])=>a.localeCompare(b)).map(([path,b])=>({path,bytes:b.length,sha256:hash(b)}));
 // This is a delta over the exact independently verified production cohort,
  // not a new admission of arbitrary paths. Keep every prior path and permit
- // changes to the two discovery assets only. Never broaden the generic allowlist.
+ // changes to the discovery HTML only. Never broaden the generic allowlist.
 const paths=previous.entries.map(e=>e.path);
 assert.equal(paths.length,new Set(paths).size);
 assert.equal(paths.length,181);
 assert(paths.includes("shared/guide-navigation.js"));
-const mutable=new Set(["exercise-library/index.html","exercise-library/app.js"]);
+const mutable=new Set(["exercise-library/index.html"]);
 assert([...mutable].every(p=>paths.includes(p)));
 const cohortEntries=previous.entries.map(e=>{
  const b=files.get(e.path);assert(Buffer.isBuffer(b));
@@ -72,8 +73,8 @@ const oldDownload=JSON.parse(files.get("install/download-info.json"));
 files.set("install/download-info.json",Buffer.from(JSON.stringify({...oldDownload,files:cohort.entries.length,bytes:cohort.bytes,releaseAdmission:false})));
 const final=entries(),before=new Map(old.entries.map(e=>[e.path,e]));
 const changed=final.filter(e=>e.sha256!==before.get(e.path)?.sha256);
-const allowed=new Set(["exercise-library/index.html","exercise-library/app.js","install-worker.js","install/download-info.json"]);
-assert(changed.some(e=>e.path==="exercise-library/app.js")&&changed.some(e=>e.path==="exercise-library/index.html"));
+const allowed=new Set(["exercise-library/index.html","install-worker.js","install/download-info.json"]);
+assert.deepEqual(new Set(changed.map(e=>e.path)),allowed);
 assert(changed.every(e=>allowed.has(e.path)),"Unrelated asset changed");
 assert.equal(final.length,236);assert(old.entries.every(e=>files.has(e.path)),"Existing asset removed");
 const stats={files:final.length,bytes:final.reduce((n,e)=>n+e.bytes,0)};
