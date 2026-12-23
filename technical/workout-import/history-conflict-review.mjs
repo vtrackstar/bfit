@@ -9,8 +9,8 @@ const options={
  'exercise-label':['hold'], // actual library selection requires a separate validated ID mapping
  'missing-year':['hold'] // dates require per-date calendar validation, not a global guessed year
 };
-export function buildHistoricalConflictQueue(text){
- const review=reviewHistoricalText(text);if(review.status==='HOLD')return review;
+export function buildHistoricalConflictQueue(text,reviewOptions={}){
+ const review=reviewHistoricalText(text,reviewOptions);if(review.status==='HOLD')return review;
  const groups=new Map();
  const add=(row,type,scope)=>{
   const key=JSON.stringify([type,scope]);if(!groups.has(key))groups.set(key,{key,type,scope,options:[...options[type]],members:[]});
@@ -28,8 +28,8 @@ export function buildHistoricalConflictQueue(text){
  }
  return {status:'REVIEW_REQUIRED',sourceText:text,review,groups:[...groups.values()],authority:'none',saveAuthorized:false,executionAuthorized:false};
 }
-export function createConflictReview(text){
- const q=buildHistoricalConflictQueue(text);if(q.status==='HOLD')return q;
+export function createConflictReview(text,reviewOptions={}){
+ const q=buildHistoricalConflictQueue(text,reviewOptions);if(q.status==='HOLD')return q;
  return {...q,revision:0,decisions:[]};
 }
 export function applyConflictDecision(state,command){
