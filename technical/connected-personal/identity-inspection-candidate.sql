@@ -17,10 +17,12 @@ AS $$
  WHERE i.auth_subject=p_subject AND s.id=p_session
    AND u.role='authenticated' AND u.is_anonymous IS FALSE
    AND u.email_confirmed_at IS NOT NULL AND u.email_confirmed_at<=clock_timestamp()
+   AND u.email IS NOT NULL AND u.email IS DISTINCT FROM 'bfit-qa-test@example.com'
+   AND NOT EXISTS (SELECT 1 FROM bfit_account.qa_native_subject q WHERE q.subject=i.auth_subject)
    AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until<=clock_timestamp())
    AND (s.not_after IS NULL OR s.not_after>clock_timestamp())
    AND i.lifecycle IN ('active','paused')
-   AND i.revision BETWEEN 0 AND 9007199254740991
+   AND i.revision BETWEEN 1 AND 9007199254740991
    AND g.enabled IS FALSE AND g.owner_pilot_enabled IS FALSE
    AND g.restricted_trial_enabled IS TRUE
    AND g.restricted_trial_subject=i.auth_subject AND g.restricted_trial_account=i.account_id

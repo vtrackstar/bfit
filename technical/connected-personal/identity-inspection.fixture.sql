@@ -6,8 +6,11 @@ CREATE ROLE bfit_identity_fixture_reader NOLOGIN;
 CREATE ROLE bfit_identity_fixture_owner NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEROLE NOCREATEDB;
 CREATE SCHEMA auth;
 CREATE SCHEMA bfit_account;
-CREATE TABLE auth.users(id uuid PRIMARY KEY,role text,is_anonymous boolean,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz);
+CREATE TABLE auth.users(id uuid PRIMARY KEY,role text,is_anonymous boolean,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz,email text);
 CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid REFERENCES auth.users,not_after timestamptz);
+CREATE TABLE bfit_account.qa_native_subject(subject uuid PRIMARY KEY);
+ALTER TABLE bfit_account.qa_native_subject ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bfit_account.qa_native_subject FORCE ROW LEVEL SECURITY;
 CREATE TABLE bfit_account.identity(account_id uuid PRIMARY KEY,auth_subject uuid UNIQUE REFERENCES auth.users,lifecycle text,revision bigint);
 CREATE TABLE bfit_account.customer_release_gate(singleton boolean PRIMARY KEY,enabled boolean,owner_pilot_enabled boolean,restricted_trial_enabled boolean,restricted_trial_subject uuid,restricted_trial_account uuid,restricted_trial_expires timestamptz,restricted_trial_approval_digest text);
 ALTER TABLE bfit_account.identity ENABLE ROW LEVEL SECURITY;
@@ -15,8 +18,8 @@ ALTER TABLE bfit_account.identity FORCE ROW LEVEL SECURITY;
 ALTER TABLE bfit_account.customer_release_gate ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bfit_account.customer_release_gate FORCE ROW LEVEL SECURITY;
 INSERT INTO auth.users VALUES
- ('11111111-1111-4111-8111-111111111111','authenticated',false,now()-interval '1 day',null,null),
- ('22222222-2222-4222-8222-222222222222','authenticated',false,now()-interval '1 day',null,null);
+ ('11111111-1111-4111-8111-111111111111','authenticated',false,now()-interval '1 day',null,null,'first@example.invalid'),
+ ('22222222-2222-4222-8222-222222222222','authenticated',false,now()-interval '1 day',null,null,'second@example.invalid');
 INSERT INTO auth.sessions VALUES
  ('33333333-3333-4333-8333-333333333333','11111111-1111-4111-8111-111111111111',null),
  ('55555555-5555-4555-8555-555555555555','22222222-2222-4222-8222-222222222222',null);
@@ -27,10 +30,12 @@ INSERT INTO bfit_account.customer_release_gate VALUES(true,false,false,false,nul
 \ir identity-inspection-candidate.sql
 -- Rehearse the function with a constrained, non-superuser definer, not postgres.
 GRANT USAGE ON SCHEMA auth,bfit_account TO bfit_identity_fixture_owner;
-GRANT SELECT(id,role,is_anonymous,email_confirmed_at,deleted_at,banned_until) ON auth.users TO bfit_identity_fixture_owner;
+GRANT SELECT(id,role,is_anonymous,email_confirmed_at,deleted_at,banned_until,email) ON auth.users TO bfit_identity_fixture_owner;
 GRANT SELECT(id,user_id,not_after) ON auth.sessions TO bfit_identity_fixture_owner;
 GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_identity_fixture_owner;
 GRANT SELECT(singleton,enabled,owner_pilot_enabled,restricted_trial_enabled,restricted_trial_subject,restricted_trial_account,restricted_trial_expires,restricted_trial_approval_digest) ON bfit_account.customer_release_gate TO bfit_identity_fixture_owner;
+GRANT SELECT(subject) ON bfit_account.qa_native_subject TO bfit_identity_fixture_owner;
+CREATE POLICY fixture_owner_qa_read ON bfit_account.qa_native_subject FOR SELECT TO bfit_identity_fixture_owner USING (true);
 CREATE POLICY fixture_owner_identity_read ON bfit_account.identity FOR SELECT TO bfit_identity_fixture_owner USING (true);
 CREATE POLICY fixture_owner_gate_read ON bfit_account.customer_release_gate FOR SELECT TO bfit_identity_fixture_owner USING (true);
 ALTER FUNCTION bfit_account.connected_identity_inspection(uuid,uuid) OWNER TO bfit_identity_fixture_owner;
@@ -71,6 +76,25 @@ DO $$ BEGIN
  BEGIN UPDATE bfit_account.identity SET revision=999; RAISE EXCEPTION 'reader can write table'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
+INSERT INTO bfit_account.qa_native_subject VALUES('11111111-1111-4111-8111-111111111111');
+SET ROLE bfit_identity_fixture_reader;
+SELECT public.assert_identity(false);
+RESET ROLE;
+DELETE FROM bfit_account.qa_native_subject;
+UPDATE auth.users SET email='bfit-qa-test@example.com' WHERE id='11111111-1111-4111-8111-111111111111';
+SET ROLE bfit_identity_fixture_reader;
+SELECT public.assert_identity(false);
+RESET ROLE;
+UPDATE auth.users SET email=null WHERE id='11111111-1111-4111-8111-111111111111';
+SET ROLE bfit_identity_fixture_reader;
+SELECT public.assert_identity(false);
+RESET ROLE;
+UPDATE auth.users SET email='first@example.invalid' WHERE id='11111111-1111-4111-8111-111111111111';
+UPDATE bfit_account.identity SET revision=0 WHERE revision=1;
+SET ROLE bfit_identity_fixture_reader;
+SELECT public.assert_identity(false);
+RESET ROLE;
+UPDATE bfit_account.identity SET revision=1 WHERE revision=0;
 UPDATE bfit_account.identity SET lifecycle='deletion-review' WHERE revision=1;
 SET ROLE bfit_identity_fixture_reader;
 SELECT public.assert_identity(false);

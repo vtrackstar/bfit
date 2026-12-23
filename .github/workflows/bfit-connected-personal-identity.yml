@@ -33,6 +33,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
           node technical/connected-personal/identity-inspection.test.mjs
           node --experimental-sqlite technical/connected-personal/vault-identity-inspection.test.mjs
+          node --experimental-sqlite technical/connected-personal/session-lifecycle.test.mjs
       - name: Disposable PostgreSQL 17 role and restricted gate regression
         env:
           PGPASSWORD: disposable_fixture_only
