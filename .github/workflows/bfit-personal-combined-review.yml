@@ -1,0 +1,76 @@
+name: BFIT Personal exact combined review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bfit-personal-combined-review.yml'
+      - 'technical/post-release/build-personal-refinement-review.mjs'
+      - 'technical/post-release/integrated-personal-ux-audit.playwright.mjs'
+      - 'technical/nutrition/sealed-personal-offline.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture exact reviewed current guest parent
+        run: python technical/post-release/verify_current_guest.py
+      - name: Build private combined review candidate and reference
+        run: node technical/post-release/build-personal-refinement-review.mjs local-beta-host/assets/bfit/app artifacts/personal-combined-review
+      - name: Install locked QA dependencies
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Audit exact private candidate
+        env:
+          BFIT_UX_BROWSER: ${{ matrix.browser }}
+          BFIT_UX_ROOT: artifacts/personal-combined-review/normal
+          BFIT_UX_PERSONAL_REFINEMENTS: '1'
+        run: |
+          export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require("./artifacts/personal-combined-review/review.json").candidateSeal')"
+          node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - name: Exercise exact private candidate restoration
+        env:
+          BFIT_IMPORT_BROWSER: ${{ matrix.browser }}
+          BFIT_BACKUP_REVIEW_ROOT: artifacts/personal-combined-review/normal
+          BFIT_INTEGRATED_RESTORE: '1'
+          BFIT_RESTORE_TRANSACTION: '1'
+        run: |
+          export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require("./artifacts/personal-combined-review/review.json").candidateSeal')"
+          node technical/post-release/authority-restore-browser.playwright.mjs
+      - name: Extended strict offline journey
+        if: matrix.browser == 'chromium'
+        env:
+          BFIT_OFFLINE_REVIEW_ROOT: artifacts/personal-combined-review/normal
+        run: |
+          export BFIT_OFFLINE_REVIEW_SEAL="$(node -p 'require("./artifacts/personal-combined-review/review.json").candidateSeal')"
+          node technical/nutrition/sealed-personal-offline.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-exact-review-${{ matrix.browser }}
+          path: |
+            artifacts/personal-combined-review/review.json
+            artifacts/integrated-ux/
+            artifacts/integrated-restore-browser/
+            artifacts/nutrition-sealed-evidence/
+          if-no-files-found: warn
+          retention-days: 7
