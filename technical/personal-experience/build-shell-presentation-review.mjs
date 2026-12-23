@@ -49,6 +49,11 @@ for(const [label,icon] of Object.entries(navIcons)){
  assert.equal(nextIndex.split(original).length,2);
  nextIndex=nextIndex.replace(original,'<button data-tab="'+label+'"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg><span>'+label+'</span></button>');
 }
+// Match DOM and visual order, so keyboard traversal follows the visible utility rows.
+const offlineAside='<aside aria-label="Offline downloads"><p><a href="/bfit/app/install/download.html">Prepare for offline training</a></p></aside>';
+const nutritionAside='<aside aria-label="Nutrition"><p><a href="../nutrition/full-session-preview.html">Open nutrition</a></p></aside>';
+assert.equal(nextIndex.split(offlineAside+nutritionAside).length,2);
+nextIndex=nextIndex.replace(offlineAside+nutritionAside,nutritionAside+offlineAside);
 files.set(INDEX,Buffer.from(nextIndex));
 const presentationPaths=[INDEX,"app/shell.mjs","app/programs.html","app/import.html","app/programs.mjs","nutrition/diary-preview.html","nutrition/full-session-preview.html","app/training-dashboard.mjs"];
 for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-app/programs.html",presentWorkouts],["app/import.html",".github/bfit-private-app/import.html",presentImport],["app/programs.mjs",".github/bfit-private-app/programs.mjs",presentRunner]]){
