@@ -34,3 +34,4 @@ jobs:
           node technical/workout-import/history-text-review.test.mjs
           node technical/workout-import/history-conflict-review.test.mjs
           node technical/workout-import/history-typed-clarification.test.mjs
+          node technical/workout-import/history-record-draft.test.mjs
