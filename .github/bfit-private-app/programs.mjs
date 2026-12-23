@@ -1,6 +1,7 @@
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
+import { createManualGroupingCandidate } from "../shared/workout-import/manual-grouping-candidate.mjs";
 import { createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
@@ -29,6 +30,10 @@ const manualOrganizerList=document.querySelector("#manual-organizer-list");
 const manualOrganizerStatus=document.querySelector("#manual-organizer-status");
 const manualOrganizerBack=document.querySelector("#manual-organizer-back");
 const manualOrganizerSave=document.querySelector("#manual-organizer-save");
+const manualGroupActions=document.querySelector("#manual-group-actions");
+const manualGroupSettings=document.querySelector("#manual-group-settings");
+const manualGroupPreview=document.querySelector("#manual-group-preview");
+let manualGroups=[],manualGroupSelection=new Set(),pendingManualGroup=null;
 let manualSaving=false;
 let current=null;
 let runnerAnnouncement=null;
@@ -190,7 +195,7 @@ function addManualMovement(){
     if(!restTouched)rest.input.value=repetition?"90":"";
   };
   rest.input.addEventListener("input",()=>{restTouched=true;});
-  const remove=button("Remove this item",()=>{const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
+  const remove=button("Remove this item",()=>{if(manualGroups.some(group=>group.members.includes(panel))){status("Ungroup this exercise in Review & organize before removing it.");return;}const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
   panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,metricLabel,sets.label,setsHelp,reps.label,repsHelp,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,distance.label,distanceUnitLabel,time.label,contacts.label,remove);
   const number=field=>field.input.value.trim()===""?null:Number(field.input.value);
   manualControls.set(panel,{metric,isDirty:()=>dirty,setDefault:()=>{metric.value=manualWorkoutDefaultMetric(manualCategory());updateFields();},
@@ -204,59 +209,147 @@ function addManualMovement(){
   addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";
   if(addManualMovementButton.disabled)status("This workout has reached the 30-item limit. Remove an item to add another.");
 }
-function readManualDraft(){
+function readManualDraft({grouped=true}={}){
   const name=manualName.value.trim();
   const rows=[...manualMovements.querySelectorAll(".manual-movement")];
   if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
   if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
   const movements=rows.map(row=>manualControls.get(row).read());
-  const candidate=createManualWorkoutProgramCandidate({name,workoutType:manualType.value,movements});
+  const input={name,workoutType:manualType.value,movements};
+  const candidate=grouped&&manualGroups.length?createManualGroupingCandidate(input,manualGroupSpecs(rows)):createManualWorkoutProgramCandidate(input);
   if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
-  return {name,rows,candidate};
+  return {name,rows,candidate,input};
 }
 function closeManualOrganizer({focus=true}={}){
   manualOrganizer.classList.add("hidden");
   manualEntry.classList.remove("hidden");
-  manualOrganizerList.replaceChildren();
+  manualOrganizerList.replaceChildren();manualGroupActions.replaceChildren();manualGroupSettings.replaceChildren();manualGroupPreview.replaceChildren();
+  manualGroupSelection.clear();pendingManualGroup=null;manualGroupSettings.classList.add("hidden");
   manualOrganizerStatus.textContent="";
   if(focus)manualReviewButton.focus();
 }
+function manualGroupSpecs(rows,groups=manualGroups){
+  return groups.map(({members,...settings})=>({...settings,members:members.map(row=>rows.indexOf(row)).sort((a,b)=>a-b)}));
+}
+function groupForRow(row){return manualGroups.find(group=>group.members.includes(row));}
+function showManualGroupEditor(draft,existing=null){
+  pendingManualGroup=draft;
+  manualGroupSettings.replaceChildren();
+  manualGroupSettings.classList.remove("hidden");
+  const title=el("h4",(existing?"Edit ":"Create ")+draft.type);
+  title.tabIndex=-1;manualGroupSettings.append(title,el("p","Group members must have the same number of sets or efforts as rounds. Enter recovery explicitly; 0 means no planned recovery. Original exercise targets are kept if you ungroup.","muted"));
+  const fields={};
+  for(const [key,label,max] of [["rounds","Rounds",100],["transitionSeconds","Rest between exercises (seconds)",7200],["roundRestSeconds","Rest between rounds (seconds)",7200],["finalRestSeconds","Rest after final round (seconds)",7200]]){
+    const field=manualField(label,draft[key]??"","number",key==="rounds"?1:0,1);
+    field.input.max=String(max);field.input.id="manual-group-"+key;
+    fields[key]=field.input;manualGroupSettings.append(field.label);
+  }
+  const notice=el("p","","muted");notice.setAttribute("role","status");manualGroupSettings.append(notice);
+  manualGroupSettings.append(button("Apply group",()=>{
+    try{
+      const {rows,input}=readManualDraft({grouped:false});
+      const group={...draft};
+      for(const [key,field] of Object.entries(fields))group[key]=field.value.trim()===""?null:Number(field.value);
+      const next=[...manualGroups.filter(g=>g!==existing),group];
+      const result=createManualGroupingCandidate(input,manualGroupSpecs(rows,next));
+      if(result.status!=="REVIEW_REQUIRED")throw Error(result.reason);
+      manualGroups=next;manualGroupSelection.clear();pendingManualGroup=null;renderManualOrganizer();
+      document.querySelector("#manual-organizer-heading").focus();
+    }catch(error){notice.textContent=String(error?.message??error);}
+  }),button("Cancel group changes",()=>{pendingManualGroup=null;renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+  manualOrganizerList.querySelectorAll("button,input").forEach(control=>control.disabled=true);
+  manualGroupActions.querySelectorAll("button").forEach(control=>control.disabled=true);
+  manualOrganizerSave.disabled=true;manualOrganizerBack.disabled=true;title.focus();
+}
 function renderManualOrganizer(){
-  const {name,rows,candidate}=readManualDraft();
+  const {name,rows,candidate,input}=readManualDraft({grouped:false});
   const movements=candidate.candidate.sessions[0].movements;
-  manualOrganizerList.replaceChildren();
-  manualOrganizerStatus.textContent=name+" · "+rows.length+" exercise(s)";
+  const grouped=manualGroups.length?createManualGroupingCandidate(input,manualGroupSpecs(rows)):null;
+  manualOrganizerList.replaceChildren();manualGroupActions.replaceChildren();manualGroupSettings.replaceChildren();manualGroupPreview.replaceChildren();
+  manualGroupSettings.classList.add("hidden");
+  manualOrganizerStatus.textContent=name+" · "+rows.length+" exercise(s)"+(grouped&&grouped.status!=="REVIEW_REQUIRED"?" · Review group settings: "+grouped.reason:"");
+  manualOrganizerSave.disabled=!!grouped&&grouped.status!=="REVIEW_REQUIRED";
+  manualOrganizerBack.disabled=false;
+  const units=[];
+  for(const row of rows){
+    const group=groupForRow(row);
+    if(group){if(!units.some(unit=>unit.group===group))units.push({group,rows:rows.filter(r=>group.members.includes(r))});}
+    else units.push({group:null,rows:[row]});
+  }
+  const moveUnit=(unit,direction)=>{
+    const i=units.indexOf(unit),j=i+direction;if(j<0||j>=units.length||manualSaving)return;
+    [units[i],units[j]]=[units[j],units[i]];
+    manualMovements.append(...units.flatMap(x=>x.rows));
+    [...manualMovements.children].forEach((node,index)=>node.querySelector("h3").textContent="Exercise or activity "+(index+1));
+    renderManualOrganizer();
+    const position=[...manualMovements.children].indexOf(unit.rows[0]);
+    const current=manualOrganizerList.children[position];
+    (current?.querySelector(direction<0?".manual-move-up:not(:disabled)":".manual-move-down:not(:disabled)")??current?.querySelector("button:not(:disabled)"))?.focus();
+    manualOrganizerStatus.textContent=(unit.group?unit.group.type:manualControls.get(unit.rows[0]).read().name)+" moved to position "+(position+1)+".";
+  };
+  function refreshGroupActions(){
+    const indexes=rows.map((r,i)=>manualGroupSelection.has(r)?i:-1).filter(i=>i>=0);
+    const consecutive=indexes.every((v,i)=>i===0||v===indexes[i-1]+1);
+    manualGroupActions.replaceChildren(el("p",indexes.length+" selected. Select consecutive ungrouped exercises.","muted"));
+    for(const type of ["superset","circuit"]){
+      const action=button("Create "+type,()=>{
+        const members=indexes.map(i=>rows[i]);
+        const counts=members.map(row=>manualControls.get(row).read().sets);
+        showManualGroupEditor({type,members,rounds:counts.every(n=>n===counts[0])?counts[0]:null});
+      },true);
+      action.disabled=!consecutive||(type==="superset"?indexes.length!==2:indexes.length<3);
+      manualGroupActions.append(action);
+    }
+  }
   rows.forEach((row,i)=>{
-    const m=movements[i],p=m.prescription??{};
-    const item=el("li","","manual-order-item");
-    item.dataset.manualOrderIndex=String(i);
+    const m=movements[i],p=m.prescription??{},group=groupForRow(row),unit=units.find(x=>x.rows.includes(row)),unitIndex=units.indexOf(unit),first=unit.rows[0]===row;
+    const item=el("li","","manual-order-item");item.dataset.manualOrderIndex=String(i);
+    if(group){
+      item.classList.add("manual-group-member");
+      if(first){
+        item.append(el("h4",(group.type==="superset"?"Superset":"Circuit")+" · "+group.rounds+" rounds"));
+        item.append(el("p","Transition "+group.transitionSeconds+" s · Between rounds "+group.roundRestSeconds+" s · Final recovery "+group.finalRestSeconds+" s","muted"));
+        item.append(button("Edit group",()=>showManualGroupEditor({...group},group),true),button("Ungroup",()=>{manualGroups=manualGroups.filter(g=>g!==group);renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();},true));
+      }
+    }else{
+      const label=el("label","","manual-group-select"),check=el("input");check.type="checkbox";check.checked=manualGroupSelection.has(row);
+      check.addEventListener("change",()=>{if(check.checked)manualGroupSelection.add(row);else manualGroupSelection.delete(row);refreshGroupActions();});
+      label.append(check,document.createTextNode("Select "+m.name));item.append(label);
+    }
     item.append(el("strong",String(i+1)+". "+m.name));
-    const labels={sets:"Sets / efforts",reps:"Reps",load:"Weight",distance:"Distance",time:"Time",contacts:"Contacts",hold:"Hold",intervals:"Intervals",work:"Work",recovery:"Recovery",rest:"Rest",tempo:"Tempo"};
+    const labels={sets:"Sets / efforts",reps:"Reps",load:"Weight",distance:"Distance",time:"Time",contacts:"Contacts",hold:"Hold",intervals:"Intervals",work:"Work",recovery:"Recovery",rest:group?"Original rest":"Rest",tempo:"Tempo"};
     const parts=Object.entries(labels).filter(([key])=>p[key]!=null&&!(key==="sets"&&p.intervals!=null)).map(([key,label])=>label+" "+formatEngineQuantity(p[key]));
     item.append(el("p",parts.join(" · ")||"See entered prescription","muted"));
-    const actions=el("div","","manual-order-actions");
-    for(const [direction,label] of [[-1,"Move up"],[1,"Move down"]]){
-      const control=button(label,()=>{
-        if(manualSaving)return;
-        const neighbor=direction<0?row.previousElementSibling:row.nextElementSibling;
-        if(!neighbor)return;
-        if(direction<0)manualMovements.insertBefore(row,neighbor);
-        else manualMovements.insertBefore(neighbor,row);
-        [...manualMovements.children].forEach((node,index)=>node.querySelector("h3").textContent="Exercise or activity "+(index+1));
-        renderManualOrganizer();
-        const current=manualOrganizerList.children[i+direction];
-        const preferred=current?.querySelector(direction<0?".manual-move-up":".manual-move-down");
-        const fallback=current?.querySelector(direction<0?".manual-move-down":".manual-move-up");
-        (preferred&&!preferred.disabled?preferred:fallback)?.focus();
-        manualOrganizerStatus.textContent=m.name+" moved to position "+(i+direction+1)+" of "+rows.length+".";
-      },true);
-      control.classList.add(direction<0?"manual-move-up":"manual-move-down");
-      control.setAttribute("aria-label",label+" "+m.name);
-      control.disabled=direction<0?i===0:i===rows.length-1;
-      actions.append(control);
+    if(first){
+      const actions=el("div","","manual-order-actions");
+      for(const [direction,label] of [[-1,"Move up"],[1,"Move down"]]){
+        const control=button(label,()=>moveUnit(unit,direction),true);control.classList.add(direction<0?"manual-move-up":"manual-move-down");
+        control.setAttribute("aria-label",label+" "+(group?group.type:m.name));control.disabled=direction<0?unitIndex===0:unitIndex===units.length-1;actions.append(control);
+      }
+      item.append(actions);
     }
-    item.append(actions);manualOrganizerList.append(item);
+    if(group){
+      const inside=el("div","","manual-order-actions"),memberIndex=unit.rows.indexOf(row);
+      for(const [direction,label] of [[-1,"Move earlier in group"],[1,"Move later in group"]]){
+        const control=button(label,()=>{
+          const neighbor=unit.rows[memberIndex+direction];if(!neighbor||manualSaving)return;
+          if(direction<0)manualMovements.insertBefore(row,neighbor);else manualMovements.insertBefore(neighbor,row);
+          [...manualMovements.children].forEach((node,index)=>node.querySelector("h3").textContent="Exercise or activity "+(index+1));
+          renderManualOrganizer();document.querySelector("#manual-organizer-heading").focus();
+        },true);
+        control.setAttribute("aria-label",label+" "+m.name);control.disabled=direction<0?memberIndex===0:memberIndex===unit.rows.length-1;inside.append(control);
+      }
+      item.append(inside);
+    }
+    manualOrganizerList.append(item);
   });
+  refreshGroupActions();
+  if(grouped?.status==="REVIEW_REQUIRED"){
+    const details=el("details"),summary=el("summary","Exact execution order ("+grouped.queue.items.length+" work items)"),list=el("ol");
+    list.id="manual-execution-preview";
+    for(const item of grouped.queue.items)list.append(el("li",item.movementName+" · "+formatEngineQuantity(item.target)+" · Rest "+formatEngineQuantity(item.rest)));
+    details.append(summary,list);manualGroupPreview.append(details);
+  }
 }
 function openManualOrganizer(){
   try{
@@ -267,7 +360,7 @@ function openManualOrganizer(){
   }catch(error){status(String(error?.message??error));}
 }
 async function saveManualWorkoutRecord(){
-  if(manualSaving)return;
+  if(manualSaving||pendingManualGroup)return;
   manualSaving=true;
   saveManualWorkout.disabled=true;
   manualOrganizerSave.disabled=true;
@@ -283,12 +376,12 @@ async function saveManualWorkoutRecord(){
     if(saved?.ok!==true)throw new Error(saved?.error??"The workout was not saved. Refresh and try again.");
     const readback=await store.read(indexedDB);
     if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.source.enginePlan?.sessions?.[0]?.movements?.length===rows.length&&JSON.stringify(item.source.enginePlan)===JSON.stringify(program.source.enginePlan)))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
-    closeManualOrganizer({focus:false});
+    manualGroups=[];closeManualOrganizer({focus:false});
     manualName.value="";manualMovements.replaceChildren();addManualMovement();
     renderLibrary(readback);renderHistory(readback.attempts,readback.programs);
     status("One workout saved to your Personal library on this device.");
   }catch(error){status(String(error?.message??error));}
-  finally{manualSaving=false;saveManualWorkout.disabled=false;manualOrganizerSave.disabled=false;manualOrganizerBack.disabled=false;if(!manualOrganizer.classList.contains("hidden"))renderManualOrganizer();}
+  finally{manualSaving=false;saveManualWorkout.disabled=false;manualOrganizerSave.disabled=false;manualOrganizerBack.disabled=false;if(!manualOrganizer.classList.contains("hidden")){try{renderManualOrganizer();}catch(error){manualOrganizerSave.disabled=true;manualOrganizerStatus.textContent=String(error?.message??error);}}}
 }
 function formatSessionDuration(startedAt,completedAt){
   const start=Date.parse(startedAt),end=completedAt?Date.parse(completedAt):Date.now();
@@ -1429,5 +1522,5 @@ addManualMovementButton.addEventListener("click",addManualMovement);
 manualReviewButton.addEventListener("click",openManualOrganizer);
 manualOrganizerBack.addEventListener("click",()=>closeManualOrganizer());
 manualOrganizerSave.addEventListener("click",()=>void saveManualWorkoutRecord());
-saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
+saveManualWorkout.addEventListener("click",()=>{if(manualGroups.length)openManualOrganizer();else void saveManualWorkoutRecord();});
 void loadLibrary();

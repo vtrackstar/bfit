@@ -80,7 +80,7 @@ for(const name of [
   "interpret-weekly-matrix-xlsx.mjs","interpret-athlete-horizontal-xlsx.mjs","interpret-daily-plan-xlsx.mjs",
   "interpret-ethan-calendar-xlsx.mjs","interpret-legacy-merged-training-grid.mjs","interpret-paragraph-workout-docx.mjs",
   "training-plan-program-candidate.mjs","training-plan-prescription-review.mjs","training-plan-native-conversion-candidate.mjs",
-  "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs",
+  "training-plan-personal-program-candidate.mjs","training-plan-source-details.mjs","manual-workout-candidate.mjs","manual-grouping-candidate.mjs",
   "program-contract-candidate.mjs","personal-records.mjs","personal-records-candidate.mjs","personal-store-adapter-candidate.mjs",
   "native-session-runner-candidate.mjs","personal-engine-runner-candidate.mjs","saved-program-runner.mjs",
   "workout-engine-contract.mjs","workout-engine-execution-candidate.mjs"
@@ -232,6 +232,7 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/manual-workout-candidate.mjs"),"Single-workout builder contract must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/manual-grouping-candidate.mjs"),"Manual grouping module must be included offline");
 assert(cohort.entries.some(entry=>entry.path===catalogPath),"Actual exercise catalog must be in the offline test package");
 assert(cohort.entries.some(entry=>entry.path===engineRunnerPath),"Personal shared-engine runner must be included in the offline cohort");
 const personalProgramsSource=files.get("app/programs.mjs").toString();
