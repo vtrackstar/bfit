@@ -7,6 +7,9 @@ const literal=v=>{
  if(v===null)return "NULL";
  if(typeof v==="number"&&Number.isSafeInteger(v))return String(v);
  if(typeof v==="string"&&v.length<=20000&&!/[\u0000\r\n\\]/.test(v))return "'"+v.replaceAll("'","''")+"'";
+ // Nested JSON contains backslashes. Encode fixture strings as hex rather
+ // than interpolating SQL escape sequences; still bounded local-only.
+ if(typeof v==="string"&&v.length<=20000&&!v.includes("\u0000"))return "convert_from(decode('"+Buffer.from(v,"utf8").toString("hex")+"','hex'),'UTF8')";
  throw Error("unsupported fixture SQL parameter");
 };
 export function connectFixtureState(lane){
