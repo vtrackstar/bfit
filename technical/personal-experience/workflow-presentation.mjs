@@ -21,6 +21,15 @@ const shared=`
  .bfit-import-process{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0;margin:16px 0 10px;color:var(--bfit-muted);font-size:.9rem}
  .bfit-import-process strong{color:var(--bfit-heading)}
  .bfit-import-reassurance{font-size:.9rem;color:var(--bfit-muted);margin:0 0 12px}
+
+ #runner .session-progress,#runner .previous-performance,#runner .engine-up-next,#runner .next-movement{box-shadow:none;background:transparent;border-radius:0;border-width:0 0 1px;padding:10px 0;margin:10px 0}
+ #runner .session-progress progress{height:8px;margin-top:8px}
+ #runner .target{margin:8px 0 12px}
+ #runner .engine-prescription{background:transparent;border:0;border-block:1px solid var(--bfit-line);border-radius:0;padding:12px 0}
+ #runner .bfit-result-extras,#runner .bfit-skip-item{margin:12px 0;border-bottom:1px solid var(--bfit-line);padding:0 0 8px}
+ #runner .bfit-result-extras>summary,#runner .bfit-skip-item>summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:650;color:var(--bfit-heading)}
+ #runner .bfit-result-extras>summary:focus-visible,#runner .bfit-skip-item>summary:focus-visible{outline:3px solid var(--bfit-focus);outline-offset:3px}
+ #runner .bfit-result-extras textarea{font:inherit;width:100%;min-height:88px;padding:12px;color:var(--bfit-text);background:var(--bfit-bg);border:1px solid var(--bfit-line);border-radius:11px;resize:vertical}
 }
 `;
 export function presentWorkouts(s){
@@ -36,4 +45,14 @@ export function presentImport(s){
  s=once(s,start,process+'<details class="panel bfit-import-help" aria-label="How workout import works"><summary>How this works &amp; file help</summary>\n    <h2>How this works</h2>');
  s=once(s,end,'  </details>\n  <p class="muted">Only have one workout to enter?');
  return style(s,shared);
+}
+
+export function presentRunner(s){
+ assert(!s.includes("bfit-result-extras"),"Runner presentation already applied");
+ const fields='  const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);\n  const notes=document.createElement("textarea");notes.maxLength=1000;\n  const notesLabel=el("label","Training notes (optional)");notesLabel.append(notes);panel.append(notesLabel);';
+ const replacement='  const extras=el("details","","bfit-result-extras");extras.append(el("summary","Add effort or notes (optional)"));\n  const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);extras.append(effortLabel);\n  const notes=document.createElement("textarea");notes.maxLength=1000;\n  const notesLabel=el("label","Training notes (optional)");notesLabel.append(notes);extras.append(notesLabel);panel.append(extras);';
+ s=once(s,fields,replacement);
+ s=once(s,'  skipReasonLabel.append(skipReason);panel.append(skipReasonLabel);','  const skipDetails=el("details","","bfit-skip-item");skipDetails.append(el("summary","Skip work item"));\n  skipReasonLabel.append(skipReason);skipDetails.append(skipReasonLabel);');
+ s=once(s,'  panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));','  skipDetails.append(skip);panel.append(skipDetails,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));');
+ return s;
 }
