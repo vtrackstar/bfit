@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {presentWorkouts,presentImport} from "./workflow-presentation.mjs";
+import {presentWorkouts,presentImport,presentRunner} from "./workflow-presentation.mjs";
 const files=[["programs",presentWorkouts],["import",presentImport]];
 for(const [name,transform] of files){
  const before=readFileSync(".github/bfit-private-app/"+name+".html","utf8"),after=transform(before);
@@ -15,3 +15,12 @@ for(const [name,transform] of files){
  else{assert(after.includes('<details class="panel bfit-import-help"'));assert(after.includes("Nothing is saved to your workout library until you confirm."));assert(after.includes("Up to 500 sessions"));assert(after.includes("VBA macros are not run."));}
 }
 console.log("Workflow presentation source preservation checks passed");
+
+const runner=readFileSync(".github/bfit-private-app/programs.mjs","utf8"),updated=presentRunner(runner);
+assert.throws(()=>presentRunner(updated));
+assert(updated.includes('extras.append(effortLabel)')&&updated.includes('extras.append(notesLabel)'));
+assert(updated.includes('skipDetails.append(skip)'));
+for(const anchor of ['actual.effort=effort.value.trim()||null;actual.notes=notes.value.trim()||null;','await recordPersonalEngineResult(run,actual,{recordedAt:now()})','await skipPersonalEngineWorkItem(run,reason,{recordedAt:now()})','if(!input.value.trim()||!Number.isFinite(Number(input.value))||Number(input.value)<0)','panel.append(save);','reasonLabel.append(reason);panel.append(reasonLabel);']){
+ assert(runner.includes(anchor)&&updated.includes(anchor),"preserved "+anchor);
+}
+console.log("Active runner presentation preservation checks passed");
