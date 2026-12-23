@@ -119,6 +119,25 @@ export function renderComprehensivePdf(report){
  ensure(100);
  for(let i=0;i<report.highlights.length;i++){const [label,v]=report.highlights[i],x=M+(i%2)*(W/2),top=y+Math.floor(i/2)*53;rect(x,top,W/2-12,.8,line);text(v,x,top+7,typeof v==="number"?21:13,true,green);text(label,x,top+31,9,false,muted);}
  y+=119;para("Recorded observations, not a clinical or coach-interpreted assessment. All domains are subject to recording coverage.",{size:10,color:muted});
+ // Compare like-for-like recorded counts only. Shared zero baseline within
+ // each pair, exact labels, and no bar for missing values.
+ function compareCounts(t,keys,title){
+  const pairs=keys.map(k=>t?.rows.find(r=>r[0]===k)).filter(r=>r&&r.slice(1,3).every(v=>Number.isSafeInteger(v)&&v>=0));
+  if(!pairs.length)return;
+  ensure(70+pairs.length*55);
+  text(title,M,y,12,true,blue);y+=20;
+  text("Current",M+6,y,9,true,green);text("Previous",M+88,y,9,true,blue);y+=17;
+  const scale=Math.max(1,...pairs.flatMap(r=>r.slice(1,3)));
+  for(const [label,a,b] of pairs){
+   text(label,M,y,9.5,true);y+=14;
+   const bw=W-80;
+   rect(M,y,bw*a/scale,8,green);text(a,M+bw+8,y-2,9,true,green);y+=12;
+   rect(M,y,bw*b/scale,8,blue);text(b,M+bw+8,y-2,9,true,blue);y+=18;
+  }
+  para("Recorded counts on a shared zero baseline. Missing metrics are not charted.",{size:8.5,color:muted,after:8});
+ }
+ compareCounts(report.tables.find(t=>t.name==="Training summary"),["Completed","Completed with skips","Days with recorded work"],"Training at a glance");
+ compareCounts(report.tables.find(t=>t.name==="Nutrition overview"),["Days with food logged","Logged days marked done"],"Nutrition logging at a glance");
  const available=report.tables.filter(t=>t.rows.length).length;
  para("Included sections: "+available+" of "+report.tables.length+".",{size:12,bold:true});
  for(const t of report.tables)if(t.name!=="Data coverage")section(t);
