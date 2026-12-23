@@ -6,7 +6,10 @@ import {createHash} from "node:crypto";
 import {protectedKeys,protectedTaskFrom,entryDecision} from "./welcome-dialog.mjs";
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const root=resolve(process.argv[2]||"");
-const seal="059a0aa5387757deaaba33940a3e387dd977111fa4aeb6ff17544665ac91a782";
+const parentSeal="059a0aa5387757deaaba33940a3e387dd977111fa4aeb6ff17544665ac91a782";
+const review=process.argv[3]?JSON.parse(readFileSync(process.argv[3],"utf8")):null;
+if(review){assert.equal(review.parentSeal,parentSeal);assert.equal(review.releaseAdmission,false);assert.equal(review.deploy,false);assert.match(review.candidateSeal,/^[a-f0-9]{64}$/);}
+const seal=review?.candidateSeal||parentSeal;
 const raw=readFileSync(resolve(root,"app/package-inventory.json"));assert.equal(hash(raw),seal);
 const files=new Map(JSON.parse(raw).entries.map(e=>{const path=resolve(root,e.path);assert(path.startsWith(root+sep));const b=readFileSync(path);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
 assert.equal(files.size,241);
@@ -20,7 +23,7 @@ const origin="https://bfit-app.trainwithbfit.workers.dev",base=origin+"/bfit/app
 const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",css:"text/css",json:"application/json",svg:"image/svg+xml",png:"image/png",webp:"image/webp",woff2:"font/woff2"};
 const candidate=new Map(["welcome-policy.mjs","welcome-dialog.mjs","welcome-dialog.css","welcome-activity.mjs"].map(n=>["__entry_test__/"+n,readFileSync(new URL(n,import.meta.url))]));
 const browser=await chromium.launch({headless:true});
-const out=resolve("artifacts/experience-shell-seam");mkdirSync(out,{recursive:true});
+const out=resolve(review?"artifacts/experience-runner-candidate":"artifacts/experience-shell-seam");mkdirSync(out,{recursive:true});
 const checks=[];
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
@@ -112,12 +115,32 @@ try{
   const panel=page.locator("#library>section").filter({has:page.getByRole("heading",{name:"Welcome guard test workout",exact:true})});
   assert.equal(await workoutSignal(),false);
   await panel.getByRole("button",{name:"Start with today-only exercise changes",exact:true}).click();
+  if(review){
+   const extras=page.locator("#runner .bfit-result-extras"),skip=page.locator("#runner .bfit-skip-item");
+   assert.equal(await extras.getByLabel("Effort (optional)").isVisible(),false);
+   assert.equal(await skip.getByRole("button",{name:"Skip this work item",exact:true}).isVisible(),false);
+   await extras.locator("summary").click();
+   await extras.getByLabel("Effort (optional)").fill("RPE 7");
+   await extras.getByLabel("Training notes (optional)").fill("Disposable candidate note");
+   await extras.locator("summary").click();
+   assert.equal(await extras.getByLabel("Effort (optional)").isVisible(),false);
+   await skip.locator("summary").click();
+   assert.equal(await skip.getByRole("button",{name:"Skip this work item",exact:true}).isVisible(),true);
+   await skip.locator("summary").click();
+   await page.screenshot({path:resolve(out,"active-workout-compact.png"),fullPage:true});
+  }
   await page.locator("#engine-actual-value").fill("8");
   await page.locator("#engine-actual-load").fill("100");
   await page.locator("#runner").getByRole("button",{name:"Save result",exact:true}).click();
   await page.locator("#runner").getByText("Work item 2 of 2",{exact:true}).waitFor();
   const active=await snapshot();
   assert.equal(await workoutSignal(),true);
+  if(review){
+   const saved=JSON.parse(new Map(active.rows).get("bfit-personal-session-history-v1")).attempts.find(a=>a.status==="active");
+   assert.equal(saved.engineEntries[0].actual.effort,"RPE 7");
+   assert.equal(saved.engineEntries[0].actual.notes,"Disposable candidate note");
+   checks.push("optional result details retained across disclosure and save");
+  }
   assert.deepEqual(await snapshot(),active);
   await page.reload();
   await panel.getByRole("button",{name:"Resume session",exact:true}).click();
