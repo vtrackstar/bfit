@@ -26,7 +26,7 @@ const own="bfit_account.customer_own_account()";
 const inspect=a=>"bfit_account.customer_consent_control("+uuid(a)+",'inspect',NULL,NULL,NULL,false)";
 const count=(sub)=>Number(sql("SELECT count(*) FROM bfit_account.identity WHERE auth_subject="+uuid(sub)));
 const defaults=r=>r?.status==="account-ready"&&uid(r.accountId)&&r.revision===1&&r.consent?.status==="account-state"&&r.consent.lifecycle==="active"&&r.consent.identityRevision===1&&r.consent.consentRevision===0&&r.consent.epoch===1&&r.consent.enabled===false&&r.consent.uploadAuthorized===false&&r.uploadAuthorized===false&&r.releaseAdmission===false;
-export async function qualifyEnrollment({first,second,anonymous,revoked,recover}){
+export async function qualifyEnrollment({first,second,anonymous,revoked,recover,qualifyConnected}){
  must(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE==="1","fixture only");
  execFileSync("psql",[...dbargs,"-f","/tmp/bfit-connected-personal/real-enrollment.fixture.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  let checks=0;
@@ -59,6 +59,7 @@ export async function qualifyEnrollment({first,second,anonymous,revoked,recover}
  pass("recovered and separate accounts remain isolated");
  sql("UPDATE bfit_account.customer_release_gate SET enabled=false,restricted_trial_enabled=true,restricted_trial_subject="+uuid(first.sub)+",restricted_trial_account="+uuid(account)+",restricted_trial_expires=clock_timestamp()+interval '1 hour',restricted_trial_approval_digest=repeat('a',64)");
  must(hold(run(first,enroll,"a".repeat(64))),"trial admitted enrollment");must(run(first,own,"a".repeat(64)).accountId===account,"trial own lookup failed");must(hold(run(second,own,"a".repeat(64))),"wrong trial subject allowed");pass("restricted trial permits existing identity only, not enrollment");
+ await qualifyConnected({account,subject:first.sub,otherSubject:second.sub});
  sql("UPDATE bfit_account.customer_release_gate SET restricted_trial_enabled=false,restricted_trial_subject=NULL,restricted_trial_account=NULL,restricted_trial_expires=NULL,restricted_trial_approval_digest=NULL");
  must(hold(run(first,own))&&hold(run(second,enroll)),"gate close failed");pass("closing disposable gate denies further admission");
  const totals=sql("SELECT count(*)||':'||(SELECT count(*) FROM bfit_training_candidate.consent WHERE enabled IS FALSE AND revision=0 AND epoch=1) FROM bfit_account.identity");

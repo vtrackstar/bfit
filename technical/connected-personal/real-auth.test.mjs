@@ -10,6 +10,7 @@ import {createProviderCurrentUser} from "./provider-current-user.mjs";
 import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
 import {inspectConnectedIdentity} from "./identity-inspection.mjs";
 import {qualifyEnrollment} from "./real-enrollment.test.mjs";
+import {qualifyRealConnected} from "./real-connected-stack.test.mjs";
 import {createConnectedAuthRoutes} from "./connected-auth-routes.mjs";
 const local="http://bfit-real-auth:9999",issuer="https://fictional.supabase.co/auth/v1",mail="http://bfit-real-auth-mail:8025";
 const key="sb_publishable_disposable_fixture_only",callback=local+"/callback";
@@ -176,5 +177,9 @@ try{
   const fresh=await verify(recovered.access_token);
   must(fresh&&fresh.claims.sub===subject&&actualSession(subject,fresh.claims.session_id),"recovered session invalid");
   return fresh.claims;
- }});
+ },qualifyConnected:async binding=>qualifyRealConnected({...binding,issuer,publishableKey:key,fetcher,beginEmail:async challenge=>{
+  await wait(1200);
+  await json(await api("/otp",{email,create_user:false,code_challenge:challenge,code_challenge_method:"s256"}),"connected stack OTP");
+  const target=await followLocalEmail(await messageAfter(seen,email));return target.searchParams.get("code");
+ },revokeProvider:async authorization=>(await api("/logout?scope=local",{},authorization.slice(7))).ok})});
 }finally{db.close();}

@@ -4,13 +4,21 @@ import {spawn} from "node:child_process";
 import {createInterface} from "node:readline";
 import {randomUUID} from "node:crypto";
 const literal=v=>{
+ if(v===null)return "NULL";
  if(typeof v==="number"&&Number.isSafeInteger(v))return String(v);
  if(typeof v==="string"&&v.length<=20000&&!/[\u0000\r\n\\]/.test(v))return "'"+v.replaceAll("'","''")+"'";
  throw Error("unsupported fixture SQL parameter");
 };
 export function connectFixtureState(lane){
  if(process.env.BFIT_DISPOSABLE_STATE_FIXTURE!=="1"||lane!=="state")throw Error("fixture only");
- const proc=spawn("psql",["-X","-h","127.0.0.1","-p","5432","-U","bfit_customer_state_login","-d","bfit_connected_identity_fixture","-Atq","-v","ON_ERROR_STOP=1"],{env:{PATH:process.env.PATH,PGPASSWORD:"disposable_state_fixture_only",PGCONNECT_TIMEOUT:"3"},stdio:["pipe","pipe","pipe"]});
+ return connect("bfit_customer_state_login","bfit_connected_identity_fixture","disposable_state_fixture_only");
+}
+export function connectRealFixtureLane(lane){
+ if(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE!=="1"||!["control","state"].includes(lane))throw Error("real fixture only");
+ return connect(lane==="control"?"bfit_customer_control_login":"bfit_customer_state_login","postgres",lane==="control"?"disposable_control_fixture_only":"disposable_state_fixture_only");
+}
+function connect(user,database,password){
+ const proc=spawn("psql",["-X","-h","127.0.0.1","-p","5432","-U",user,"-d",database,"-Atq","-v","ON_ERROR_STOP=1"],{env:{PATH:process.env.PATH,PGPASSWORD:password,PGCONNECT_TIMEOUT:"3"},stdio:["pipe","pipe","pipe"]});
  let pending=null,closed=false;
  const reject=()=>{closed=true;if(pending){clearTimeout(pending.timer);const p=pending;pending=null;p.reject(Error("fixture SQL transport failed"));}};
  proc.on("error",reject);proc.on("exit",reject);proc.stdin.on("error",reject);proc.stderr.resume();
