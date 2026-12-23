@@ -41,3 +41,18 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/identity-inspection.fixture.sql
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/control-lane-identity.fixture.sql
+  real-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Disposable real Auth and local email regression (no hosted secrets)
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          bash technical/connected-personal/run-real-auth-fixture.sh

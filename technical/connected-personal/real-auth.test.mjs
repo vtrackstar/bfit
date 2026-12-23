@@ -1,0 +1,117 @@
+// Real disposable GoTrue Auth + local mail capture + actual auth.sessions checks.
+// Synthetic BFIT account binding, historical SQLite vault and flow. No hosted calls.
+import {randomUUID,createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {DatabaseSync} from "node:sqlite";
+import {createCustomerCredentialVault} from "./fixtures/historical-credential-vault.mjs";
+import {createCustomerPkceFlowStore} from "./fixtures/historical-pkce-flow-store.mjs";
+import {createConnectedSessionLifecycle} from "./session-lifecycle.mjs";
+import {createProviderCurrentUser} from "./provider-current-user.mjs";
+import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
+import {inspectConnectedIdentity} from "./identity-inspection.mjs";
+const local="http://127.0.0.1:59999",issuer="https://fictional.supabase.co/auth/v1",mail="http://127.0.0.1:58025";
+const key="sb_publishable_disposable_fixture_only",callback=local+"/callback";
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const must=(v,label)=>{if(!v)throw Error(label);};
+const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+const claims=t=>JSON.parse(Buffer.from(t.split(".")[1],"base64url").toString("utf8"));
+const header=t=>JSON.parse(Buffer.from(t.split(".")[0],"base64url").toString("utf8"));
+const refHash=t=>createHash("sha256").update(t).digest("hex");
+let count=0;
+const passed=label=>{count++;console.log("PASS "+label);};
+// Fixed loopback transport only; production issuer validation is unchanged.
+// Does not emulate or verify gateway API-key behavior.
+const fetcher=(url,o)=>{
+ must(typeof url==="string"&&url.startsWith(issuer+"/"),"unexpected fixture issuer");
+ const suffix=url.slice(issuer.length);
+ must(["/user","/token?grant_type=pkce","/token?grant_type=refresh_token"].includes(suffix),"unexpected provider path");
+ return fetch(local+suffix,{...o,redirect:"error"});
+};
+async function api(path,body,token){
+ must(path.startsWith("/")&&!path.startsWith("//"),"unexpected local endpoint");
+ return fetch(local+path,{method:"POST",headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{})},body:JSON.stringify(body),redirect:"manual",signal:AbortSignal.timeout(8000)});
+}
+async function json(r,label){must(r.ok,label+" HTTP "+r.status);return r.json();}
+async function messageAfter(seen,email){
+ for(let i=0;i<35;i++){
+  const list=await json(await fetch(mail+"/api/v1/messages",{signal:AbortSignal.timeout(3000)}),"mail list");
+  const m=list.messages?.find(x=>!seen.has(x.ID)&&x.To?.some(v=>v.Address===email));
+  if(m){seen.add(m.ID);return json(await fetch(mail+"/api/v1/message/"+encodeURIComponent(m.ID),{signal:AbortSignal.timeout(3000)}),"mail message");}
+  await wait(300);
+ }
+ throw Error("local confirmation mail not received");
+}
+async function followLocalEmail(message){
+ const raw=(message.Text??"")+" "+(message.HTML??"");
+ const link=raw.match(/http:\/\/127\.0\.0\.1:59999\/verify\?[^\s"'<>]+/)?.[0]?.replaceAll("&amp;","&");
+ must(link,"missing loopback verification link");
+ const u=new URL(link);must(u.origin===local&&u.pathname==="/verify","nonlocal verification link refused");
+ const r=await fetch(u,{redirect:"manual",signal:AbortSignal.timeout(8000)});
+ must(r.status>=300&&r.status<400,"verify redirect expected");
+ const loc=r.headers.get("location");must(loc,"missing verification redirect");
+ const target=new URL(loc,local);must(target.origin===local&&target.pathname==="/callback","unexpected callback");
+ must(!target.searchParams.has("error")&&!new URLSearchParams(target.hash.slice(1)).has("error"),"provider verification error");
+ return target;
+}
+function actualSession(subject,session){
+ must(uid(subject)&&uid(session),"invalid database binding");
+ // Values are validated UUIDs; fixed SELECT, no caller SQL, on fixture container only.
+ must(process.env.PG_CONTAINER==="bfit-real-auth-db","nonfixture DB refused");
+ const sql="SELECT EXISTS(SELECT 1 FROM auth.sessions s JOIN auth.users u ON u.id=s.user_id WHERE s.id='"+session+"'::uuid AND s.user_id='"+subject+"'::uuid AND u.role='authenticated' AND u.is_anonymous IS FALSE AND u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until<=clock_timestamp()) AND (s.not_after IS NULL OR s.not_after>clock_timestamp()))";
+ return execFileSync("docker",["exec",process.env.PG_CONTAINER,"psql","-U","postgres","-At","-v","ON_ERROR_STOP=1","-c",sql],{encoding:"utf8",timeout:5000,stdio:["ignore","pipe","pipe"]}).trim()==="t";
+}
+const db=new DatabaseSync(":memory:");
+const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)}}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
+try{
+ const email="fixture-"+randomUUID()+"@example.com",password=randomUUID()+"!A9",seen=new Set();
+ const signup=await json(await api("/signup",{email,password}),"signup");
+ must(!signup.access_token,"unconfirmed signup unexpectedly issued token");
+ const before=await api("/token?grant_type=password",{email,password});
+ must(!before.ok,"unconfirmed password login unexpectedly accepted");passed("real signup held until email verification");
+ await followLocalEmail(await messageAfter(seen,email));
+ const pair=await json(await api("/token?grant_type=password",{email,password}),"verified password sign-in");
+ must(typeof pair.access_token==="string"&&header(pair.access_token).alg==="ES256","actual ES256 token required");
+ const p=claims(pair.access_token);must(p.iss===issuer&&uid(p.sub)&&uid(p.session_id),"unexpected real claims");
+ const subject=p.sub,account=randomUUID();
+ const gate=async b=>b.subject===subject&&actualSession(b.subject,b.sessionId)?{subject:b.subject,sessionId:b.sessionId,active:true,restrictedTrial:true,accountId:account,identityRevision:1,lifecycle:"active"}:null;
+ const verify=createProviderCurrentUser({enabled:true,issuer,publishableKey:key,fetcher});
+ const inspect=t=>inspectConnectedIdentity(t,{isolatedEnabled:true,issuer,verifyProvider:verify,inspectSession:gate});
+ must((await inspect(pair.access_token)).status==="identity-inspected","actual provider identity held");
+ passed("real email confirmation, ES256 token and database session accepted");
+ const parts=pair.access_token.split(".");const bad=parts[0]+"."+parts[1]+"."+(parts[2][0]==="A"?"B":"A")+parts[2].slice(1);
+ must((await inspect(bad)).status==="identity-review-required","forged signature accepted");passed("real Auth rejects modified signature");
+ const anonymous=await json(await api("/signup",{}),"anonymous sign-in");
+ must((await inspect(anonymous.access_token)).status==="identity-review-required","anonymous user accepted");passed("real anonymous identity excluded");
+ const vault=createCustomerCredentialVault({storage,key:await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"])});
+ const flows=createCustomerPkceFlowStore({storage,key:await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"])});
+ const lifecycle=createConnectedSessionLifecycle({enabled:true,issuer,publishableKey:key,vault,flows,inspectSession:gate,fetcher});
+ const flow=await flows.begin({explicit:true,kind:"established-sign-in"});must(flow,"flow creation failed");
+ await wait(1200);
+ await json(await api("/otp",{email,create_user:false,code_challenge:flow.challenge,code_challenge_method:"s256"}),"PKCE email start");
+ const target=await followLocalEmail(await messageAfter(seen,email)),code=target.searchParams.get("code");
+ must(uid(code),"actual PKCE code missing");
+ const input={code,flowRef:flow.state,browserProof:flow.cookie.split(";")[0].split("=")[1]};
+ must((await lifecycle.signIn({...input,browserProof:"b".repeat(64)})).status==="review-required","wrong browser proof accepted");
+ const signed=await lifecycle.signIn(input);must(signed.status==="established-sign-in","real PKCE sign-in held");
+ must(signed.uploadAuthorized===false&&signed.releaseAdmission===false,"unexpected release authority");
+ const ref=refHash(signed.cookie.split(";")[0].split("=")[1]);
+ const saved=await vault.get(ref);must(saved&&saved.binding.subject===subject&&saved.binding.account===account,"opaque cookie binding missing");
+ must((await lifecycle.signIn(input)).status==="review-required","PKCE replay accepted");
+ passed("real PKCE exchange, wrong browser rejection and one-use replay fence");
+ const read=createVaultIdentityInspection({enabled:true,vault,issuer,verifyProvider:verify,inspectSession:gate});
+ must((await read(ref)).status==="identity-inspected","vault read held");
+ passed("encrypted vault resolves real Auth session");
+ await wait(2200);
+ const refreshed=await lifecycle.renew(saved.binding,{foreground:true,online:true});
+ must(refreshed.status==="renewed","real foreground refresh held");
+ const current=await vault.get(ref);
+ must(current&&current.binding.generation===1&&current.binding.session===saved.binding.session&&current.authorization!==saved.authorization,"rotation binding failed");
+ passed("real refresh token rotation preserves identity and advances vault generation");
+ const logout=await api("/logout?scope=local",{},current.authorization.slice(7));
+ must(logout.ok,"real local logout failed");
+ must(!actualSession(current.binding.subject,current.binding.session),"revoked provider session remains active");
+ must((await read(ref)).status==="identity-review-required","revoked session still admitted");
+ must(await vault.revoke(ref),"local vault retirement failed");
+ passed("real logout revokes database session and blocks existing credential");
+ console.log("PASS "+count+" real Auth scenarios; disposable GoTrue + local SMTP + actual auth tables + encrypted fixture vault; synthetic BFIT account only");
+}finally{db.close();}
