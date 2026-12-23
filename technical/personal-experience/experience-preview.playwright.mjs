@@ -9,7 +9,13 @@ const browser=await ({chromium,webkit}[engine]).launch({headless:true});
 const out=resolve("artifacts/experience-preview",engine);mkdirSync(out,{recursive:true});
 const reports=[];
 const html=readFileSync(resolve("technical/personal-experience/experience-preview.html"));
-const server=createServer((req,res)=>{if(req.url==="/"&&req.method==="GET"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(html);}else{res.writeHead(404);res.end();}});
+const plusFiles=new Map(["plus-experience-preview.html","plus-membership.mjs","plus-period-review.mjs","welcome-activity.mjs"].map(name=>["/"+name,readFileSync(resolve("technical/personal-experience",name))]));
+const server=createServer((req,res)=>{
+ if(req.method!=="GET"){res.writeHead(405);res.end();return;}
+ const bytes=req.url==="/"?html:plusFiles.get(req.url);
+ if(!bytes){res.writeHead(404);res.end();return;}
+ res.writeHead(200,{"Content-Type":req.url.endsWith(".mjs")?"text/javascript; charset=utf-8":"text/html; charset=utf-8"});res.end(bytes);
+});
 await new Promise((ok,fail)=>{server.once("error",fail);server.listen(0,"127.0.0.1",ok);});
 const origin="http://127.0.0.1:"+server.address().port;
 try{
@@ -44,6 +50,26 @@ try{
    await page.getByRole("button",{name:/Continue program/}).click();assert.equal(await h().innerText(),"Saved workout");assert.equal(await page.getByText("Preview destination").isVisible(),true);
    await page.getByLabel("Scenario").selectOption("rest");await page.getByRole("button",{name:"Show welcome"}).click();assert.equal(await page.getByText("A day to recover",{exact:true}).isVisible(),true);await page.getByLabel("Theme").selectOption("dark");await check("welcome-rest-dark");
    await page.getByRole("button",{name:"Not right now · Open app"}).click();await nav.getByRole("button",{name:"Progress",exact:true}).click();await check("progress-dark");
+   // Independent Plus fixture, never included in the sealed guest package.
+   await page.goto(origin+"/plus-experience-preview.html");
+   const scenario=page.getByLabel("Review membership state");
+   await page.getByText("Basic workout history and raw exports remain Free.",{exact:true}).waitFor();
+   for(const state of ["guest","free","active-plus","active-coaching","expired","offline","unknown"]){
+    await scenario.selectOption(state);
+    await page.locator("#progress").click();
+    const entitled=["active-plus","active-coaching"].includes(state);
+    assert.equal(await page.getByRole("heading",{name:"Recorded workout completions",exact:true}).count(),entitled?1:0);
+    assert.equal(await page.getByText("Basic workout history and raw exports remain Free.",{exact:true}).isVisible(),true);
+    if(entitled)assert.equal(await page.getByText("Previous equal-length period: 1",{exact:true}).isVisible(),true);
+    await page.locator("#more").click();
+    assert.equal(await page.getByText("Local records, manual backup and raw export remain available.",{exact:true}).isVisible(),true);
+    assert.equal(await page.getByText("Automatic cloud backup",{exact:true}).count(),entitled?1:0);
+    assert.equal(await page.getByText("10% off eligible BFIT services (proposed)",{exact:true}).count(),entitled?1:0);
+    const result=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,small:[...document.querySelectorAll("button,select")].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<44).map(e=>e.textContent.trim()),headings:document.querySelectorAll("#content h1").length}));
+    assert.equal(result.overflow,false);assert.deepEqual(result.small,[]);assert.equal(result.headings,1);
+    await page.screenshot({path:resolve(out,width+"-plus-"+state+".png"),fullPage:true});
+    reports.push({width,screen:"plus-"+state,...result});
+   }
    assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length),0);
   }finally{await context.close();}
  }
