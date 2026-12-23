@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/bfit-personal-combined-review.yml'
       - 'technical/post-release/build-personal-refinement-review.mjs'
+      - 'technical/post-release/verify-personal-record-compatibility.mjs'
       - 'technical/post-release/integrated-personal-ux-audit.playwright.mjs'
       - 'technical/nutrition/sealed-personal-offline.test.mjs'
   workflow_dispatch:
@@ -32,6 +33,8 @@ jobs:
         run: python technical/post-release/verify_current_guest.py
       - name: Build private combined review candidate and reference
         run: node technical/post-release/build-personal-refinement-review.mjs local-beta-host/assets/bfit/app artifacts/personal-combined-review
+      - name: Check synthetic record compatibility with verified v22 reference
+        run: node technical/post-release/verify-personal-record-compatibility.mjs artifacts/personal-combined-review
       - name: Install locked QA dependencies
         run: |
           test ! -e package.json && test ! -e package-lock.json
@@ -71,6 +74,7 @@ jobs:
           name: personal-exact-review-${{ matrix.browser }}
           path: |
             artifacts/personal-combined-review/review.json
+            artifacts/personal-combined-review/record-compatibility.json
             artifacts/integrated-ux/
             artifacts/integrated-restore-browser/
             artifacts/nutrition-sealed-evidence/
