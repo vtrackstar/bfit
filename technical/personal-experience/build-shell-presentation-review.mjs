@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,lstatSync,readdirSync} from "node:fs";
 import {resolve,join,dirname,sep} from "node:path";
 import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
-import {presentWorkouts,presentImport,presentRunner} from "./workflow-presentation.mjs";
+import {presentWorkouts,presentImport,presentRunner,presentNutritionDiary} from "./workflow-presentation.mjs";
 const [parentArg,outArg]=process.argv.slice(2);assert(parentArg&&outArg);
 const parent=resolve(parentArg),out=resolve(outArg);
 assert(parent!==out&&!out.startsWith(parent+sep)&&!parent.startsWith(out+sep)&&!existsSync(out));
@@ -37,11 +37,16 @@ const css=read(new URL("./shell-presentation.css",import.meta.url),"utf8");asser
 const insertion='<style id="bfit-personal-presentation-review">'+css+'</style>';
 const nextIndex=index.replace("</head>",insertion+"</head>");assert.equal(nextIndex.replace(insertion,""),index);
 files.set(INDEX,Buffer.from(nextIndex));
-const presentationPaths=[INDEX,"app/programs.html","app/import.html","app/programs.mjs"];
+const presentationPaths=[INDEX,"app/programs.html","app/import.html","app/programs.mjs","nutrition/diary-preview.html"];
 for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-app/programs.html",presentWorkouts],["app/import.html",".github/bfit-private-app/import.html",presentImport],["app/programs.mjs",".github/bfit-private-app/programs.mjs",presentRunner]]){
  const original=files.get(p);assert(original.equals(read(source)),"Exact retained workflow differs from repository source: "+p);
  const updated=transform(original.toString());assert.notEqual(updated,original.toString());files.set(p,Buffer.from(updated));
 }
+// The retained diary is assembled from a source template with reviewed production copy changes.
+// Exact pinned parent seal and per-file bytes were verified above; transform only unique known markup seams.
+const diaryPath="nutrition/diary-preview.html";
+const diary=files.get(diaryPath).toString();
+files.set(diaryPath,Buffer.from(presentNutritionDiary(diary)));
 const row=p=>{const b=files.get(p);return {path:p,bytes:b.length,sha256:hash(b)};};
 const roots=[...presentationPaths,"app/shell.mjs","app/empty-records.json","runtime/common-transaction.fixture.mjs"];
 const partial=Buffer.from(JSON.stringify({releaseAdmission:false,entries:roots.map(row)}));
