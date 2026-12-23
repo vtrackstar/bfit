@@ -107,6 +107,44 @@ jobs:
           git merge-base --is-ancestor 6cff52f518b7f03ee0eada1149d350fbd594be7f HEAD
           git merge-base --is-ancestor 18e29df8d00871444eab388f4a9ee93d7d0bab0c HEAD
           git diff --quiet "$(jq -r .head.sha <<<"$pr")" HEAD
+          head="$(jq -r .head.sha <<<"$pr")"
+          gh api "repos/vtrackstar/bfit/actions/runs?head_sha=$head&event=pull_request&per_page=100" > successor-final-checks.json
+          python -I - <<'PY'
+          import json
+          runs=json.load(open("successor-final-checks.json"))["workflow_runs"]
+          required=[
+              "BFIT integrated Personal release (owner protected)",
+              "BFIT Personal successor local layout review",
+              "BFIT Personal retained private package review",
+              "BFIT Personal exact combined review",
+              "BFIT Personal published guest acceptance",
+              "BFIT integrated Personal UX audit",
+              "BFIT real authority restoration review",
+              "BFIT hosted mixed guest backup qualification",
+              "BFIT Workout Import Regression Tests",
+              "BFIT unified Personal Progress qualification",
+              "BFit workout import foundation",
+              "BFit unified guest sealed rebuild and offline qualification",
+              "BFit current guest source readback",
+              "BFit exercise library app package preflight",
+              "BFit site smoke tests",
+              "BFit SEO release checks",
+              "BFit coaching regression",
+              "Technical foundation (synthetic)",
+              "Technical backend (synthetic PostgreSQL)",
+              "Combined nutrition application diagnostic",
+              "Nutrition sealed Personal compatibility",
+              "Nutrition foundation",
+              "BFit guide and connector navigation",
+              "Mobility development checks",
+              "BFit visual teaching comparison"
+          ]
+          for name in required:
+              matches=[r for r in runs if r["name"]==name]
+              assert matches,name
+              latest=max(matches,key=lambda r:r["id"])
+              assert latest["status"]=="completed" and latest["conclusion"]=="success",(name,latest["status"],latest["conclusion"])
+          PY
           while IFS= read -r file; do
             case "$file" in
               .github/workflows/bfit-personal-retained-review.yml|.github/workflows/bfit-personal-successor-layout-review.yml|.github/workflows/bfit-integrated-production-release.yml|docs/BFIT-APP-GUIDE-PUBLICATION.md|docs/release-prep/PERSONAL-PHYSICAL-DEVICE-ACCEPTANCE.md|docs/release-prep/PERSONAL-REFINEMENT-RELEASE-PACKET.md|docs/release-prep/PERSONAL-RELEASE-REQUEST-2026-12-23.md|docs/release-prep/RELEASE-AUTHORIZATION-PROCESS.md|docs/release-prep/personal-refinement-app-guide-copy.json|technical/post-release/PERSONAL-RETAINED-REVIEW.md|technical/post-release/prepare-personal-successor-host-review.py|technical/post-release/prepare-personal-successor-layout-review.py|technical/post-release/verify-personal-retained-review.py|technical/post-release/personal-successor-release-gate.mjs|technical/post-release/personal-successor-release-gate.test.mjs|technical/post-release/verify-personal-successor-host-evidence.py|technical/post-release/prepare-personal-successor-release-evidence.sh) ;;
