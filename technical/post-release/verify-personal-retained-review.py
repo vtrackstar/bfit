@@ -110,7 +110,10 @@ for engine in ["chromium","webkit"]:
     assert record["referenceSeal"]==cache["referenceSeal"]==reference
     assert record["realIndexedDB"] and record["referenceResume"] and record["candidateResume"] and record["programPreserved"]
     assert cache["passed"] and cache["interruptedUpdatePreserved"] and cache["candidateOfflineResume"] and cache["referenceOfflineResume"] and cache["finalCacheReactivated"]
-    assert cache["offlineRequests"]==cache["pageErrors"]==0 and cache["disconnectedServerRequests"]==[]
+    # The cache harness prints numeric error counts to stdout but its
+    # persisted finally report overwrites pageErrors with the raw list.
+    # Require the actual empty list, not a relaxed truthiness check.
+    assert cache["offlineRequests"]==0 and cache["pageErrors"]==[] and cache["disconnectedServerRequests"]==[]
     assert ux["refinements"] is True and len(ux["checks"])==61 and ux["findings"]==ux["errors"]==[]
     assert all(r["releaseAdmission"] is False for r in [record,cache,ux])
     restore=get(z,"integrated-restore-browser/"+engine+".json")
