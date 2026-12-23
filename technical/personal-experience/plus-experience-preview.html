@@ -3,7 +3,11 @@
 <style>
 :root{color-scheme:dark;font:100% system-ui,sans-serif;background:#101820;color:#f7f7f4}*{box-sizing:border-box}main{max-width:540px;margin:auto;padding:20px}h1,h2{color:#b8ddf2;line-height:1.2}h1{font-size:2rem}h2{font-size:1.2rem}p{line-height:1.5}button,select{font:inherit;color:inherit;background:#1b2832;border:1px solid #82959d;border-radius:10px;min-height:44px;padding:10px;max-width:100%}button:focus-visible,select:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}button[aria-pressed=true]{color:#14251a;background:#a7e3aa;border-color:#a7e3aa;font-weight:700}.row{padding:14px 0;border-bottom:1px solid #41525d}.muted{color:#c0cbd0;font-size:.9rem}.review{border:1px solid #41525d;border-radius:16px;padding:16px;margin:12px 0}.big{font-size:2rem;font-weight:700;color:#a7e3aa}ul{padding-left:20px}li{margin:10px 0}[hidden]{display:none!important}label,select{display:block;width:100%;margin:6px 0}
 .locked-silhouette{position:relative;overflow:hidden;min-height:140px;margin:12px 0;padding:18px;border-radius:14px;background:#1b2832}.silhouette-bars{display:flex;gap:12%;align-items:flex-end;height:100px;opacity:.34;filter:blur(5px)}.silhouette-bars span{display:block;flex:1;border-radius:12px 12px 6px 6px;background:#b8ddf2}.silhouette-bars .low{height:34%}.silhouette-bars .medium{height:63%}.silhouette-bars .high{height:86%}.silhouette-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;background:#10182038;text-shadow:0 1px 5px #101820}
-</style><main><p class="muted">BFIT Personal · isolated prototype · fictional records only</p><label for="scenario">Review membership state</label><select id="scenario"><option value="guest">Guest Free</option><option value="free">Connected Free</option><option value="active-plus">Plus</option><option value="active-coaching">Plus included with coaching</option><option value="expired">Expired</option><option value="offline">Offline</option><option value="unknown">Unverified</option></select>
+
+/* Plus uses editorial hierarchy, not more cards, more color or more chrome. */
+.eyebrow{font-size:.72rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:#b8ddf2;margin:0 0 8px}
+.membership-hero{padding:22px 0 16px;border-bottom:1px solid #41525d}.membership-hero h2{font-size:1.7rem;letter-spacing:-.035em;margin:0 0 8px;color:#f7f7f4}.membership-price{display:flex;align-items:baseline;gap:7px;margin:12px 0}.membership-price strong{font-size:2.4rem;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.membership-price span{font-size:.88rem;color:#c0cbd0}.value-group{padding:16px 0;border-bottom:1px solid #41525d}.value-group h3{font-size:1rem;color:#f7f7f4;margin:0 0 5px}.value-group p{margin:0 0 6px}.benefit-line{font-size:.88rem;color:#b8ddf2;line-height:1.5}.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.metric{padding:10px 0;border-top:1px solid #41525d;min-width:0}.metric strong{display:block;font-size:1.55rem;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#f7f7f4}.metric span{display:block;font-size:.81rem;color:#c0cbd0;line-height:1.35}.review{background:#1b2832;border:1px solid #41525d}.review .big{font-size:2.6rem;line-height:1;letter-spacing:-.035em;margin:14px 0 4px}.review h2{margin:8px 0;font-size:1.2rem;color:#f7f7f4}.review p{margin:8px 0}.quiet-compare{padding:12px 0;border-top:1px solid #41525d;font-size:.9rem}.membership-footnote{margin:16px 0;color:#c0cbd0;font-size:.84rem}.review-control{border-bottom:1px solid #41525d;padding:10px 0}.review-control summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#c0cbd0;font-size:.88rem}.review-control summary:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}.locked-silhouette{min-height:154px}.silhouette-label{background:#10182066}
+</style><main><p class="muted">BFIT Personal · isolated prototype · fictional records only</p><details class="review-control" open><summary>Design review controls</summary><label for="scenario">Review membership state</label><select id="scenario"><option value="guest">Guest Free</option><option value="free">Connected Free</option><option value="active-plus">Plus</option><option value="active-coaching">Plus included with coaching</option><option value="expired">Expired</option><option value="offline">Offline</option><option value="unknown">Unverified</option></select></details>
 <nav aria-label="Prototype destinations"><button id="progress" aria-pressed="true">Progress</button><button id="more" aria-pressed="false">More</button></nav><div id="content" aria-live="polite"></div>
 <p class="muted">Design review only. No account access, purchases, report download or cloud operations.</p></main>
 <script type="module">
@@ -22,7 +26,10 @@ function render(){
   root.append(node("h2","Your recorded training"),node("p","Basic workout history and raw exports remain Free."));
   if(m.plus.length){
    const r=reviewPersonalPeriods(readback,{startDay:"2026-12-01",endDay:"2027-01-01"}),panel=node("section","","review");
-   panel.append(node("p","Monthly review · fictional example","muted"),node("h2","Recorded workout completions"),node("p",String(r.current.recordedCompleted),"big"),node("p",r.summary),node("p","Previous equal-length period: "+r.prior.recordedCompleted),node("p","With skipped work: "+r.current.completedWithSkips),node("p",r.limitations[0],"muted"));
+   panel.append(node("p","Monthly review · fictional example","eyebrow"),node("h2","Recorded workout completions"),node("p",String(r.current.recordedCompleted),"big"),node("p",r.summary,"muted"));
+   const metrics=node("div","","metric-grid");
+   for(const [value,label] of [[r.current.daysWithCompletion,"Days with recorded completion"],[r.current.fullyCompleted,"Fully completed workouts"]]){const metric=node("div","","metric");metric.append(node("strong",String(value)),node("span",label));metrics.append(metric);}
+   panel.append(metrics,node("p","Previous equal-length period: "+r.prior.recordedCompleted,"quiet-compare"),node("p","With skipped work: "+r.current.completedWithSkips,"muted"),node("p",r.limitations[0],"muted"));
    root.append(panel,node("h2","Advanced insights and reports"),node("p","Other metrics and detailed reports require separate calculation and export qualification.","muted"));
   }else{
    root.append(node("p",m.state==="guest"?"Your records stay on this device.":"Basic progress remains available.","muted"));
@@ -45,8 +52,19 @@ function render(){
  }else{
   root.append(node("h2","Your membership"),node("p",m.state==="active-coaching"?"Plus included with coaching":m.state==="active-plus"?"Plus · fictional active state":m.reason));
   root.append(node("p","Local records, manual backup and raw export remain available.","row"));
-  if(m.plus.length){for(const k of m.plus)root.append(node("p",names[k],"row"));root.append(node("p","Cloud connection requires explicit consent and qualified sync. Discounts require eligible service and margin approval.","muted"));}
-  else if(m.showUpgrade)root.append(node("p","Proposed Plus: $"+(PLUS_OFFER.priceCents/100).toFixed(2)+" per "+PLUS_OFFER.cycleDays+" days · not available for purchase in this prototype.","muted"));
+  if(m.plus.length||m.showUpgrade||m.state==="guest"){
+   const hero=node("section","","membership-hero");hero.append(node("p","BFIT PERSONAL PLUS · PROPOSED","eyebrow"),node("h2","Make more of every session."),node("p","Understand your training, keep your records protected and save on eligible personal help."));
+   if(m.state==="active-coaching")hero.append(node("p","Included with active coaching · proposed","muted"));
+   else{const price=node("div","","membership-price");price.append(node("strong","$"+(PLUS_OFFER.priceCents/100).toFixed(2)),node("span","every "+PLUS_OFFER.cycleDays+" days"));hero.append(price);}
+   root.append(hero);
+   const groups=[["Understand your performance","See what your recorded training shows over time.",["advanced-insights","monthly-review","formatted-pdf","formatted-xlsx"]],["Keep your progress with you","Plan for secure device continuity, with your consent.",["cloud-backup","cross-device-sync"]],["Save on personal help","A membership benefit for eligible BFIT services.",["eligible-service-savings"]]];
+   for(const [title,description,features] of groups){
+    const group=node("section","","value-group");group.append(node("h3",title),node("p",description,"muted"));
+    for(const k of features){if(m.plus.includes(k))group.append(node("p",names[k],"benefit-line"));else group.append(node("p","Planned: "+names[k],"benefit-line"));}
+    root.append(group);
+   }
+   root.append(node("p","Cloud connection requires explicit consent and qualified sync. Discounts require eligible service and margin approval. No purchase is available in this design review.","membership-footnote"),node("p","Your workouts, basic progress, local records, manual backups and raw exports stay Free.","membership-footnote"));
+  }
  }
  for(const id of ["progress","more"])$(id).setAttribute("aria-pressed",String(id===tab));
 }
