@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
+import {resolve,sep} from "node:path";
+import {createHash} from "node:crypto";
+import {protectedKeys,protectedTaskFrom,entryDecision} from "./welcome-dialog.mjs";
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const root=resolve(process.argv[2]||"");
+const seal="059a0aa5387757deaaba33940a3e387dd977111fa4aeb6ff17544665ac91a782";
+const raw=readFileSync(resolve(root,"app/package-inventory.json"));assert.equal(hash(raw),seal);
+const files=new Map(JSON.parse(raw).entries.map(e=>{const path=resolve(root,e.path);assert(path.startsWith(root+sep));const b=readFileSync(path);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
+assert.equal(files.size,241);
+files.set("app/package-inventory.json",raw);
+const clear=Object.fromEntries(protectedKeys.map(k=>[k,false]));
+assert.equal(protectedTaskFrom(clear),false);assert.equal(protectedTaskFrom({}),undefined);
+for(const key of protectedKeys){assert.equal(protectedTaskFrom({...clear,[key]:true}),true);assert.equal(protectedTaskFrom({...clear,[key]:undefined}),undefined);}
+const manual={event:"manual",enabled:true,ready:true,directDestination:false};
+assert.equal(entryDecision(manual,clear).show,true);assert.equal(entryDecision(manual,{}).show,false);
+const origin="https://bfit-app.trainwithbfit.workers.dev",base=origin+"/bfit/app/";
+const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",css:"text/css",json:"application/json",svg:"image/svg+xml",png:"image/png",webp:"image/webp",woff2:"font/woff2"};
+const candidate=new Map(["welcome-policy.mjs","welcome-dialog.mjs","welcome-dialog.css"].map(n=>["__entry_test__/"+n,readFileSync(new URL(n,import.meta.url))]));
+const browser=await chromium.launch({headless:true});
+const out=resolve("artifacts/experience-shell-seam");mkdirSync(out,{recursive:true});
+const checks=[];
+try{
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ try{
+  const errors=[];await context.route("**/*",async route=>{
+   const u=new URL(route.request().url());if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
+   const key=decodeURIComponent(u.pathname.slice("/bfit/app/".length));const b=files.get(key)||candidate.get(key);
+   if(!b)return route.fulfill({status:404,body:"not found"});return route.fulfill({status:200,contentType:types[key.split(".").pop()]||"application/octet-stream",body:b});
+  });
+  const page=await context.newPage();page.on("pageerror",e=>errors.push(String(e)));page.setDefaultTimeout(20000);
+  await page.goto(base+"app/programs.html");
+  await page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");await a.admitFreshFixture(indexedDB);});
+  await page.goto(base+"app/index.html");
+  await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+  const snapshot=()=>page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return (await a.inspectAuthority(indexedDB)).snapshot;});
+  const before=await snapshot();assert.ok(before);
+  // Inject only into the isolated test page, not the package or service worker.
+  // Guard inputs here are deliberately synthetic and never release-authoritative.
+  await page.addStyleTag({url:base+"__entry_test__/welcome-dialog.css"});
+  await page.evaluate(async({clear,manual})=>{
+    const m=await import("/bfit/app/__entry_test__/welcome-dialog.mjs");
+    window.entrySignals={...clear};window.entryContext={...manual};window.entryActions=[];
+    window.entryController=m.createWelcomeDialog({document,readContext:()=>window.entryContext,readSignals:()=>window.entrySignals,dispatch:intent=>{
+     window.entryActions.push(intent);
+     if(intent==="train")document.querySelector('nav.navigation button[data-tab="Train"]').click();
+     else if(intent==="create")location.assign("./programs.html#create-workout");
+     else if(intent==="import")location.assign("./import.html");
+     else if(intent==="nutrition")location.assign("../nutrition/full-session-preview.html");
+    }});
+  },{clear,manual});
+  const show=()=>page.evaluate(()=>window.entryController.open());
+  for(const key of protectedKeys){await page.evaluate(k=>window.entrySignals[k]=true,key);assert.equal(await show(),false);await page.evaluate(k=>window.entrySignals[k]=false,key);}
+  checks.push("eight protected task guards");
+  await page.evaluate(()=>delete window.entrySignals.otherTab);assert.equal(await show(),false);await page.evaluate(()=>window.entrySignals.otherTab=false);
+  checks.push("unknown guard skips entry");
+  await page.locator('nav.navigation button[data-tab="Today"]').focus();
+  assert.equal(await show(),true);
+  const dialog=page.getByRole("dialog",{name:"What would you like to do today?"});assert.equal(await dialog.isVisible(),true);
+  assert.equal(await dialog.locator("h1").evaluate(e=>document.activeElement===e),true);
+  await page.screenshot({path:resolve(out,"entry-on-real-shell.png")});
+  await dialog.getByRole("button",{name:"Not right now · Open app"}).click();
+  assert.equal(await dialog.isVisible(),false);assert.equal(await page.locator('nav.navigation button[data-tab="Today"]').evaluate(e=>e===document.activeElement),true);
+  assert.deepEqual(await snapshot(),before);checks.push("dismiss restores focus and authority");
+  assert.equal(await show(),true);await page.keyboard.press("Escape");assert.equal(await dialog.isVisible(),false);checks.push("escape dismiss");
+  assert.equal(await show(),true);await page.evaluate(()=>window.entrySignals.timer=true);
+  await dialog.getByRole("button",{name:"Choose or continue a workout"}).click();
+  assert.equal(await dialog.isVisible(),false);assert.deepEqual(await page.evaluate(()=>window.entryActions),[]);
+  assert.deepEqual(await snapshot(),before);checks.push("guard rechecked before dispatch");
+  await page.evaluate(()=>window.entrySignals.timer=false);
+  assert.equal(await show(),true);await dialog.getByRole("button",{name:"Choose or continue a workout"}).click();
+  await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.entryActions),["train"]);
+  assert.deepEqual(await snapshot(),before);checks.push("existing Train navigation and unchanged authority");
+  assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+}finally{await browser.close();}
+writeFileSync(resolve(out,"report.json"),JSON.stringify({seal,checks,syntheticGuards:true,productionIntegration:false,releaseAdmission:false,deploy:false},null,2));
+console.log("Exact-shell candidate seam: "+checks.length+" checks passed");
