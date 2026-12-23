@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {createBoundedHistoryReader} from "./bounded-history-reader.mjs";
+import {performance} from "node:perf_hooks";
 import {benchmarkScopedStorage} from "./fixtures/scoped-storage-benchmark.mjs";
 import {reviewScopedDeltaStorage,replayScopedDeltaHistory} from "./scoped-delta-storage.mjs";
 import {measureScopedHistoryCapacity} from "./scoped-history-capacity.mjs";
@@ -51,6 +53,26 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const head=await read(binding,claims,"training","head");assert.equal(head?.revision,3);assert.equal(head.digest,c.digest);assert(!Object.hasOwn(head,"history"));
   const food=await read(binding,claims,"nutrition","head");assert.equal(food?.revision,1);assert.equal(food.digest,nutrition);
   pass("restricted database reader returns separate domain heads without payload");
+  // Independent restricted connections through the same actual history adapter.
+  // Keep the burst bounded to fit the fixture's 60-second Auth lifetime.
+  let reached=0;const limited=createBoundedHistoryReader({enabled:true,maxConcurrent:4,maxPerSubject:2,readHistory:async(...args)=>{reached++;return read(...args);}});
+  const started=performance.now(),burst=await Promise.all(Array.from({length:8},(_,i)=>limited(binding,claims,i%2?"nutrition":"training","head")));
+  assert.equal(reached,2);assert.equal(burst.filter(Boolean).length,2);
+  assert.equal(burst[0].digest,c.digest);assert.equal(burst[1].digest,nutrition);assert(burst.slice(2).every(v=>v===null));
+  const afterBurst=await limited(binding,claims,"training","head");assert.equal(afterBurst.digest,c.digest);assert.equal(reached,3);
+  console.log("MEASURE restricted history burst "+JSON.stringify({requests:8,admitted:2,held:6,elapsedMs:Math.round(performance.now()-started)}));
+  pass("bounded concurrent restricted history requests hold excess work and recover admission");
+  // Hold the account lock with an independent fixture connection. The
+  // existing real reader's lock timeout must release its admission slot.
+  const blocker=connectRealFixtureLane("control");
+  try{
+   await blocker.query("BEGIN",[]);await blocker.query("SELECT pg_advisory_xact_lock(hashtextextended($1,58241029))",[account]);
+   assert.equal(await limited(binding,claims,"training","head"),null);
+  }finally{await blocker.query("ROLLBACK",[]);await blocker.close();}
+  assert.equal((await limited(binding,claims,"nutrition","head")).digest,nutrition);
+  assert.equal(count(),"2");
+  pass("history lock timeout releases bounded slot without changing stored revisions");
+
   const checkpoint={accountId:account,subject:claims.sub,domain:"training",revision:1,digest:base};
   const config={enabled:true,domain:"training",readScope:async()=>({status:"scope-verified",accountId:account,subject:claims.sub,identityRevision:1,releaseAdmission:false}),readHead:()=>read(binding,claims,"training","head"),readHistory:async()=> (await read(binding,claims,"training","chain"))?.history,readCheckpoint:async()=>checkpoint};
   const proof=await reviewVerifiedScopedHistory(config);assert.equal(proof.status,"history-reviewed");assert.equal(proof.headDigest,c.digest);assert.equal(proof.baseDigest,base);

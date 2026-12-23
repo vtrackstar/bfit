@@ -40,6 +40,7 @@ jobs:
           node technical/connected-personal/scoped-history-review.test.mjs
           node technical/connected-personal/scoped-delta-storage.test.mjs
           node technical/connected-personal/scoped-storage-scale.test.mjs
+          node technical/connected-personal/bounded-history-reader.test.mjs
           node technical/connected-personal/deletion-execution-review.test.mjs
           node technical/connected-personal/partial-deletion-inventory.test.mjs
           node technical/connected-personal/scoped-reconsent-review.test.mjs
