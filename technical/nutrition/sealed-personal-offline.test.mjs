@@ -311,11 +311,32 @@ try{
  await offlineDiary.locator("#day-confirmation-state").getByText("Day marked done by you.",{exact:true}).waitFor();
  const savedDiary=await page.evaluate(async()=>{const m=await import("/bfit/app/runtime/guest-record-authority.mjs"),s=await m.inspectAuthority(indexedDB);return s.snapshot.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));});
  const owner=savedDiary[0].slice("bfit-nutrition-v1:".length);
- const old=await import(resolve("parent-package/candidate/nutrition/nutrition-local-adapter.mjs"));
- assert.throws(()=>old.decodeBundle(savedDiary[1],owner),/invalid-diary/,"Old exact parent reader refuses confirmed diary rather than silently dropping it");
+ if(refinements){
+  const referenceRoot=resolve(process.env.BFIT_OFFLINE_REFERENCE_ROOT??"");
+  assert(process.env.BFIT_OFFLINE_REFERENCE_ROOT&&referenceRoot!==root,"Require distinct verified v22 reference directory");
+  const pin=JSON.parse(readFileSync(new URL("../post-release/verified-release.json",import.meta.url)));
+  const inventoryRaw=readFileSync(resolve(referenceRoot,"app/package-inventory.json"));
+  assert.equal(sha256(inventoryRaw),pin.seal);
+  const referenceRows=JSON.parse(inventoryRaw).entries;
+  assert.equal(referenceRows.length,pin.files);
+  assert.equal(new Set(referenceRows.map(row=>row.path)).size,pin.files);
+  for(const row of referenceRows){
+   const path=resolve(referenceRoot,row.path);assert(path.startsWith(referenceRoot+sep));
+   const bytes=readFileSync(path);assert.equal(bytes.length,row.bytes);assert.equal(sha256(bytes),row.sha256,row.path);
+  }
+  const adapter="nutrition/nutrition-local-adapter.mjs";
+  assert.equal(sha256(readFileSync(resolve(referenceRoot,adapter))),sha256(readFileSync(resolve(root,adapter))),"Nutrition adapter must be unchanged");
+  const previous=await import(resolve(referenceRoot,adapter));
+  const decoded=previous.decodeBundle(savedDiary[1],owner);
+  assert.deepEqual(decoded.nutrition.diary.confirmedDays,[yesterday,today].sort(),"Reviewed v22 reader must preserve confirmed diary days");
+  console.log("PASS reviewed v22 Nutrition reader preserved confirmed diary");
+ }else{
+  const old=await import(resolve("parent-package/candidate/nutrition/nutrition-local-adapter.mjs"));
+  assert.throws(()=>old.decodeBundle(savedDiary[1],owner),/invalid-diary/,"Old exact parent reader refuses confirmed diary rather than silently dropping it");
+ }
  assert.deepEqual(JSON.parse(savedDiary[1]).nutrition.diary.confirmedDays,[yesterday,today].sort());
  await offlineDiary.locator("#food-history-section").screenshot({path:resolve(evidenceDir,"nutrition-monthly-offline-390.png")});
- console.log("PASS optional completion persisted, reopened, invalidated on offline mutation, and old reader refused newer diary");
+ console.log("PASS optional completion persisted, reopened and invalidated on offline mutation; reader compatibility checked");
  console.log("PASS sealed monthly history after actual service-worker offline reload");
  await page.locator("#summary-tab").click();
  await page.getByText("Food entries today: 1").waitFor();

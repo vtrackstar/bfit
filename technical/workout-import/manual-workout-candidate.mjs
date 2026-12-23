@@ -77,7 +77,8 @@ export function addExerciseReference(parent,link){
         if(value?.length){put("strong",title);put("p",value);}
       }
       const detail=put("details","");
-      put("summary","How to do it",detail);
+      const summary=put("summary","How to do it",detail);
+      summary.style.cssText="min-height:44px;box-sizing:border-box;padding:10px 0;cursor:pointer";
       if(entry.starting_position)put("p",entry.starting_position,detail);
       put("p",entry.steps,detail);
     }catch{status.textContent="This guide is unavailable. Close it to return to your workout.";}

@@ -44,6 +44,7 @@ jobs:
           BFIT_UX_BROWSER: ${{ matrix.browser }}
           BFIT_UX_ROOT: artifacts/personal-combined-review/normal
           BFIT_UX_PERSONAL_REFINEMENTS: '1'
+          BFIT_UX_REQUIRE_CLEAN: '1'
         run: |
           export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require("./artifacts/personal-combined-review/review.json").candidateSeal')"
           node technical/post-release/integrated-personal-ux-audit.playwright.mjs
@@ -60,6 +61,7 @@ jobs:
         if: matrix.browser == 'chromium'
         env:
           BFIT_OFFLINE_REVIEW_ROOT: artifacts/personal-combined-review/normal
+          BFIT_OFFLINE_REFERENCE_ROOT: artifacts/personal-combined-review/reference-v22
         run: |
           export BFIT_OFFLINE_REVIEW_SEAL="$(node -p 'require("./artifacts/personal-combined-review/review.json").candidateSeal')"
           node technical/nutrition/sealed-personal-offline.test.mjs
