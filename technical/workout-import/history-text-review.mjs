@@ -58,6 +58,12 @@ export function reviewHistoricalText(text){
    else if(/^(?:upper body(?: day| workout)?|lower body(?: day| workout)?|leg day|pool edition|home gym workout)$/i.test(value)){exerciseLine=null;context=null;contextLine=null;row.kind='session-label';row.exerciseLine=null;}
    else if(/^(?:try|stay|stick|go (?:back|up|to|for)|up to|work on|let[’']s|might need|add)\b/i.test(value)||/^\(/.test(value)){row.kind='note-candidate';}
    else if(exerciseLine!==null){
+    const boxHeading=rows[exerciseLine-1]?.label==='Box jump';
+    const pair=boxHeading?/^(\d{1,2})\s*:\s*(\d{1,3})$/.exec(value):null;
+    if(pair&&+pair[1]>0&&+pair[2]>0&&+pair[2]<=250){
+     row.kind='box-notation-candidate';row.pair={first:+pair[1],second:+pair[2]};
+     rows.push(row);continue;
+    }
     const m=loadLine.exec(value),obs=observation(value,context);
     const w=/^warm[ -]?up(?:\s+set)?\s*(?:at|:)?\s*(\d+(?:\.\d+)?)\s*(lb|lbs|pounds?|kg)?\s*:\s*(\d+)\s*(?:reps?)?$/i.exec(value);
     if(w&&load(w[1],w[2])&&bounded(+w[3],1000)){
