@@ -5,14 +5,14 @@ const searchKey=value=>typeof value==="string"?value.normalize("NFC").toLowerCas
 const catalogId=value=>typeof value==="string"&&/^BFIT-\d{5}$/.test(value);
 const selectionOK=(selection,name)=>selection&&Object.keys(selection).length===2&&catalogId(selection.id)&&typeof selection.name==="string"&&selection.name===name.trim();
 const repetitionUnits=new Set(["reps, sets","reps per side, sets","reps per side","repetitions, sets; per side where applicable","repetitions per side, sets","repetitions; per side where assigned"]);
-export function manualLibraryEntries(catalog){
+export function manualLibraryEntries(catalog,{all=false}={}){
   if(!catalog||!Array.isArray(catalog.entries)||catalog.entries.length!==264)throw Error("Exercise library unavailable");
   const ids=new Set();
   for(const e of catalog.entries){
     if(!catalogId(e?.id)||ids.has(e.id)||typeof e.name!=="string"||!e.name.trim()||e.name.length>120||!Array.isArray(e.aliases)||!e.aliases.every(a=>typeof a==="string")||typeof e.units!=="string"||typeof e.domain!=="string")throw Error("Exercise library unavailable");
     ids.add(e.id);
   }
-  return catalog.entries.filter(e=>e.id!=="BFIT-00265"&&!/^withheld\b/i.test(e.readiness??"")&&repetitionUnits.has(e.units))
+  return catalog.entries.filter(e=>e.id!=="BFIT-00265"&&!/^withheld\b/i.test(e.readiness??"")&&(all||repetitionUnits.has(e.units)))
     .map(e=>({id:e.id,name:e.name,aliases:e.aliases,domain:e.domain,equipment:typeof e.equipment==="string"?e.equipment:"",units:e.units}));
 }
 export function manualLibrarySuggestions(entries,query){
@@ -37,10 +37,10 @@ let manualCatalogPromise=null;
 function loadManualCatalog(){
   if(!manualCatalogPromise)manualCatalogPromise=fetch("../exercise-library/catalog.json",{credentials:"same-origin"}).then(response=>{
     if(!response.ok)throw Error("Exercise library unavailable");return response.json();
-  }).then(catalog=>({catalog,entries:manualLibraryEntries(catalog)})).catch(error=>{manualCatalogPromise=null;throw error;});
+  }).then(catalog=>({catalog,entries:manualLibraryEntries(catalog,{all:true})})).catch(error=>{manualCatalogPromise=null;throw error;});
   return manualCatalogPromise;
 }
-export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear=()=>{},uniqueOnly=false,excludeName="",isEnabled=()=>true}={}){
+export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear=()=>{},uniqueOnly=false,excludeName="",isEnabled=()=>true,getMetric=()=>"repetitions"}={}){
   let selection=null;
   const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
   const button=(text,handler)=>{const n=el("button",text,"secondary");n.type="button";n.addEventListener("click",handler);return n;};
@@ -54,13 +54,14 @@ export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear
   const refresh=async()=>{
     const token=++request,query=input.value.trim();
     suggestions.replaceChildren();suggestions.hidden=true;
-    if(!query||selection||input.disabled||!isEnabled()){message.textContent="";return;}
+    if(!query||selection||input.disabled||!isEnabled()){if(!selection)message.textContent="";return;}
     try{
       const {catalog,entries}=await loadManualCatalog();
       if(token!==request||!panel.isConnected||input.value.trim()!==query||input.disabled||!isEnabled())return;
-      const pool=uniqueOnly?uniqueLibraryNames(entries,catalog):entries;
+      const compatible=manualEntriesForMetric(entries,getMetric());
+      const pool=uniqueOnly?uniqueLibraryNames(compatible,catalog):compatible;
       const matches=manualLibrarySuggestions(pool.filter(e=>searchKey(e.name)!==searchKey(excludeName)),query);
-      message.textContent=matches.length?matches.length+" exercise library suggestions. Choose an exact exercise, or keep typing your own name.":"No matching sets-and-reps exercise. Keep your own name or use Import for timed or distance-based work.";
+      message.textContent=matches.length?matches.length+" exercise library suggestions. Choose an exact exercise, or keep typing your own name.":"No matching exercise for this tracking method. Keep your own name or choose another tracking method.";
       for(const e of matches){
         const choice=button(e.name,()=>{
           if(input.disabled||!isEnabled())return;
@@ -83,7 +84,7 @@ export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear
   input.addEventListener("focus",()=>{if(!selection)void refresh();});
   panel.addEventListener("keydown",event=>{if(event.key==="Escape"&&!suggestions.hidden){event.preventDefault();dismiss();input.focus();}});
   panel.addEventListener("focusout",event=>{if(event.relatedTarget&&!panel.contains(event.relatedTarget))dismiss();});
-  return {suggestions,message};
+  return {suggestions,message,refresh};
 }
 // A category selects an initial measurement, never a prescription.
 export const MANUAL_TRACKING_PROFILES=Object.freeze({
@@ -106,6 +107,22 @@ export const MANUAL_TRACKING_PROFILES=Object.freeze({
 });
 export function manualWorkoutDefaultMetric(type){
  return ({running:"run-distance",speed:"sprint-distance","speed-power":"contacts",power:"contacts",conditioning:"interval",mobility:"mobility-reps",isometrics:"hold",agility:"agility-time",throws:"throw-distance"})[type]??"repetitions";
+}
+export function manualEntriesForMetric(entries,metric){
+ const profile=MANUAL_TRACKING_PROFILES[metric];if(!profile)return [];
+ // Discover by reviewed units and domain; never infer a safe replacement.
+ return entries.filter(e=>{
+  const units=e.units.toLowerCase(),domain=e.domain.toLowerCase();
+  if(profile.measure==="reps")return repetitionUnits.has(e.units)||(metric==="mobility-reps"&&domain==="mobility & flexibility"&&/reps|repetitions/.test(units));
+  if(profile.measure==="contacts")return /jump|landing/.test(domain)&&/contacts|jumps|landings|takeoffs|reps|repetitions/.test(units);
+  if(profile.kind==="throw")return /throw/i.test(e.name)&&/meters|metres|distance/.test(units);
+  if(profile.measure==="hold")return /hold|seconds/.test(units)&&["strength & resistance","mobility & flexibility"].includes(domain);
+  if(["sprint","endurance","agility"].includes(profile.kind)){
+   const eligible=profile.kind==="agility"?/coordination|direction|agility/.test(domain):/running|endurance|warmup|conditioning/.test(domain);
+   return eligible&&(profile.measure==="duration"?/seconds|minutes|interval/.test(units):/meter|metre|distance/.test(units));
+  }
+  return /seconds|minutes|interval/.test(units);
+ });
 }
 const workoutTypes=new Set(["strength","running","speed","speed-power","power","conditioning","mobility","isometrics","agility","throws","mixed"]);
 const hold=reason=>({status:"HOLD",reason,candidate:null,authority:"none",executionMetricBySourceRow:{},saveAuthorized:false,executionAuthorized:false});
