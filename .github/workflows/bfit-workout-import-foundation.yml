@@ -277,6 +277,8 @@ jobs:
             fi
           done
           npx --no-install playwright install --with-deps chromium webkit
+      - name: Qualify isolated historical review on narrow Chromium and WebKit screens
+        run: node technical/workout-import/history-review-page.playwright.mjs
       - name: Download sealed private Personal import package
         uses: actions/download-artifact@v4
         with:
