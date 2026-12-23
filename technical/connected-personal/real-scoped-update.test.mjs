@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {benchmarkScopedStorage} from "./fixtures/scoped-storage-benchmark.mjs";
 import {reviewScopedDeltaStorage,replayScopedDeltaHistory} from "./scoped-delta-storage.mjs";
 import {measureScopedHistoryCapacity} from "./scoped-history-capacity.mjs";
 import {reviewMatchingRecoveryHead} from "./scoped-recovery-match.mjs";
@@ -155,6 +156,18 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.deepEqual(await replayScopedDeltaHistory({scope:await foodDeltaConfig.readScope(),domain:"nutrition",records:foodDelta.privateRecords}),await foodDeltaConfig.readHistory());
   assert.equal(count(),"4");console.log("MEASURE nutrition logical encoded history bytes "+foodDelta.fullEncodedBytes+" -> "+foodDelta.candidateEncodedBytes);
   pass("lossless nutrition delta storage preserves real diary history and separate training");
+  const trainingBenchmark=await reviewScopedDeltaStorage({...config,includePrivateRecords:true});
+  assert.equal(trainingBenchmark.status,"delta-storage-reviewed");
+  const physical=await benchmarkScopedStorage({sql,datasets:[
+   {scope:await config.readScope(),domain:"training",chain:await config.readHistory(),records:trainingBenchmark.privateRecords},
+   {scope:await foodDeltaConfig.readScope(),domain:"nutrition",chain:await foodDeltaConfig.readHistory(),records:foodDelta.privateRecords}
+  ]});
+  assert.equal(physical.accounts,256);assert.equal(physical.baseline.rows,1536);assert.equal(physical.candidate.rows,1536);
+  assert(physical.candidate.logicalBytes<physical.baseline.logicalBytes);
+  assert.equal(count(),"4");
+  console.log("MEASURE disposable replicated account PostgreSQL storage "+JSON.stringify(physical));
+  pass("physical PostgreSQL benchmark measures indexed and TOAST-inclusive storage with exact sample replay");
+
 
   held(await foodTx.write(fc,claims,fp.intent));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
   foodLocal=wrap(append("nutrition_sync_2"));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
