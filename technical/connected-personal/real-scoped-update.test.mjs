@@ -19,7 +19,7 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   return {raw,baseDigest,revision,request,source,digest,domain,token};
  }
  async function run(lane,statement,args,rollback=false){
-  let db;try{db=connectRealFixtureLane(lane);await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE "+(lane==="writer"?"bfit_customer_native_write_gateway":"bfit_customer_receipt_gateway"),[]);
+  let db;try{db=connectRealFixtureLane(lane);await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE "+(lane==="writer"?"bfit_customer_native_write_gateway":lane==="control"?"bfit_customer_control_gateway":"bfit_customer_receipt_gateway"),[]);
    await db.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims)]);await db.query("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[trialApprovalDigest]);
    const v=await db.query(statement,args);assert.equal(v.length,1);await db.query(rollback?"ROLLBACK":"COMMIT",[]);return v[0].result;
   }catch{return {status:"review-required"};}finally{if(db){try{await db.query("ROLLBACK",[]);}catch{}await db.close();}}
@@ -113,6 +113,19 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   held(await foodTx.write(fc,claims,fp.intent));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
   foodLocal=wrap(append("nutrition_sync_2"));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
   assert.equal(count(),"4");pass("nutrition duplicate and divergent device changes remain held");
+  const revokeToken=async domain=>{const requestDigest=sha(JSON.stringify(["bfit-scoped-revoke-v1",account,domain,1,1,1,true]));const token=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-revoke",requestDigest},{explicit:true,browserToken:input.browserToken});assert(token);return token;};
+  const revoke=(token,domain="nutrition",browser=input.browserToken,rollback=false)=>run("control","SELECT bfit_account.customer_scoped_revoke($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,$10,true) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,domain,1,1,1,sha(token)],rollback);
+  const rt=await revokeToken("nutrition");held(await revoke(rt,"training"));held(await revoke(rt,"nutrition","b".repeat(64)));
+  assert.equal((await read(binding,claims,"nutrition","head")).revision,2);pass("scope revocation requires matching browser and domain");
+  assert.equal((await revoke(rt,"nutrition",input.browserToken,true)).status,"scope-revoked");assert.equal((await read(binding,claims,"nutrition","head")).revision,2);
+  pass("rolled back scoped revocation preserves prior consent and history");
+  const rv=await revoke(rt);assert.equal(rv.status,"scope-revoked");assert.equal(rv.enabled,false);assert.equal(rv.scopeEpoch,2);
+  assert.equal(await read(binding,claims,"nutrition","head"),null);held(await foodTx.receipt(claims,fp.intent));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
+  assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);assert.equal(count(),"4");
+  pass("revoked nutrition denies history receipt and update without altering training or stored records");
+  held(await revoke(rt));held(await revoke(await revokeToken("nutrition")));assert.equal(count(),"4");
+  pass("revoked scope cannot be replayed or re-enabled through revocation");
+
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_event");}
- console.log("PASS "+n+" real scoped append-only revision CAS and private history cases; disposable structural and semantic sync cases, no hosted admission");
+ console.log("PASS "+n+" real scoped append-only revision CAS and private history cases; disposable structural and semantic sync and revocation cases, no hosted admission");
 }
