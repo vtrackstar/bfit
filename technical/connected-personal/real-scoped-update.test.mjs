@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {createScopedHistoryReader} from "./scoped-history-reader.mjs";
+import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./scoped-history-review.mjs";
 import {randomUUID,createHash} from "node:crypto";
 import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
 const sha=v=>createHash("sha256").update(v).digest("hex");
@@ -35,6 +37,27 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const c=await make(nextRaw("attempt_04",8,winner.raw),winner.digest,2);assert.equal((await write(c)).status,"committed");assert.equal((await receipt(c)).status,"receipt-verified");assert.equal((await receipt(winner)).status,"receipt-verified");const newest=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE revision=3"));assert.equal(JSON.parse(newest.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts.length,3);pass("next revision preserves winning workout and prior receipt independently verified");
   held(await receipt({...c,baseDigest:base}));held(await receipt({...c,digest:sha("wrong")}));pass("wrong base or next digest cannot verify receipt");
   assert.equal(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"),baseRaw);assert.equal(sql("SELECT digest FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"),nutrition);assert.equal(count(),"2");pass("initial training and independent nutrition remain unchanged");
+  const read=createScopedHistoryReader({enabled:true,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane});
+  const binding={subject:claims.sub,sessionId:claims.session_id,accountId:account,identityRevision:1};
+  const head=await read(binding,claims,"training","head");assert.equal(head?.revision,3);assert.equal(head.digest,c.digest);assert(!Object.hasOwn(head,"history"));
+  const food=await read(binding,claims,"nutrition","head");assert.equal(food?.revision,1);assert.equal(food.digest,nutrition);
+  pass("restricted database reader returns separate domain heads without payload");
+  const checkpoint={accountId:account,subject:claims.sub,domain:"training",revision:1,digest:base};
+  const config={enabled:true,domain:"training",readScope:async()=>({status:"scope-verified",accountId:account,subject:claims.sub,identityRevision:1,releaseAdmission:false}),readHead:()=>read(binding,claims,"training","head"),readHistory:async()=> (await read(binding,claims,"training","chain"))?.history,readCheckpoint:async()=>checkpoint};
+  const proof=await reviewVerifiedScopedHistory(config);assert.equal(proof.status,"history-reviewed");assert.equal(proof.headDigest,c.digest);assert.equal(proof.baseDigest,base);
+  pass("actual stored chain passes independent head and semantic checkpoint validation");
+  const localRaw=nextRaw("attempt_05",9);
+  const merge=await reviewConflictFromVerifiedHistory({...config,readLocal:async()=>({...checkpoint,digest:sha(localRaw),raw:localRaw})});
+  assert.equal(merge.status,"merge-preview-reviewed");assert.equal(merge.baseRevision,3);assert.equal(merge.counts.attemptsAdded,1);assert.equal(merge.uploadAuthorized,false);
+  pass("actual database history feeds read-only conflict preview");
+  assert.equal(await read({...binding,accountId:"22222222-2222-4222-8222-222222222222"},claims,"training","chain"),null);
+  assert.equal(await read({...binding,identityRevision:2},claims,"training","head"),null);
+  sql("UPDATE bfit_account.identity SET lifecycle='paused' WHERE account_id='"+account+"'::uuid");
+  try{assert.equal(await read(binding,claims,"training","chain"),null);}finally{sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");}
+  pass("wrong account stale identity and paused lifecycle cannot read history");
+  sql("UPDATE bfit_training_candidate.scoped_event SET base_digest=repeat('0',64) WHERE revision=3");
+  try{assert.equal(await read(binding,claims,"training","head"),null);assert.equal((await reviewVerifiedScopedHistory(config)).status,"review-required");}finally{sql("UPDATE bfit_training_candidate.scoped_event SET base_digest='"+winner.digest+"' WHERE revision=3");}
+  pass("corrupted stored predecessor denies head and history proof");
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_event");}
- console.log("PASS "+n+" real scoped append-only revision CAS cases; fixture payload edits, no semantic merge or hosted admission");
+ console.log("PASS "+n+" real scoped append-only revision CAS and private history cases; fixture payload edits, no semantic merge or hosted admission");
 }
