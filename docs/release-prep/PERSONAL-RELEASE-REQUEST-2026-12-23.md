@@ -1,3 +1,11 @@
+# Release completion — BFIT-PERSONAL-2026-12-23
+
+**DEPLOYED AND VERIFIED.** [Protected run 51348055873](https://github.com/vtrackstar/bfit/actions/runs/51348055873), production job 158636511052, succeeded December 23 at 08:50 ET. Authenticated owner dispatch and environment approval completed. Normal release main `fecf5610d3c81d310e25305ec87724802f89ca16`; exact 25/25 required workflows passed; merged tree identical to final PR #264 head. Worker `7b9af264-6604-46fd-a530-e8b4c907a13b` at 100% traffic, candidate seal `059a0aa5387757deaaba33940a3e387dd977111fa4aeb6ff17544665ac91a782`, 241 inventoried HTTPS assets and 186 qualified offline assets. Provider settings and guest security verified. Evidence artifact 17669545756, digest `sha256:ff04f5cd70f3a03df00e4258b73a976ea181405e307367a2ecace4095cbdcaaa`, expiry January 22, 2027 13:50:55 UTC. Physical-device acceptance false; authorized closed-beta deferral is not a pass. No new spending. Public guide reconciliation and actual device checks remain separate closeout tasks. No automatic rollback or additional production authorization inferred.
+
+The following original request is preserved as historical preparation only. Do not execute its superseded HOLD or baseline instructions.
+
+---
+
 # Personal refinement — release request BFIT-PERSONAL-2026-12-23
 
 **HOLD — not yet requesting production authorization.** Updated after production-shaped host qualification; protected workflow reconciliation is under review. This is an owner handoff, not an executable configuration or an approval receipt.

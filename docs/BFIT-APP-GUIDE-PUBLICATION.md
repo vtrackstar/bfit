@@ -1,3 +1,9 @@
+## December 23 — verified Personal successor guide reconciliation
+
+The [protected release](https://github.com/vtrackstar/bfit/actions/runs/51348055873) passed, including exact 241-file HTTPS readback and provider verification for Worker `7b9af264-6604-46fd-a530-e8b4c907a13b`. The guide manifest now identifies the approved main revision `fecf5610d3c81d310e25305ec87724802f89ca16` and the verified candidate/browser evidence. Published-feature copy and new release note cover grouped workouts, per-set targets, timers, exercise references and eligible temporary substitutions. Historical notes retained. The explicit revision guard keeps encrypted-restoration instructions and clearly labels the old December 22 captures. No new screenshots or physical install certification; no account/cloud-sync claim. Guide publication remains subject to generator fingerprint, browser, site and Pages checks plus public readback. No Worker or storage mutation in this closeout.
+
+---
+
 ## December 23 — next Personal release materials (draft)
 
 See [release preparation packet](release-prep/PERSONAL-REFINEMENT-RELEASE-PACKET.md), [staged landing-page copy](release-prep/personal-refinement-app-guide-copy.json) and [physical-device acceptance checklist](release-prep/PERSONAL-PHYSICAL-DEVICE-ACCEPTANCE.md). These are publication-ready drafts subject to actual protected approval and hosted verification, not a change to the public manifest, generated landing page or current live feature claims. Keep current public copy until verified release; then use the existing generator and publication checks.
