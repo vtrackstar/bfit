@@ -8,3 +8,6 @@ Owner request 2026-12-23: advance independent work while qualification runs; tar
 
 ## Storage / scalability decision (pass 61)
 Keep the current full-snapshot format for the integration candidate unless a later owner-reviewed storage migration is separately qualified. Disposable delta experiment saved 11.4% physical storage on replicated rows but only 3.5% logical bytes on evolving nutrition histories; no production cost or capacity extrapolation. Process-local history admission is a default-off candidate, not distributed rate limiting. Require hosted connection/timeout/budget evidence and end-to-end workload qualification before activating Accounts. Remaining lifecycle gates are independent of storage benchmarks.
+
+## Shared capacity protection (pass 62)
+Candidate process-local connector reserves state/control capacity and limits all five restricted lanes. Adopt only with verified driver lease disposal and explicit hosted connection budget, multi-instance admission, overload and failure recovery evidence. No deployment or distributed capacity claim from isolated test counts. Account deletion/retention/reconsent and real mounted transport remain separate release blockers.

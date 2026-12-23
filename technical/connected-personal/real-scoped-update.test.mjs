@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createBoundedLaneConnector} from "./bounded-lane-connector.mjs";
 import {createBoundedHistoryReader} from "./bounded-history-reader.mjs";
 import {performance} from "node:perf_hooks";
 import {benchmarkScopedStorage} from "./fixtures/scoped-storage-benchmark.mjs";
@@ -72,6 +73,29 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal((await limited(binding,claims,"nutrition","head")).digest,nutrition);
   assert.equal(count(),"2");
   pass("history lock timeout releases bounded slot without changing stored revisions");
+  const shared=createBoundedLaneConnector({enabled:true,connectLane:connectRealFixtureLane,maxConnections:3,reservedControl:1,laneLimits:{state:1,control:1,history:2,writer:1,receipt:1}});
+  const sharedRead=createScopedHistoryReader({enabled:true,issuer:claims.iss,trialApprovalDigest,connectLane:shared});
+  const writerLease=await shared("writer"),receiptLease=await shared("receipt");
+  try{
+   assert.equal((await writerLease.query("SELECT current_user::text AS role"))[0].role,"bfit_customer_native_write_login");
+   assert.equal((await receiptLease.query("SELECT current_user::text AS role"))[0].role,"bfit_customer_receipt_login");
+   assert.equal(await sharedRead(binding,claims,"training","head"),null);
+   const controlLease=await shared("control");try{
+    assert.equal((await controlLease.query("SELECT current_user::text AS role"))[0].role,"bfit_customer_control_login");
+    await assert.rejects(()=>shared("state"));
+   }finally{await controlLease.close();}
+  }finally{await writerLease.close();await receiptLease.close();}
+  assert.equal((await sharedRead(binding,claims,"training","head")).digest,c.digest);assert.equal(count(),"2");
+  pass("shared restricted connection budget reserves control capacity while data lanes saturated");
+  const stateLease=await shared("state");try{
+   assert.equal((await stateLease.query("SELECT current_user::text AS role"))[0].role,"bfit_customer_state_login");
+   await assert.rejects(()=>shared("state"));
+   const reads=await Promise.all([sharedRead(binding,claims,"training","head"),sharedRead(binding,claims,"nutrition","head")]);
+   assert.equal(reads[0]?.digest,c.digest);assert.equal(reads[1]?.digest,nutrition);
+  }finally{await stateLease.close();}
+  assert.equal((await sharedRead(binding,claims,"nutrition","head")).digest,nutrition);assert.equal(count(),"2");
+  pass("shared state and history lanes coexist within fixed database connection budget");
+
 
   const checkpoint={accountId:account,subject:claims.sub,domain:"training",revision:1,digest:base};
   const config={enabled:true,domain:"training",readScope:async()=>({status:"scope-verified",accountId:account,subject:claims.sub,identityRevision:1,releaseAdmission:false}),readHead:()=>read(binding,claims,"training","head"),readHistory:async()=> (await read(binding,claims,"training","chain"))?.history,readCheckpoint:async()=>checkpoint};
