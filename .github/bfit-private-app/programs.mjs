@@ -1,3 +1,4 @@
+import {mountQuickTimer} from "../shared/workout-import/quick-timer-ui.mjs";
 import {createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,timerPreferences} from "../shared/workout-import/personal-interval-timer.mjs";
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
@@ -41,6 +42,8 @@ let current=null;
 let runnerAnnouncement=null;
 let restTimerInterval=null;
 let activeRestTimer=null;
+let quickClock=null,quickTool=null;
+const wakeTimer=()=>activeRestTimer??quickClock;
 let restPreferences=timerPreferences();
 let timerAudio=null,wakeLock=null,wakeRequest=0;
 const timerActive=()=>activeRestTimer&&["running","paused"].includes(activeRestTimer.status);
@@ -63,12 +66,12 @@ function releaseWakeLock(){
   if(wakeLock){const old=wakeLock;wakeLock=null;void old.release().catch(()=>{});}
 }
 async function syncWakeLock(){
-  if(!restPreferences.keepAwake||activeRestTimer?.status!=="running"||document.hidden||!navigator.wakeLock?.request){releaseWakeLock();return;}
+  if(!restPreferences.keepAwake||wakeTimer()?.status!=="running"||document.hidden||!navigator.wakeLock?.request){releaseWakeLock();return;}
   if(wakeLock&&!wakeLock.released)return;
   const request=++wakeRequest;
   try{
     const lock=await navigator.wakeLock.request("screen");
-    if(request!==wakeRequest||!restPreferences.keepAwake||activeRestTimer?.status!=="running"||document.hidden){await lock.release();return;}
+    if(request!==wakeRequest||!restPreferences.keepAwake||wakeTimer()?.status!=="running"||document.hidden){await lock.release();return;}
     wakeLock=lock;lock.addEventListener("release",()=>{if(wakeLock===lock)wakeLock=null;});
   }catch{if(request===wakeRequest)status("Screen wake lock unavailable. Keep the workout open for timer alerts.");}
 }
@@ -86,7 +89,7 @@ function playTimerCue(cue,{preview=false}={}){
   if(restPreferences.sound&&timerAudio?.state==="running"){
     try{
       const audio=timerAudio,osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
-      osc.type="sine";osc.frequency.value=cue.type==="finish"?1047:cue.type==="halfway"?660:880;
+      osc.type="sine";osc.frequency.value=cue.type==="finish"?1047:cue.type==="switch"?(cue.kind==="faster"||cue.kind==="work"?988:440):cue.type==="halfway"?660:880;
       const amplitude={quiet:0.07,normal:0.17,high:0.32}[restPreferences.volume];
       gain.gain.setValueAtTime(0.001,t);gain.gain.exponentialRampToValueAtTime(amplitude,t+0.015);gain.gain.exponentialRampToValueAtTime(0.001,t+0.19);
       osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+0.2);
@@ -176,7 +179,7 @@ function createRestTimerPanel(seconds,{typed=false,prescribed=seconds}={}){
   settings.append(button("Preview sound",async()=>{if(!restPreferences.sound){note.textContent="Enable Sound alerts before previewing.";return;}if(await enableTimerAudio())playTimerCue({type:"finish"},{preview:true});else note.textContent="Audio is unavailable. Visual alerts remain available.";},true),note);timer.append(settings);return timer;
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseWakeLock();else{if(timerActive()){const next=tickIntervalTimer(activeRestTimer,Date.now(),{audible:false});activeRestTimer=next.state;if(!timerActive()){clearRestClock();updateRestDisplay(true);status("Recovery completed while away.");}else updateRestDisplay();}void syncWakeLock();}});
-window.addEventListener("pagehide",()=>clearRestClock());
+window.addEventListener("pagehide",()=>{clearRestClock();quickTool?.stop();});
 const now=()=>new Date().toISOString();
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(className)node.className=className;return node;};
 const button=(text,handler,secondary=false)=>{const node=el("button",text,secondary?"secondary":"");node.type="button";node.addEventListener("click",handler);return node;};
@@ -1360,6 +1363,7 @@ function announceRunnerStep(movementName,target){
   runnerAnnouncement.textContent=movementName?movementName+(target?". "+target:""):String(target??"Workout session updated.");
 }
 function renderRunner(){
+  if(current&&quickTool?.isActive())quickTool.stop("Quick timer stopped because a saved workout opened.");
   if(timerActive()&&(current?.engineRun?.state??current?.state)?.status!=="active")clearRestClock();
   runner.replaceChildren();
   runnerAnnouncement=null;
@@ -1616,4 +1620,9 @@ manualReviewButton.addEventListener("click",openManualOrganizer);
 manualOrganizerBack.addEventListener("click",()=>closeManualOrganizer());
 manualOrganizerSave.addEventListener("click",()=>void saveManualWorkoutRecord());
 saveManualWorkout.addEventListener("click",()=>{if(manualGroups.length||manualSetOverrides.size)openManualOrganizer();else void saveManualWorkoutRecord();});
+quickTool=mountQuickTimer(document.querySelector("#quick-timer-content"),{
+ canStart:()=>!current&&!timerActive(),onCue:playTimerCue,enableAudio:enableTimerAudio,
+ getPreferences:()=>restPreferences,setPreferences:p=>{restPreferences=p;},
+ onClock:state=>{quickClock=state;void syncWakeLock();}
+});
 void loadLibrary();

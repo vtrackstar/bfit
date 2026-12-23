@@ -1,4 +1,4 @@
-import {createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,timerPreferences,timerFromRunningTimeline} from "./personal-interval-timer.mjs";
+import {createIntervalTimer,tickIntervalTimer,controlIntervalTimer,timerRemaining,timerPreferences,timerFromRunningTimeline,buildCircuitTimerSegments} from "./personal-interval-timer.mjs";
 import {buildRunningSession} from "./running-session-planner.mjs";
 export function personalIntervalTimerTests(){
  const tests=[],check=(name,fn)=>{try{tests.push({name,pass:!!fn()});}catch(e){tests.push({name,pass:false,error:String(e?.message??e)});}};
@@ -15,5 +15,9 @@ export function personalIntervalTimerTests(){
  check("fartlek uses one realized schedule and exact duration",()=>{const plan=buildRunningSession({warmup:{value:60,unit:"s"},main:{mode:"random-fartlek",totalSeconds:140,easySeconds:[60,60],fastSeconds:[20,20]},cooldown:{value:30,unit:"s"}},()=>0);const s=timerFromRunningTimeline(plan,0);return s.segments.map(x=>x.kind).join(",")==="warmup,easy,faster,easy,cooldown"&&tickIntervalTimer(s,230000).state.status==="finished";});
  check("distance-based running is never converted into guessed seconds",()=>{try{timerFromRunningTimeline(buildRunningSession({main:{mode:"continuous",target:{value:5,unit:"km"}}}),0);return false;}catch{return true;}});
  check("unsupported preferences normalize to safe defaults",()=>{const p=timerPreferences({sound:"yes",volume:"maximum",vibration:true,halfway:true});return !p.sound&&p.volume==="normal"&&p.vibration&&p.halfway;});
+ check("circuit repeats individual station durations with separate transition and round recovery",()=>{const s=buildCircuitTimerSegments({stations:[{label:"A",seconds:10},{label:"B",seconds:20}],rounds:2,prepSeconds:5,transitionSeconds:3,roundRestSeconds:8,cooldownSeconds:4});return s.map(x=>x.label).join(",")==="Prepare,A,Transition,B,Between rounds,A,Transition,B,Cool-down"&&s.reduce((sum,x)=>sum+x.seconds,0)===83;});
+ check("zero optional rest creates no empty or final recovery interval",()=>buildCircuitTimerSegments({stations:[{label:"A",seconds:10}],rounds:2}).map(x=>x.label).join(",")==="A,A");
+ check("circuit limits reject invalid station duration and excess segments",()=>[{stations:[{label:"A",seconds:0}],rounds:1},{stations:Array.from({length:30},()=>({label:"A",seconds:1})),rounds:100}].every(input=>{try{buildCircuitTimerSegments(input);return false;}catch{return true;}}));
+ check("subtract near finish cannot add time",()=>controlIntervalTimer(createIntervalTimer([{label:"A",seconds:5}],0),"subtract15",4500).state.durationMs===5000);
  return tests;
 }
