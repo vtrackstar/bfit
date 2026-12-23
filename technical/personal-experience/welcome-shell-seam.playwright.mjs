@@ -281,6 +281,35 @@ try{
    checks.push("nutrition navigation uses outer tabs and preserves saved food");
 
   }
+  if(review?.freshSetupWelcome===true){
+   const fresh=await context.browser().newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+   try{
+    await fresh.route("**/*",async route=>{
+     const u=new URL(route.request().url());if(u.origin!==origin||!u.pathname.startsWith("/bfit/app/")||route.request().method()!=="GET")return route.abort();
+     const key=decodeURIComponent(u.pathname.slice("/bfit/app/".length)),bytes=files.get(key);
+     if(!bytes)return route.fulfill({status:404,body:"not found"});
+     return route.fulfill({status:200,contentType:types[key.split(".").pop()]||"application/octet-stream",body:bytes});
+    });
+    const page=await fresh.newPage();page.on("pageerror",e=>errors.push(String(e)));page.setDefaultTimeout(20000);
+    await page.goto(base+"app/index.html");
+    const setup=page.getByRole("button",{name:"Start saving workouts on this device",exact:true});
+    await setup.waitFor();
+    const modal=page.getByRole("dialog",{name:"What would you like to do today?"});
+    assert.equal(await modal.count(),0);
+    await setup.click();await modal.waitFor();
+    await page.screenshot({path:resolve(out,"actual-first-time-guest-welcome.png")});
+    const snap=()=>page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return (await a.inspectGuestAuthority(indexedDB)).snapshot;});
+    const ready=await snap();assert(ready);
+    await modal.getByRole("button",{name:"Not right now · Open app"}).click();await modal.waitFor({state:"hidden"});
+    assert.deepEqual(await snap(),ready);
+    await page.reload();await page.getByRole("button",{name:"Choose what to do today",exact:true}).waitFor();
+    assert.equal(await modal.count(),0);assert.deepEqual(await snap(),ready);
+    await page.goto(base+"app/index.html#train");
+    await page.getByRole("link",{name:"Continue or choose a workout",exact:true}).waitFor();
+    assert.equal(await modal.count(),0);assert.deepEqual(await snap(),ready);
+    checks.push("successful fresh setup opens one welcome; dismiss, reload and direct route preserve records");
+   }finally{await fresh.close();}
+  }
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }finally{await browser.close();}
