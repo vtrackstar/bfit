@@ -40,7 +40,7 @@ export function renderComprehensiveXlsx(report){
 }
 function renderWorkbook(tables,comprehensive){
  const sheets=tables.map((t,i)=>({name:t.name,id:i+1}));
- if(sheets.some(s=>s.name.length>31||/[\\[\\]\\:*?/]/.test(s.name))||new Set(sheets.map(s=>s.name)).size!==sheets.length)throw Error("Invalid workbook sheet names");
+ if(sheets.some(s=>s.name.length>31||[91,93,58,42,63,47,92].some(code=>s.name.includes(String.fromCharCode(code))))||new Set(sheets.map(s=>s.name)).size!==sheets.length)throw Error("Invalid workbook sheet names");
  const files=[
  ["[Content_Types].xml",xml('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map(s=>'<Override PartName="/xl/worksheets/sheet'+s.id+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+'</Types>')],
  ["_rels/.rels",xml('<Relationships xmlns="'+PKG+'"><Relationship Id="rId1" Type="'+REL+'/officeDocument" Target="xl/workbook.xml"/></Relationships>')],
