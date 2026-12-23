@@ -213,6 +213,75 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
 
  sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");
  await qualifyPartitionedLoginLimits(sql);
+
+ // Disposable-only experiment: clone one exact catalog policy expression onto
+ // synthetic rows. The existing identity relation and grants are untouched.
+ // No hosted throughput claim; indexed and forced-scan plans are both recorded.
+ assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+ const schema="bfit_rls_plan_fixture";
+ assert.equal(sql("SELECT to_regnamespace('"+schema+"') IS NULL"),"t");
+ const a="11111111-1111-4111-8111-111111111111",b="22222222-2222-4222-8222-222222222222";
+ const context="bfit.enrollment_subject";
+ const role="bfit_customer_lookup_owner";
+ const predicate="auth_subject = (NULLIF(current_setting('bfit.enrollment_subject'::text, true), ''::text))::uuid";
+ const observed=sql("SELECT qual FROM pg_policies WHERE schemaname='bfit_account' AND tablename='identity' AND policyname='customer_lookup_identity_read' AND cmd='SELECT' AND roles=ARRAY['bfit_customer_lookup_owner']::name[]");
+ // Fail closed if the exact fixture policy has changed; no generic rewrites.
+ assert.equal(observed,"("+predicate+")");
+ assert.equal(sql("SELECT NOT (rolsuper OR rolbypassrls OR rolcanlogin) FROM pg_roles WHERE rolname='"+role+"'"),"t");
+ const table=schema+".identity";
+ const subjectCheck=`DO $check$ DECLARE expected uuid; actual uuid[]; BEGIN
+  FOREACH expected IN ARRAY ARRAY['${a}'::uuid,'${b}'::uuid,NULL::uuid,'33333333-3333-4333-8333-333333333333'::uuid,'${a}'::uuid] LOOP
+   PERFORM set_config('${context}',coalesce(expected::text,''),true);
+   SELECT coalesce(array_agg(auth_subject ORDER BY auth_subject),'{}'::uuid[]) INTO actual FROM ${table};
+   IF actual IS DISTINCT FROM CASE WHEN expected IN ('${a}'::uuid,'${b}'::uuid) THEN ARRAY[expected] ELSE '{}'::uuid[] END THEN RAISE EXCEPTION 'RLS subject isolation failed'; END IF;
+  END LOOP;
+  PERFORM set_config('${context}','malformed',true);
+  BEGIN PERFORM auth_subject FROM ${table}; RAISE EXCEPTION 'malformed context unexpectedly accepted'; EXCEPTION WHEN invalid_text_representation THEN NULL; END;
+  PERFORM set_config('${context}','${a}',true);
+  BEGIN UPDATE ${table} SET revision=9; RAISE EXCEPTION 'unexpected write'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ END $check$;`;
+ const plans=label=>`SELECT '${label}_INDEX';
+ EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT account_id FROM ${table} WHERE auth_subject='${a}'::uuid;
+ SET LOCAL enable_indexscan=off; SET LOCAL enable_indexonlyscan=off; SET LOCAL enable_bitmapscan=off;
+ SELECT '${label}_SCAN';
+ EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT count(*) FROM ${table};
+ SET LOCAL enable_indexscan=on; SET LOCAL enable_indexonlyscan=on; SET LOCAL enable_bitmapscan=on;`;
+ const output=sql(`BEGIN;
+ CREATE SCHEMA ${schema};
+ CREATE TABLE ${table}(account_id uuid PRIMARY KEY, auth_subject uuid UNIQUE NOT NULL,lifecycle text NOT NULL,revision bigint NOT NULL);
+ INSERT INTO ${table} SELECT md5('account-'||i)::uuid,CASE i WHEN 1 THEN '${a}'::uuid WHEN 2 THEN '${b}'::uuid ELSE md5('subject-'||i)::uuid END,'active',1 FROM generate_series(1,20000) i;
+ ANALYZE ${table};
+ ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY; ALTER TABLE ${table} FORCE ROW LEVEL SECURITY;
+ GRANT USAGE ON SCHEMA ${schema} TO ${role}; GRANT SELECT ON ${table} TO ${role};
+ CREATE POLICY lookup ON ${table} FOR SELECT TO ${role} USING (${observed});
+ SET LOCAL ROLE ${role};
+ ${subjectCheck}
+ ${plans("BASE")}
+ RESET ROLE;
+ ALTER POLICY lookup ON ${table} USING (auth_subject=(SELECT NULLIF(current_setting('${context}',true),'')::uuid));
+ SET LOCAL ROLE ${role};
+ ${subjectCheck}
+ ${plans("CANDIDATE")}
+ RESET ROLE;
+ SELECT 'END_PLANS';
+ ROLLBACK;`);
+ const labels=["BASE_INDEX","BASE_SCAN","CANDIDATE_INDEX","CANDIDATE_SCAN","END_PLANS"];
+ const measurements={};
+ for(let i=0;i<4;i++){
+  const start=output.indexOf(labels[i]+"\n"),end=output.indexOf(labels[i+1],start+labels[i].length);
+  assert(start>=0&&end>start);
+  const [report]=JSON.parse(output.slice(start+labels[i].length,end).trim());
+  assert.equal(report.Plan["Actual Rows"],1);
+  assert(Number.isFinite(report["Execution Time"]));
+  const hasInitPlan=node=>node["Parent Relationship"]==="InitPlan"||(node.Plans??[]).some(hasInitPlan);
+  measurements[labels[i]]={node:report.Plan["Node Type"],cost:report.Plan["Total Cost"],executionMs:report["Execution Time"],sharedHit:report.Plan["Shared Hit Blocks"],sharedRead:report.Plan["Shared Read Blocks"],initPlan:hasInitPlan(report.Plan)};
+ }
+ assert.equal(measurements.CANDIDATE_SCAN.initPlan,true);
+ assert.equal(sql("SELECT to_regnamespace('"+schema+"') IS NULL"),"t");
+ assert.equal(sql("SELECT qual FROM pg_policies WHERE schemaname='bfit_account' AND tablename='identity' AND policyname='customer_lookup_identity_read'"),observed);
+ console.log("PASS exact restricted lookup role RLS baseline/candidate same-backend context isolation and denied writes");
+ console.log("PASS disposable 20000-row indexed and forced-scan RLS plan comparison, initPlan observed, fixture rolled back "+JSON.stringify(measurements));
+
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
