@@ -154,6 +154,8 @@ const paths=[
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/personal-store-adapter-candidate.mjs",
 "technical/workout-import/manual-workout-candidate.mjs",
+"technical/workout-import/manual-grouping-candidate.mjs",
+"exercise-library/catalog.json",
 "technical/workout-import/saved-program-runner.mjs",
 "technical/workout-import/personal-records-candidate.mjs",
 "technical/workout-import/program-contract-candidate.mjs",
