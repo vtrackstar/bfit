@@ -306,7 +306,22 @@ try{
  await offlineDiary.locator("#day-confirmation-state").getByText("Day marked done by you.",{exact:true}).waitFor();
  await offlineDiary.locator("#start-log").click();await offlineDiary.locator("#mode").selectOption("note");await offlineDiary.locator("#note-name").fill("Temporary offline food");await offlineDiary.locator("#save-entry").click();
  await offlineDiary.locator("#day-confirmation-state").getByText("Day not marked done.",{exact:true}).waitFor();
- await offlineDiary.locator("#history .entry").filter({hasText:"Temporary offline food"}).getByRole("button",{name:"Remove",exact:true}).click();
+ // The diary serializes mutations through safe(); a click while saving
+ // is intentionally ignored. Wait for the real deletion and idle state,
+ // never retry a mutation or assume the optimistic UI is persisted.
+ const temporary=offlineDiary.locator("#history .entry").filter({hasText:"Temporary offline food"});
+ const diarySnapshot=()=>page.evaluate(async()=>{const m=await import("/bfit/app/runtime/guest-record-authority.mjs"),s=await m.inspectAuthority(indexedDB);const row=s.snapshot.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));return JSON.parse(row[1]).nutrition.diary;});
+ await temporary.waitFor({state:"visible"});
+ await offlineDiary.locator("main:not([aria-busy='true'])").waitFor();
+ const beforeRemoval=await diarySnapshot();
+ assert.equal(beforeRemoval.entries.filter(e=>e.date===today).length,2,"Temporary entry must be persisted before deletion");
+ await temporary.getByRole("button",{name:"Remove",exact:true}).click();
+ await temporary.waitFor({state:"detached"});
+ await offlineDiary.locator("main:not([aria-busy='true'])").waitFor();
+ const afterRemoval=await diarySnapshot();
+ assert.equal(afterRemoval.entries.filter(e=>e.date===today).length,1,"Deletion must be persisted before confirmation");
+ assert(afterRemoval.revision>beforeRemoval.revision);
+ assert(!afterRemoval.confirmedDays.includes(today));
  await offlineDiary.locator("#confirm-day").click();
  await offlineDiary.locator("#day-confirmation-state").getByText("Day marked done by you.",{exact:true}).waitFor();
  const savedDiary=await page.evaluate(async()=>{const m=await import("/bfit/app/runtime/guest-record-authority.mjs"),s=await m.inspectAuthority(indexedDB);return s.snapshot.rows.find(([k])=>k.startsWith("bfit-nutrition-v1:"));});
