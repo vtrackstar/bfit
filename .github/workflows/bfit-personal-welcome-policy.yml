@@ -31,6 +31,7 @@ jobs:
       - run: python3 technical/personal-experience/verify-plus-report.py
       - run: node technical/personal-experience/plus-report-pdf.test.mjs
       - run: node technical/personal-experience/plus-report-delivery.test.mjs
+      - run: node technical/personal-experience/plus-performance-review.test.mjs
       - name: Read back generated PDFs with independent parser when available
         run: |
           if command -v pdfinfo >/dev/null && command -v pdftotext >/dev/null; then
