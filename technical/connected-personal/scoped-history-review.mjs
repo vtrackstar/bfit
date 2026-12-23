@@ -37,15 +37,18 @@ export async function reviewVerifiedScopedHistory({enabled=false,domain,readScop
   return {status:"history-reviewed",domain,baseRevision:base.revision,baseDigest:base.digest,headRevision:current.revision,headDigest:current.digest,proofDigest,...flags(),...(includePrivateHistory===true?{privateHistory:{base,current}}:{})};
  }catch{return hold();}
 }
-export async function reviewConflictFromVerifiedHistory({enabled=false,readLocal,...readers}={}){
+export async function reviewConflictFromVerifiedHistory({enabled=false,readLocal,includePrivatePreview=false,...readers}={}){
  if(enabled!==true||typeof readLocal!=="function")return hold();
  try{
   const proof=await reviewVerifiedScopedHistory({...readers,enabled:true,includePrivateHistory:true});
   need(proof.status==="history-reviewed");
-  const result=await reviewScopedConflict({enabled:true,domain:readers.domain,readScope:readers.readScope,readBase:async()=>proof.privateHistory.base,readCloud:async()=>proof.privateHistory.current,readLocal});
+  const local=structuredClone(await readLocal());
+  const result=await reviewScopedConflict({enabled:true,domain:readers.domain,readScope:readers.readScope,readBase:async()=>proof.privateHistory.base,readCloud:async()=>proof.privateHistory.current,readLocal:async()=>{const current=structuredClone(await readLocal());need(same(local,current));return current;},includePrivatePreview});
+  need(same(local,await readLocal()));
   need(["cloud-already-matches","merge-preview-reviewed"].includes(result.status));
   const again=await reviewVerifiedScopedHistory({...readers,enabled:true});
   need(again.status==="history-reviewed"&&again.proofDigest===proof.proofDigest);
-  return {...result,historyProofDigest:proof.proofDigest};
+  need(same(local,await readLocal()));
+  return {...result,historyProofDigest:proof.proofDigest,...(includePrivatePreview===true?{privateLocalDigest:local.digest}:{})};
  }catch{return hold();}
 }

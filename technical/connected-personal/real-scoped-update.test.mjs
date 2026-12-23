@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createScopedUpdateTransactions} from "./scoped-update-transactions.mjs";
 import {createScopedHistoryReader} from "./scoped-history-reader.mjs";
 import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./scoped-history-review.mjs";
 import {randomUUID,createHash} from "node:crypto";
@@ -58,6 +59,30 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   sql("UPDATE bfit_training_candidate.scoped_event SET base_digest=repeat('0',64) WHERE revision=3");
   try{assert.equal(await read(binding,claims,"training","head"),null);assert.equal((await reviewVerifiedScopedHistory(config)).status,"review-required");}finally{sql("UPDATE bfit_training_candidate.scoped_event SET base_digest='"+winner.digest+"' WHERE revision=3");}
   pass("corrupted stored predecessor denies head and history proof");
+  // Use actual independently restricted head/chain reads inside the new
+  // transaction adapter. Local and checkpoint authority remain fixture readers.
+  let local={...checkpoint,digest:sha(localRaw),raw:localRaw};
+  const txConfig={enabled:true,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane,readLocal:async()=>local,readCheckpoint:async()=>checkpoint};
+  const tx=createScopedUpdateTransactions(txConfig),plan=await tx.prepare(binding,claims,"training",randomUUID());
+  assert.equal(plan.status,"scoped-update-reviewed");assert.equal(plan.intent.baseRevision,3);assert.equal(plan.counts.attemptsAdded,1);assert(!Object.hasOwn(plan,"privateRaw"));
+  pass("verified database chain and local fixture produce a private sync intent");
+  const grant=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-update",requestDigest:plan.confirmationDigest},{explicit:true,browserToken:input.browserToken});assert(grant);
+  const ctx={...input,browserEpoch:snap.epoch,generation:snap.binding.generation,confirmationToken:grant};
+  const oldLocal=local,changed=nextRaw("attempt_06",10);local={...checkpoint,digest:sha(changed),raw:changed};
+  held(await tx.write(ctx,claims,plan.intent));local=oldLocal;assert.equal(count(),"2");
+  held(await tx.write(ctx,claims,{...plan.intent,historyProofDigest:sha("wrong")}));held(await tx.write({...ctx,browserToken:"b".repeat(64)},claims,plan.intent));assert.equal(count(),"2");
+  pass("changed local source substituted proof and wrong browser cannot append");
+  const interrupted=createScopedUpdateTransactions({...txConfig,connectLane:async lane=>{const db=connectRealFixtureLane(lane);return {query:async(q,args)=>{const v=await db.query(q,args);if(lane==="writer"&&q==="COMMIT")throw Error("fixture lost acknowledgement");return v;},close:()=>db.close()};}});
+  assert.equal((await interrupted.write(ctx,claims,plan.intent)).status,"commit-review-required");assert.equal(count(),"3");
+  assert.equal((await tx.receipt(claims,plan.intent)).status,"receipt-verified");
+  pass("semantic merge commits atomically and receipt-only recovery handles lost acknowledgement");
+  const synced=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE revision=4"));
+  assert.equal(JSON.parse(synced.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts.length,4);
+  assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);assert.equal(JSON.stringify(local),JSON.stringify(oldLocal));
+  pass("verified merged history retains both devices and unchanged local source");
+  held(await tx.write(ctx,claims,plan.intent));held(await tx.receipt(claims,{...plan.intent,nextDigest:sha("wrong")}));assert.equal(count(),"3");
+  held(await tx.prepare(binding,claims,"training",randomUUID()));
+  pass("duplicate request and already-matching history cannot write another revision");
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_event");}
  console.log("PASS "+n+" real scoped append-only revision CAS and private history cases; fixture payload edits, no semantic merge or hosted admission");
 }
