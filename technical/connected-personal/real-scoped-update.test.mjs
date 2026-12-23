@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {reviewScopedDeltaStorage,replayScopedDeltaHistory} from "./scoped-delta-storage.mjs";
 import {measureScopedHistoryCapacity} from "./scoped-history-capacity.mjs";
 import {reviewMatchingRecoveryHead} from "./scoped-recovery-match.mjs";
 import {createControlLaneConsentMutation,controlReviewDigest} from "./control-lane-consent.mjs";
@@ -65,6 +66,17 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const large=await measureScopedHistoryCapacity({...config,proposedSnapshotBytes:8000000});assert.equal(large.status,"capacity-measured");assert(large.possibleAdditionalSnapshots<=2);
   let capacityReads=0;const changedChain=await config.readHistory();assert.equal((await measureScopedHistoryCapacity({...config,proposedSnapshotBytes:proposedBytes,readHistory:async()=>++capacityReads===1?changedChain:changedChain.slice(0,-1)})).status,"review-required");
   pass("capacity review holds changed history and oversize proposal without granting writes");
+  const compact=await reviewScopedDeltaStorage({...config,includePrivateRecords:true});assert.equal(compact.status,"delta-storage-reviewed");assert.equal(compact.revisions,3);assert(compact.savedBytes>0);assert(compact.deltaCount>=1);assert.equal(compact.headDigest,c.digest);
+  const replayed=await replayScopedDeltaHistory({scope:await config.readScope(),domain:"training",records:compact.privateRecords});
+  assert.deepEqual(replayed,await config.readHistory());assert.equal(compact.storageWriteAuthorized,false);assert.equal(compact.physicalStorageMeasured,false);
+  console.log("MEASURE training logical encoded history bytes "+compact.fullEncodedBytes+" -> "+compact.candidateEncodedBytes);
+  pass("lossless training delta storage preserves every actual database revision and digest");
+  const broken=structuredClone(compact.privateRecords);broken[1].digest=sha("changed");
+  const scopeForReplay=await config.readScope();await assert.rejects(()=>replayScopedDeltaHistory({scope:scopeForReplay,domain:"training",records:broken}));
+  const publicSize=await reviewScopedDeltaStorage(config);assert.equal(publicSize.status,"delta-storage-reviewed");assert(!Object.hasOwn(publicSize,"privateRecords"));
+  let deltaReads=0;const oldChain=await config.readHistory();held(await reviewScopedDeltaStorage({...config,readHistory:async()=>++deltaReads===1?oldChain:oldChain.slice(0,-1)}));
+  pass("delta replay rejects corrupt history and changed source without exposing payload by default");
+
 
   const localRaw=nextRaw("attempt_05",9);
   const merge=await reviewConflictFromVerifiedHistory({...config,readLocal:async()=>({...checkpoint,digest:sha(localRaw),raw:localRaw})});
@@ -138,6 +150,12 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal((await read(binding,claims,"nutrition","head")).digest,fp.intent.nextDigest);
   assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);assert.equal(count(),"4");
   pass("nutrition commit receipt recovery retains independent training history");
+  const foodDeltaConfig={...config,domain:"nutrition",readCheckpoint:async()=>foodCheckpoint,readHead:()=>read(binding,claims,"nutrition","head"),readHistory:async()=>(await read(binding,claims,"nutrition","chain"))?.history};
+  const foodDelta=await reviewScopedDeltaStorage({...foodDeltaConfig,includePrivateRecords:true});assert.equal(foodDelta.status,"delta-storage-reviewed");assert.equal(foodDelta.headDigest,fp.intent.nextDigest);assert(foodDelta.savedBytes>0);
+  assert.deepEqual(await replayScopedDeltaHistory({scope:await foodDeltaConfig.readScope(),domain:"nutrition",records:foodDelta.privateRecords}),await foodDeltaConfig.readHistory());
+  assert.equal(count(),"4");console.log("MEASURE nutrition logical encoded history bytes "+foodDelta.fullEncodedBytes+" -> "+foodDelta.candidateEncodedBytes);
+  pass("lossless nutrition delta storage preserves real diary history and separate training");
+
   held(await foodTx.write(fc,claims,fp.intent));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
   foodLocal=wrap(append("nutrition_sync_2"));held(await foodTx.prepare(binding,claims,"nutrition",randomUUID()));
   assert.equal(count(),"4");pass("nutrition duplicate and divergent device changes remain held");
