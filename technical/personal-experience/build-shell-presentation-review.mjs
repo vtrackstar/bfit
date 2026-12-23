@@ -1,11 +1,11 @@
 // Deterministic non-admitting successor for private presentation review.
-// Only explicitly reviewed shell/workflow HTML and derived cache metadata may change.
+// Only explicitly reviewed shell/workflow presentation seams and derived cache metadata may change.
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,lstatSync,readdirSync} from "node:fs";
 import {resolve,join,dirname,sep} from "node:path";
 import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
-import {presentWorkouts,presentImport} from "./workflow-presentation.mjs";
+import {presentWorkouts,presentImport,presentRunner} from "./workflow-presentation.mjs";
 const [parentArg,outArg]=process.argv.slice(2);assert(parentArg&&outArg);
 const parent=resolve(parentArg),out=resolve(outArg);
 assert(parent!==out&&!out.startsWith(parent+sep)&&!parent.startsWith(out+sep)&&!existsSync(out));
@@ -37,8 +37,8 @@ const css=read(new URL("./shell-presentation.css",import.meta.url),"utf8");asser
 const insertion='<style id="bfit-personal-presentation-review">'+css+'</style>';
 const nextIndex=index.replace("</head>",insertion+"</head>");assert.equal(nextIndex.replace(insertion,""),index);
 files.set(INDEX,Buffer.from(nextIndex));
-const presentationPaths=[INDEX,"app/programs.html","app/import.html"];
-for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-app/programs.html",presentWorkouts],["app/import.html",".github/bfit-private-app/import.html",presentImport]]){
+const presentationPaths=[INDEX,"app/programs.html","app/import.html","app/programs.mjs"];
+for(const [p,source,transform] of [["app/programs.html",".github/bfit-private-app/programs.html",presentWorkouts],["app/import.html",".github/bfit-private-app/import.html",presentImport],["app/programs.mjs",".github/bfit-private-app/programs.mjs",presentRunner]]){
  const original=files.get(p);assert(original.equals(read(source)),"Exact retained workflow differs from repository source: "+p);
  const updated=transform(original.toString());assert.notEqual(updated,original.toString());files.set(p,Buffer.from(updated));
 }
