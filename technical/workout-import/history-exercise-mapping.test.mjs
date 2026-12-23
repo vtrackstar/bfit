@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createConflictReview as create} from './history-conflict-review.mjs';
-import {historicalLibraryIndex as index,historicalExerciseSuggestions as suggest,createHistoricalMappingReview as mapping,previewHistoricalMapping as preview,confirmHistoricalMapping as confirm,historicalMappingDraftInputs as inputs} from './history-exercise-mapping.mjs';
+import {historicalLibraryIndex as index,historicalExerciseSuggestions as suggest,createHistoricalMappingReview as mapping,previewHistoricalMapping as preview,confirmHistoricalMapping as confirm,historicalMappingDraftInputs as inputs,createCatalogHistoricalReview as catalogReview} from './history-exercise-mapping.mjs';
 const catalog={schema_version:'1.1',entries:[{id:'BFIT-00001',name:'Dumbbell Bench Press',aliases:['DB Bench Press','Bench Press'],readiness:'Beginner',equipment:'Dumbbells'},{id:'BFIT-00002',name:'Barbell Bench Press',aliases:['Bench Press'],readiness:'Intermediate',equipment:'Barbell'},{id:'BFIT-00265',name:'Withheld Test',aliases:['Dumbbell Bench Press'],readiness:'WITHHELD'}]};
 const src='1/2/2024\nDB bench press\nSet 1: 8\n1/3/2024\nDB bench press\nSet 1: 10\nBarbell bench press\nSet 1: 8';
 const c=create(src),start=()=>mapping(c,catalog);
@@ -21,7 +21,10 @@ const tests=[
  ['duplicate catalog id rejected',()=>assert.throws(()=>index({...catalog,entries:[catalog.entries[0],catalog.entries[0]]}))],
  ['draft input uses eligible IDs',()=>{const s=start(),n=confirm(s,make(s),{confirmed:true}),i=inputs(n,c);assert.deepEqual(i.exerciseByLine,{2:'BFIT-00001',5:'BFIT-00001'});assert.ok(!i.libraryIds.includes('BFIT-00265'))}],
  ['stale conflict revision rejected',()=>assert.throws(()=>inputs(start(),{...c,revision:1}))],
- ['unknown search no substitution',()=>assert.equal(suggest(index(catalog),'unicorn exercise').length,0)]
+ ['unknown search no substitution',()=>assert.equal(suggest(index(catalog),'unicorn exercise').length,0)],
+ ['catalog name extends initial aliases',()=>{const cat={...catalog,entries:[...catalog.entries,{id:'BFIT-00003',name:'Reverse Lunge',aliases:['Reverse Lunges'],readiness:'Beginner'}]};const s=catalogReview('1/2/2024\nReverse Lunges\nSet 1: 8',cat);assert.equal(s.review.rows[1].kind,'exercise-candidate');assert.equal(s.review.rows[1].catalogMatch,'unique-exact');assert.equal(s.review.rows[2].kind,'set-candidate');assert.equal(s.review.rows[1].libraryId,null)}],
+ ['catalog collision remains unresolved',()=>{const s=catalogReview('1/2/2024\nBench Press\nSet 1: 8',catalog);assert.equal(s.review.rows[1].catalogMatch,'ambiguous-exact');assert.equal(s.review.rows[1].libraryId,null)}],
+ ['withheld-only label not recognized',()=>assert.equal(catalogReview('Withheld Test\nSet 1: 8',catalog).review.rows[0].kind,'unclassified')]
 ];
 for(const [name,test] of tests){test();console.log('PASS',name)}
 const real=JSON.parse(readFileSync(new URL('../../exercise-library/catalog.json',import.meta.url),'utf8'));
