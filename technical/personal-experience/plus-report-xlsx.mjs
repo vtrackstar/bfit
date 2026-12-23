@@ -1,3 +1,4 @@
+import {buildReportEducation} from "./plus-report-education.mjs";
 // Minimal deterministic OOXML workbook, stored ZIP, no formulas, macros,
 // external links or embedded raw records. Isolated candidate only.
 import {escapeReportXml as esc} from "./plus-report.mjs";
@@ -6,10 +7,10 @@ const NS="http://schemas.openxmlformats.org/spreadsheetml/2006/main",REL="http:/
 const col=n=>String.fromCharCode(65+n);
 function worksheet(rows,name,comprehensive=false){
  const headers=comprehensive?new Set([0,2]):name==="Overview"?new Set([0,9]):name==="Recorded work"?new Set([0,6]):new Set([0]);
- const widths=comprehensive?Array.from({length:Math.max(1,...rows.map(r=>r.length))},(_,i)=>i===0?42:23):name==="Coverage"?[112]:name==="Recorded work"?[36,22,22,16,16,24]:[46,24,26];
+ const widths=comprehensive&&name==="Interpretation"?[27,33,54,56,65,65]:comprehensive?Array.from({length:Math.max(1,...rows.map(r=>r.length))},(_,i)=>i===0?42:23):name==="Coverage"?[112]:name==="Recorded work"?[36,22,22,16,16,24]:[46,24,26];
  const columns=widths.map((width,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+width+'" customWidth="1"/>').join("");
  return xml('<worksheet xmlns="'+NS+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="'+(comprehensive?3:1)+'" topLeftCell="A'+(comprehensive?4:2)+'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+columns+'</cols><sheetData>'+rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((v,c)=>{
- const ref=col(c)+(r+1),style=headers.has(r)?1:typeof v==="number"?2:name==="Coverage"?3:0;
+ const ref=col(c)+(r+1),style=headers.has(r)?1:typeof v==="number"?2:name==="Coverage"||name==="Interpretation"?3:0;
  if(typeof v==="number"){if(!Number.isFinite(v))throw Error("Invalid number");return '<c r="'+ref+'" s="'+style+'"><v>'+v+'</v></c>';}
  return '<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
  }).join("")+'</row>').join("")+'</sheetData></worksheet>');
@@ -35,7 +36,9 @@ export function renderComprehensiveXlsx(report){
  if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||!Array.isArray(report.tables)||report.tables.length!==15)throw Error("Comprehensive report unavailable");
  const overview={name:"Executive summary",rows:[["BFIT performance review"],[report.period.start+" to "+report.period.end+" (local inclusive dates)"],["Metric","Recorded value"],...report.highlights,["Source revision",report.revision],["Prior period",report.period.priorStart+" to "+report.period.priorEnd]]};
  const tables=report.tables.map(t=>({name:t.name,rows:[[t.name],[t.description],[...t.headers],...t.rows,...(!t.rows.length?[[t.empty]]:[]),...(t.omitted?[[t.omitted+" additional rows omitted"]]:[])]}));
- const notes={name:"Interpretation",rows:[["Coverage and methodology"],["Read before interpreting results"],["Method / limitation"],...report.limitations.map(s=>[s])]};
+ const education=buildReportEducation(report);
+ const glossary=education.sections.flatMap(s=>[[s.name,"Section",s.definition,s.why,s.interpretation,s.limit],...s.metrics.map(m=>[s.name,m.label,m.definition,m.why,m.interpretation,m.coverage||s.limit])]);
+ const notes={name:"Interpretation",rows:[["Understand your performance"],["Automated educational explanations; not a coach assessment."],["Section","Metric","What it measures","Why it matters","Your recorded result","Coverage / boundary"],...glossary,["Methodology and limitations"],...report.limitations.map(s=>["Coverage","","","",s]),["Professional coach analysis",education.coach.status,education.coach.description],...education.coach.fields.map(s=>["Coach notes",s,""])]};
  return renderWorkbook([overview,...tables,notes],true);
 }
 function renderWorkbook(tables,comprehensive){
