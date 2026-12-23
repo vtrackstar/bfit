@@ -56,3 +56,8 @@
    outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:2px;
  }
 }
+
+@media screen{
+ html[data-bfit-launch="local-first"] #screen button.bfit-manual-entry{display:block;width:100%;min-height:44px;margin:14px 0;padding:10px 4px;background:transparent;color:var(--bfit-text,#f7f7f4);border:0;border-bottom:1px solid var(--bfit-line,#405a64);border-radius:0;box-shadow:none;text-align:left;font-weight:650}
+ html[data-bfit-launch="local-first"] #screen button.bfit-manual-entry:focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:2px}
+}
