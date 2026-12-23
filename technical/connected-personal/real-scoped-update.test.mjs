@@ -20,7 +20,7 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   return {raw,baseDigest,revision,request,source,digest,domain,token};
  }
  async function run(lane,statement,args,rollback=false){
-  let db;try{db=connectRealFixtureLane(lane);await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE "+(lane==="writer"?"bfit_customer_native_write_gateway":lane==="control"?"bfit_customer_control_gateway":"bfit_customer_receipt_gateway"),[]);
+  let db;try{db=connectRealFixtureLane(lane);await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE "+(lane==="writer"?"bfit_customer_native_write_gateway":lane==="control"?"bfit_customer_control_gateway":lane==="history"?"bfit_customer_history_gateway":"bfit_customer_receipt_gateway"),[]);
    await db.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims)]);await db.query("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[trialApprovalDigest]);
    const v=await db.query(statement,args);assert.equal(v.length,1);await db.query(rollback?"ROLLBACK":"COMMIT",[]);return v[0].result;
   }catch{return {status:"review-required"};}finally{if(db){try{await db.query("ROLLBACK",[]);}catch{}await db.close();}}
@@ -138,6 +138,18 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   pass("revoked nutrition denies history receipt and update without altering training or stored records");
   held(await revoke(rt));held(await revoke(await revokeToken("nutrition")));assert.equal(count(),"4");
   pass("revoked scope cannot be replayed or re-enabled through revocation");
+  const recoveryToken=async(domain="nutrition",ir=1)=>{const requestDigest=sha(JSON.stringify(["bfit-scoped-recovery-head-v1",account,domain,ir,2,2,true]));const token=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-recovery-head",requestDigest},{explicit:true,browserToken:input.browserToken});assert(token);return token;};
+  const recoveryHead=(token,{domain="nutrition",browser=input.browserToken,ir=1,explicit=true,lane="history",rollback=false}={})=>run(lane,"SELECT bfit_account.customer_scoped_recovery_head($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,domain,ir,sha(token),explicit],rollback);
+  const rh=await recoveryToken();held(await recoveryHead(rh,{domain:"training"}));held(await recoveryHead(rh,{browser:"b".repeat(64)}));held(await recoveryHead(rh,{explicit:false}));held(await recoveryHead(rh,{lane:"control"}));
+  pass("recovery head requires exact explicit browser domain and restricted lane");
+  const wrongRevision=await recoveryToken("nutrition",2);held(await recoveryHead(wrongRevision,{ir:2}));
+  const activeToken=await recoveryToken("training");held(await recoveryHead(activeToken,{domain:"training"}));
+  pass("recovery head rejects stale identity and non-revoked scope");
+  const rolledHead=await recoveryHead(rh,{rollback:true});assert.equal(rolledHead.status,"recovery-head-reviewed");
+  const recoveredHead=await recoveryHead(rh);assert.equal(recoveredHead.status,"recovery-head-reviewed");assert.equal(recoveredHead.digest,fp.intent.nextDigest);assert.equal(recoveredHead.revision,2);assert.equal(recoveredHead.scopeRevision,2);
+  assert.equal(recoveredHead.consentAuthorized,false);assert.equal(recoveredHead.uploadAuthorized,false);assert(!Object.hasOwn(recoveredHead,"history"));assert(!Object.hasOwn(recoveredHead,"raw"));held(await recoveryHead(rh));
+  assert.equal(await read(binding,claims,"nutrition","head"),null);assert.equal(count(),"4");
+  pass("one-use recovery summary survives rollback without reactivating sync or exposing payload");
   // Test actual account-level control and shared lock against populated scopes.
   const legacyEnable=()=>run("control","SELECT bfit_account.customer_consent_control($1::uuid,$2,$3,$4,$5,true) AS result",[account,"enable-sync",1,0,1]);
   held(await legacyEnable());assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);pass("legacy global enable is held when scoped history exists");

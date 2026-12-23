@@ -39,6 +39,7 @@ jobs:
           node technical/connected-personal/scoped-conflict-review.test.mjs
           node technical/connected-personal/scoped-history-review.test.mjs
           node technical/connected-personal/deletion-execution-review.test.mjs
+          node technical/connected-personal/partial-deletion-inventory.test.mjs
           node technical/connected-personal/scoped-reconsent-review.test.mjs
           node technical/connected-personal/identity-inspection.test.mjs
           node --experimental-sqlite technical/connected-personal/vault-identity-inspection.test.mjs
