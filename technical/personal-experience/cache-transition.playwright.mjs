@@ -30,6 +30,7 @@ for(const e of parent.cohort.entries)assert(candidate.cohort.entries.some(n=>n.p
 let selected=parent,disconnected=false,failPath=null,injectedFailures=0,workerRequests=0;
 const prefix="/bfit/app/",testPage="__cache_rehearsal__.html",controlledPage="guides/mobility/example-week.html",checks=[];
 assert(parent.cohort.entries.some(e=>e.path===controlledPage)&&candidate.cohort.entries.some(e=>e.path===controlledPage));
+const lifecycleRequests=[];
 const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",json:"application/json",css:"text/css",svg:"image/svg+xml",png:"image/png",webp:"image/webp",webmanifest:"application/manifest+json"};
 const server=createServer((req,res)=>{
  const pathname=new URL(req.url,"http://127.0.0.1").pathname;
@@ -38,6 +39,7 @@ const server=createServer((req,res)=>{
  if(!pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
  const path=pathname.slice(prefix.length);
  if(path==="install-worker.js")workerRequests++;
+ if(path==="install-worker.js"||path==="app/index.html")lifecycleRequests.push({path,seal:selected.seal,failed:path===failPath});
  if(path===failPath){injectedFailures++;res.writeHead(503);res.end();return;}
  let bytes=path===testPage?Buffer.from("<!doctype html><title>Isolated cache rehearsal</title>"):path==="install-worker.js"?selected.worker:selected.files.get(path);
  if(!bytes){res.writeHead(404);res.end();return;}
@@ -59,6 +61,23 @@ try{
  const name=p=>"bfit-mobile-training-v1-"+p.cohort.id;
  async function waitActive(p){await p.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r?.active?.state==="activated"&&!r.installing&&!r.waiting;},null,{timeout:60000});}
  async function bodyHash(p,path){return p.evaluate(async path=>{const r=await fetch(path);if(!r.ok)throw Error("Fetch failed "+r.status);const b=await crypto.subtle.digest("SHA-256",await r.arrayBuffer());return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");},base+path);}
+ // Await the specific waiting worker's activation while the old client is
+ // alive, then navigate only after that exact worker becomes active. A
+ // registration can otherwise report an old activated worker in the gap.
+ async function activateWaiting(oldPage){
+  const observer=await context.newPage();await observer.goto(origin+"/__transition_control__.html");
+  await observer.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");const w=r.waiting;if(!w||w.state!=="installed")throw Error("Expected specific installed waiting worker");
+   window.__transitionWorker={registration:r,worker:w};
+  });
+  await oldPage.close();
+  await observer.waitForFunction(()=>{const t=window.__transitionWorker;return t.worker.state==="activated"&&t.registration.active===t.worker&&!t.registration.installing&&!t.registration.waiting;},null,{timeout:60000});
+  return observer;
+ }
+ async function requireExactResponse(p,expected,label){
+  const value=await bodyHash(p,"app/index.html");
+  if(value!==hash(expected.files.get("app/index.html")))console.log("CACHE_BYTES_DIAGNOSTIC "+JSON.stringify({label,actual:value,expected:hash(expected.files.get("app/index.html")),parent:hash(parent.files.get("app/index.html")),candidate:hash(candidate.files.get("app/index.html")),requests:lifecycleRequests.slice(-15)}));
+  assert.equal(value,hash(expected.files.get("app/index.html")),label);
+ }
  async function waitControl(p){
   // Match the already qualified offline test: a normal reload after the
   // registration becomes active, rather than assuming a goto is controlled.
@@ -107,8 +126,8 @@ try{
  await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r.waiting?.state==="installed";},null,{timeout:60000});
  assert((await cachesFor(page)).includes(name(candidate)));assert.equal(await bodyHash(page,"app/index.html"),hash(parent.files.get("app/index.html")));
  check("successor waits for existing controlled window to close");
- await page.close();const next=await context.newPage();await next.goto(origin+"/__transition_control__.html");await waitActive(next);await go(next,"install/download.html");await waitControl(next);
- assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));
+ const next=await activateWaiting(page);await go(next,"install/download.html");await waitControl(next);
+ await requireExactResponse(next,candidate,"Activated successor must serve candidate bytes");
  for(const n of [name(parent),name(candidate)])assert((await cachesFor(next)).includes(n));
  disconnected=true;assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));disconnected=false;
  check("new cohort serves exact offline bytes; previous cache retained");
@@ -116,8 +135,8 @@ try{
  await next.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");await r.update();});
  await next.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return r.waiting?.state==="installed";},null,{timeout:60000});
  assert.equal(await bodyHash(next,"app/index.html"),hash(candidate.files.get("app/index.html")));
- await next.close();const rollback=await context.newPage();await rollback.goto(origin+"/__transition_control__.html");await waitActive(rollback);await go(rollback,"install/download.html");await waitControl(rollback);
- assert.equal(await bodyHash(rollback,"app/index.html"),hash(parent.files.get("app/index.html")));
+ const rollback=await activateWaiting(next);await go(rollback,"install/download.html");await waitControl(rollback);
+ await requireExactResponse(rollback,parent,"Activated rollback must serve parent bytes");
  const sentinel=await rollback.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open("bfit-cache-rehearsal-only",1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const d=r.result,q=d.transaction("sentinel").objectStore("sentinel").get("record");q.onsuccess=()=>{d.close();resolve(q.result);};q.onerror=()=>reject(q.error);};}));
  assert.equal(sentinel,"retain-me");
  check("normal rollback serves parent bytes and preserves local sentinel");
