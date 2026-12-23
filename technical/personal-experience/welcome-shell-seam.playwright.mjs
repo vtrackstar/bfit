@@ -152,6 +152,70 @@ try{
   const complete=await snapshot();assert.equal(await workoutSignal(),false);
   assert.deepEqual(await snapshot(),complete);
   checks.push("actual validated active and completed workout evidence; no guard writes");
+  if(review){
+   // Complete all welcome destinations on the actual sealed candidate.
+   // The entry fixture intentionally uses explicit synthetic guards, not
+   // a production lifecycle binding or a real user's records.
+   for(const [intent,label,path,selector] of [
+    ["create","Build a workout","app/programs.html#create-workout","#save-manual-workout"],
+    ["import","Import a program","app/import.html","#workout-file"],
+    ["nutrition","Log food","nutrition/full-session-preview.html","#workspace"]
+   ]){
+    await page.goto(base+"app/index.html");
+    await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
+    await page.addStyleTag({url:base+"__entry_test__/welcome-dialog.css"});
+    const opened=await page.evaluate(async({clear,manual,intent,path})=>{
+     const m=await import("/bfit/app/__entry_test__/welcome-dialog.mjs");
+     const controller=m.createWelcomeDialog({document,readContext:()=>manual,readSignals:()=>clear,dispatch:choice=>{
+      if(choice===intent)location.assign("/bfit/app/"+path);
+     }});
+     return controller.open();
+    },{clear,manual,intent,path});
+    assert.equal(opened,true);
+    await page.getByRole("dialog",{name:"What would you like to do today?"}).getByRole("button",{name:label,exact:true}).click();
+    await page.waitForURL(base+path);
+    await page.locator(selector).waitFor();
+    assert.deepEqual(await snapshot(),complete,"Entry route must not change guest authority");
+    checks.push("actual welcome destination: "+intent);
+   }
+   const diary=page.frameLocator("#diary-frame");
+   await diary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
+   const saved=diary.locator('details[aria-labelledby="saved-title"]');
+   const library=diary.locator('details[aria-labelledby="library-title"]');
+   assert.equal(await saved.locator("#save-meal").isVisible(),false);
+   assert.equal(await library.locator("#custom-library").isVisible(),false);
+   await diary.locator("#start-log").click();
+   await diary.locator("#meal").selectOption("Lunch");
+   await diary.locator("#mode").selectOption("custom");
+   await diary.locator("#custom-name").fill("Presentation test food");
+   await diary.locator("#basis").fill("1");
+   await diary.locator("#basis-unit").selectOption("serving");
+   await diary.locator("#kcal").fill("150");
+   await diary.locator("#protein").fill("5");
+   await diary.locator("#carbs").fill("25");
+   await diary.locator("#fat").fill("3");
+   await diary.locator("#custom-amount").fill("1");
+   await diary.locator("#keep-custom").check();
+   await diary.locator("#save-entry").click();
+   await diary.locator("#history").getByText("Presentation test food",{exact:false}).waitFor();
+   await saved.locator("summary").click();
+   await diary.locator("#saved-name").fill("Presentation test lunch");
+   await diary.locator("#save-meal").click();
+   await diary.locator("#saved-list").getByText("Presentation test lunch",{exact:false}).waitFor();
+   await saved.locator("summary").click();
+   await library.locator("summary").click();
+   await diary.getByRole("button",{name:"Log this food: Presentation test food",exact:true}).waitFor();
+   await library.locator("summary").click();
+   await page.screenshot({path:resolve(out,"nutrition-compact.png"),fullPage:true});
+   await page.reload({waitUntil:"domcontentloaded"});
+   await page.locator("#workspace").waitFor();
+   await diary.locator("#history").getByText("Presentation test food",{exact:false}).waitFor();
+   await saved.locator("summary").click();
+   await diary.locator("#saved-list").getByText("Presentation test lunch",{exact:false}).waitFor();
+   await library.locator("summary").click();
+   await diary.getByRole("button",{name:"Log this food: Presentation test food",exact:true}).waitFor();
+   checks.push("nutrition disclosure, saved meal and custom food persistence");
+  }
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }finally{await browser.close();}
