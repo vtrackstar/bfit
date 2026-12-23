@@ -18,7 +18,9 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
  function onVisibility(){if(document.visibilityState!=="visible")close();}
  function onPageHide(){close();}
  async function show(){
-  if(disposed||pending||controller)return;
+  if(disposed||pending)return;
+  if(controller&&document.querySelector('dialog.bfit-entry-candidate[open]'))return;
+  if(controller)close();
   requestEpoch=readEpoch();if(!current())return;
   pending=true;button.disabled=true;
   const token=++serial;
@@ -42,12 +44,9 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
   }});
   if(!controller.open())close();
  }
- // Native cancel/dismiss closes the dialog; remove it and allow later clicks.
- const onClose=event=>{if(event.target?.classList?.contains("bfit-entry-candidate")&&controller){const prior=controller;controller=null;prior.dispose();requestEpoch=null;}};
  button.addEventListener("click",show);
- document.addEventListener("close",onClose,true);
  document.addEventListener("visibilitychange",onVisibility);
  win.addEventListener("pagehide",onPageHide);
  screen.append(button);
- return ()=>{disposed=true;close();button.remove();document.removeEventListener("close",onClose,true);document.removeEventListener("visibilitychange",onVisibility);win.removeEventListener("pagehide",onPageHide);};
+ return ()=>{disposed=true;close();button.remove();document.removeEventListener("visibilitychange",onVisibility);win.removeEventListener("pagehide",onPageHide);};
 }
