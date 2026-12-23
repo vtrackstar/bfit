@@ -1,6 +1,7 @@
 // Read-only conservative three-way comparison. No storage or network writes.
 import {validatePersonalProgramsRow,validatePersonalHistoryRow} from "../workout-import/personal-records.mjs";
 import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";
+import {transition,encodeBundle} from "../nutrition/nutrition-local-adapter.mjs";
 import {GUEST_AUTHORITY_ROW_KEYS as K} from "../workout-import/guest-authority-snapshot-validator.mjs";
 import {canonicalJson,sha256} from "../personal-migration/portable-migration.mjs";
 const P=K.personal[0],H=K.personal[1],uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v),hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -29,6 +30,17 @@ function additions(base,local,cloud){
  for(const [id,v] of l){if(c.has(id)){need(same(v,c.get(id)));}else{result.push(v);added++;}}
  return {records:result,added};
 }
+// Only exact replay of appended diary entries is admitted. Existing food,
+// habits, saved meals, preferences and library are preserved. The diary
+// transition also handles reopening confirmed days.
+function replayNutritionAdditions(base,target){
+ const before=base.nutrition.diary.entries,after=target.nutrition.diary.entries;
+ need(after.length>=before.length&&before.every((v,j)=>same(v,after[j])));
+ let replay=base;
+ for(const entry of after.slice(before.length))replay=transition(replay,base.owner,replay.revision,{type:"diary",action:{type:"add",entry}});
+ need(encodeBundle(replay,base.owner)===encodeBundle(target,base.owner));
+ return after.length-before.length;
+}
 export async function reviewScopedConflict({enabled=false,readScope,readBase,readLocal,readCloud,domain,includePrivatePreview=false}={}){
  if(enabled!==true)return hold();
  try{
@@ -49,9 +61,10 @@ export async function reviewScopedConflict({enabled=false,readScope,readBase,rea
    raw=JSON.stringify([...side(c.map),[P,pr],[H,hr]].sort(order));counts={programsAdded:p.added,attemptsAdded:a.added};
   }else{
    const lc=local.digest!==base.digest,cc=cloud.digest!==base.digest;
-   need(!lc||l.bundle.revision>b.bundle.revision);need(!cc||c.bundle.revision>b.bundle.revision);
+   const localAdded=replayNutritionAdditions(b.bundle,l.bundle),cloudAdded=replayNutritionAdditions(b.bundle,c.bundle);
+   need(!lc||localAdded>0);need(!cc||cloudAdded>0);
    need(!lc||!cc||local.digest===cloud.digest);
-   raw=lc?local.raw:cloud.raw;
+   raw=lc?local.raw:cloud.raw;counts={...counts,diaryEntriesAdded:lc&&!cc?localAdded:0};
   }
   need(new TextEncoder().encode(raw).length<=8000000);
   const digest=await sha256(raw);

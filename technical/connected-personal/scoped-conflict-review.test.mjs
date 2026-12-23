@@ -30,4 +30,24 @@ const food=emptyBundle(subject),foodRaw=x=>JSON.stringify([["bfit-nutrition-v1:"
 const nb=await envelope(foodRaw(food),1,"nutrition"),nl=await envelope(foodRaw(add("meal_1")),1,"nutrition"),nc=await envelope(foodRaw(add("meal_2")),2,"nutrition");
 await check("independent nutrition changes held",async()=>held(await run(nb,nl,nc,"nutrition")));
 await check("single nutrition change preview is lossless but cannot apply",async()=>{const v=await run(nb,nl,nb,"nutrition");assert.equal(v.status,"merge-preview-reviewed");assert.equal(v.privateRaw,nl.raw);assert.equal(v.localWriteAuthorized,false);});
+await check("nutrition append counts and exact replay",async()=>{const v=await run(nb,nl,nb,"nutrition");assert.equal(v.counts.diaryEntriesAdded,1);assert.equal(v.privateRaw,nl.raw);});
+await check("nutrition deletions edits and preference changes held",async()=>{
+ const one=add("meal_1"),base=await envelope(foodRaw(one),1,"nutrition");
+ for(const action of [{type:"delete",id:"meal_1"},{type:"edit",entry:{...one.nutrition.diary.entries[0],meal:"Dinner"}},{type:"show-numbers",value:true}]){
+  const changed=transition(one,subject,one.revision,{type:"diary",action},{today:"2026-12-23"});
+  held(await run(base,await envelope(foodRaw(changed),1,"nutrition"),base,"nutrition"));
+ }
+});
+await check("nutrition saved meal changes and fabricated revision held",async()=>{
+ const one=add("meal_1"),base=await envelope(foodRaw(one),1,"nutrition");
+ const saved=transition(one,subject,one.revision,{type:"diary",action:{type:"save-meal",id:"saved_1",name:"Fixture",entryIds:["meal_1"]}},{today:"2026-12-23"});
+ held(await run(base,await envelope(foodRaw(saved),1,"nutrition"),base,"nutrition"));
+ held(await run(nb,await envelope(foodRaw({...one,revision:99}),1,"nutrition"),nb,"nutrition"));
+});
+await check("diary add reopens confirmed day through actual engine",async()=>{
+ const one=add("meal_1"),confirmed=transition(one,subject,one.revision,{type:"diary",action:{type:"confirm-day",date:"2026-12-23",value:true}},{today:"2026-12-23"});
+ const added=transition(confirmed,subject,confirmed.revision,{type:"diary",action:{type:"add",entry:{id:"meal_2",date:"2026-12-23",meal:"Dinner",item:note("Fixture dinner")}}},{today:"2026-12-23"});
+ const base=await envelope(foodRaw(confirmed),1,"nutrition"),v=await run(base,await envelope(foodRaw(added),1,"nutrition"),base,"nutrition");
+ assert.equal(v.status,"merge-preview-reviewed");assert.equal(v.privateRaw,foodRaw(added));assert.deepEqual(added.nutrition.diary.confirmedDays,[]);
+});
 console.log("PASS "+n+" conservative scoped conflict previews; verified reader doubles, no writer");
