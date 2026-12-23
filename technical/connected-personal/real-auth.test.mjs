@@ -9,6 +9,7 @@ import {createConnectedSessionLifecycle} from "./session-lifecycle.mjs";
 import {createProviderCurrentUser} from "./provider-current-user.mjs";
 import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
 import {inspectConnectedIdentity} from "./identity-inspection.mjs";
+import {qualifyEnrollment} from "./real-enrollment.test.mjs";
 const local="http://bfit-real-auth:9999",issuer="https://fictional.supabase.co/auth/v1",mail="http://bfit-real-auth-mail:8025";
 const key="sb_publishable_disposable_fixture_only",callback=local+"/callback";
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -127,4 +128,21 @@ try{
  must(await vault.revoke(ref),"local vault retirement failed");
  passed("real logout revokes database session and blocks existing credential");
  console.log("PASS "+count+" real Auth scenarios; disposable GoTrue + local SMTP + actual auth tables + encrypted fixture vault; synthetic BFIT account only");
+ // Two confirmed real users plus anonymous and previously revoked sessions.
+ const email2="fixture-"+randomUUID()+"@example.com",password2=randomUUID()+"!B9";
+ await json(await api("/signup",{email:email2,password:password2}),"second signup");
+ await followLocalEmail(await messageAfter(seen,email2));
+ const secondPair=await json(await api("/token?grant_type=password",{email:email2,password:password2}),"second sign-in");
+ const secondProof=await verify(secondPair.access_token);must(secondProof,"second real Auth proof held");
+ // Refresh first user's independent password session for predictable freshness.
+ const firstPair=await json(await api("/token?grant_type=password",{email,password}),"first fresh sign-in");
+ const firstProof=await verify(firstPair.access_token);must(firstProof,"first real Auth proof held");
+ // The revoked test uses a third subject, to demonstrate no account created.
+ const email3="fixture-"+randomUUID()+"@example.com",password3=randomUUID()+"!C9";
+ await json(await api("/signup",{email:email3,password:password3}),"revoked signup");
+ await followLocalEmail(await messageAfter(seen,email3));
+ const revokedPair=await json(await api("/token?grant_type=password",{email:email3,password:password3}),"revoked sign-in");
+ const revokedProof=await verify(revokedPair.access_token);must(revokedProof,"third real Auth proof held");
+ must((await api("/logout?scope=local",{},revokedPair.access_token)).ok,"third logout failed");
+ await qualifyEnrollment({first:firstProof.claims,second:secondProof.claims,anonymous:claims(anonymous.access_token),revoked:revokedProof.claims});
 }finally{db.close();}
