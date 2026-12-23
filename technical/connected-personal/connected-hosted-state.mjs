@@ -1,3 +1,4 @@
+import {createBrowserFence} from "./browser-fence.mjs";
 // Private hosted PostgreSQL storage. Fixed statements only; no client SQL.
 // Five-lane role isolation; all mutating operations use one transaction.
 // Store plaintext neither in SQL parameters nor in result/log messages.
@@ -35,7 +36,7 @@ function decodeRow(rows){
 }
 const matches=(r,b,state,t)=>r&&same(r.binding,b)&&r.state===state&&t>=b.issuedAt&&t<b.localUntil;
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-export function createConnectedHostedState({enabled=false,origin,connectLane,key,flowKey,clock=Date.now,capacity=1000}={}){
+export function createConnectedHostedState({enabled=false,browserFenceEnabled=false,origin,connectLane,key,flowKey,clock=Date.now,capacity=1000}={}){
  if(enabled!==true)return null;
  check(typeof origin==="string"&&/^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?$/.test(origin)&&new URL(origin).origin===origin);
  check(typeof connectLane==="function"&&typeof clock==="function"&&uint(capacity)&&capacity>0&&capacity<=10000&&key?.type==="secret"&&key.extractable===false&&key.algorithm?.name==="AES-GCM"&&key.algorithm?.length===256&&key.usages.includes("encrypt")&&key.usages.includes("decrypt")&&flowKey?.type==="secret"&&flowKey.extractable===false&&flowKey.algorithm?.name==="HMAC"&&flowKey.algorithm?.hash?.name==="SHA-256"&&flowKey.algorithm?.length===256&&flowKey.usages.includes("sign"));
@@ -105,5 +106,6 @@ export function createConnectedHostedState({enabled=false,origin,connectLane,key
   async cancel(browser){try{if(!digest(browser))return false;const b=await sha(browser);return await tx(async q=>(await q("DELETE FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1 RETURNING state_hash",[b])).length===1);}catch{return false;}},
   async verifyAbsent(browser){try{if(!digest(browser))return false;const b=await sha(browser);return await tx(async q=>{const rows=await q("SELECT NOT EXISTS(SELECT 1 FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1) AS absent",[b]);return rows.length===1&&rows[0].absent===true;});}catch{return false;}}
  });
- return Object.freeze({vault,confirmations,flows});
+ const browserFence=browserFenceEnabled===true?createBrowserFence({tx,sha,random,read,sec,capacity}):null;
+ return Object.freeze({vault,confirmations,flows,browserFence});
 }
