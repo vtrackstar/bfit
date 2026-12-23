@@ -36,6 +36,7 @@ jobs:
           node technical/connected-personal/initial-personal-reconciliation.test.mjs
           node technical/connected-personal/browser-bound-mixed-receipt.test.mjs
           node technical/connected-personal/scoped-initial-migration.test.mjs
+          node technical/connected-personal/scoped-conflict-review.test.mjs
           node technical/connected-personal/identity-inspection.test.mjs
           node --experimental-sqlite technical/connected-personal/vault-identity-inspection.test.mjs
           node --experimental-sqlite technical/connected-personal/session-lifecycle.test.mjs
