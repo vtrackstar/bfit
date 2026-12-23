@@ -34,7 +34,7 @@ export function simulateAssessment(event,s={}){
     return next({stage:'manual-resolution',reason:event.type,accessCoachId:null});
   }
   if(event.type==='refund'){
-    if(!['manual-resolution','paid','fulfilled','session-complete'].includes(s.stage)||event.verified!==true||!Number.isSafeInteger(event.refundCents)||event.refundCents<=0||event.refundCents>s.paidCents-(s.refundedCents??0))return hold('refund-unverified');
+    if(!['manual-resolution','paid','fulfilled','session-complete'].includes(s.stage)||event.verified!==true||!positive(s.paidCents)||!Number.isSafeInteger(s.refundedCents??0)||(s.refundedCents??0)<0||!Number.isSafeInteger(event.refundCents)||event.refundCents<=0||event.refundCents>s.paidCents-(s.refundedCents??0))return hold('refund-unverified');
     const total=(s.refundedCents??0)+event.refundCents;
     return next({stage:total===s.paidCents?'refunded':'manual-resolution',refundedCents:total,accessCoachId:null,payoutReviewRequired:true});
   }
