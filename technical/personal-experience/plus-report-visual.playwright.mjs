@@ -29,7 +29,7 @@ try{
    assert.equal(await page.getByRole("heading",{level:1}).count(),1);
    assert.equal(await page.locator(".highlights .metric").count(),3);
    assert.equal(await page.locator(".highlights .metric strong").first().textContent(),scenario==="populated"?"12":"0");
-   assert.equal(await page.getByRole("heading",{name:"Coverage",exact:true}).count(),1);
+   assert.equal(await page.getByRole("heading",{name:"Coverage and interpretation",exact:true}).count(),1);
    assert.equal(await page.getByText("No medical or coaching assessment. Missing measurements are not zero.",{exact:true}).count(),1);
    const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,clipped:[...document.querySelectorAll(".metric")].some(x=>x.scrollWidth>x.clientWidth+1)}));
    assert.equal(layout.overflow,false);assert.equal(layout.clipped,false);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
