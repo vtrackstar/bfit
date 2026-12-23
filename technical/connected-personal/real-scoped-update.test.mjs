@@ -145,6 +145,22 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const resumed=await control({...pauseContext,confirmationToken:rc},claims,resume);assert.equal(resumed.status,"control-applied");assert.equal(resumed.lifecycle,"active");assert.equal(resumed.enabled,false);
   assert.equal(await read({...binding,identityRevision:3},claims,"training","head"),null);assert.equal(await read({...binding,identityRevision:3},claims,"nutrition","head"),null);assert.equal(count(),"4");
   pass("resume restores identity without reactivating either scoped consent");
+  const inventory=(id=account,rev=3)=>run("control","SELECT bfit_account.customer_scoped_deletion_inventory($1::uuid,$2) AS result",[id,rev]);
+  held(await inventory());pass("deletion inventory unavailable while account is active");
+  // Synthetic lifecycle state for read-only inventory coverage, not deletion.
+  sql("UPDATE bfit_account.identity SET lifecycle='deletion-review' WHERE account_id='"+account+"'::uuid");
+  try{
+   held(await inventory(account,2));held(await inventory("22222222-2222-4222-8222-222222222222",3));
+   const inv=await inventory();assert.equal(inv.status,"deletion-inventory-reviewed");assert.equal(inv.deletionAuthorized,false);assert.equal(inv.providerInventoryComplete,false);
+   assert.deepEqual(inv.scoped,{training:{consent:1,initial:1,events:3},nutrition:{consent:1,initial:1,events:1}});
+   assert.equal(Object.keys(inv.legacy).length,8);assert(Object.values(inv.legacy).every(x=>x===0));assert.equal(count(),"4");
+   pass("deletion-review inventory counts both domains without disclosing payload or authorizing erasure");
+   const wrong=await run("receipt","SELECT bfit_account.customer_scoped_deletion_inventory($1::uuid,$2) AS result",[account,3]);held(wrong);
+   assert.equal(sql("SELECT has_column_privilege('bfit_scoped_deletion_inventory_owner','bfit_training_candidate.scoped_event','raw','SELECT')"),"f");
+   assert.equal(sql("SELECT has_table_privilege('bfit_scoped_deletion_inventory_owner','bfit_training_candidate.scoped_event','DELETE')"),"f");
+   pass("inventory owner has no payload or deletion privilege and wrong lane is denied");
+  }finally{sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");}
+
   // Restore disposable fixture identity/legacy consent for later independent
   // enrollment and browser cases; scoped records are removed by fixture cleanup.
   sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
