@@ -3,6 +3,7 @@
 // ranges are inclusive local civil days. Private, non-admitting candidate.
 import {summarizePerformanceReview} from "./plus-performance-review.mjs";
 import {validCivilDay} from "./welcome-activity.mjs";
+import {buildHistoricalCharts} from "./plus-report-charts.mjs";
 const DAY=86400000,LIMIT=10000,SHOW=200;
 const day=s=>validCivilDay(s)?Date.parse(s+"T00:00:00Z"):NaN;
 const date=n=>new Date(n).toISOString().slice(0,10);
@@ -86,13 +87,15 @@ export function buildComprehensiveReport({observed,catalog,endDay,derive}={}){
   if(current?.revision!==observed.snapshot.revision||prior?.revision!==observed.snapshot.revision)return unavailable();
   const review=summarizePerformanceReview(current,prior);if(review.status!=="ready")return unavailable();
   const tables=domainTables(current,prior,catalog,review);
+  const chartModel=buildHistoricalCharts(current,tables);
   const populated=tables.filter(t=>t.rows.length&&t.name!=="Activity calendar"&&t.name!=="Data coverage");
   const limitations=[...review.limitations,"Training summaries use inclusive local dates. Source work lists may be bounded; row counts and truncation notices are explicit.","No inferred 1RM, missed sessions, recovery score, running pace, hydration, long-term progress or exercise prescription; these require qualified source evidence.","Actual stored workout records and raw exports remain independently available in Free."];
   for(const t of tables)if(t.omitted)limitations.push(t.name+": "+t.omitted+" additional rows omitted by report display cap.");
   if(review.strength.comparableGroups>review.strength.comparisons.length)limitations.push("Strength comparisons limited by the existing review cap.");
   if((review.athletic.sprintGroups??0)>list(review.athletic.sprint).length||(review.athletic.jumpGroups??0)>list(review.athletic.jump).length)limitations.push("Athletic comparable groups limited by the existing review cap.");
+  if(chartModel.omitted)limitations.push(chartModel.omitted+" additional eligible chart series omitted by display cap. See the included data tables.");
   const t=current.training,n=current.nutrition;
   const highlights=[["Completed workouts",t?.status==="ready"&&count(t.completed)&&count(t.partial)?t.completed+t.partial:"Unavailable"],["Recorded training days",t?.status==="ready"?list(t.dates).length:"Unavailable"],["Food logging days",n?.status==="ready"?metric(n.overview,"loggedDays"):"Unavailable"],["Comparable strength groups",review.strength.status==="ready"?review.strength.comparableGroups:"Unavailable"]];
-  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,highlights,tables,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
+  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,highlights,tables,charts:chartModel.charts,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
  }catch{return unavailable();}
 }
