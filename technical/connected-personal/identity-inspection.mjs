@@ -26,7 +26,7 @@ export async function inspectConnectedIdentity(token, { isolatedEnabled = false,
     if (expectedBinding !== undefined && (expectedBinding?.subject !== c.sub ||
         expectedBinding?.session !== c.session_id || expectedBinding?.issuedAt !== c.iat ||
         expectedBinding?.expiresAt !== c.exp)) return deny();
-    const s = await inspectSession({subject:c.sub,sessionId:c.session_id});
+    const s = await inspectSession({subject:c.sub,sessionId:c.session_id},Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,c[k]]))));
     const after = now();
     if (!integer(after) || after<t || after>=c.exp || after-c.iat>300 ||
         s?.subject !== c.sub || s?.sessionId !== c.session_id || s?.active !== true ||

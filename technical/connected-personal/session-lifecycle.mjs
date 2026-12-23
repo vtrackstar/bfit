@@ -63,7 +63,7 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
     // A false/throwing create can be ambiguous; retire the exact generated ref.
     attempted=true;
     if(await vault.create({binding,authorization,refreshToken:pair.refresh_token})!==true)return hold();
-    const again=await inspectSession({subject:c.sub,sessionId:c.session_id}),saved=await vault.get(ref),t=seconds(),end=clock();
+    const again=await inspectSession({subject:c.sub,sessionId:c.session_id},Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,c[k]])))),saved=await vault.get(ref),t=seconds(),end=clock();
     if(again?.subject!==c.sub||again.sessionId!==c.session_id||again.active!==true||again.restrictedTrial!==true||
        again.accountId!==binding.account||again.identityRevision!==status.identityRevision||again.lifecycle!==status.lifecycle||
        !same(saved?.binding,binding)||saved.authorization!==authorization||!uint(t)||!uint(end)||end<start||end>=flow.expiresAtMs||t<c.iat||t>=c.exp||t-c.iat>60)return hold();
