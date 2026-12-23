@@ -56,6 +56,16 @@ const dashboardAfter=athleteFirstDashboard(dashboardBefore);
 assert(dashboardAfter.includes("bfitNextWorkout") && dashboardAfter.includes("authority.projectGuestShellRows(snapshot)"),"Today must retain the current guest workout entry and progress projection");
 files.set("app/training-dashboard.mjs",Buffer.from(dashboardAfter));
 const additions=[];
+// Historical isolated UI harness pre-dates the packaged library. Include the
+// actual current repository catalog as a sealed, offline test dependency.
+// This does not change the historical parent identity or release admission.
+const catalogPath="exercise-library/catalog.json";
+const catalogBytes=read(join(process.cwd(),catalogPath));
+const catalog=JSON.parse(catalogBytes);
+assert.equal(catalog.entries.length,264);
+assert.equal(new Set(catalog.entries.map(entry=>entry.id)).size,264);
+files.set(catalogPath,catalogBytes);
+if(!parentPaths.includes(catalogPath))additions.push(catalogPath);
 const uiReplacements=["app/import.html","app/import.mjs","app/programs.html","app/programs.mjs"];
 const syncWorkoutModule=name=>{
   const path="shared/workout-import/"+name;
@@ -222,6 +232,7 @@ assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-p
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-personal-program-candidate.mjs"),"Training Plan Personal program bridge must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/training-plan-source-details.mjs"),"Training Plan source-details renderer must be included in offline cohort");
 assert(cohort.entries.some(entry=>entry.path==="shared/workout-import/manual-workout-candidate.mjs"),"Single-workout builder contract must be included in offline cohort");
+assert(cohort.entries.some(entry=>entry.path===catalogPath),"Actual exercise catalog must be in the offline test package");
 assert(cohort.entries.some(entry=>entry.path===engineRunnerPath),"Personal shared-engine runner must be included in the offline cohort");
 const personalProgramsSource=files.get("app/programs.mjs").toString();
 assert(personalProgramsSource.includes("renderEngineRunner")&&personalProgramsSource.includes("recordPersonalEngineResult"),
@@ -250,7 +261,7 @@ const allowedChanged=new Set([
   ...requiredChanged,...allowedRewiredPaths,
   ...paths.filter(path=>path.startsWith("shared/workout-import/")),
   "runtime/guest-record-authority.mjs","shared/workout-import/guest-authority-snapshot-validator.mjs",
-  "app/native-recovery-review.mjs"
+  "app/native-recovery-review.mjs",catalogPath
 ]);
 const disallowedChanged=changed.filter(entry=>!allowedChanged.has(entry.path)).map(entry=>entry.path);
 assert.equal(disallowedChanged.length,0,"private candidate changed files outside the UI/authority allowlist: "+JSON.stringify(disallowedChanged));

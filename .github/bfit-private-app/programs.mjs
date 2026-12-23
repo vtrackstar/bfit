@@ -767,6 +767,15 @@ function renderExerciseChangeForm(panel,heading,movement){
   const nameLabel=el("label","Replacement exercise name");
   const name=document.createElement("input");
   name.id="replacement-exercise-name";name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
+  const alternatives=[...new Map(current.program.sessions.flatMap(session=>session.movements)
+    .map(item=>String(item.name??"").trim()).filter(value=>value&&value.toLowerCase()!==movement.name.toLowerCase())
+    .map(value=>[value.toLowerCase(),value])).values()].sort((a,b)=>a.localeCompare(b));
+  if(alternatives.length){
+    const suggestions=document.createElement("datalist");suggestions.id="bfit-exercise-suggestions";
+    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
+    name.setAttribute("list",suggestions.id);form.append(suggestions);
+    const help=el("p","Suggestions from other sessions in this workout. You can also search the library or type any exercise name.","muted");help.id="bfit-exercise-suggestion-help";name.setAttribute("aria-describedby",help.id);form.append(help);
+  }
   const picker=attachExerciseLibraryPicker(form,name,{uniqueOnly:true,excludeName:movement.name});
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
@@ -818,6 +827,15 @@ function renderEngineExerciseChangeForm(panel,heading,item){
   const nameLabel=el("label","Replacement exercise name");
   const name=document.createElement("input");
   name.maxLength=120;name.required=true;name.placeholder="e.g. Goblet squat";
+  const alternatives=[...new Set(current.program.source?.enginePlan?.sessions?.flatMap(session=>session.movements??[])
+    .flatMap(movement=>[movement.name,...(movement.prescription?.stations??[]).map(station=>typeof station==="string"?station:station?.name)])
+    .map(value=>String(value??"").trim()).filter(value=>value&&value.toLowerCase()!==(item.originalMovementName??item.movementName).toLowerCase()))].sort((a,b)=>a.localeCompare(b));
+  if(alternatives.length){
+    const suggestions=document.createElement("datalist");suggestions.id="bfit-engine-exercise-suggestions";
+    for(const value of alternatives){const option=el("option");option.value=value;suggestions.append(option);}
+    name.setAttribute("list",suggestions.id);form.append(suggestions);
+    form.append(el("p","Suggestions from other exercises in this workout. You can also type a different name.","muted"));
+  }
   const picker=item.measure==="reps"?attachExerciseLibraryPicker(form,name,{uniqueOnly:true,excludeName:item.movementName}):null;
   nameLabel.append(name);
   const reasonLabel=el("label","Why are you changing it? (required)");
