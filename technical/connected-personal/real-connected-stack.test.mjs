@@ -182,6 +182,21 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const partial=await reviewPartialDeletionInventory({enabled:true,readCheckpoint:async()=>checkpoint(),readInventory:async()=>postInventory()});
  assert.equal(partial.status,"partial-inventory-reviewed");assert.equal(partial.jobId,deletion.jobId);assert.equal(partial.identityRevision,6);assert.deepEqual(partial.observed.provider,observed.provider);assert(partial.unverified.includes("billing")&&partial.unverified.includes("retentionDispositions"));assert.equal(partial.deletionAuthorized,false);
  console.log("PASS actual post-logout worker inventory feeds partial evidence review without execution admission");
+ // A new real provider sign-in after global logout invalidates point-in-time
+ // evidence, even though BFIT still denies connected publication.
+ const laterSession=await createIndependentSession();
+ try{
+  const laterClaims=Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,laterSession.claims[k]]));
+  assert.equal(laterClaims.sub,subject);assert.notEqual(laterClaims.session_id,claims3.session_id);
+  const later=checkpoint();assert.equal(later.status,"deletion-review-checkpoint");assert.equal(later.sessionClearAtObservation,false);assert(later.counts.authSessions>=1);
+  assert.equal(postInventory().status,"review-required");assert.equal((await reviewPartialDeletionInventory({enabled:true,readCheckpoint:async()=>checkpoint(),readInventory:async()=>postInventory()})).status,"review-required");
+  const laterIdentity=await inspectSession({subject,sessionId:laterClaims.session_id},laterClaims);
+  assert(laterIdentity===null||laterIdentity.lifecycle==="deletion-review");
+  console.log("PASS new real provider session invalidates prior deletion-clear evidence");
+ }finally{assert(await laterSession.logout());}
+ assert.equal(checkpoint().sessionClearAtObservation,true);assert.equal(postInventory().status,"post-logout-inventory-reviewed");assert.equal(unrelatedSessions(),otherBefore);
+ console.log("PASS fresh post-logout observation restores review only after new session retirement");
+
 
 
  assert.equal(checkpoint(deletion.jobId,"b".repeat(64)).status,"review-required");

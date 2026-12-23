@@ -191,6 +191,6 @@ try{
   const target=await followLocalEmail(await messageAfter(seen,email));
   const pair=await json(await api("/token?grant_type=pkce",{auth_code:target.searchParams.get("code"),code_verifier:verifier}),"independent deletion fixture session");
   const proof=await verify(pair.access_token);must(proof&&proof.claims.sub===subject&&actualSession(subject,proof.claims.session_id),"independent deletion session not verified");
-  return {claims:proof.claims,refreshRejected:async()=>!(await api("/token?grant_type=refresh_token",{refresh_token:pair.refresh_token})).ok};
+  return {claims:proof.claims,refreshRejected:async()=>!(await api("/token?grant_type=refresh_token",{refresh_token:pair.refresh_token})).ok,logout:async()=>(await api("/logout?scope=global",{},pair.access_token)).ok};
  }})});
 }finally{db.close();}

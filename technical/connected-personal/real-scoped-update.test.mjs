@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {measureScopedHistoryCapacity} from "./scoped-history-capacity.mjs";
 import {reviewMatchingRecoveryHead} from "./scoped-recovery-match.mjs";
 import {createControlLaneConsentMutation,controlReviewDigest} from "./control-lane-consent.mjs";
 import {transition,encodeBundle} from "../nutrition/nutrition-local-adapter.mjs";
@@ -52,6 +53,19 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const config={enabled:true,domain:"training",readScope:async()=>({status:"scope-verified",accountId:account,subject:claims.sub,identityRevision:1,releaseAdmission:false}),readHead:()=>read(binding,claims,"training","head"),readHistory:async()=> (await read(binding,claims,"training","chain"))?.history,readCheckpoint:async()=>checkpoint};
   const proof=await reviewVerifiedScopedHistory(config);assert.equal(proof.status,"history-reviewed");assert.equal(proof.headDigest,c.digest);assert.equal(proof.baseDigest,base);
   pass("actual stored chain passes independent head and semantic checkpoint validation");
+  const proposedBytes=new TextEncoder().encode(c.raw).byteLength;
+  const measured=await measureScopedHistoryCapacity({...config,proposedSnapshotBytes:proposedBytes});
+  assert.equal(measured.status,"capacity-measured");assert.equal(measured.historyRevision,3);
+  assert.equal(measured.historyBytes,Number(sql("SELECT (SELECT sum(octet_length(raw)) FROM bfit_training_candidate.scoped_initial WHERE domain='training')+(SELECT sum(octet_length(raw)) FROM bfit_training_candidate.scoped_event WHERE domain='training')")));
+  assert.equal(measured.latestBytes,proposedBytes);assert.equal(measured.remainingBytes,16777216-measured.historyBytes);assert.equal(measured.remainingRevisions,61);
+  assert.equal(measured.possibleAdditionalSnapshots,Math.min(61,Math.floor(measured.remainingBytes/proposedBytes)));assert.equal(measured.physicalStorageMeasured,false);assert.equal(measured.uploadAuthorized,false);
+  pass("verified history logical capacity matches actual PostgreSQL byte counts");
+  assert.equal((await measureScopedHistoryCapacity({...config,enabled:false,readHistory:()=>{throw Error("read");},proposedSnapshotBytes:proposedBytes})).status,"review-required");
+  assert.equal((await measureScopedHistoryCapacity({...config,proposedSnapshotBytes:8000001})).status,"review-required");
+  const large=await measureScopedHistoryCapacity({...config,proposedSnapshotBytes:8000000});assert.equal(large.status,"capacity-measured");assert(large.possibleAdditionalSnapshots<=2);
+  let capacityReads=0;const changedChain=await config.readHistory();assert.equal((await measureScopedHistoryCapacity({...config,proposedSnapshotBytes:proposedBytes,readHistory:async()=>++capacityReads===1?changedChain:changedChain.slice(0,-1)})).status,"review-required");
+  pass("capacity review holds changed history and oversize proposal without granting writes");
+
   const localRaw=nextRaw("attempt_05",9);
   const merge=await reviewConflictFromVerifiedHistory({...config,readLocal:async()=>({...checkpoint,digest:sha(localRaw),raw:localRaw})});
   assert.equal(merge.status,"merge-preview-reviewed");assert.equal(merge.baseRevision,3);assert.equal(merge.counts.attemptsAdded,1);assert.equal(merge.uploadAuthorized,false);
