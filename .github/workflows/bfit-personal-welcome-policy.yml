@@ -21,3 +21,4 @@ jobs:
       - run: node technical/personal-experience/workflow-presentation.test.mjs
       - run: node technical/personal-experience/welcome-coordinator.test.mjs
       - run: node technical/personal-experience/welcome-idle-evidence.test.mjs
+      - run: node technical/personal-experience/welcome-worker-evidence.test.mjs
