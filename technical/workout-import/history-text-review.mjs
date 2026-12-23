@@ -26,7 +26,12 @@ const loadLine=new RegExp('^weight\\s*:?\\s*'+n+'\\s*'+u+'$','i');
 const bounded=(v,max)=>Number.isSafeInteger(v)&&v>=1&&v<=max;
 function load(v,unit){const amount=Number(v);return Number.isFinite(amount)&&amount>=0&&amount<=10000?{amount,unit:unit?(/^kg$/i.test(unit)?'kg':'lb'):null,basis:null}:null;}
 function observation(text,context){
- let m=grouped.exec(text);
+ if(!/set/i.test(text))return null;
+ let m=/^(\d+)\s+sets?\s+(?:of|for)\s+(\d+)\s*(?:reps?)?(?:\s+(?:each|per)\s+(leg|arm|side))?$/i.exec(text);
+ if(m&&bounded(+m[1],100)&&bounded(+m[2],1000))return {count:+m[1],reps:+m[2],sideBasis:m[3]?'per-'+m[3].toLowerCase():null,load:context};
+ m=/^(first|second|third|fourth|last|\d+(?:st|nd|rd|th)?)\s*set\s+at\s+(\d+(?:\.\d+)?)\s*(lb|lbs|pounds?|kg)?\s*:\s*(\d+)\s*(?:reps?)?$/i.exec(text);
+ if(m&&bounded(+m[4],1000)&&load(m[2],m[3]))return {ordinal:m[1],count:1,reps:+m[4],load:load(m[2],m[3])};
+ m=grouped.exec(text);
  if(m&&bounded(+m[1],100)&&bounded(+m[2],1000)&&load(m[3],m[4]))return {count:+m[1],reps:+m[2],load:load(m[3],m[4])};
  m=ordered.exec(text);if(m&&bounded(+m[2],1000)&&load(m[3],m[4]))return {ordinal:m[1],count:1,reps:+m[2],load:load(m[3],m[4])};
  m=repOnly.exec(text);if(m&&bounded(+m[2],1000))return {ordinal:m[1],count:1,reps:+m[2],load:context};
@@ -36,23 +41,32 @@ function observation(text,context){
 }
 export function reviewHistoricalText(text){
  const inventory=inventoryHistoricalText(text);if(inventory.status==='HOLD')return inventory;
- const dates=new Map(inventory.candidates.map(d=>[d.line,d]));const rows=[];let dateLine=null,exerciseLine=null,context=null;
+ const dates=new Map(inventory.candidates.map(d=>[d.line,d]));const rows=[];let dateLine=null,exerciseLine=null,context=null,contextLine=null;
  for(const src of inventory.source){
   const value=tidy(src.raw);let row={...src,kind:'unclassified',dateLine,exerciseLine,requiresReview:true};
   if(dates.has(src.line)){
-   dateLine=src.line;exerciseLine=null;context=null;row={...row,kind:'date-candidate',dateLine,exerciseLine:null,date:dates.get(src.line)};
+   dateLine=src.line;exerciseLine=null;context=null;contextLine=null;row={...row,kind:'date-candidate',dateLine,exerciseLine:null,date:dates.get(src.line)};
   }else if(!value){row.kind='blank';}
   else{
-   const head=/^([^()]+?)(?:\s*\(([^()]*)\))?$/.exec(value);const label=head?aliases.get(normalize(head[1])):null;
-   if(label){exerciseLine=src.line;context=null;row={...row,kind:'exercise-candidate',exerciseLine,label,qualifier:head[2]??null,libraryId:null};}
-   else if(/^(?:upper body(?: day| workout)?|lower body(?: day| workout)?|leg day|pool edition|home gym workout)$/i.test(value)){exerciseLine=null;context=null;row.kind='session-label';row.exerciseLine=null;}
+   const head=/^([^()]+?)(?:\s*\(([^()]*)\))?:?$/.exec(value);const label=head?aliases.get(normalize(head[1])):null;
+   if(label){
+    exerciseLine=src.line;context=null;contextLine=null;
+    const q=head[2]?/^(\d+(?:\.\d+)?)(?:[’']?s)?\s*(lb|lbs|pounds?|kg)?$/i.exec(head[2].trim()):null;
+    if(q){context=load(q[1],q[2]);if(context)contextLine=src.line;}
+    row={...row,kind:'exercise-candidate',exerciseLine,label,qualifier:head[2]??null,libraryId:null,loadContext:context};
+   }
+   else if(/^(?:upper body(?: day| workout)?|lower body(?: day| workout)?|leg day|pool edition|home gym workout)$/i.test(value)){exerciseLine=null;context=null;contextLine=null;row.kind='session-label';row.exerciseLine=null;}
    else if(/^(?:try|stay|stick|go (?:back|up|to|for)|up to|work on|let[’']s|might need|add)\b/i.test(value)||/^\(/.test(value)){row.kind='note-candidate';}
    else if(exerciseLine!==null){
     const m=loadLine.exec(value),obs=observation(value,context);
-    if(m&&load(m[1],m[2])){context=load(m[1],m[2]);row.kind='load-context-candidate';row.load=context;}
-    else if(obs){row.kind='set-candidate';row.observation={...obs,provenance:'imported-unverified'};}
+    const w=/^warm[ -]?up(?:\s+set)?\s*(?:at|:)?\s*(\d+(?:\.\d+)?)\s*(lb|lbs|pounds?|kg)?\s*:\s*(\d+)\s*(?:reps?)?$/i.exec(value);
+    if(w&&load(w[1],w[2])&&bounded(+w[3],1000)){
+     row.kind='warmup-candidate';row.observation={count:1,reps:+w[3],load:load(w[1],w[2]),provenance:'imported-unverified'};
+    }else
+    if(m&&load(m[1],m[2])){context=load(m[1],m[2]);contextLine=src.line;row.kind='load-context-candidate';row.load=context;}
+    else if(obs){row.kind='set-candidate';row.observation={...obs,provenance:'imported-unverified',loadContextLine:obs.load&&obs.load===context?contextLine:null};}
     else { // An unknown line can change exercise or load context; fail closed for subsequent associations.
-     exerciseLine=null;context=null;row.exerciseLine=null;
+     exerciseLine=null;context=null;contextLine=null;row.exerciseLine=null;
     }
    }
   }
