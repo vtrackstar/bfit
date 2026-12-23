@@ -87,6 +87,7 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
   localStorage.removeItem("bfit-unmapped-test-key");
   const {createScopedLocalTrainingApply}=await import("/bfit/app/technical/connected-personal/scoped-local-training-apply.mjs");
   const {createScopedLocalAttachment}=await import("/bfit/app/technical/connected-personal/scoped-local-attachment.mjs");
+  const {createScopedReceiptOutbox}=await import("/bfit/app/technical/connected-personal/scoped-receipt-outbox.mjs");
   const {GUEST_AUTHORITY_ROW_KEYS:K}=await import("/bfit/app/technical/workout-import/guest-authority-snapshot-validator.mjs");
   const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
   const subject="33333333-3333-4333-8333-333333333333",snapshot=(await a.inspectGuestAuthority(indexedDB)).snapshot,keys=new Set([...K.native,...K.routines,...K.personal]);
@@ -101,6 +102,7 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
   globalThis.attachBox=createScopedLocalAttachment(ac);globalThis.reopenAttach=()=>createScopedLocalAttachment(ac);
   globalThis.attachment={backupVerified:true};
   globalThis.pending={schema:"bfit-scoped-receipt-v1",intent,receipt};
+  globalThis.receiptMode="valid";const oc={enabled:true,subject,account,indexedDBRef:indexedDB,readScope:async()=>structuredClone(localScope),readReceipt:async()=>receiptMode==="valid"?structuredClone(pending.receipt):null,readAttachment:()=>attachBox.inspect(),retirementEnabled:true};globalThis.outbox=createScopedReceiptOutbox(oc);globalThis.reopenOutbox=()=>createScopedReceiptOutbox(oc);
   globalThis.cloud={accountId:account,subject,domain:"training",revision:3,digest:nextDigest,raw};
   const config={enabled:true,indexedDBRef:indexedDB,readScope:async()=>structuredClone(localScope),readAttachment:async()=>attachment.backupVerified?attachBox.inspect():null,readPending:async()=>structuredClone(pending),readCloudRevision:async()=>structuredClone(cloud)};
   globalThis.applyBox=createScopedLocalTrainingApply(config);globalThis.disabledApply=createScopedLocalTrainingApply({...config,enabled:false});
@@ -124,6 +126,10 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  await page.evaluate(account=>{localScope.accountId=account;initialProof.accountId=account;},account);
  assert.equal((await page.evaluate(()=>reopenAttach().inspect())).status,"local-attachment-verified");pass("durable attachment rejects another account even with substituted initial proof");
  const unchanged=await page.evaluate(()=>snapshot());
+ assert.equal((await page.evaluate(()=>outbox.reserveNew(pending.intent,true))).status,"reserved-for-single-attempt");
+ assert.equal((await page.evaluate(()=>outbox.recover())).status,"receipt-verified-awaiting-local-apply");
+ assert.equal((await page.evaluate(()=>outbox.retire({request:pending.intent.request,explicit:true}))).status,"review-required");
+ assert.equal((await page.evaluate(()=>outbox.inspect())).status,"receipt-verified-awaiting-local-apply");pass("actual pending receipt cannot retire before durable local application");
  assert.equal((await page.evaluate(()=>disabledApply.prepare())).status,"review-required");
  await page.evaluate(()=>attachment.backupVerified=false);assert.equal((await page.evaluate(()=>applyBox.prepare())).status,"review-required");await page.evaluate(()=>attachment.backupVerified=true);
  assert.equal(await page.evaluate(()=>snapshot()),unchanged);pass("local application default off and independently verified attachment required");
@@ -143,6 +149,14 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  const appliedBytes=await page.evaluate(()=>snapshot());
  assert.equal((await page.evaluate(()=>applyBox.prepare())).status,"local-already-applied");assert.equal((await page.evaluate(d=>applyBox.apply({reviewDigest:d,explicit:true}),fresh.reviewDigest)).status,"review-required");
  assert.equal(await page.evaluate(()=>snapshot()),appliedBytes);assert.equal((await page.evaluate(()=>pending.receipt)).status,"receipt-verified");pass("duplicate local apply held and pending receipt retained");
+ assert.equal((await page.evaluate(()=>outbox.retire({request:pending.intent.request,explicit:false}))).status,"review-required");
+ await page.evaluate(()=>receiptMode="missing");assert.equal((await page.evaluate(()=>outbox.retire({request:pending.intent.request,explicit:true}))).status,"review-required");await page.evaluate(()=>receiptMode="valid");
+ assert.equal((await page.evaluate(()=>reopenOutbox().inspect())).status,"receipt-verified-awaiting-local-apply");pass("retirement requires explicit action and fresh independent receipt");
+ await page.evaluate(other=>localScope.accountId=other,other);assert.equal((await page.evaluate(()=>outbox.retire({request:pending.intent.request,explicit:true}))).status,"review-required");await page.evaluate(account=>localScope.accountId=account,account);
+ assert.equal((await page.evaluate(()=>reopenOutbox().inspect())).status,"receipt-verified-awaiting-local-apply");pass("wrong account cannot retire exact persisted receipt");
+ const retired=await page.evaluate(()=>Promise.all([outbox.retire({request:pending.intent.request,explicit:true}),reopenOutbox().retire({request:pending.intent.request,explicit:true})]));
+ assert.equal(retired.filter(v=>v.status==="receipt-retired").length,1);const checkpoint=retired.find(v=>v.status==="receipt-retired").checkpoint;
+ assert.equal(checkpoint.revision,3);assert.equal(checkpoint.digest,await page.evaluate(()=>pending.receipt.digest));assert.equal((await page.evaluate(()=>reopenOutbox().inspect())).status,"empty");assert.equal(await page.evaluate(()=>snapshot()),appliedBytes);pass("exact applied checkpoint retires only one pending slot while authority stays intact");
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}
