@@ -26,7 +26,7 @@ async function pageFor(context){
   globalThis.a=a;globalThis.target={status:"identity-inspected",accountId:account,identityRevision:1,lifecycle:"active",uploadAuthorized:false,releaseAdmission:false};
   globalThis.m=m.createBrowserGuestMigration({enabled:true,readDestination:async()=>structuredClone(target),guestNutritionOwner:"fixture-guest"});
   globalThis.snapshot=async()=>JSON.stringify(await a.inspectAdmissionFixture(indexedDB));
-  globalThis.approve=async()=>{const p=await m.preview();if(p.status!=="preview-ready")throw Error("preview not ready");const r=await m.review({ticket:p.ticket,selection:{training:true,nutrition:false},explicit:true});if(r.status!=="reviewed-local-only")throw Error("review not ready");return r;};
+  globalThis.approve=async()=>{const p=await globalThis.m.preview();if(p.status!=="preview-ready")throw Error("preview not ready");const r=await globalThis.m.review({ticket:p.ticket,selection:{training:true,nutrition:false},explicit:true});if(r.status!=="reviewed-local-only")throw Error("review not ready");return r;};
  },account);
  return page;
 }
