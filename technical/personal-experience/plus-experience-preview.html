@@ -2,15 +2,17 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFIT Plus — isolated design review</title>
 <style>
 :root{color-scheme:dark;font:100% system-ui,sans-serif;background:#101820;color:#f7f7f4}*{box-sizing:border-box}main{max-width:540px;margin:auto;padding:20px}h1,h2{color:#b8ddf2;line-height:1.2}h1{font-size:2rem}h2{font-size:1.2rem}p{line-height:1.5}button,select{font:inherit;color:inherit;background:#1b2832;border:1px solid #82959d;border-radius:10px;min-height:44px;padding:10px;max-width:100%}button:focus-visible,select:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}button[aria-pressed=true]{color:#14251a;background:#a7e3aa;border-color:#a7e3aa;font-weight:700}.row{padding:14px 0;border-bottom:1px solid #41525d}.muted{color:#c0cbd0;font-size:.9rem}.review{border:1px solid #41525d;border-radius:16px;padding:16px;margin:12px 0}.big{font-size:2rem;font-weight:700;color:#a7e3aa}ul{padding-left:20px}li{margin:10px 0}[hidden]{display:none!important}label,select{display:block;width:100%;margin:6px 0}
+.locked-silhouette{position:relative;overflow:hidden;min-height:140px;margin:12px 0;padding:18px;border-radius:14px;background:#1b2832}.silhouette-bars{display:flex;gap:12%;align-items:flex-end;height:100px;opacity:.34;filter:blur(5px)}.silhouette-bars span{display:block;flex:1;border-radius:12px 12px 6px 6px;background:#b8ddf2}.silhouette-bars .low{height:34%}.silhouette-bars .medium{height:63%}.silhouette-bars .high{height:86%}.silhouette-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;background:#10182038;text-shadow:0 1px 5px #101820}
 </style><main><p class="muted">BFIT Personal · isolated prototype · fictional records only</p><label for="scenario">Review membership state</label><select id="scenario"><option value="guest">Guest Free</option><option value="free">Connected Free</option><option value="active-plus">Plus</option><option value="active-coaching">Plus included with coaching</option><option value="expired">Expired</option><option value="offline">Offline</option><option value="unknown">Unverified</option></select>
 <nav aria-label="Prototype destinations"><button id="progress" aria-pressed="true">Progress</button><button id="more" aria-pressed="false">More</button></nav><div id="content" aria-live="polite"></div>
 <p class="muted">Design review only. No account access, purchases, report download or cloud operations.</p></main>
 <script type="module">
 import {projectMembership,PLUS_OFFER} from "./plus-membership.mjs";
 import {reviewPersonalPeriods} from "./plus-period-review.mjs";
+import {buildOpaqueActivityPreview} from "./plus-opaque-preview.mjs";
 const $=id=>document.getElementById(id);let tab="progress";
 const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
-const readback={status:"ready",revision:1,attempts:[["a","completed","2026-12-01"],["b","completed-with-skips","2026-12-03"],["c","completed","2026-11-09"]].map(([id,status,d])=>({id,status,startedAt:d+"T10:00:00.000Z",completedAt:d+"T11:00:00.000Z"}))};
+const readback={status:"ready",revision:1,attempts:[["a","completed","2026-12-04"],["b","completed-with-skips","2026-12-05"],["c","completed","2026-11-09"],["d","completed","2026-12-12"],["e","completed","2026-12-19"],["f","completed","2026-12-20"]].map(([id,status,d])=>({id,status,startedAt:d+"T10:00:00.000Z",completedAt:d+"T11:00:00.000Z"}))};
 const names={"cloud-backup":"Automatic cloud backup","cross-device-sync":"Cross-device synchronization","advanced-insights":"Advanced training insights","monthly-review":"Monthly recorded-training review","formatted-pdf":"Detailed PDF reports","formatted-xlsx":"Detailed Excel reports","eligible-service-savings":"10% off eligible BFIT services (proposed)"};
 function render(){
  const scenario=$("scenario").value;
@@ -22,7 +24,24 @@ function render(){
    const r=reviewPersonalPeriods(readback,{startDay:"2026-12-01",endDay:"2027-01-01"}),panel=node("section","","review");
    panel.append(node("p","Monthly review · fictional example","muted"),node("h2","Recorded workout completions"),node("p",String(r.current.recordedCompleted),"big"),node("p",r.summary),node("p","Previous equal-length period: "+r.prior.recordedCompleted),node("p","With skipped work: "+r.current.completedWithSkips),node("p",r.limitations[0],"muted"));
    root.append(panel,node("h2","Advanced insights and reports"),node("p","Other metrics and detailed reports require separate calculation and export qualification.","muted"));
-  }else root.append(node("p",m.state==="guest"?"Your records stay on this device.":"Basic progress remains available.","muted"));
+  }else{
+   root.append(node("p",m.state==="guest"?"Your records stay on this device.":"Basic progress remains available.","muted"));
+   if(["guest","free","expired"].includes(m.state)){
+    const silhouette=buildOpaqueActivityPreview(readback,{endDay:"2027-01-01"});
+    const section=node("section","","row");
+    section.append(node("h2","More from your training"));
+    if(silhouette.status==="available"){
+     const graphic=node("div","","locked-silhouette");
+     graphic.setAttribute("role","img");
+     graphic.setAttribute("aria-label","Obscured preview derived from example recorded activity. Detailed values are not included.");
+     const bars=node("div","","silhouette-bars");bars.setAttribute("aria-hidden","true");
+     for(const band of silhouette.bands)bars.append(node("span","",band));
+     graphic.append(bars,node("span","Plus insights","silhouette-label"));section.append(graphic);
+     section.append(node("p","Preview of additional insights based on your recorded activity. Values and labels are intentionally omitted.","muted"));
+    }else section.append(node("p","Keep recording workouts. A preview appears when enough activity is available.","muted"));
+    root.append(section);
+   }
+  }
  }else{
   root.append(node("h2","Your membership"),node("p",m.state==="active-coaching"?"Plus included with coaching":m.state==="active-plus"?"Plus · fictional active state":m.reason));
   root.append(node("p","Local records, manual backup and raw export remain available.","row"));
