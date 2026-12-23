@@ -4,7 +4,7 @@ import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as muta
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createManualGroupingCandidate } from "../shared/workout-import/manual-grouping-candidate.mjs";
-import { addExerciseReference, addSimilarExerciseSuggestions, createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
+import { addExerciseReference, addSimilarExerciseSuggestions, canStartFlexibleRepetitionSession, createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -886,6 +886,10 @@ function renderLibrary(data){
         const activeCount=attempts.filter(a=>a.status==="active").length;
         const attemptSummary=attempts.length?[attempts.length+" attempt(s)",completedCount+" completed",partialCount+" partial",activeCount+" in progress"].join(" · "):"No sessions recorded yet";
         section.append(el("p",attemptSummary,"muted"),action);
+        if(canStartFlexibleRepetitionSession(program,session,data.attempts)){
+          const flexible=button("Start with today-only exercise changes",()=>void startFlexibleRepetitionSession(program,session),true);
+          section.append(flexible,el("p","Optional: use the shared runner to change exercises for this attempt only. Your saved workout stays unchanged.","muted"));
+        }
       }
       panel.append(section);
     }
@@ -959,6 +963,15 @@ async function persistState(nextState){
     status("The set was not saved: "+String(error?.message??error));
     return false;
   }
+}
+async function startFlexibleRepetitionSession(program,session){
+  try{
+    const latest=await store.read(indexedDB);
+    const saved=latest.status==="ready"?latest.programs.find(p=>p.id===program.id):null;
+    const savedSession=saved?.sessions.find(s=>s.id===session.id);
+    if(!savedSession||!canStartFlexibleRepetitionSession(saved,savedSession,latest.attempts)){status("This workout cannot start in today-only mode. Refresh your library and resume any unfinished session.");return;}
+    await startEngineSession(saved,savedSession,latest);
+  }catch(error){status(String(error?.message??error));}
 }
 async function startEngineSession(program,session,data){
   try{

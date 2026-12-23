@@ -1,5 +1,5 @@
 import {readFileSync} from "node:fs";
-import {createManualWorkoutProgramCandidate,manualLibraryEntries,manualLibrarySuggestions,uniqueLibraryNames,manualWorkoutDefaultMetric,manualEntriesForMetric,similarLibraryExercises} from "./manual-workout-candidate.mjs";
+import {createManualWorkoutProgramCandidate,manualLibraryEntries,manualLibrarySuggestions,uniqueLibraryNames,manualWorkoutDefaultMetric,manualEntriesForMetric,similarLibraryExercises,canStartFlexibleRepetitionSession} from "./manual-workout-candidate.mjs";
 import {createPersonalProgramRecord,validatePersonalProgramRecord} from "./personal-records-candidate.mjs";
 import {buildPersonalEngineSessionQueue} from "./personal-engine-runner-candidate.mjs";
 export function manualLibraryPickerTests(){
@@ -35,7 +35,15 @@ export function manualLibraryPickerTests(){
  const similar=similarLibraryExercises(catalog,{...chest,unavailable:"machine"});
  const noBench=similarLibraryExercises(catalog,{...chest,unavailable:"bench"});
  const words=e=>[e.equipment,...e.required].join(" ").toLowerCase().split(/[^a-z]+/);
+ const flexInput={name:"Flexible session",workoutType:"strength",movements:[{name:"Push-Up",sets:2,reps:8,metric:"repetitions",restSeconds:60},{name:"Bodyweight Squat",sets:1,reps:12,metric:"repetitions",restSeconds:0}]};
+ const flexCandidate=createManualWorkoutProgramCandidate(flexInput);
+ const flex=createPersonalProgramRecord(flexCandidate,{name:flexInput.name,createdAt:"2026-12-22T12:00:00Z",idFactory:()=>"bfit-picker-"+String(++i).padStart(8,"0"),executionMetricBySourceRow:flexCandidate.executionMetricBySourceRow});
+ const altered=JSON.parse(JSON.stringify(flex));altered.sessions[0].movements[0].name="Legacy changed exercise";
+ const active=[{programId:flex.id,sessionId:flex.sessions[0].id,status:"active"}];
  const checks=[
+ ["fresh equivalent straight-set workout may opt in to attempt-only runner",canStartFlexibleRepetitionSession(flex,flex.sessions[0])],
+ ["active attempts, divergent saved names and loaded work are not converted",!canStartFlexibleRepetitionSession(flex,flex.sessions[0],active)&&!canStartFlexibleRepetitionSession(altered,altered.sessions[0])&&!canStartFlexibleRepetitionSession(restoredMixed,restoredMixed.sessions[0])],
+
  ["same-family equipment-filtered alternatives are bounded and unique",similar.length>0&&similar.length<=6&&similar.some(e=>e.name==="Push-Up")&&similar.every(e=>e.id!=="BFIT-00037"&&!words(e).some(w=>["machine","machines"].includes(w))&&e.family.toLowerCase()==="horizontal push")],
  ["bench filter excludes bench-dependent entries",noBench.length>0&&noBench.every(e=>!words(e).some(w=>["bench","benches"].includes(w)))],
  ["ambiguous, unknown and mismatched identities fail closed",similarLibraryExercises(catalog,{name:"Wall Push-Up"}).length===0&&similarLibraryExercises(catalog,{name:"Invented activity"}).length===0&&similarLibraryExercises(catalog,{name:"Goblet Squat",link:chest.link}).length===0&&similarLibraryExercises(catalog,{...chest,unavailable:"unknown"}).length===0],

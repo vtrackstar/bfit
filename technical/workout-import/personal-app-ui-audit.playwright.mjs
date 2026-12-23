@@ -367,6 +367,40 @@ try{
      assert(await quick.getByLabel("Halfway beep",{exact:true}).isChecked());
      await page.locator("#history-content .history-row").getByText("UI audit manual workout").waitFor();
      await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
+     // Separate fresh workout: opt into the existing attempt-only engine,
+     // then change the second set after logging the first.
+     await page.locator("#manual-workout-name").fill("UI audit today-only workout");
+     const freshInputs=page.locator("#manual-movements .manual-movement input");
+     await freshInputs.nth(0).fill("Bodyweight Squat");
+     await freshInputs.nth(1).fill("2");
+     await freshInputs.nth(2).fill("5");
+     await page.locator("#save-manual-workout").click();
+     await page.getByText("One workout saved to your Personal library on this device.").waitFor();
+     const flexiblePanel=page.locator("#library>section").filter({has:page.getByRole("heading",{name:"UI audit today-only workout",exact:true})});
+     await flexiblePanel.getByRole("button",{name:"Start with today-only exercise changes",exact:true}).click();
+     const programBytes=()=>page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");return new Map((await a.inspectAuthority(indexedDB)).snapshot.rows).get("bfit-personal-programs-v1");});
+     const originalBytes=await programBytes();
+     await page.locator("#engine-actual-value").fill("5");
+     await page.locator("#runner").getByRole("button",{name:"Save result",exact:true}).click();
+     await page.locator("#runner").getByText("Work item 2 of 2",{exact:true}).waitFor();
+     await page.locator("#runner details.exercise-options summary").click();
+     await page.locator("#runner").getByRole("button",{name:"Change exercise",exact:true}).click();
+     const typedForm=page.locator("#runner .engine-exercise-change-form");
+     await typedForm.locator("input").nth(0).fill("Box squat");
+     await typedForm.locator("input").nth(1).fill("Equipment unavailable");
+     await typedForm.getByRole("button",{name:"Save exercise change",exact:true}).click();
+     await page.locator("#runner").getByText("Substituted from Bodyweight Squat",{exact:true}).waitFor();
+     assert.equal(await programBytes(),originalBytes);
+     await page.reload();
+     await flexiblePanel.getByRole("button",{name:"Resume session",exact:true}).click();
+     await page.locator("#runner").getByText("Substituted from Bodyweight Squat",{exact:true}).waitFor();
+     await page.locator("#engine-actual-value").fill("5");
+     await page.locator("#runner").getByRole("button",{name:"Save result",exact:true}).click();
+     await page.locator("#runner").getByText("Workout completed and saved to Personal history.",{exact:true}).waitFor();
+     assert.equal(await programBytes(),originalBytes);
+     const results=await page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");const rows=new Map((await a.inspectAuthority(indexedDB)).snapshot.rows);const program=JSON.parse(rows.get("bfit-personal-programs-v1")).programs.find(p=>p.name==="UI audit today-only workout");return JSON.parse(rows.get("bfit-personal-session-history-v1")).attempts.find(a=>a.programId===program.id);});
+     assert.deepEqual(results.engineEntries.map(e=>e.context.movementName),["Bodyweight Squat","Box squat"]);
+     assert.equal(results.engineSubstitutions[0].fromWorkIndex,1);
     }
     const bodyText=await page.locator("body").innerText();
     assert(!bodyText.includes("Paid BFIT training programs")&&!bodyText.includes("Free guide workouts"),"My Workouts must stay focused on personal workouts.");
