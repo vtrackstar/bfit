@@ -1,3 +1,4 @@
+import {buildReportEducation} from "./plus-report-education.mjs";
 // Local, deterministic, dependency-free PDF candidate. Uses standard PDF
 // Helvetica fonts and printable ASCII labels from the report model. This
 // is a portable download, not a medical report or tagged accessibility
@@ -76,6 +77,7 @@ function serializePages(streams){
 // workbook; the PDF reports explicit coverage and truncation per section.
 export function renderComprehensivePdf(report){
  if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||report.tables?.length!==15)throw Error("Comprehensive report unavailable");
+ const education=buildReportEducation(report);
  const pages=[];let ops,y;
  const add=s=>ops.push(s);
  const text=(v,x,top,size=10,bold=false,color=ink)=>add("BT /"+(bold?"F2":"F1")+" "+num(size)+" Tf "+color+" rg 1 0 0 1 "+num(x)+" "+num(PAGE[1]-top-size)+" Tm "+literal(v)+" Tj ET");
@@ -86,11 +88,42 @@ export function renderComprehensivePdf(report){
  function para(v,{size=10,color=ink,bold=false,after=8}={}){
   const lines=wrap(v,W,size);for(const s of lines){ensure(size+4);text(s,M,y,size,bold,color);y+=size+4;}y+=after;
  }
+ function explainMetric(m){
+  const estimated=wrap(m.label,W,11).length*15+wrap(m.definition,W,9.5).length*13.5+wrap(m.interpretation,W,10).length*14+wrap(m.why,W,9).length*13+(m.coverage?wrap(m.coverage,W,9).length*13:0)+(m.chart?62:0)+50;
+  ensure(Math.min(estimated,650));
+  para(m.label,{size:11,bold:true,color:blue,after:4});
+  para("What it measures: "+m.definition,{size:9.5,after:4});
+  para("Your result: "+m.interpretation,{size:10,bold:true,after:4});
+  if(m.chart?.kind==="pair"){
+   const [current,previous]=m.chart.values,max=Math.max(1,current,previous),bw=W-165;
+   ensure(50);
+   for(const [label,v,color] of [["Current",current,green],["Prior",previous,blue]]){
+    text(label,M,y-1,9,true,color);rect(M+62,y,bw*v/max,9,color);text(String(v)+(m.unit?" "+m.unit:""),M+62+bw+6,y-2,9,true,color);y+=18;
+   }
+   para("Same metric and unit; both bars start at zero.",{size:8.5,color:muted,after:4});
+  }
+  para("Why it matters: "+m.why,{size:9,after:4});
+  if(m.coverage)para(m.coverage,{size:9,color:muted,after:4});
+  rule(y);y+=8;
+ }
  function section(t){
   // Unavailable domains are covered in a single data-coverage index
   // rather than wasting report pages on empty graphs.
   if(!t.rows.length)return;
   ensure(125);y+=10;text(t.name,M,y,16,true,blue);y+=23;rule(y);y+=8;para(t.description,{size:9,color:muted,after:8});
+  const explanation=education.sections.find(s=>s.name===t.name);
+  para("What it measures: "+explanation.definition,{size:10,after:4});
+  para("Why it matters: "+explanation.why,{size:9.5,after:4});
+  para("Your data: "+explanation.interpretation,{size:9.5,bold:true,after:4});
+  para("Interpretation boundary: "+explanation.limit,{size:9,color:muted,after:8});
+  // The PDF prioritizes interpreted metrics. The workbook includes the
+  // full educational glossary and every included metric explanation.
+  const focusLimit=t.name==="Nutrition overview"?9:t.name==="Training summary"?8:4;
+  if(explanation.metrics.length){
+   for(const metric of explanation.metrics.slice(0,focusLimit))explainMetric(metric);
+   if(explanation.metrics.length>focusLimit)para("More recorded metric explanations are included in the companion workbook.",{size:9,color:muted});
+   return;
+  }
   const max=t.name==="Activity calendar"?30:t.name==="Nutrition daily"?12:t.name==="Training summary"?20:12;
   if(t.name==="Activity calendar"){
    const rows=t.rows,training=rows.map(r=>r[1]),food=rows.map(r=>typeof r[2]==="number"&&r[2]>0);
@@ -145,6 +178,10 @@ export function renderComprehensivePdf(report){
  ensure(100);para("Data availability and methodology",{size:16,bold:true,color:blue});
  for(const t of report.tables.filter(t=>!t.rows.length))para(t.name+" - "+t.empty,{size:9,color:muted,after:3});
  for(const note of report.limitations)para("- "+note,{size:9,color:muted,after:4});
+ ensure(180);para(education.coach.heading,{size:16,bold:true,color:blue});
+ para(education.coach.status,{size:10,bold:true});para(education.coach.description,{size:10});
+ for(const label of education.coach.fields){ensure(45);para(label,{size:9,bold:true,after:4});rule(y+15);y+=24;}
+
  for(let i=0;i<pages.length;i++){const p=pages[i];p.push(line+" RG 0.65 w "+num(M)+" 40 m "+num(PAGE[0]-M)+" 40 l S");p.push("BT /F1 8 Tf "+muted+" rg 1 0 0 1 "+M+" 26 Tm "+literal("BFIT / Private candidate / Recorded data only")+" Tj ET");p.push("BT /F1 8 Tf "+muted+" rg 1 0 0 1 "+num(PAGE[0]-M-65)+" 26 Tm "+literal("Page "+(i+1)+" of "+pages.length)+" Tj ET");}
  return serializePages(pages.map(p=>p.join("\n")+"\n"));
 }
