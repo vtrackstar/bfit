@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { chromium, webkit } from "playwright";
+import {mkdirSync,writeFileSync} from "node:fs";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+const engine=process.env.BFIT_PREVIEW_BROWSER||"chromium";
+const browser=await ({chromium,webkit}[engine]).launch({headless:true});
+const out=resolve("artifacts/experience-preview",engine);mkdirSync(out,{recursive:true});
+const reports=[];
+try{
+ for(const width of [320,390,768,1440]){
+  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+  try{
+   const requests=[],errors=[];
+   await context.route(/^https?:\/\//,route=>{requests.push(route.request().url());return route.abort();});
+   const page=await context.newPage();page.on("pageerror",e=>errors.push(String(e)));
+   await page.goto(pathToFileURL(resolve("technical/personal-experience/experience-preview.html")).href);
+   const nav=page.getByRole("navigation",{name:"App navigation"});
+   const h=()=>page.locator("#screen h1");
+   const check=async(name)=>{
+    const result=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,small:[...document.querySelectorAll("button,select,summary")].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<44).map(e=>e.textContent.trim()),headings:document.querySelectorAll("#screen h1").length}));
+    assert.equal(result.overflow,false,name+" overflow");assert.deepEqual(result.small,[],name+" touch targets");assert.equal(result.headings,1);
+    await page.screenshot({path:resolve(out,width+"-"+name+".png"),fullPage:true});
+    reports.push({width,screen:name,...result});
+   };
+   assert.equal(await nav.isVisible(),false);assert.equal(await h().innerText(),"What would you like to do today?");
+   await check("welcome-new");
+   await page.getByRole("button",{name:"Not right now · Open app"}).click();
+   assert.equal(await h().innerText(),"Your day");assert.equal(await nav.isVisible(),true);assert.equal(await nav.locator('button[aria-current=page]').innerText(),"Today");
+   assert.equal(await h().evaluate(e=>document.activeElement===e),true);
+   await check("today");
+   await nav.getByRole("button",{name:"Train",exact:true}).click();await check("train");
+   await page.getByRole("button",{name:/Import a program/}).click();assert.equal(await h().innerText(),"Import a program");assert.equal(await page.getByText("Preview destination").isVisible(),true);
+   await page.getByRole("button",{name:"Return to Train",exact:true}).click();assert.equal(await h().innerText(),"Let's train");
+   await nav.getByRole("button",{name:"Progress",exact:true}).click();assert.equal(await page.getByText("Your progress starts here").isVisible(),true);await check("progress-empty");
+   await nav.getByRole("button",{name:"More",exact:true}).click();await check("more");
+   await page.getByText("Change preview scenario or theme").click();
+   await page.getByLabel("Scenario").selectOption("program");await page.getByRole("button",{name:"Show welcome"}).click();assert.equal(await nav.isVisible(),false);assert.equal(await page.getByText("Lower body strength",{exact:true}).isVisible(),true);await check("welcome-program");
+   await page.getByRole("button",{name:/Continue program/}).click();assert.equal(await h().innerText(),"Saved workout");assert.equal(await page.getByText("Preview destination").isVisible(),true);
+   await page.getByLabel("Scenario").selectOption("rest");await page.getByRole("button",{name:"Show welcome"}).click();assert.equal(await page.getByText("A day to recover",{exact:true}).isVisible(),true);await page.getByLabel("Theme").selectOption("dark");await check("welcome-rest-dark");
+   await page.getByRole("button",{name:"Not right now · Open app"}).click();await nav.getByRole("button",{name:"Progress",exact:true}).click();await check("progress-dark");
+   assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.length),0);
+  }finally{await context.close();}
+ }
+}finally{await browser.close();}
+writeFileSync(resolve(out,"report.json"),JSON.stringify({engine,reports,releaseAdmission:false,prototypeOnly:true},null,2));
+console.log(engine+": "+reports.length+" preview screen checks passed");
