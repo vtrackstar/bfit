@@ -11,3 +11,6 @@ Keep the current full-snapshot format for the integration candidate unless a lat
 
 ## Shared capacity protection (pass 62)
 Candidate process-local connector reserves state/control capacity and limits all five restricted lanes. Adopt only with verified driver lease disposal and explicit hosted connection budget, multi-instance admission, overload and failure recovery evidence. No deployment or distributed capacity claim from isolated test counts. Account deletion/retention/reconsent and real mounted transport remain separate release blockers.
+
+## Database capacity evidence (pass 63)
+Evaluate fixed per-login partitions in disposable PostgreSQL only; no hosted role configuration authorized. Separate psql backend clients test saturation and verified exit. Role connection limits are approximate, not proof of strict global concurrency or compatibility with transaction-mode poolers. Require verified hosted provider/pooler budgets, distributed abuse protection, end-to-end transport and lifecycle completion. Keep current full-snapshot storage and do not merge early.

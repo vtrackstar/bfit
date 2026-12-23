@@ -1,6 +1,7 @@
 // Disposable real Auth + actual restricted state and control connections.
 // No synthetic BFIT account, no browser-facing route, no live driver or secrets.
 import assert from "node:assert/strict";
+import {qualifyPartitionedLoginLimits} from "./fixtures/partitioned-login-limits.mjs";
 import {reviewPartialDeletionInventory} from "./partial-deletion-inventory.mjs";
 import {qualifyScopedSemanticWriter} from "./real-scoped-semantic-writer.test.mjs";
 import {qualifyScopedInitialWriter} from "./real-scoped-initial-writer.test.mjs";
@@ -211,6 +212,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
 
 
  sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");
+ await qualifyPartitionedLoginLimits(sql);
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
