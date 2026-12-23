@@ -22,7 +22,10 @@ import { ampmWorkoutPlanTests } from "./interpret-ampm-workout-plan-xlsx.mjs";
 import { legacyMergedGridTests } from "./interpret-legacy-merged-training-grid.test.mjs";
 import { xlsxAssemblyRegressionTests } from "./assemble-xlsx-review-draft.test.mjs";
 
+import { manualLibraryPickerTests } from "./manual-library-picker.test.mjs";
+
 const suites = [
+  ["Manual exercise library selection",manualLibraryPickerTests],
   ["Delimited CSV/TSV", () => delimitedTests(previewImport)],
   ["Session assembly", draftTests],
   ["Program contract", programContractTests],

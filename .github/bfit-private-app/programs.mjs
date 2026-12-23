@@ -1,7 +1,7 @@
 import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as mutateAuthority } from "../runtime/guest-record-authority.mjs";
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
-import { createManualWorkoutProgramCandidate } from "../shared/workout-import/manual-workout-candidate.mjs";
+import { createManualWorkoutProgramCandidate, manualLibraryEntries, manualLibrarySuggestions } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -104,6 +104,53 @@ function manualField(labelText, value, type="text", min=null, step=null){
   if(step!==null)input.step=String(step);
   label.append(input);return {label,input};
 }
+const manualSelections=new WeakMap();
+let manualCatalogPromise=null;
+function loadManualCatalog(){
+  if(!manualCatalogPromise)manualCatalogPromise=fetch("../exercise-library/catalog.json",{credentials:"same-origin"}).then(response=>{
+    if(!response.ok)throw Error("Exercise library unavailable");return response.json();
+  }).then(manualLibraryEntries).catch(error=>{manualCatalogPromise=null;throw error;});
+  return manualCatalogPromise;
+}
+function attachManualLibraryPicker(panel,input,index){
+  const suggestions=el("div","","manual-library-suggestions"),message=el("p","","field-help");
+  suggestions.hidden=true;suggestions.id="manual-library-options-"+index;
+  suggestions.setAttribute("role","group");suggestions.setAttribute("aria-label","Exercise library suggestions");
+  message.setAttribute("role","status");message.setAttribute("aria-live","polite");
+  input.setAttribute("autocomplete","off");
+  let request=0;
+  const dismiss=()=>{++request;suggestions.replaceChildren();suggestions.hidden=true;};
+  const refresh=async()=>{
+    const token=++request,query=input.value.trim();
+    suggestions.replaceChildren();suggestions.hidden=true;
+    if(!query||manualSelections.has(panel)){message.textContent="";return;}
+    try{
+      const entries=await loadManualCatalog();
+      if(token!==request||!panel.isConnected||input.value.trim()!==query)return;
+      const matches=manualLibrarySuggestions(entries,query);
+      message.textContent=matches.length?matches.length+" exercise library suggestions. Choose an exact exercise, or keep typing your own name.":"No matching sets-and-reps exercise. Keep your own name or use Import for timed or distance-based work.";
+      for(const e of matches){
+        const choice=button(e.name,()=>{
+          input.value=e.name;manualSelections.set(panel,{id:e.id,name:e.name});
+          dismiss();message.textContent="Linked to the Exercise Library: "+e.name+".";
+          input.focus();
+        },true);
+        choice.classList.add("manual-library-option");
+        choice.append(el("span",e.domain+" · "+e.equipment,"manual-library-detail"));
+        suggestions.append(choice);
+      }
+      suggestions.hidden=!matches.length;
+    }catch{
+      if(token!==request||!panel.isConnected)return;
+      message.textContent="Exercise library is unavailable. You can still enter your own exercise name.";
+    }
+  };
+  input.addEventListener("input",()=>{manualSelections.delete(panel);void refresh();});
+  input.addEventListener("focus",()=>{if(!manualSelections.has(panel))void refresh();});
+  panel.addEventListener("keydown",event=>{if(event.key==="Escape"&&!suggestions.hidden){event.preventDefault();dismiss();input.focus();}});
+  panel.addEventListener("focusout",event=>{if(event.relatedTarget&&!panel.contains(event.relatedTarget))dismiss();});
+  return {suggestions,message};
+}
 function addManualMovement(){
   if(manualMovements.children.length>=30){
     addManualMovementButton.disabled=true;
@@ -128,7 +175,8 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Name an exercise you can track with sets and reps. For running or distance-based work, use Import a workout instead of converting the prescription into reps. Import the source to preserve its original details.","name");
+  const nameHelp=help(name,"Search the Exercise Library or enter your own name. Choose a suggestion to link it to Progress. Enter total reps per set; use Import for running, distance, timed holds or other unsupported prescriptions.","name");
+  const libraryPicker=attachManualLibraryPicker(panel,name.input,index);
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");
   const metricLabel=el("label","How will you track it?"), metric=document.createElement("select");
@@ -147,7 +195,7 @@ function addManualMovement(){
   tempo.input.maxLength=80;tempo.input.placeholder="e.g. 3-1-X-0";
   const tempoHelp=el("p","Tempo describes how quickly you lower, pause, and lift. Leave this blank if you are not sure.","field-help");
   const remove=button("Remove this item",()=>{const neighbor=panel.nextElementSibling??panel.previousElementSibling;panel.remove();[...manualMovements.children].forEach((node,i)=>node.querySelector("h3").textContent="Exercise or activity "+(i+1));addManualMovementButton.disabled=manualMovements.children.length>=30;addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";(neighbor?.querySelector("input")??addManualMovementButton).focus();},true);
-  panel.append(name.label,nameHelp,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,remove);
+  panel.append(name.label,nameHelp,libraryPicker.message,libraryPicker.suggestions,sets.label,setsHelp,reps.label,repsHelp,metricLabel,load.label,loadHelp,unitLabel,rest.label,restHelp,tempo.label,tempoHelp,remove);
   metric.addEventListener("change",()=>{const weighted=metric.value==="loaded-repetitions";load.label.classList.toggle("hidden",!weighted);loadHelp.classList.toggle("hidden",!weighted);unitLabel.classList.toggle("hidden",!weighted);});
   load.label.classList.add("hidden");loadHelp.classList.add("hidden");unitLabel.classList.add("hidden");
   manualMovements.append(panel);
@@ -166,7 +214,8 @@ async function saveManualWorkoutRecord(){
       const fields=[...row.querySelectorAll("input")];
       const [exercise,setsInput,repsInput,loadInput,restInput,tempoInput]=fields;
       const selects=row.querySelectorAll("select"),metric=selects[0].value,unit=selects[1]?.value??"lb";
-      return {name:exercise.value.trim(),sets:Number(setsInput.value),reps:Number(repsInput.value),metric,
+      const selection=manualSelections.get(row);
+      return {name:exercise.value.trim(),librarySelection:selection?.name===exercise.value.trim()?selection:null,sets:Number(setsInput.value),reps:Number(repsInput.value),metric,
         load:Number(loadInput.value),unit,restSeconds:Number(restInput.value),tempo:tempoInput.value.trim()||null};
     });
     const candidate=createManualWorkoutProgramCandidate({name,workoutType:manualType.value,movements});
