@@ -61,3 +61,26 @@
  html[data-bfit-launch="local-first"] #screen button.bfit-manual-entry{display:block;width:100%;min-height:44px;margin:14px 0;padding:10px 4px;background:transparent;color:var(--bfit-text,#f7f7f4);border:0;border-bottom:1px solid var(--bfit-line,#405a64);border-radius:0;box-shadow:none;text-align:left;font-weight:650}
  html[data-bfit-launch="local-first"] #screen button.bfit-manual-entry:focus-visible{outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:2px}
 }
+
+/* Quiet settings groups preserve every existing action and warning. */
+@media screen{
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="More"] [data-bfit-quiet-group="true"]:not(.warning){
+   background:transparent;border:0;border-bottom:1px solid var(--bfit-line,#405a64);border-radius:0;padding:14px 2px;box-shadow:none;
+ }
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="More"] [data-bfit-quiet-group="true"]:not(.warning)>h2{font-size:1.08rem;margin:0 0 6px}
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="More"] [data-bfit-quiet-group="true"]:not(.warning)>:is(a,button){
+   display:flex;align-items:center;justify-content:flex-start;min-height:48px;width:100%;box-sizing:border-box;background:transparent;color:inherit;border:0;border-bottom:1px solid var(--bfit-line,#405a64);border-radius:0;box-shadow:none;text-align:left;font-weight:650;padding:10px 4px;margin:0;white-space:normal;overflow-wrap:anywhere;
+ }
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="More"] [data-bfit-quiet-group="true"]>:is(a,button):focus-visible{
+   outline:3px solid var(--bfit-focus,#b8ddf2);outline-offset:2px;
+ }
+ html[data-bfit-launch="local-first"] #screen [data-bfit-train-gateway] a[href="./programs.html#quick-timer"]{
+   background:transparent;color:inherit;border:0;border-bottom:1px solid var(--bfit-line,#405a64);border-radius:0;font-weight:650;box-shadow:none;
+ }
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="Progress"] [data-bfit-progress-page]{
+   border:0;box-shadow:none;background:transparent;padding:8px 0;
+ }
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="Progress"] [data-bfit-progress-page] [data-progress-view][aria-pressed="false"]{
+   background:transparent;color:inherit;box-shadow:none;border-color:var(--bfit-line,#405a64);
+ }
+}
