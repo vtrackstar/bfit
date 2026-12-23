@@ -175,7 +175,7 @@ function addManualMovement(){
     field.input.setAttribute("aria-describedby",id);
     return note;
   };
-  const nameHelp=help(name,"Search the Exercise Library or enter your own name. Choose a suggestion to link it to Progress. Enter total reps per set; use Import for running, distance, timed holds or other unsupported prescriptions.","name");
+  const nameHelp=help(name,"Search the Exercise Library for an exercise you can track with sets and reps, or enter your own name. Choose a suggestion to link it to Progress. Enter total reps per set. For running, distance, timed holds or other unsupported prescriptions, use Import a workout.","name");
   const libraryPicker=attachManualLibraryPicker(panel,name.input,index);
   const setsHelp=help(sets,"Sets are how many rounds you repeat. Example: 3 sets means you do the exercise three times.","sets");
   const repsHelp=help(reps,"Reps are how many times you repeat the movement in one set. Example: 8 reps means do it eight times, then rest.","reps");

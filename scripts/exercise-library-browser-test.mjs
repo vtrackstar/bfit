@@ -15,6 +15,17 @@ try{
   await page.waitForFunction(()=>document.querySelector('#feed-status').textContent.startsWith('Exercise list checked'));
   assert.equal(await page.locator('#cards article').count(),expected,'All available catalog entries should render');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow at '+width);
+  const reset=page.locator('.tools #reset');
+  assert.equal(await reset.count(),1,'Reset must be inside the filter panel');
+  assert.equal(await page.locator('#reset').count(),1,'One reset control');
+  assert.equal(await reset.innerText(),'Reset filters');
+  assert.ok((await reset.boundingBox()).height>=44,'Reset touch target at '+width);
+  await page.locator('#search').fill('wall push-up');
+  await page.locator('#level').selectOption('Beginner');
+  await reset.focus();await reset.press('Enter');
+  for(const id of ['search','domain','level','equipment-filter','area-filter','muscle-filter','pattern-filter'])assert.equal(await page.locator('#'+id).inputValue(),'','Reset clears '+id);
+  assert.equal(await page.locator('#cards article').count(),expected,'Reset restores results');
+  assert.equal(await page.locator('#search').evaluate(e=>e===document.activeElement),true,'Reset returns keyboard focus to search');
 
   assert.equal(await page.locator('#BFIT-00265').count(),0,'Withheld entries excluded from normal browsing');
   await page.evaluate(()=>location.hash='BFIT-00265');
