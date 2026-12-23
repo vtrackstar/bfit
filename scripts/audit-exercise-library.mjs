@@ -15,6 +15,115 @@ assert.equal(snapshot.schema_version,'1.1');
 // Preserve the existing catalog baseline and explicitly track the staged variation additions.
 const variationStaging=JSON.parse(fs.readFileSync('docs/audit/exercise-variation-canonical-staging-2026-12-02.json','utf8'));
 assert.equal(snapshot.entries.length,242+variationStaging.records.length,'Unexpected catalog snapshot size');
+const stagedIds=new Set(variationStaging.records.map(record=>record.id));
+assert.equal(stagedIds.size,variationStaging.records.length,'Duplicate staged variation IDs');
+assert.equal(variationStaging.records.length,22,'Unexpected staged variation count; reconcile the release register before changing this gate');
+const missingReviewDate=snapshot.entries.filter(entry=>!entry.last_reviewed).map(entry=>entry.id);
+assert.deepEqual(new Set(missingReviewDate),stagedIds,'Only explicitly staged variations may have a blank legacy review date');
+const requiredTextFields=['domain','family','equipment','readiness','purpose','steps','cues','mistakes','easier','harder','units','safety'];
+for(const entry of snapshot.entries){
+ for(const field of requiredTextFields)assert.ok(typeof entry[field]==='string'&&entry[field].trim(), 'Missing required exercise content '+field+' on '+entry.id);
+ if(!stagedIds.has(entry.id))assert.match(entry.last_reviewed,/^\d{4}-\d{2}-\d{2}$/,'Invalid legacy review date on '+entry.id);
+}
+assert.equal(new Set(snapshot.entries.map(entry=>entry.name.trim().toLocaleLowerCase())).size,snapshot.entries.length,'Duplicate exercise names require editorial reconciliation');
+ // Execute the browser feed validator against the embedded baseline, not only syntax-check it.
+const feedContext={};
+vm.runInNewContext(fs.readFileSync(base+'catalog-feed.js','utf8'),feedContext,{filename:'catalog-feed.js'});
+assert.ok(feedContext.BFitCatalog,'Catalog feed validator did not expose its API');
+const feedApi=feedContext.BFitCatalog;
+const validatedBaseline=feedApi.validate(snapshot);
+assert.equal(validatedBaseline.entries.length,snapshot.entries.length,'Feed validator changed the baseline entry count');
+assert.ok(validatedBaseline.entries.every(entry=>entry.id&&entry.name&&entry.steps),'Feed validator returned incomplete baseline entries');
+const optionalLinksSnapshot=JSON.parse(JSON.stringify(snapshot));
+delete optionalLinksSnapshot.entries[0].search_url;
+delete optionalLinksSnapshot.entries[0].source_urls;
+assert.equal(feedApi.validate(optionalLinksSnapshot).entries.length,snapshot.entries.length,'Optional query/source links must not block catalog validation');
+function assertFeedRejects(data,message){
+ assert.throws(()=>feedApi.validate(data),undefined,message);
+}
+const duplicateFeed=JSON.parse(JSON.stringify(snapshot));
+duplicateFeed.entries[1].id=duplicateFeed.entries[0].id;
+assertFeedRejects(duplicateFeed,'Feed validator must reject duplicate exercise IDs');
+const missingStepsFeed=JSON.parse(JSON.stringify(snapshot));
+missingStepsFeed.entries[0].steps='';
+assertFeedRejects(missingStepsFeed,'Feed validator must reject missing exercise instructions');
+const invalidSearchFeed=JSON.parse(JSON.stringify(snapshot));
+invalidSearchFeed.entries[0].search_url='javascript:alert(1)';
+assertFeedRejects(invalidSearchFeed,'Feed validator must reject unsafe search URLs');
+const invalidDemoFeed=JSON.parse(JSON.stringify(snapshot));
+invalidDemoFeed.entries[0].demo_status='Approved';
+assertFeedRejects(invalidDemoFeed,'Feed validator must reject unknown demo status values');
+
+
+// Keep readiness-language triage counts reproducible against the catalog snapshot.
+const readinessSupport=snapshot.entries.filter(entry=>entry.readiness==='Match support, range and effort to current ability');
+const readinessRunning=snapshot.entries.filter(entry=>entry.readiness==='Match the session to recent running and faster-work experience');
+const readinessStaged=snapshot.entries.filter(entry=>entry.readiness==="Use the guide's readiness requirements; follow applicable setup and support instructions.");
+assert.equal(readinessSupport.length,45,'Baseline support/range readiness triage changed; reconcile the editorial worklist');
+assert.equal(readinessRunning.length,17,'Running readiness triage changed; reconcile the editorial worklist');
+assert.equal(readinessStaged.length,22,'Staged readiness placeholders changed; reconcile staged review');
+assert.ok(readinessStaged.every(entry=>stagedIds.has(entry.id)),'A non-staged entry unexpectedly uses staged readiness placeholder');
+
+// Keep the dated human-review queue reproducible against the catalog snapshot.
+// CSV parsing is deliberately small but handles quoted commas, escaped quotes and CRLF.
+function parseCsv(source){
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<source.length;i++){
+  const ch=source[i];
+  if(quoted){
+   if(ch==='"'&&source[i+1]==='"'){field+='"';i++;}
+   else if(ch==='"')quoted=false;
+   else field+=ch;
+  }else if(ch==='"')quoted=true;
+  else if(ch===','){row.push(field);field='';}
+  else if(ch==='\n'){row.push(field);rows.push(row);row=[];field='';}
+  else if(ch!=='\r')field+=ch;
+ }
+ assert.equal(quoted,false,'Unterminated quoted field in exercise review queue');
+ if(field.length||row.length){row.push(field);rows.push(row);}
+ return rows;
+}
+const reviewQueuePath='docs/audit/exercise-library-content-review-queue-2026-12-21.csv';
+const queueRows=parseCsv(fs.readFileSync(reviewQueuePath,'utf8'));
+const queueHeader=['exercise_id','exercise_name','review_flags','flagged_fields','last_reviewed_legacy','staged_candidate','reviewer_status','reviewer_decision','review_notes'];
+assert.deepEqual(queueRows[0],queueHeader,'Exercise review queue header changed');
+const queue=queueRows.slice(1).filter(row=>row.length);
+const genericSafety='Use the setup and amount of exercise specified in your guide. Stop the workout if movement hurts or you are unsure about symptoms; contact a qualified healthcare professional before returning to affected training. Stop a set if you lose control.';
+const expectedQueue=new Map();
+let repeatedSafetyCount=0,shortProgressionFieldCount=0;
+for(const entry of snapshot.entries){
+ const flags=[],fields=[];
+ if(entry.safety===genericSafety){flags.push('repeated_generic_safety_text');fields.push('safety');repeatedSafetyCount++;}
+ for(const field of ['easier','harder']){
+  if(typeof entry[field]==='string'&&entry[field].length<40){flags.push('short_progression_text');fields.push(field);shortProgressionFieldCount++;}
+ }
+ if(flags.length)expectedQueue.set(entry.id,{
+  name:entry.name,flags:flags.join(';'),fields:fields.join(';'),
+  date:entry.last_reviewed||'',staged:stagedIds.has(entry.id)?'yes':'no'
+ });
+}
+assert.equal(queue.length,199,'Exercise review queue row count changed; regenerate and reconcile the dated worklist');
+assert.equal(expectedQueue.size,199,'Exercise review queue eligibility changed; regenerate and reconcile the dated worklist');
+assert.equal(repeatedSafetyCount,154,'Repeated-safety review prompt count changed');
+assert.equal(shortProgressionFieldCount,96,'Short-progression review prompt count changed');
+const queuedIds=new Set();
+let queuedStagedCount=0;
+for(const row of queue){
+ assert.equal(row.length,queueHeader.length,'Unexpected column count in exercise review queue');
+ const [id,name,flags,fields,date,staged,status,decision,notes]=row;
+ assert.ok(!queuedIds.has(id),'Duplicate exercise review queue ID '+id);
+ queuedIds.add(id);
+ const expected=expectedQueue.get(id);
+ assert.ok(expected,'Unexpected exercise in review queue '+id);
+ assert.deepEqual([name,flags,fields,date,staged],[expected.name,expected.flags,expected.fields,expected.date,expected.staged],'Stale exercise review queue row '+id);
+ assert.equal(status,'','Reviewer status must remain blank until a real review');
+ assert.equal(decision,'','Reviewer decision must remain blank until a real review');
+ assert.equal(notes,'','Reviewer notes must remain blank until a real review');
+ if(staged==='yes')queuedStagedCount++;
+}
+assert.equal(queuedIds.size,expectedQueue.size,'Exercise review queue is missing eligible catalog entries');
+for(const id of expectedQueue.keys())assert.ok(queuedIds.has(id),'Missing exercise review queue entry '+id);
+assert.equal(queuedStagedCount,17,'Staged-candidate review queue count changed');
 for(const record of variationStaging.records){
  const entry=snapshot.entries.find(e=>e.id===record.id);
  assert.ok(entry,'Missing staged variation '+record.id);
