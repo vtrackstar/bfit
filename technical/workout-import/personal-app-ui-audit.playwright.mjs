@@ -412,7 +412,7 @@ try{
      await loadedRow.locator("input").first().fill("Chest Press Machine");
      await loadedRow.getByLabel("How will you track it?").selectOption("loaded-repetitions");
      await loadedRow.getByLabel("Sets",{exact:true}).fill("2");
-     await loadedRow.getByLabel("Reps",{exact:true}).fill("8");
+     await loadedRow.getByLabel("Reps per set",{exact:true}).fill("8");
      await loadedRow.getByLabel("Weight used",{exact:true}).fill("100");
      await loadedRow.getByLabel("Weight unit",{exact:true}).selectOption("lb");
      await page.locator("#save-manual-workout").click();
