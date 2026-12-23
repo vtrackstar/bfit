@@ -87,9 +87,9 @@ dashboard=once(dashboard,' if(tab==="Progress")button(host,"Refresh progress",()
 dashboard=once(dashboard,'count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=range.onchange=draw;draw();});return;', 'count.textContent=select.value==="all"?"Showing all training guides.":"Showing "+filtered.progress[0].title+".";}select.onchange=range.onchange=draw;draw();});const refreshProgress=button(host,"Refresh progress",()=>controls.refresh());refreshProgress.classList.add("bfit-progress-refresh");return;');
 dashboard=once(dashboard,'if(o.main){const s=section(host,copy.main,o.main.title);','if(o.main){const s=section(host,copy.main,o.main.title);s.dataset.bfitNextWorkout="true";');
 files.set(dashboardPath,Buffer.from(dashboard));
-const prefix='import {mountManualWelcome} from "./welcome-host.mjs";\nlet manualEntryCleanup=()=>{};\n';
-let nextShell=prefix+once(shell,' const epoch=++viewEpoch,tab=selected;',' manualEntryCleanup();manualEntryCleanup=()=>{};\n const epoch=++viewEpoch,tab=selected;');
-nextShell=once(nextShell,'screen.removeAttribute("aria-busy");draw();if(focus)', 'screen.removeAttribute("aria-busy");draw();if(lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable){manualEntryCleanup=mountManualWelcome({document,screen,eligible:()=>lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable&&!screen.hasAttribute("aria-busy"),readEpoch:()=>viewEpoch,navigate,notify:message=>{status.textContent=message;}});}if(focus)');
+const prefix='import {mountManualWelcome} from "./welcome-host.mjs";\nlet manualEntryCleanup=()=>{},freshWelcomePending=false;\n';
+let nextShell=prefix+once(shell,' const epoch=++viewEpoch,tab=selected;',' manualEntryCleanup();manualEntryCleanup=()=>{};\n const freshEntry=freshWelcomePending;freshWelcomePending=false;\n const epoch=++viewEpoch,tab=selected;');
+nextShell=once(nextShell,'screen.removeAttribute("aria-busy");draw();if(focus)', 'screen.removeAttribute("aria-busy");draw();if(lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable){manualEntryCleanup=mountManualWelcome({document,screen,eligible:()=>lean&&selected==="Today"&&storageState==="ready"&&!busy&&!unavailable&&!screen.hasAttribute("aria-busy"),readEpoch:()=>viewEpoch,navigate,notify:message=>{status.textContent=message;},openAfterSetup:freshEntry});}if(focus)');
 // Identify the current rendered tab without changing the route registry.
 nextShell=once(nextShell,'function draw(){','function draw(){screen.dataset.bfitPresentationTab=selected;');
 // Explicit markers for the existing More groups; leave all control handlers,
@@ -107,6 +107,9 @@ for(const [title,description,variable] of [
 const trainEnd='external(train,"Import a workout","./import.html");return;}';
 assert.equal(nextShell.split(trainEnd).length,3,"Unexpected captured Train gateway count");
 nextShell=nextShell.replace(trainEnd,'external(train,"Import a workout","./import.html");external(train,"Quick Timer","./programs.html#quick-timer");return;}');
+// Admit welcome only after the real explicit fresh admission succeeds.
+nextShell=once(nextShell,'await admitFreshFixture(indexedDB,{confirmed:true,initialRows:seed});if(epoch===viewEpoch)status.textContent="Your BFit training records are ready on this device.";',
+ 'const admission=await admitFreshFixture(indexedDB,{confirmed:true,initialRows:seed});if(epoch===viewEpoch){freshWelcomePending=admission?.status==="fresh-guest-ready"&&selected==="Today";status.textContent="Your BFit training records are ready on this device.";}');
 files.set("app/shell.mjs",Buffer.from(nextShell));
 const additions=["welcome-host.mjs","welcome-dialog.mjs","welcome-policy.mjs","welcome-activity.mjs"].map(name=>{
  const p="app/"+name;assert(!files.has(p));files.set(p,read(new URL("./"+name,import.meta.url)));return p;
@@ -126,6 +129,6 @@ const all=[...files.keys()].sort().map(row),changed=all.filter(e=>e.sha256!==pri
 assert.deepEqual(new Set(changed),new Set([...presentationPaths,...additions,WORKER,INFO]));
 const next=Buffer.from(JSON.stringify({...manifest,stats:{files:all.length,bytes:all.reduce((n,e)=>n+e.bytes,0)},entries:all,releaseAdmission:false},null,2));
 for(const [p,b] of [...files,[INV,next]]){const target=join(out,"normal",p);mkdirSync(dirname(target),{recursive:true});write(target,b,{flag:"wx"});}
-const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:all.length,offlineFiles:entries.length,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false,manualWelcome:true};
+const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:all.length,offlineFiles:entries.length,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false,freshSetupWelcome:true,manualWelcome:true};
 write(join(out,"review.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});
 console.log("BFIT_PERSONAL_PRESENTATION_ASSEMBLED "+JSON.stringify(report));
