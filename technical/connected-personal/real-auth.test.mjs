@@ -9,7 +9,7 @@ import {createConnectedSessionLifecycle} from "./session-lifecycle.mjs";
 import {createProviderCurrentUser} from "./provider-current-user.mjs";
 import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
 import {inspectConnectedIdentity} from "./identity-inspection.mjs";
-const local="http://127.0.0.1:59999",issuer="https://fictional.supabase.co/auth/v1",mail="http://127.0.0.1:58025";
+const local="http://bfit-real-auth:9999",issuer="https://fictional.supabase.co/auth/v1",mail="http://bfit-real-auth-mail:8025";
 const key="sb_publishable_disposable_fixture_only",callback=local+"/callback";
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const must=(v,label)=>{if(!v)throw Error(label);};
@@ -19,7 +19,7 @@ const header=t=>JSON.parse(Buffer.from(t.split(".")[0],"base64url").toString("ut
 const refHash=t=>createHash("sha256").update(t).digest("hex");
 let count=0;
 const passed=label=>{count++;console.log("PASS "+label);};
-// Fixed loopback transport only; production issuer validation is unchanged.
+// Fixed internal fixture transport only; production issuer validation is unchanged.
 // Does not emulate or verify gateway API-key behavior.
 const fetcher=(url,o)=>{
  must(typeof url==="string"&&url.startsWith(issuer+"/"),"unexpected fixture issuer");
@@ -43,8 +43,8 @@ async function messageAfter(seen,email){
 }
 async function followLocalEmail(message){
  const raw=(message.Text??"")+" "+(message.HTML??"");
- const link=raw.match(/http:\/\/127\.0\.0\.1:59999\/verify\?[^\s"'<>]+/)?.[0]?.replaceAll("&amp;","&");
- must(link,"missing loopback verification link");
+ const link=raw.match(/http:\/\/bfit-real-auth:9999\/verify\?[^\s"'<>]+/)?.[0]?.replaceAll("&amp;","&");
+ must(link,"missing internal fixture verification link");
  const u=new URL(link);must(u.origin===local&&u.pathname==="/verify","nonlocal verification link refused");
  const r=await fetch(u,{redirect:"manual",signal:AbortSignal.timeout(8000)});
  must(r.status>=300&&r.status<400,"verify redirect expected");
@@ -56,10 +56,11 @@ async function followLocalEmail(message){
 function actualSession(subject,session){
  must(uid(subject)&&uid(session),"invalid database binding");
  // Values are validated UUIDs; fixed SELECT, no caller SQL, on fixture container only.
- must(process.env.PG_CONTAINER==="bfit-real-auth-db","nonfixture DB refused");
+ must(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE==="1","nonfixture DB refused");
  const sql="SELECT EXISTS(SELECT 1 FROM auth.sessions s JOIN auth.users u ON u.id=s.user_id WHERE s.id='"+session+"'::uuid AND s.user_id='"+subject+"'::uuid AND u.role='authenticated' AND u.is_anonymous IS FALSE AND u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until<=clock_timestamp()) AND (s.not_after IS NULL OR s.not_after>clock_timestamp()))";
- return execFileSync("docker",["exec",process.env.PG_CONTAINER,"psql","-U","postgres","-At","-v","ON_ERROR_STOP=1","-c",sql],{encoding:"utf8",timeout:5000,stdio:["ignore","pipe","pipe"]}).trim()==="t";
+ return execFileSync("psql",["-U","postgres","-At","-v","ON_ERROR_STOP=1","-c",sql],{encoding:"utf8",timeout:5000,stdio:["ignore","pipe","pipe"]}).trim()==="t";
 }
+must(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE==="1","fixture execution only");
 const db=new DatabaseSync(":memory:");
 const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)}}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
 try{
