@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import {randomUUID,createHash} from "node:crypto";
+import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
+const sha=v=>createHash("sha256").update(v).digest("hex");
+export async function qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest}){
+ const snap=await browserFence.snapshot(input.browserToken,ref);assert(snap);
+ const baseRaw=sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"),base=sha(baseRaw),nutrition=sql("SELECT digest FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'");
+ const nextRaw=(id,reps)=>{const rows=JSON.parse(baseRaw);const row=rows.find(r=>r[0]==="bfit-personal-session-history-v1");const a=JSON.parse(row[1]);a.attempts.push({...a.attempts[0],id,entries:a.attempts[0].entries.map(e=>({...e,reps,aboveTarget:reps>5}) )});row[1]=JSON.stringify(a);return JSON.stringify(rows);};
+ async function make(raw,baseDigest=base,revision=1,request=randomUUID()){
+  const source=sha("fixture-update-source"),digest=sha(raw),domain="training";
+  const requestDigest=sha(JSON.stringify(["bfit-scoped-update-review-v1",account,request,1,0,1,source,digest,domain,baseDigest,revision,true]));
+  const token=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-update",requestDigest},{explicit:true,browserToken:input.browserToken});assert(token);
+  return {raw,baseDigest,revision,request,source,digest,domain,token};
+ }
+ async function run(lane,statement,args,rollback=false){
+  let db;try{db=connectRealFixtureLane(lane);await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE "+(lane==="writer"?"bfit_customer_native_write_gateway":"bfit_customer_receipt_gateway"),[]);
+   await db.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims)]);await db.query("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[trialApprovalDigest]);
+   const v=await db.query(statement,args);assert.equal(v.length,1);await db.query(rollback?"ROLLBACK":"COMMIT",[]);return v[0].result;
+  }catch{return {status:"review-required"};}finally{if(db){try{await db.query("ROLLBACK",[]);}catch{}await db.close();}}
+ }
+ const write=(x,{browser=input.browserToken,rollback=false}={})=>run("writer","SELECT bfit_account.customer_scoped_update($1,$2,$3,$4,$5::uuid,$6::uuid,$7,$8,$9,$10,$11,$12,$13,$14,$15,true) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,x.request,1,0,1,sha(x.token),x.domain,x.source,x.baseDigest,x.revision,x.raw],rollback);
+ const receipt=x=>run("receipt","SELECT bfit_account.customer_scoped_update_receipt($1::uuid,$2,$3::uuid,$4,$5,$6,$7) AS result",[account,x.domain,x.request,x.revision+1,x.source,x.baseDigest,x.digest]);
+ const count=()=>sql("SELECT count(*) FROM bfit_training_candidate.scoped_event");
+ let n=0;const pass=x=>{n++;console.log("PASS "+x);},held=v=>assert.equal(v.status,"review-required");
+ const a=await make(nextRaw("attempt_02",6)),b=await make(nextRaw("attempt_03",7));
+ try{
+  held(await receipt(a));held(await write(a,{browser:"b".repeat(64)}));assert.equal(count(),"0");pass("scoped update requires correct browser and committed receipt");
+  sql("UPDATE bfit_account.identity SET lifecycle='paused' WHERE account_id='"+account+"'::uuid");
+  try{held(await write(a));assert.equal(count(),"0");}finally{sql("UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='"+account+"'::uuid");}
+  pass("paused account cannot append update");
+  assert.equal((await write(a,{rollback:true})).status,"committed");assert.equal(count(),"0");held(await receipt(a));pass("rolled back sync retains prior snapshot and no receipt");
+  const results=await Promise.all([write(a),write(b)]);assert.equal(results.filter(v=>v.status==="committed").length,1);assert.equal(count(),"1");
+  const winner=results[0].status==="committed"?a:b,loser=winner===a?b:a;assert.equal((await receipt(winner)).status,"receipt-verified");held(await receipt(loser));pass("parallel devices on same revision admit exactly one update");
+  held(await write(loser));held(await write(winner));assert.equal(count(),"1");pass("stale base and replay cannot overwrite committed history");
+  const c=await make(nextRaw("attempt_04",8),winner.digest,2);assert.equal((await write(c)).status,"committed");assert.equal((await receipt(c)).status,"receipt-verified");assert.equal((await receipt(winner)).status,"receipt-verified");pass("next revision and prior receipt independently verified");
+  held(await receipt({...c,baseDigest:base}));held(await receipt({...c,digest:sha("wrong")}));pass("wrong base or next digest cannot verify receipt");
+  assert.equal(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"),baseRaw);assert.equal(sql("SELECT digest FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"),nutrition);assert.equal(count(),"2");pass("initial training and independent nutrition remain unchanged");
+ }finally{sql("DELETE FROM bfit_training_candidate.scoped_event");}
+ console.log("PASS "+n+" real scoped append-only revision CAS cases; fixture payload edits, no semantic merge or hosted admission");
+}

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {qualifyScopedUpdate} from "./real-scoped-update.test.mjs";
 import {randomUUID,createHash} from "node:crypto";
 import {createScopedInitialTransactions} from "./scoped-initial-transactions.mjs";
 import {createGuestAuthoritySnapshotValidator} from "../workout-import/guest-authority-snapshot-validator.mjs";
@@ -37,6 +38,7 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   const [key,raw]=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"))[0];
   assert.deepEqual(validateNutritionRow(key,raw).nutrition.diary,food.nutrition.diary);assert.equal(key,"bfit-nutrition-v1:"+claims.sub);assert.equal(count(),"2");pass("validated nutrition survives uncertain commit and receipt-only recovery");
   held(await tx.write(b,claims,n.intent));assert.equal(count(),"2");assert.equal(JSON.stringify(source),before);pass("duplicate write denied and original local records remain unchanged");
+  await qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest});
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_initial; DELETE FROM bfit_training_candidate.scoped_consent");}
  console.log("PASS "+checks+" real scoped semantic writer adapter cases; actual Personal/nutrition validators, injected checkpoint/scope/inventory and native/safety reviewers");
 }
