@@ -2,13 +2,15 @@
 // Inputs MUST come from the qualified server authority, never request-body assertions.
 const families=new Set(['personalized_training_program','professional_assessment']);
 const id=(v,p)=>typeof v==='string'&&new RegExp('^'+p+'[A-Za-z0-9_]+$').test(v);
+// Stripe allows custom product identifiers; authority is the exact verified catalog mapping, not a prefix.
+const productId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,255}$/.test(v);
 const cents=v=>Number.isSafeInteger(v)&&v>0;
 const text=v=>typeof v==='string'&&v.trim().length>0;
 const commonGates=['verifiedTaxClassification','verifiedProductPriceAllowlist','qualifiedIdentityAndEntitlements','qualifiedSandboxCheckout','refundAndPayoutReconciled','qualifiedFulfillmentAndAvailability','ownerActivation'];
 const scope=c=>c?.discount?.percentOff===10&&c.discount.duration==='once'&&c.discount.publicPromotionCode===false;
 const approved=x=>x?.approved===true&&x.mode==='payment'&&families.has(x.family);
-const key=x=>[x.offerId,x.version,x.productId,x.priceId,x.family,x.currency,x.amountCents].join('|');
-const valid=x=>approved(x)&&text(x.offerId)&&text(x.version)&&id(x.productId,'prod_')&&id(x.priceId,'price_')&&x.currency==='usd'&&cents(x.amountCents);
+const key=x=>JSON.stringify([x.offerId,x.version,x.productId,x.priceId,x.family,x.currency,x.amountCents]);
+const valid=x=>approved(x)&&text(x.offerId)&&text(x.version)&&productId(x.productId)&&id(x.priceId,'price_')&&x.currency==='usd'&&cents(x.amountCents);
 export function prepareCoupon(config,catalog) {
   if(!scope(config))throw Error('unexpected discount policy');
   if(!Array.isArray(catalog)||!catalog.length||catalog.some(x=>!x||typeof x!=='object'))throw Error('verified catalog required');
