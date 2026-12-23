@@ -1,0 +1,56 @@
+// Deterministic non-admitting successor for private presentation review.
+// Only shell index markup and derived package/cache metadata may change.
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,lstatSync,readdirSync} from "node:fs";
+import {resolve,join,dirname,sep} from "node:path";
+import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
+const [parentArg,outArg]=process.argv.slice(2);assert(parentArg&&outArg);
+const parent=resolve(parentArg),out=resolve(outArg);
+assert(parent!==out&&!out.startsWith(parent+sep)&&!parent.startsWith(out+sep)&&!existsSync(out));
+const hash=b=>createHash("sha256").update(b).digest("hex");
+const INV="app/package-inventory.json",INDEX="app/index.html",WORKER="install-worker.js",INFO="install/download-info.json";
+const parentSeal="059a0aa5387757deaaba33940a3e387dd977111fa4aeb6ff17544665ac91a782";
+const cohortId="cb78c99c4bdd98458596b6f6db85c9c2463a0561e772f0ed1614f1bfe9a78467";
+const raw=read(join(parent,INV));assert.equal(hash(raw),parentSeal);
+const manifest=JSON.parse(raw);assert.equal(manifest.releaseAdmission,false);assert.equal(manifest.localBetaAdmission,true);
+assert.equal(manifest.entries.length,241);
+const safe=p=>typeof p==="string"&&p.split("/").every(part=>/^[A-Za-z0-9_.-]+$/.test(part)&&part!=="."&&part!=="..");
+const files=new Map(),prior=new Map();
+for(const row of manifest.entries){
+ assert(safe(row.path)&&!files.has(row.path)&&row.path!==INV);
+ const p=join(parent,row.path),st=lstatSync(p);assert(st.isFile()&&!st.isSymbolicLink());
+ const bytes=read(p);assert.equal(bytes.length,row.bytes);assert.equal(hash(bytes),row.sha256);
+ files.set(row.path,bytes);prior.set(row.path,row);
+}
+const walk=(root,relative="")=>readdirSync(join(root,relative),{withFileTypes:true}).flatMap(e=>{const p=relative?relative+"/"+e.name:e.name;assert(safe(p)&&!e.isSymbolicLink());return e.isDirectory()?walk(root,p):(assert(e.isFile()),[p]);});
+assert.deepEqual(new Set(walk(parent)),new Set([...files.keys(),INV]));
+assert.deepEqual(manifest.stats,{files:241,bytes:[...files.values()].reduce((n,b)=>n+b.length,0)});
+const worker=files.get(WORKER).toString(),line=worker.split("\n")[0];assert(line.startsWith("const COHORT=")&&line.endsWith(";"));
+const cohort=JSON.parse(line.slice("const COHORT=".length,-1));assert.equal(cohort.id,cohortId);assert.equal(hash(JSON.stringify(cohort.entries)),cohortId);
+assert.equal(cohort.entries.length,186);assert.equal(new Set(cohort.entries.map(e=>e.path)).size,186);
+for(const e of cohort.entries)assert.deepEqual(e,prior.get(e.path));
+assert.deepEqual(JSON.parse(files.get(INFO)),{files:186,bytes:4597649,releaseAdmission:false});
+const index=files.get(INDEX).toString();assert.equal(index.split("</head>").length,2);assert(index.includes("data-athlete-primary"));assert(!index.includes("bfit-personal-presentation-review"));
+const css=read(new URL("./shell-presentation.css",import.meta.url),"utf8");assert(!/<\/style/i.test(css));assert(css.length<16000);
+const insertion='<style id="bfit-personal-presentation-review">'+css+'</style>';
+const nextIndex=index.replace("</head>",insertion+"</head>");assert.equal(nextIndex.replace(insertion,""),index);
+files.set(INDEX,Buffer.from(nextIndex));
+const row=p=>{const b=files.get(p);return {path:p,bytes:b.length,sha256:hash(b)};};
+const roots=[INDEX,"app/shell.mjs","app/empty-records.json","runtime/common-transaction.fixture.mjs"];
+const partial=Buffer.from(JSON.stringify({releaseAdmission:false,entries:roots.map(row)}));
+const checked=buildMobileCohort({inventory:partial,inventorySha256:hash(partial),review:{inventorySha256:hash(partial),releaseAdmission:false,paths:roots},readBytes:p=>files.get(p)});
+const replacement=checked.entries.find(e=>e.path===INDEX);assert(replacement);
+assert(cohort.entries.some(e=>e.path===INDEX));
+const entries=cohort.entries.map(e=>e.path===INDEX?replacement:e);
+for(const e of entries)assert.deepEqual(e,row(e.path));
+const nextCohort={id:hash(JSON.stringify(entries)),entries},offlineBytes=entries.reduce((n,e)=>n+e.bytes,0);assert(offlineBytes<=5_000_000);
+files.set(WORKER,Buffer.from("const COHORT="+JSON.stringify(nextCohort)+";"+worker.slice(line.length)));
+files.set(INFO,Buffer.from(JSON.stringify({files:186,bytes:offlineBytes,releaseAdmission:false})));
+const all=[...files.keys()].sort().map(row),changed=all.filter(e=>e.sha256!==prior.get(e.path).sha256).map(e=>e.path);
+assert.deepEqual(new Set(changed),new Set([INDEX,WORKER,INFO]));
+const next=Buffer.from(JSON.stringify({...manifest,stats:{files:all.length,bytes:all.reduce((n,e)=>n+e.bytes,0)},entries:all,releaseAdmission:false},null,2));
+for(const [p,b] of [...files,[INV,next]]){const target=join(out,"normal",p);mkdirSync(dirname(target),{recursive:true});write(target,b,{flag:"wx"});}
+const report={kind:"private-shell-presentation-review",parentSeal,candidateSeal:hash(next),cohort:nextCohort.id,files:241,offlineFiles:186,offlineBytes,changed,releaseAdmission:false,deploy:false,automaticWelcome:false};
+write(join(out,"review.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});
+console.log("BFIT_PERSONAL_PRESENTATION_ASSEMBLED "+JSON.stringify(report));
