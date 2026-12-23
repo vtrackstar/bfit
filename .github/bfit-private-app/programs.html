@@ -99,6 +99,11 @@
   .field-help{margin:-2px 0 10px;color:#c6d3d8;font-size:.88rem;line-height:1.5;max-width:68ch}
   .manual-movement{padding:16px;border:1px solid #405a64;border-radius:14px;background:#14232c;margin:14px 0}
   .manual-movement h3{margin-top:0;color:var(--bfit-heading)}
+  #manual-organizer-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+  .manual-order-item{padding:12px;border:1px solid #405a64;border-radius:12px;background:#14232c;overflow-wrap:anywhere}
+  .manual-order-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .manual-order-actions button{margin:0;min-height:44px;padding:8px;font-size:.9rem}
+  .manual-order-item p{margin:6px 0 10px}
   .manual-library-suggestions:not([hidden]){display:grid;gap:6px;margin:6px 0 14px}
   .manual-library-option{width:100%;min-height:44px;text-align:left;white-space:normal;margin:0}
   .manual-library-detail{display:block;font-size:.85rem;font-weight:normal;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
@@ -173,6 +178,7 @@
   <section class="panel" id="create-workout">
     <h2>Create a workout</h2>
     <p class="muted">Create one workout at a time. Choose a workout type, then select how to track each exercise. Fields adapt to the tracking method, and a mixed workout can use more than one method.</p>
+    <div id="manual-entry">
     <label for="manual-workout-name">Workout name</label>
     <input id="manual-workout-name" maxlength="100" placeholder="e.g. Full Body Strength">
     <label for="manual-workout-type">What kind of workout?</label>
@@ -189,7 +195,17 @@
       <p class="muted" id="manual-mixed-group-help">Add as many exercises in this category as you need, then change category here. This sets the tracking method for new items (or the current blank item) without changing any exercises you have entered. You can still choose a different tracking method on each item.</p>
     </div>
     <button id="add-manual-movement" type="button" class="secondary">Add exercise or activity</button>
+    <button id="review-manual-workout" type="button" class="secondary">Review &amp; organize</button>
     <button id="save-manual-workout" type="button">Save one workout</button>
+    </div>
+    <section id="manual-organizer" class="hidden" aria-labelledby="manual-organizer-heading">
+      <h3 id="manual-organizer-heading" tabindex="-1">Review &amp; organize</h3>
+      <p class="muted">Review the planned targets and change the exercise order. Use Back to edit exercises or save when ready. This step currently supports straight exercise sequences.</p>
+      <p id="manual-organizer-status" role="status" aria-live="polite"></p>
+      <ol id="manual-organizer-list"></ol>
+      <button id="manual-organizer-back" type="button" class="secondary">Back to edit exercises</button>
+      <button id="manual-organizer-save" type="button">Save reviewed workout</button>
+    </section>
     <p class="muted">This builder saves one session, not a multi-week schedule. Record actual results during the workout; planned time or distance is not automatically counted as completed. For longer or more complex plans, use Import a workout.</p>
   </section>
   <p class="muted">Want coaching, training guides or premade programs? Open Learn in the bottom navigation to visit the BFIT Hub.</p>

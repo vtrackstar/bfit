@@ -187,7 +187,26 @@ try{
      await manualInputs.nth(1).fill("2");
      await manualInputs.nth(2).fill("5");
      await manualInputs.nth(4).fill("5");
-     await page.locator("#save-manual-workout").click();
+     await page.locator("#add-manual-movement").click();
+     const secondManual=page.locator(".manual-movement").nth(1);
+     await secondManual.locator("input").nth(0).fill("Push-up");
+     await secondManual.locator("input").nth(1).fill("3");
+     await secondManual.locator("input").nth(2).fill("8");
+     await page.locator("#review-manual-workout").click();
+     const reviewList=page.locator("#manual-organizer-list");
+     await reviewList.waitFor({state:"visible"});
+     assert.equal(await reviewList.locator("li").count(),2);
+     assert.equal(await page.evaluate(()=>document.activeElement?.id),"manual-organizer-heading");
+     await reviewList.getByRole("button",{name:"Move up Push-up",exact:true}).click();
+     assert((await reviewList.locator("li").first().innerText()).includes("1. Push-up"));
+     await page.locator("#manual-organizer-back").click();
+     assert.equal(await page.locator(".manual-movement").first().locator("input").nth(0).inputValue(),"Push-up");
+     assert.equal(await page.locator(".manual-movement").first().locator("input").nth(2).inputValue(),"8");
+     assert.equal(await page.locator(".manual-movement").nth(1).locator("input").nth(2).inputValue(),"5");
+     await page.locator(".manual-movement").first().getByRole("button",{name:"Remove this item"}).click();
+     await page.locator("#review-manual-workout").click();
+     assert((await reviewList.locator("li").first().innerText()).includes("Goblet squat"));
+     await page.locator("#manual-organizer-save").click();
      try{await page.getByText("One workout saved to your Personal library on this device.").waitFor({timeout:8000});}
      catch(error){
       const diagnostic={status:await page.locator("#status").innerText(),fields:await page.locator("#manual-movements .manual-movement input").evaluateAll(nodes=>nodes.map(node=>({value:node.value,type:node.type,min:node.min,valid:node.validity.valid,message:node.validationMessage}))),pageErrors:runtimeErrors};

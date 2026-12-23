@@ -22,6 +22,14 @@ const manualMixedControls=document.querySelector("#manual-mixed-group-controls")
 const manualCategory=()=>manualType.value==="mixed"?manualMixedGroup.value:manualType.value;
 const addManualMovementButton=document.querySelector("#add-manual-movement");
 const saveManualWorkout=document.querySelector("#save-manual-workout");
+const manualEntry=document.querySelector("#manual-entry");
+const manualReviewButton=document.querySelector("#review-manual-workout");
+const manualOrganizer=document.querySelector("#manual-organizer");
+const manualOrganizerList=document.querySelector("#manual-organizer-list");
+const manualOrganizerStatus=document.querySelector("#manual-organizer-status");
+const manualOrganizerBack=document.querySelector("#manual-organizer-back");
+const manualOrganizerSave=document.querySelector("#manual-organizer-save");
+let manualSaving=false;
 let current=null;
 let runnerAnnouncement=null;
 let restTimerInterval=null;
@@ -196,16 +204,77 @@ function addManualMovement(){
   addManualMovementButton.textContent=addManualMovementButton.disabled?"30-item limit reached":"Add exercise or activity";
   if(addManualMovementButton.disabled)status("This workout has reached the 30-item limit. Remove an item to add another.");
 }
-async function saveManualWorkoutRecord(){
-  saveManualWorkout.disabled=true;
+function readManualDraft(){
+  const name=manualName.value.trim();
+  const rows=[...manualMovements.querySelectorAll(".manual-movement")];
+  if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
+  if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
+  const movements=rows.map(row=>manualControls.get(row).read());
+  const candidate=createManualWorkoutProgramCandidate({name,workoutType:manualType.value,movements});
+  if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
+  return {name,rows,candidate};
+}
+function closeManualOrganizer({focus=true}={}){
+  manualOrganizer.classList.add("hidden");
+  manualEntry.classList.remove("hidden");
+  manualOrganizerList.replaceChildren();
+  manualOrganizerStatus.textContent="";
+  if(focus)manualReviewButton.focus();
+}
+function renderManualOrganizer(){
+  const {name,rows,candidate}=readManualDraft();
+  const movements=candidate.candidate.sessions[0].movements;
+  manualOrganizerList.replaceChildren();
+  manualOrganizerStatus.textContent=name+" · "+rows.length+" exercise(s)";
+  rows.forEach((row,i)=>{
+    const m=movements[i],p=m.prescription??{};
+    const item=el("li","","manual-order-item");
+    item.dataset.manualOrderIndex=String(i);
+    item.append(el("strong",String(i+1)+". "+m.name));
+    const labels={sets:"Sets / efforts",reps:"Reps",load:"Weight",distance:"Distance",time:"Time",contacts:"Contacts",hold:"Hold",intervals:"Intervals",work:"Work",recovery:"Recovery",rest:"Rest",tempo:"Tempo"};
+    const parts=Object.entries(labels).filter(([key])=>p[key]!=null&&!(key==="sets"&&p.intervals!=null)).map(([key,label])=>label+" "+formatEngineQuantity(p[key]));
+    item.append(el("p",parts.join(" · ")||"See entered prescription","muted"));
+    const actions=el("div","","manual-order-actions");
+    for(const [direction,label] of [[-1,"Move up"],[1,"Move down"]]){
+      const control=button(label,()=>{
+        if(manualSaving)return;
+        const neighbor=direction<0?row.previousElementSibling:row.nextElementSibling;
+        if(!neighbor)return;
+        if(direction<0)manualMovements.insertBefore(row,neighbor);
+        else manualMovements.insertBefore(neighbor,row);
+        [...manualMovements.children].forEach((node,index)=>node.querySelector("h3").textContent="Exercise or activity "+(index+1));
+        renderManualOrganizer();
+        const current=manualOrganizerList.children[i+direction];
+        const preferred=current?.querySelector(direction<0?".manual-move-up":".manual-move-down");
+        const fallback=current?.querySelector(direction<0?".manual-move-down":".manual-move-up");
+        (preferred&&!preferred.disabled?preferred:fallback)?.focus();
+        manualOrganizerStatus.textContent=m.name+" moved to position "+(i+direction+1)+" of "+rows.length+".";
+      },true);
+      control.classList.add(direction<0?"manual-move-up":"manual-move-down");
+      control.setAttribute("aria-label",label+" "+m.name);
+      control.disabled=direction<0?i===0:i===rows.length-1;
+      actions.append(control);
+    }
+    item.append(actions);manualOrganizerList.append(item);
+  });
+}
+function openManualOrganizer(){
   try{
-    const name=manualName.value.trim();
-    const rows=[...manualMovements.querySelectorAll(".manual-movement")];
-    if(!name||!rows.length)throw new Error("Enter a workout name and add at least one exercise or activity.");
-    if(rows.length>30)throw new Error("A single workout can contain up to 30 items.");
-    const movements=rows.map(row=>manualControls.get(row).read());
-    const candidate=createManualWorkoutProgramCandidate({name,workoutType:manualType.value,movements});
-    if(candidate.status!=="REVIEW_REQUIRED"||!candidate.candidate)throw new Error(candidate.reason??"This workout needs correction before saving.");
+    renderManualOrganizer();
+    manualEntry.classList.add("hidden");
+    manualOrganizer.classList.remove("hidden");
+    document.querySelector("#manual-organizer-heading").focus();
+  }catch(error){status(String(error?.message??error));}
+}
+async function saveManualWorkoutRecord(){
+  if(manualSaving)return;
+  manualSaving=true;
+  saveManualWorkout.disabled=true;
+  manualOrganizerSave.disabled=true;
+  manualOrganizerBack.disabled=true;
+  manualOrganizerList.querySelectorAll("button").forEach(control=>control.disabled=true);
+  try{
+    const {name,rows,candidate}=readManualDraft();
     const executionMetricBySourceRow=candidate.executionMetricBySourceRow;
     const data=await store.read(indexedDB);
     if(data.status!=="ready")throw new Error("Your Personal records need review before another workout can be saved. No changes were made.");
@@ -214,11 +283,12 @@ async function saveManualWorkoutRecord(){
     if(saved?.ok!==true)throw new Error(saved?.error??"The workout was not saved. Refresh and try again.");
     const readback=await store.read(indexedDB);
     if(readback.status!=="ready"||!readback.programs.some(item=>item.id===program.id&&item.sessions.length===1&&item.source.enginePlan?.sessions?.[0]?.movements?.length===rows.length&&JSON.stringify(item.source.enginePlan)===JSON.stringify(program.source.enginePlan)))throw new Error("Saved workout did not match local readback. Refresh before continuing.");
+    closeManualOrganizer({focus:false});
     manualName.value="";manualMovements.replaceChildren();addManualMovement();
     renderLibrary(readback);renderHistory(readback.attempts,readback.programs);
     status("One workout saved to your Personal library on this device.");
   }catch(error){status(String(error?.message??error));}
-  finally{saveManualWorkout.disabled=false;}
+  finally{manualSaving=false;saveManualWorkout.disabled=false;manualOrganizerSave.disabled=false;manualOrganizerBack.disabled=false;if(!manualOrganizer.classList.contains("hidden"))renderManualOrganizer();}
 }
 function formatSessionDuration(startedAt,completedAt){
   const start=Date.parse(startedAt),end=completedAt?Date.parse(completedAt):Date.now();
@@ -1338,5 +1408,8 @@ manualMixedGroup.addEventListener("change",()=>{
   status("New exercises will start with "+manualMixedGroup.selectedOptions[0].textContent+" tracking. Existing entered items are unchanged.");
 });
 addManualMovementButton.addEventListener("click",addManualMovement);
+manualReviewButton.addEventListener("click",openManualOrganizer);
+manualOrganizerBack.addEventListener("click",()=>closeManualOrganizer());
+manualOrganizerSave.addEventListener("click",()=>void saveManualWorkoutRecord());
 saveManualWorkout.addEventListener("click",()=>void saveManualWorkoutRecord());
 void loadLibrary();
