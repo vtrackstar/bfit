@@ -27,3 +27,10 @@ jobs:
       - run: node technical/personal-experience/plus-opaque-preview.test.mjs
       - run: node technical/personal-experience/welcome-foreground.test.mjs
       - run: node technical/personal-experience/plus-set-observations.test.mjs
+      - run: node technical/personal-experience/plus-report.test.mjs
+      - run: python3 technical/personal-experience/verify-plus-report.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plus-report-candidate
+          path: artifacts/plus-report-candidate/
+          retention-days: 7
