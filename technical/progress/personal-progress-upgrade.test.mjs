@@ -273,11 +273,20 @@ try{
  assert.equal(await snapshot(upgraded),confirmed);
  await upgraded.screenshot({path:resolve(evidenceDir,"upgraded-progress-390.png"),fullPage:true});
  // Forward-compatible recovery: retire only the new Progress UI, NEVER the new diary reader.
+ // Opening a controlled page can itself trigger a worker update check.
+ // Keep serving the installed version until the manager has verified its cache.
+ const manager=await open("install/download.html");
+ await manager.getByText("Saved download verified.",{exact:true}).waitFor({timeout:60000});
+ await manager.waitForFunction(async()=>{
+   const r=await navigator.serviceWorker.getRegistration("/bfit/app/");
+   return r?.active?.state==="activated"&&!r.installing&&!r.waiting&&document.querySelector("#update")?.disabled===false;
+ },{},{timeout:30000});
+ assert.equal(await snapshot(manager),confirmed);
  root=recoveryRoot;
- await upgraded.goto(url("install/download.html"),{waitUntil:"domcontentloaded"});
- await upgraded.locator("#update").click();
- await upgraded.getByText("Update downloaded. Finish and save any workout, then close all open BFit windows, including this page, before reopening.",{exact:true}).waitFor({timeout:60000});
+ await manager.locator("#update").click();
+ await manager.getByText("Update downloaded. Finish and save any workout, then close all open BFit windows, including this page, before reopening.",{exact:true}).waitFor({timeout:60000});
  assert.equal(await snapshot(upgraded),confirmed);
+ await manager.close();
  await upgraded.close();
  await observer.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration("/bfit/app/");return !!r?.active&&r.active.state==="activated"&&!r.waiting&&!r.installing;},{},{timeout:60000});
  const recovered=await open("app/programs.html");

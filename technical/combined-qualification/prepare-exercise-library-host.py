@@ -22,7 +22,7 @@ if library_rehearsal:
     # Do not admit a library-only artifact via the importer production workflow.
     assert target == "rehearsal"
     assert review["baselineReviewRequired"] is True
-    assert review["parentSeal"] == "0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6"
+    assert review["parentSeal"] == "192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca"
     # Independently compare candidate against the sealed parent captured in this CI job.
     parent = pathlib.Path(__import__("os").environ["RUNNER_TEMP"]) / "bfit-library-verified-parent"
     parent_raw = (parent / "app/package-inventory.json").read_bytes()

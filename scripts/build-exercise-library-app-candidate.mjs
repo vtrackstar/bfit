@@ -10,7 +10,7 @@ const parent=join(process.env.RUNNER_TEMP,"bfit-library-verified-parent"),dest=j
 assert(!existsSync(dest));
 const inv="app/package-inventory.json",hash=b=>createHash("sha256").update(b).digest("hex");
 const raw=read(join(parent,inv)),parentSeal=hash(raw),old=JSON.parse(raw);
-assert.equal(parentSeal,"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6");
+assert.equal(parentSeal,"192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca");
 assert.equal(old.entries.length,236);
 assert.equal(old.releaseAdmission,false);
 const files=new Map(old.entries.map(e=>{const b=read(join(parent,e.path));assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);return [e.path,b];}));
@@ -18,7 +18,7 @@ assert.equal(files.size,236);
 const worker=files.get("install-worker.js").toString(),first=worker.split("\n")[0];
 assert(first.startsWith("const COHORT=")&&first.endsWith(";"));
 const previous=JSON.parse(first.slice("const COHORT=".length,-1));
-assert.equal(previous.id,"7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b");
+assert.equal(previous.id,"33f85a2b2fdb3c84a327eb6a25f5e3736d65ee2a05fb10cddc16c38e2518b9b0");
 assert.equal(previous.entries.length,181);
 assert.equal(hash(JSON.stringify(previous.entries)),previous.id);
 for(const e of previous.entries){const b=files.get(e.path);assert(b);assert.equal(b.length,e.bytes);assert.equal(hash(b),e.sha256);}

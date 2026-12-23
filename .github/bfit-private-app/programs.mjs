@@ -4,7 +4,7 @@ import { inspectGuestAuthority as inspectAuthority, mutateGuestAuthority as muta
 import { createProgramContractCandidate } from "../shared/workout-import/program-contract-candidate.mjs";
 import { createPersonalProgramRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createManualGroupingCandidate } from "../shared/workout-import/manual-grouping-candidate.mjs";
-import { createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
+import { addExerciseReference, createManualWorkoutProgramCandidate, attachExerciseLibraryPicker, MANUAL_TRACKING_PROFILES, manualWorkoutDefaultMetric } from "../shared/workout-import/manual-workout-candidate.mjs";
 import { createPersonalLocalStore } from "../shared/workout-import/personal-store-adapter-candidate.mjs";
 import { createPersonalAttemptRecord } from "../shared/workout-import/personal-records-candidate.mjs";
 import { createTrainingPlanSourceDetails } from "../shared/workout-import/training-plan-source-details.mjs";
@@ -1131,6 +1131,11 @@ function formatPreviousEngineActual(actual){
   return formatEngineQuantity(actual);
 }
 // Read-only view of the active run; never advances or writes a training record.
+function exerciseLink(source,name){
+  const fields=source?.sourceDetails?.additionalFields;
+  const link=fields?.bfitLibrarySelection;
+  return !source?.substitution&&!fields?.bfitSubstitution&&link?.name===name?link:null;
+}
 let liveOverviewOpen=false;
 function renderLiveOverview({rows,completed,skipped,total,unit,next=[]}){
   const details=el("details","","live-workout-overview");
@@ -1144,6 +1149,7 @@ function renderLiveOverview({rows,completed,skipped,total,unit,next=[]}){
     const state=row.active?"Current":row.completed===row.total?"Completed":row.completed+row.skipped===row.total?"Finished with skips":row.completed||row.skipped?"In progress":"Upcoming";
     li.append(el("p",state+" · "+row.completed+"/"+row.total+" completed"+(row.skipped?" · "+row.skipped+" skipped":""),"muted"));
     if(row.target)li.append(el("p",row.target,"muted"));
+    addExerciseReference(li,row.link);
     if(row.original)li.append(el("p","Planned: "+row.original,"muted"));
     list.append(li);
   }
@@ -1151,7 +1157,7 @@ function renderLiveOverview({rows,completed,skipped,total,unit,next=[]}){
   if(next.length){
     details.append(el("h4","Quick Prep — upcoming work"));
     const upcoming=el("ol");
-    for(const item of next)upcoming.append(el("li",item));
+    for(const item of next){const li=el("li",item.text);addExerciseReference(li,item.link);upcoming.append(li);}
     details.append(upcoming);
   }
   return details;
@@ -1163,11 +1169,11 @@ function typedLiveOverview(queue,state){
   queue.items.forEach((item,index)=>{
     const entry=state.entries[index],name=entry?.movementName??item.movementName;
     const key=JSON.stringify([item.movementIndex,item.circuitStationIndex??null,name]);
-    if(!rows.has(key))rows.set(key,{name,total:0,completed:0,skipped:0,active:false,original:entry?.substitution?.originalExercise??item.substitution?.originalExercise??null});
+    if(!rows.has(key))rows.set(key,{name,link:exerciseLink(item,name),total:0,completed:0,skipped:0,active:false,original:entry?.substitution?.originalExercise??item.substitution?.originalExercise??null});
     const row=rows.get(key);row.total++;
     if(entry){if(entry.status==="skipped"){row.skipped++;skipped++;}else{row.completed++;completed++;}}
     if(state.status==="active"&&index===state.activeIndex)row.active=true;
-    if(state.status==="active"&&index>state.activeIndex&&next.length<3)next.push(item.movementName+" · "+formatEngineTarget(item)+(item.prescribedLoad?" · "+formatEngineQuantity(item.prescribedLoad):"")+(item.circuitRound!=null?" · Round "+item.circuitRound:""));
+    if(state.status==="active"&&index>state.activeIndex&&next.length<3)next.push({link:exerciseLink(item,item.movementName),text:item.movementName+" · "+formatEngineTarget(item)+(item.prescribedLoad?" · "+formatEngineQuantity(item.prescribedLoad):"")+(item.circuitRound!=null?" · Round "+item.circuitRound:"")});
   });
   return {rows:[...rows.values()],completed,skipped,total:queue.items.length,unit:"work items",next};
 }
@@ -1175,9 +1181,9 @@ function nativeLiveOverview(plan,state){
   const rows=plan.movements.map((movement,index)=>{
     const entries=state.entries.filter(entry=>entry.movementIndex===index),skips=state.skipped.filter(entry=>entry.movementIndex===index);
     const target=movement.target;
-    return {name:movement.name,total:target.sets.max,completed:entries.length,skipped:skips.length,active:state.status==="active"&&index===state.activeMovementIndex,target:range(target.reps)+" reps",original:movement.sourceMovement?.sourceDetails?.additionalFields?.bfitSubstitution?.originalExercise??null};
+    return {name:movement.name,link:exerciseLink(movement.sourceMovement,movement.name),total:target.sets.max,completed:entries.length,skipped:skips.length,active:state.status==="active"&&index===state.activeMovementIndex,target:range(target.reps)+" reps",original:movement.sourceMovement?.sourceDetails?.additionalFields?.bfitSubstitution?.originalExercise??null};
   });
-  const next=state.status==="active"?plan.movements.slice(state.activeMovementIndex+1,state.activeMovementIndex+4).map(m=>m.name+" · "+range(m.target.sets)+" sets × "+range(m.target.reps)+" reps"):[];
+  const next=state.status==="active"?plan.movements.slice(state.activeMovementIndex+1,state.activeMovementIndex+4).map(m=>({link:exerciseLink(m.sourceMovement,m.name),text:m.name+" · "+range(m.target.sets)+" sets × "+range(m.target.reps)+" reps"})):[];
   return {rows,completed:state.entries.length,skipped:state.skipped.length,total:rows.reduce((sum,row)=>sum+row.total,0),unit:"sets",next};
 }
 function renderEngineRunner(){
@@ -1224,6 +1230,7 @@ function renderEngineRunner(){
     exerciseOptions.open=false;
     renderEngineExerciseChangeForm(panel,movementHeading,item);
   },true));
+  addExerciseReference(exerciseOptionsMenu,exerciseLink(item,item.movementName));
   exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
   movementHeading.append(exerciseOptions);
   panel.append(movementHeading);
@@ -1504,6 +1511,7 @@ function renderRunner(){
     }
     renderExerciseChangeForm(panel,movementHeading,movement);
   },true));
+  addExerciseReference(exerciseOptionsMenu,exerciseLink(movement.sourceMovement,movement.name));
   exerciseOptions.append(exerciseOptionsTrigger,exerciseOptionsMenu);
   movementHeading.append(exerciseOptions);
   panel.append(movementHeading);

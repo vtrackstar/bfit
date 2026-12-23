@@ -40,6 +40,49 @@ function loadManualCatalog(){
   }).then(catalog=>({catalog,entries:manualLibraryEntries(catalog,{all:true})})).catch(error=>{manualCatalogPromise=null;throw error;});
   return manualCatalogPromise;
 }
+// Resolve only a deliberately selected ID with the same canonical label.
+export function referenceEntry(catalog,link){
+  if(!link||!catalogId(link.id))return null;
+  if(!manualLibraryEntries(catalog,{all:true}).some(e=>e.id===link.id&&e.name===link.name))return null;
+  return catalog.entries.find(e=>e.id===link.id);
+}
+export function addExerciseReference(parent,link){
+  if(!catalogId(link?.id)||typeof HTMLDialogElement==="undefined")return;
+  const trigger=document.createElement("button");
+  trigger.type="button";trigger.className="secondary exercise-reference";
+  trigger.textContent="Exercise guide";trigger.setAttribute("aria-haspopup","dialog");
+  trigger.setAttribute("aria-label","Exercise guide for "+link.name);
+  parent.append(trigger);
+  trigger.addEventListener("click",async()=>{
+    const sheet=document.createElement("dialog");
+    sheet.setAttribute("aria-label",link.name+" exercise guide");
+    sheet.style.cssText="position:fixed;inset:auto 0 0;margin:0 auto;box-sizing:border-box;width:min(100%,34rem);max-width:100%;max-height:75dvh;overflow:auto;overscroll-behavior:contain;background:#14232c;color:#f4f9fb;border:1px solid #80acba;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));overflow-wrap:anywhere";
+    const put=(tag,value,container=sheet)=>{
+      const node=document.createElement(tag);node.textContent=Array.isArray(value)?value.join(", "):value;
+      container.append(node);return node;
+    };
+    const close=put("button","Close guide");close.type="button";close.className="secondary";
+    close.style.cssText="position:sticky;top:0;min-height:44px;background:#21404f;color:white";
+    close.onclick=()=>sheet.close();
+    sheet.addEventListener("close",()=>{sheet.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
+    put("h2",link.name);
+    const status=put("p","Opening guide…");status.setAttribute("role","status");
+    document.body.append(sheet);sheet.showModal();
+    try{
+      const entry=referenceEntry((await loadManualCatalog()).catalog,link);
+      if(!sheet.open)return;
+      if(!entry)throw Error("No verified reference");
+      status.remove();
+      for(const [title,value] of [["Equipment",entry.equipment],["Muscles",entry.muscles_primary],["Movement",entry.movement_pattern],["Coaching cues",entry.cues],["Safety",entry.safety]]){
+        if(value?.length){put("strong",title);put("p",value);}
+      }
+      const detail=put("details","");
+      put("summary","How to do it",detail);
+      if(entry.starting_position)put("p",entry.starting_position,detail);
+      put("p",entry.steps,detail);
+    }catch{status.textContent="This guide is unavailable. Close it to return to your workout.";}
+  });
+}
 export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear=()=>{},uniqueOnly=false,excludeName="",isEnabled=()=>true,getMetric=()=>"repetitions"}={}){
   let selection=null;
   const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
@@ -67,6 +110,7 @@ export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear
           if(input.disabled||!isEnabled())return;
           input.value=e.name;input.dispatchEvent(new Event("input",{bubbles:true}));selection={id:e.id,name:e.name};onSelect(selection);
           dismiss();message.textContent=(uniqueOnly?"Library name selected: ":"Linked to the Exercise Library: ")+e.name+".";
+          addExerciseReference(message,selection);
           input.focus();
         },true);
         choice.classList.add("manual-library-option");

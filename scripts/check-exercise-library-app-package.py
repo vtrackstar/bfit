@@ -21,8 +21,8 @@ out.mkdir(parents=True, exist_ok=True)
 
 raw = baseline.get(baseline.INVENTORY)
 observed_seal = baseline.sha(raw)
-# Exact protected production receipt 51147662492; private review only.
-observed_pin = "0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6"
+# Exact protected production receipt 51208962592; private review only.
+observed_pin = "192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca"
 expected_count = 236
 baseline_status = "current_live_inventory_verified_read_only_review_required"
 if observed_seal != observed_pin:
@@ -59,9 +59,9 @@ worker = verified["install-worker.js"].decode()
 first = worker.splitlines()[0]
 assert first.startswith("const COHORT=") and first.endswith(";")
 cohort = json.loads(first[len("const COHORT="):-1])
-assert cohort["id"] == "7112ccb68a7245b6491886d58ba3c9ccfbcc5e3621d7a831a5441094181b655b"
+assert cohort["id"] == "33f85a2b2fdb3c84a327eb6a25f5e3736d65ee2a05fb10cddc16c38e2518b9b0"
 assert len(cohort["entries"]) == 181
-assert sum(e["bytes"] for e in cohort["entries"]) == 4494114
+assert sum(e["bytes"] for e in cohort["entries"]) == 4496973
 assert cohort["id"] == baseline.sha(json.dumps(cohort["entries"], separators=(",", ":"), ensure_ascii=False).encode())
 cohort_paths = {entry["path"] for entry in cohort["entries"]}
 assert len(cohort_paths) == len(cohort["entries"]) and cohort_paths <= set(index)
@@ -111,7 +111,7 @@ projected_bytes = current_bytes + sum(
     e["candidate_bytes"] - (index[e["path"]]["bytes"] if e["in_offline_cohort"] else 0)
     for e in comparisons if e["path"] != dependency or not e["in_offline_cohort"])
 report = {
-    "baseline_seal": baseline.SEAL, "observed_seal": observed_seal,
+    "baseline_seal": observed_pin, "observed_seal": observed_seal,
     "baseline_status": baseline_status, "all_inventory_asset_hashes_verified": True,
     "offline_cohort": cohort["id"],
     "package_asset_count": len(rows)+1, "offline_asset_count": len(cohort_paths),

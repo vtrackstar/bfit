@@ -38,7 +38,7 @@ const libraryRehearsal=review.kind==="private-exercise-library-candidate";
 assert(review.kind==="private-personal-import-candidate"||libraryRehearsal);
 if(libraryRehearsal){
  assert.equal(target,"rehearsal");
- assert.equal(review.parentSeal,"0e0f2291fdeb234b6e46ddb487737f01b29189709bd39d276667e4d19a3d12e6");
+ assert.equal(review.parentSeal,"192848349d68f7e70696ddbb384af80ad32b1e6775da74418e9be24ffe399cca");
  assert.equal(review.deploy,false);
  assert.equal(review.releaseAdmission,false);
  assert.equal(inventory.entries.length,236);

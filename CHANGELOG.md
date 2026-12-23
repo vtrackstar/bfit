@@ -1,3 +1,10 @@
+## 2026-12-22 — Personal guest beta and infrastructure release (verified)
+
+- Personal closed beta now includes workout import and review, expanded Exercise Library discovery, Nutrition and unified Progress, offline use and supported encrypted backup/explicit insert-only restoration. Existing guest records remain local; no accounts, cloud sync, paid entitlements, Coach or Team activation. Physical-device acceptance remains pending.
+- The integrated release [51147662492](https://github.com/vtrackstar/bfit/actions/runs/51147662492) and library update [51162499522](https://github.com/vtrackstar/bfit/actions/runs/51162499522) were followed by the routing-only v22 deployment [51208962592](https://github.com/vtrackstar/bfit/actions/runs/51208962592), December 22 ET (December 23 UTC). Production readback passed; v22 retains all 236 application assets and 181 offline assets. No user-facing feature change in the routing-only release.
+- Safe static asset delivery bypasses unnecessary Worker execution, with the guest API and nutrition security boundaries retained. Persistent low-sample monitoring is enabled. Local qualification measured fewer Worker invocations; actual production usage improvement remains to be measured. No new paid infrastructure.
+- [Open the app](https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html). [Canonical current state](docs/BFIT-CURRENT-STATE.md) supersedes earlier dated candidate and release-status entries. Older entries remain historical evidence.
+
 ## 2026-12-20 — Complete Personal guest navigation and UI qualification
 
 - Primary app navigation is now **Today | Train | Progress | More**.
@@ -245,3 +252,7 @@ GitHub Actions deployment success confirms a successful deployment of repository
 - Add hub cards, guide navigation, metadata and sitemap entries. Preserve saved workout storage and existing exercise anchors.
 - Expand the central library from 226 to 231 written-reviewed definitions; all 18 mobility workout movements map to stable IDs. Two older unpublished records excluded; no newly verified demos.
 - Development functional and full-site smoke checks passed (runs 46037928368 and 46037928360). Physical-device, independent reader and actual footage review remain open. Verify the deployed Pages revision and public catalog after release.
+
+## Unreleased Personal Free candidate (#264)
+
+Workout overview, separate skip counts, upcoming targets and contextual exercise guides. Recovery qualification now checks download readiness before requesting a compatible update.
