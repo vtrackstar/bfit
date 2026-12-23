@@ -28,3 +28,7 @@ jobs:
           node-version: 22
       - name: Run importer and shared-engine regressions
         run: node technical/workout-import/run-workout-import-tests.mjs
+      - name: Run historical text inventory and review regressions
+        run: |
+          node technical/workout-import/history-text-inventory.test.mjs
+          node technical/workout-import/history-text-review.test.mjs
