@@ -184,6 +184,38 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  assert.equal((await page.evaluate(()=>reopenNutrition().inspect())).status,"review-required");assert.equal((await page.evaluate(()=>reopenNutrition().prepare())).status,"review-required");
  await page.evaluate(account=>{localScope.accountId=account;nutritionProof.accountId=account;},account);
  assert.equal((await page.evaluate(()=>reopenNutrition().inspect())).status,"nutrition-attachment-verified");assert.equal((await page.evaluate(()=>reopenAttach().inspect())).status,"local-attachment-verified");pass("separate attachment markers reject foreign scope and retain training binding");
+ await page.evaluate(async()=>{
+  const {createScopedLocalNutritionApply}=await import("/bfit/app/technical/connected-personal/scoped-local-nutrition-apply.mjs");
+  const {projectAttachedNutrition}=await import("/bfit/app/technical/connected-personal/scoped-local-nutrition-attachment.mjs");
+  const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
+  const {transition,encodeBundle}=await import("/bfit/app/technical/nutrition/nutrition-local-adapter.mjs");
+  const {note}=await import("/bfit/app/technical/nutrition/nutrition-core.mjs");
+  const s=(await a.inspectGuestAuthority(indexedDB)).snapshot,att=await nutritionAttach.inspect(),subject=localScope.subject,account=localScope.accountId;
+  const raw=projectAttachedNutrition(s,att.localOwner,subject),localDigest=await sha256(raw),[key,bytes]=JSON.parse(raw)[0],base=JSON.parse(bytes);
+  const next=transition(base,subject,base.revision,{type:"diary",action:{type:"add",entry:{id:"fixture-nutrition-sync",date:"2026-12-23",meal:"Dinner",item:note("Fixture synchronized dinner")}}},{today:"2026-12-23"});
+  const cloudRaw=JSON.stringify([[key,encodeBundle(next,subject)]]),nextDigest=await sha256(cloudRaw),historyProofDigest=await sha256("fixture food history");
+  const intent={account,subject,request:"77777777-7777-4777-8777-777777777777",identityRevision:1,consentRevision:0,epoch:1,sourceDigest:await sha256(JSON.stringify(["bfit-scoped-update-source-v1",historyProofDigest,localDigest])),nextDigest,domain:"nutrition",baseDigest:await sha256("fixture food base"),baseRevision:2,historyProofDigest,localDigest,explicit:true};
+  const receipt={status:"receipt-verified",subject,account,domain:"nutrition",request:intent.request,sourceDigest:intent.sourceDigest,baseDigest:intent.baseDigest,revision:3,digest:nextDigest,uploadAuthorized:false,releaseAdmission:false};
+  globalThis.foodPending={schema:"bfit-scoped-receipt-v1",intent,receipt};
+  globalThis.foodCloud={accountId:account,subject,domain:"nutrition",revision:3,digest:nextDigest,raw:cloudRaw};
+  globalThis.foodAttachmentEnabled=true;
+  const cfg={enabled:true,indexedDBRef:indexedDB,readScope:async()=>structuredClone(localScope),readAttachment:async()=>foodAttachmentEnabled?nutritionAttach.inspect():null,readPending:async()=>structuredClone(foodPending),readCloudRevision:async()=>structuredClone(foodCloud)};
+  globalThis.foodApply=createScopedLocalNutritionApply(cfg);globalThis.reopenFoodApply=()=>createScopedLocalNutritionApply(cfg);globalThis.offFoodApply=createScopedLocalNutritionApply({...cfg,enabled:false});
+ });
+ const foodSource=await page.evaluate(()=>snapshot());
+ assert.equal((await page.evaluate(()=>offFoodApply.prepare())).status,"review-required");await page.evaluate(()=>foodAttachmentEnabled=false);assert.equal((await page.evaluate(()=>foodApply.prepare())).status,"review-required");await page.evaluate(()=>foodAttachmentEnabled=true);assert.equal(await page.evaluate(()=>snapshot()),foodSource);pass("nutrition apply default off and independent durable attachment required");
+ const foodReceipt=await page.evaluate(()=>{const r=foodPending.receipt;foodPending.receipt=null;return r;});assert.equal((await page.evaluate(()=>foodApply.prepare())).status,"review-required");await page.evaluate(r=>foodPending.receipt=r,foodReceipt);
+ await page.evaluate(()=>foodCloud.digest="a".repeat(64));assert.equal((await page.evaluate(()=>foodApply.prepare())).status,"review-required");await page.evaluate(()=>foodCloud.digest=foodPending.receipt.digest);assert.equal(await page.evaluate(()=>snapshot()),foodSource);pass("nutrition apply requires exact verified receipt and cloud digest");
+ const foodPlan=await page.evaluate(()=>foodApply.prepare());assert.equal(foodPlan.status,"local-apply-reviewed");assert.equal(foodPlan.counts.diaryEntriesAdded,1);assert.equal((await page.evaluate(d=>foodApply.apply({reviewDigest:d,explicit:false}),foodPlan.reviewDigest)).status,"review-required");assert.equal(await page.evaluate(()=>snapshot()),foodSource);pass("nutrition append preview requires explicit approval");
+ await page2.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs"),o=await a.inspectGuestAuthority(indexedDB);const r=await a.mutateGuestAuthority(indexedDB,{expectedRevision:o.snapshot.revision,decide(s){s.setItem("bfit-safety-v1:hold:abcdefghijklmnoy",JSON.stringify({version:1,id:"abcdefghijklmnoy",source:"first-push-up",scope:"local",day:"2026-12-23"}));return {ok:true};}});if(!r.ok)throw Error("second tab safety write held");});
+ const foodLatest=await page.evaluate(()=>snapshot());assert.equal((await page.evaluate(d=>foodApply.apply({reviewDigest:d,explicit:true}),foodPlan.reviewDigest)).status,"review-required");assert.equal(await page.evaluate(()=>snapshot()),foodLatest);pass("second tab activity invalidates nutrition application review");
+ const freshFood=await page.evaluate(()=>foodApply.prepare());assert.equal(freshFood.status,"local-apply-reviewed");
+ const foodApplied=await page.evaluate(d=>foodApply.apply({reviewDigest:d,explicit:true}),freshFood.reviewDigest);assert.equal(foodApplied.status,"local-apply-readback-verified");assert.equal(foodApplied.retirementAuthorized,false);
+ const f0=JSON.parse(foodLatest).snapshot,f1=JSON.parse(await page.evaluate(()=>snapshot())).snapshot,fr0=new Map(f0.rows),fr1=new Map(f1.rows);
+ assert.equal(f1.revision,f0.revision+1);for(const [k,v] of fr0)if(k!=="bfit-nutrition-v1:fixture-guest")assert.equal(fr1.get(k),v);
+ const beforeFood=JSON.parse(fr0.get("bfit-nutrition-v1:fixture-guest")),afterFood=JSON.parse(fr1.get("bfit-nutrition-v1:fixture-guest"));
+ assert.equal(afterFood.owner,"fixture-guest");assert.equal(afterFood.nutrition.owner,"fixture-guest");assert.equal(afterFood.nutrition.diary.entries.length,beforeFood.nutrition.diary.entries.length+1);assert.deepEqual(afterFood.nutrition.diary.entries.slice(0,-1),beforeFood.nutrition.diary.entries);assert.equal([...fr1.keys()].filter(k=>k.startsWith("bfit-nutrition-v1:")).length,1);assert(fr1.has("bfit-fixture-receipt:77777777-7777-4777-8777-777777777777"));pass("actual nutrition apply keeps original guest owner and all unrelated records");
+ const foodAppliedBytes=await page.evaluate(()=>snapshot());assert.equal((await page.evaluate(()=>reopenFoodApply().prepare())).status,"local-already-applied");assert.equal((await page.evaluate(d=>foodApply.apply({reviewDigest:d,explicit:true}),freshFood.reviewDigest)).status,"review-required");assert.equal(await page.evaluate(()=>snapshot()),foodAppliedBytes);pass("nutrition local receipt prevents duplicate application");
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}

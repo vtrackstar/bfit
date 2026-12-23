@@ -40,6 +40,11 @@ function markers(snapshot,scope){
  }
  need(out.length<=1);return out;
 }
+export function assertDurableNutritionAttachment(snapshot,attachment){
+ const m=markers(snapshot,attachment);
+ need(m.length===1&&m[0].key===prefix+attachment.request&&m[0].action===attachment.action&&m[0].revision===attachment.attachmentRevision);
+ const v=JSON.parse(m[0].action);need(v[9]===attachment.localOwner);return true;
+}
 export function createScopedNutritionAttachment({enabled=false,indexedDBRef=globalThis.indexedDB,readScope,readInitialProof}={}){
  if(enabled!==true)return Object.freeze({inspect:async()=>hold(),prepare:async()=>hold(),attach:async()=>hold()});
  if(!indexedDBRef||![readScope,readInitialProof].every(v=>typeof v==="function"))throw Error("private nutrition attachment configuration");

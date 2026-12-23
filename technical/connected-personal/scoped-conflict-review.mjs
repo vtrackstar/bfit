@@ -33,7 +33,7 @@ function additions(base,local,cloud){
 // Only exact replay of appended diary entries is admitted. Existing food,
 // habits, saved meals, preferences and library are preserved. The diary
 // transition also handles reopening confirmed days.
-function replayNutritionAdditions(base,target){
+export function replayNutritionAdditions(base,target){
  const before=base.nutrition.diary.entries,after=target.nutrition.diary.entries;
  need(after.length>=before.length&&before.every((v,j)=>same(v,after[j])));
  let replay=base;
