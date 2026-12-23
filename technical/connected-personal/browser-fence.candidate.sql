@@ -17,3 +17,7 @@ REVOKE ALL ON bfit_customer_state.browser_fence FROM PUBLIC,anon,authenticated,s
 GRANT SELECT,INSERT ON bfit_customer_state.browser_fence TO bfit_customer_state_gateway;
 GRANT UPDATE(epoch,phase,flow_hash,credential_ref) ON bfit_customer_state.browser_fence TO bfit_customer_state_gateway;
 -- No DELETE or browser_hash UPDATE. Retention/capacity policy requires separate review.
+
+-- Atomic callback must prove one successful consumption; absence is not proof.
+ALTER TABLE bfit_customer_state.pkce_flow ADD COLUMN consumed boolean NOT NULL DEFAULT false;
+GRANT UPDATE(consumed) ON bfit_customer_state.pkce_flow TO bfit_customer_state_gateway;

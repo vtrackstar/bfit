@@ -1,7 +1,7 @@
 // Default-off browser fence: shares the existing state lane transaction.
 // The caller must bind every connected operation to allows() or stronger
 // same-transaction admission. This is not a guest data authority.
-export function createBrowserFence({tx,sha,random,read,sec,capacity,atomicPublication=false}){
+export function createBrowserFence({tx,sha,random,read,sec,ms,capacity,atomicPublication=false}){
  const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
  const epoch=v=>Number.isSafeInteger(v)&&v>=0&&v<Number.MAX_SAFE_INTEGER-1;
  const one=r=>Array.isArray(r)&&r.length===1?r[0]:null;
@@ -40,11 +40,14 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity,atomicPublic
   if(!context||Object.keys(context).length!==3||!hex(context.browserToken)||!hex(context.flowToken)||!epoch(context.epoch))return null;
   const b=await sha(context.browserToken),f=await sha(context.flowToken),r=await row(q,b);
   if(!r||r.phase!=="claimed"||Number(r.epoch)!==context.epoch||r.flow_hash!==f)return null;
-  if(one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1",[f])))return null;
-  return {b,epoch:context.epoch};
+  const now=ms();
+  const proof=one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1 AND consumed AND created<=$2 AND expires>$2 FOR UPDATE",[f,now]));
+  if(!proof)return null;
+  return {b,f,epoch:context.epoch};
  };
  const publishInserted=async(q,claim,ref)=>{
-  if(!claim||!hex(ref))throw Error("publication held");
+  if(!claim||!hex(ref)||!hex(claim.f))throw Error("publication held");
+  if(!one(await q("DELETE FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1 AND consumed AND created<=$2 AND expires>$2 RETURNING browser_hash",[claim.f,ms()])))throw Error("consumed flow proof held");
   if(!one(await q("UPDATE bfit_customer_state.browser_fence SET phase='active',flow_hash=NULL,credential_ref=$2 WHERE browser_hash=$1 AND epoch=$3 AND phase='claimed' RETURNING epoch::text",[claim.b,ref,claim.epoch])))throw Error("publication held");
   const r=await row(q,claim.b);
   if(r?.phase!=="active"||Number(r.epoch)!==claim.epoch||r.credential_ref!==ref)throw Error("publication readback held");
@@ -75,13 +78,14 @@ export function createBrowserFence({tx,sha,random,read,sec,capacity,atomicPublic
   async begin(token,flow){return guarded(async()=>{
    if(!hex(token)||!hex(flow))return null;const b=await sha(token),f=await sha(flow);
    return await tx(async q=>{const r=await row(q,b);if(!r||r.phase!=="idle"||!epoch(Number(r.epoch)))return null;
-    const live=one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1",[f]));if(!live)return null;
+    const live=one(await q(atomicPublication?"SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1 AND NOT consumed AND created<=$2 AND expires>$2":"SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1",atomicPublication?[f,ms()]:[f]));if(!live)return null;
     const a=one(await q("UPDATE bfit_customer_state.browser_fence SET epoch=epoch+1,phase='pending',flow_hash=$2 WHERE browser_hash=$1 AND epoch=$3 RETURNING epoch::text",[b,f,Number(r.epoch)]));
     return a?Number(a.epoch):null;});
   });},
   async claim(token,flow){return guarded(async()=>{
    if(!hex(token)||!hex(flow))return null;const b=await sha(token),f=await sha(flow);
    return await tx(async q=>{const r=await row(q,b);if(!r||r.phase!=="pending"||r.flow_hash!==f||!epoch(Number(r.epoch)))return null;
+    if(atomicPublication&&!one(await q("SELECT browser_hash FROM bfit_customer_state.pkce_flow WHERE browser_hash=$1 AND NOT consumed AND created<=$2 AND expires>$2",[f,ms()])))return null;
     return one(await q("UPDATE bfit_customer_state.browser_fence SET phase='claimed' WHERE browser_hash=$1 AND epoch=$2 RETURNING epoch::text",[b,Number(r.epoch)]))?Number(r.epoch):null;});
   });},
   async publish(token,generation,ref){return guarded(async()=>{
