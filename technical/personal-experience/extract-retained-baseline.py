@@ -30,6 +30,19 @@ with zipfile.ZipFile(root/"17636037339.zip") as archive:
     prefix=hits[0][:-len("app/package-inventory.json")]
     raw=archive.read(hits[0]);assert hashlib.sha256(raw).hexdigest()==seal
     inventory=json.loads(raw)
+    # Optional private test directory, never an uploaded deployment artifact.
+    if len(sys.argv)==4:
+        package=pathlib.Path(sys.argv[3])
+        package.mkdir(parents=True,exist_ok=False)
+        for row in inventory["entries"]:
+            rel=row["path"]
+            assert re.fullmatch(r"[A-Za-z0-9_./-]+",rel) and all(p not in ("",".","..") for p in rel.split("/"))
+            dest=package/rel
+            data=archive.read(prefix+rel)
+            assert len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"]
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_bytes(data)
+        (package/"app/package-inventory.json").write_bytes(raw)
     routes=[]
     for row in inventory["entries"]:
         path=row["path"]
