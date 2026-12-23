@@ -10,10 +10,7 @@ async function runIdentityTests(inspect, assert) {
   const setup=(over={})=>{
     const calls=[];
     const opts={isolatedEnabled:true,issuer,now:()=>clock,
-      createAuthClient:()=>{calls.push("factory");return {
-        getClaims:async t=>{assert(t===token,"token mismatch");calls.push("claims");return {data:{claims:{...claims,...over.claims}},error:over.claimError}},
-        getUser:async t=>{assert(t===token,"token mismatch");calls.push("user");return {data:{user:{...user,...over.user}},error:over.userError}}
-      }},
+      verifyProvider:async t=>{assert(t===token,"token mismatch");calls.push("provider");return over.claimError||over.userError?null:{claims:{...claims,...over.claims},user:{...user,...over.user}}},
       inspectSession:async p=>{calls.push("db");assert(p.subject===a&&p.sessionId===sid,"wrong trusted binding");if(over.dbThrow)throw Error("sensitive");return {...session,...over.session}},
       ...over.opts};
     return {opts,calls};
@@ -26,7 +23,7 @@ async function runIdentityTests(inspect, assert) {
     checks++;return {r,calls};
   };
   const ok=await check("valid",{},"identity-inspected");
-  assert(ok.r.accountId===account&&ok.calls.join(",")==="factory,claims,user,db","successful chain");
+  assert(ok.r.accountId===account&&ok.calls.join(",")==="provider,db","successful chain");
   await check("paused",{session:{lifecycle:"paused"}},"identity-inspected");
   const off=await check("default off",{opts:{isolatedEnabled:false}});
   assert(off.calls.length===0,"disabled must be inert");
@@ -43,10 +40,10 @@ async function runIdentityTests(inspect, assert) {
   for(const [key,value] of Object.entries({subject:b,sessionId:b,active:false,restrictedTrial:false,accountId:"bad",identityRevision:-1,lifecycle:"deletion-review"}))await check("bad db "+key,{session:{[key]:value}});
   await check("db unavailable",{dbThrow:true});
   let ticks=0;await check("expiry during lookup",{opts:{now:()=>ticks++===0?clock:clock+101}});
-  await check("provider factory error",{opts:{createAuthClient:()=>{throw Error("private")}}});
+  await check("provider exception",{opts:{verifyProvider:()=>{throw Error("private")}}});
   const [x,y]=await Promise.all([check("concurrent good",{},"identity-inspected"),check("concurrent bad",{user:{id:b}})]);
-  assert(x.calls.join(",")==="factory,claims,user,db"&&y.calls.join(",")==="factory,claims,user","isolated requests");
+  assert(x.calls.join(",")==="provider,db"&&y.calls.join(",")==="provider","isolated requests");
   return checks;
 }
 const passed=await runIdentityTests(inspectConnectedIdentity,(ok,msg)=>assert.ok(ok,msg));
-console.log(`PASS ${passed} isolated identity scenarios (SDK doubles; no hosted Auth or device evidence)`);
+console.log(`PASS ${passed} isolated identity scenarios (provider doubles; no hosted Auth or device evidence)`);

@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {createCustomerCredentialVault} from "./fixtures/historical-credential-vault.mjs";
+import {createProviderCurrentUser} from "./provider-current-user.mjs";
+import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
+const issuer="https://fictional.supabase.co/auth/v1",key="sb_publishable_fixture-only";
+const subject="11111111-1111-4111-8111-111111111111",session="22222222-2222-4222-8222-222222222222",account="33333333-3333-4333-8333-333333333333",other="44444444-4444-4444-8444-444444444444";
+const start=1800000000,claims={iss:issuer,aud:"authenticated",role:"authenticated",is_anonymous:false,sub:subject,session_id:session,iat:start-10,exp:start+200};
+const user={id:subject,role:"authenticated",is_anonymous:false,email_confirmed_at:"2026-01-01T00:00:00Z"};
+const encode=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
+const jwt=(c=claims,h={alg:"ES256"})=>encode(h)+"."+encode(c)+".fictional";
+const auth="Bearer "+jwt(),ref="a".repeat(64);
+const gate={subject,sessionId:session,active:true,restrictedTrial:true,accountId:account,identityRevision:1,lifecycle:"active"};
+const binding={ref,account,subject,session,generation:0,issuedAt:claims.iat,expiresAt:claims.exp,localUntil:start+1000};
+let count=0;
+const check=async(name,fn)=>{try{await fn();count++;console.log("PASS "+name);}catch(e){throw Error(name,{cause:e});}};
+const hold=r=>assert.deepEqual(r,{status:"identity-review-required",uploadAuthorized:false,releaseAdmission:false});
+const ok=r=>{assert.equal(r.status,"identity-inspected");assert.equal(r.accountId,account);assert.equal(r.uploadAuthorized,false);assert.equal(r.releaseAdmission,false);assert.deepEqual(Object.keys(r).sort(),["accountId","identityRevision","lifecycle","releaseAdmission","status","uploadAuthorized"]);};
+const response=(data=user,options={})=>new Response(JSON.stringify(data),{status:200,headers:{"content-type":"application/json"},...options});
+const fixture=async (over={})=>{
+ const db=new DatabaseSync(":memory:");
+ let time=start,calls=0,reads=0;
+ const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)}}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
+ const vault=createCustomerCredentialVault({storage,key:await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),clock:()=>time});
+ assert.equal(await vault.create({binding:{...binding,...over.binding},authorization:over.authorization??auth,refreshToken:"fictional-refresh-token"}),true);
+ const verifyProvider=createProviderCurrentUser({enabled:true,issuer,publishableKey:key,timeoutMs:over.timeoutMs??5000,fetcher:async(url,o)=>{
+  calls++;assert.equal(url,issuer+"/user");assert.equal(o.method,"GET");assert.equal(o.redirect,"error");assert.equal(o.cache,"no-store");assert.equal(o.headers.authorization,over.authorization??auth);assert.equal(o.headers.apikey,key);
+  if(over.fetcher)return over.fetcher({vault,setTime:t=>time=t});
+  return response({...user,...over.user});
+ }});
+ const inspect=createVaultIdentityInspection({enabled:over.enabled??true,vault,issuer,verifyProvider,clock:()=>time,inspectSession:async p=>{
+  reads++;assert.deepEqual(p,{subject,sessionId:session});
+  if(over.inspect)await over.inspect({vault,setTime:t=>time=t});
+  return {...gate,...over.gate};
+ }});
+ return {db,vault,inspect,stats:()=>({calls,reads}),setTime:t=>time=t};
+};
+const scenario=async(name,over={},expected=false,input=ref)=>{
+ await check(name,async()=>{const f=await fixture(over);try{const r=await f.inspect(input);expected?ok(r):hold(r);if(over.counts)assert.deepEqual(f.stats(),over.counts);
+ const row=f.db.prepare("SELECT nonce,ciphertext,state FROM customer_credential WHERE ref=?").get(ref);
+ if(row.state==="ready"){assert(!Buffer.from(row.ciphertext).includes(Buffer.from("fictional-refresh-token")));assert.equal(row.nonce.length,12);}
+ }finally{f.db.close();}});
+};
+await scenario("actual prior encrypted vault + provider protocol + current session",{},true);
+await scenario("default off",{enabled:false,counts:{calls:0,reads:0}});
+await scenario("invalid opaque reference",{counts:{calls:0,reads:0}},false,"invalid");
+await scenario("unknown opaque reference",{counts:{calls:0,reads:0}},false,"b".repeat(64));
+await scenario("wrong vault account",{binding:{account:other}});
+await scenario("wrong vault subject",{binding:{subject:other},counts:{calls:1,reads:0}});
+await scenario("wrong vault session",{binding:{session:other},counts:{calls:1,reads:0}});
+await scenario("wrong token issuance binding",{binding:{issuedAt:claims.iat-1},counts:{calls:1,reads:0}});
+await scenario("wrong token expiry binding",{binding:{expiresAt:claims.exp+1},counts:{calls:1,reads:0}});
+await scenario("foreign JWT issuer",{authorization:"Bearer "+jwt({...claims,iss:"https://foreign.supabase.co/auth/v1"}),counts:{calls:0,reads:0}});
+await scenario("unapproved algorithm",{authorization:"Bearer "+jwt(claims,{alg:"none"}),counts:{calls:0,reads:0}});
+await scenario("untrusted JOSE key URL",{authorization:"Bearer "+jwt(claims,{alg:"ES256",jku:"https://example.invalid"}),counts:{calls:0,reads:0}});
+await scenario("provider invalid token",{fetcher:()=>new Response("denied",{status:401}),counts:{calls:1,reads:0}});
+await scenario("provider wrong user",{user:{id:other},counts:{calls:1,reads:0}});
+await scenario("provider unverified email",{user:{email_confirmed_at:null},counts:{calls:1,reads:0}});
+await scenario("provider response cookie",{fetcher:()=>response(user,{headers:{"content-type":"application/json","set-cookie":"unexpected=1"}}),counts:{calls:1,reads:0}});
+await scenario("provider oversize body",{fetcher:()=>response({...user,extra:"x".repeat(33000)}),counts:{calls:1,reads:0}});
+await scenario("provider timeout",{timeoutMs:10,fetcher:()=>new Promise(()=>{}),counts:{calls:1,reads:0}});
+await scenario("provider stream stall",{timeoutMs:10,fetcher:()=>new Response(new ReadableStream({start(){}}),{headers:{"content-type":"application/json"}}),counts:{calls:1,reads:0}});
+await scenario("gate disabled",{gate:{restrictedTrial:false}});
+await scenario("remote session revoked",{gate:{active:false}});
+await scenario("deleted account",{gate:{lifecycle:"deletion-review"}});
+await scenario("logout during provider verification",{fetcher:async({vault})=>{assert(await vault.revoke(ref));return response();}});
+await scenario("logout during DB verification",{inspect:async({vault})=>{assert(await vault.revoke(ref));}});
+await scenario("rotation reserved during DB verification",{inspect:async({vault})=>{assert(await vault.reserve(binding));}});
+await scenario("rotation committed during DB verification",{inspect:async({vault,setTime})=>{
+ assert(await vault.reserve(binding));setTime(start+1);
+ const b={...binding,generation:1,issuedAt:start,expiresAt:start+201};
+ assert(await vault.commit(binding,{binding:b,authorization:"Bearer "+jwt({...claims,iat:b.issuedAt,exp:b.expiresAt}),refreshToken:"new-fictional-refresh-token"}));
+}});
+await scenario("local time expires during DB verification",{inspect:async({setTime})=>setTime(start+201)});
+await check("retired credential cannot be reused",async()=>{const f=await fixture();try{assert(await f.vault.revoke(ref));hold(await f.inspect(ref));assert.deepEqual(f.stats(),{calls:0,reads:0});}finally{f.db.close();}});
+await check("concurrent inspection isolated from unknown reference",async()=>{const f=await fixture();try{const [a,b]=await Promise.all([f.inspect(ref),f.inspect("b".repeat(64))]);ok(a);hold(b);assert.deepEqual(f.stats(),{calls:1,reads:1});}finally{f.db.close();}});
+await check("disabled provider makes no request",async()=>assert.equal(await createProviderCurrentUser({fetcher:()=>{throw Error("unexpected network")}})(jwt()),null));
+console.log("PASS "+count+" integrated vault/provider identity scenarios; actual encrypted SQLite fixture, mocked provider HTTP and DB inspection; no hosted Auth");

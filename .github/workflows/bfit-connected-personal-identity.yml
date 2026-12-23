@@ -28,10 +28,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact head and SDK-boundary synthetic regression
+      - name: Exact head and provider and encrypted vault identity regression
         run: |
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
           node technical/connected-personal/identity-inspection.test.mjs
+          node --experimental-sqlite technical/connected-personal/vault-identity-inspection.test.mjs
       - name: Disposable PostgreSQL 17 role and restricted gate regression
         env:
           PGPASSWORD: disposable_fixture_only

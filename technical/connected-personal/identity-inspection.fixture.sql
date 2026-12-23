@@ -3,6 +3,7 @@ CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN;
 CREATE ROLE bfit_identity_fixture_reader NOLOGIN;
+CREATE ROLE bfit_identity_fixture_owner NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEROLE NOCREATEDB;
 CREATE SCHEMA auth;
 CREATE SCHEMA bfit_account;
 CREATE TABLE auth.users(id uuid PRIMARY KEY,role text,is_anonymous boolean,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz);
@@ -24,6 +25,18 @@ INSERT INTO bfit_account.identity VALUES
  ('66666666-6666-4666-8666-666666666666','22222222-2222-4222-8222-222222222222','active',2);
 INSERT INTO bfit_account.customer_release_gate VALUES(true,false,false,false,null,null,null,null);
 \ir identity-inspection-candidate.sql
+-- Rehearse the function with a constrained, non-superuser definer, not postgres.
+GRANT USAGE ON SCHEMA auth,bfit_account TO bfit_identity_fixture_owner;
+GRANT SELECT(id,role,is_anonymous,email_confirmed_at,deleted_at,banned_until) ON auth.users TO bfit_identity_fixture_owner;
+GRANT SELECT(id,user_id,not_after) ON auth.sessions TO bfit_identity_fixture_owner;
+GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO bfit_identity_fixture_owner;
+GRANT SELECT(singleton,enabled,owner_pilot_enabled,restricted_trial_enabled,restricted_trial_subject,restricted_trial_account,restricted_trial_expires,restricted_trial_approval_digest) ON bfit_account.customer_release_gate TO bfit_identity_fixture_owner;
+CREATE POLICY fixture_owner_identity_read ON bfit_account.identity FOR SELECT TO bfit_identity_fixture_owner USING (true);
+CREATE POLICY fixture_owner_gate_read ON bfit_account.customer_release_gate FOR SELECT TO bfit_identity_fixture_owner USING (true);
+ALTER FUNCTION bfit_account.connected_identity_inspection(uuid,uuid) OWNER TO bfit_identity_fixture_owner;
+DO $ BEGIN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='bfit_identity_fixture_owner' AND (rolsuper OR rolbypassrls OR rolcanlogin)) OR has_table_privilege('bfit_identity_fixture_owner','bfit_account.identity','UPDATE') OR has_table_privilege('bfit_identity_fixture_owner','auth.sessions','DELETE') THEN RAISE EXCEPTION 'unsafe owner'; END IF;
+END $;
 -- Privilege checks for actual database roles, not simulated authorization.
 DO $$
 BEGIN
