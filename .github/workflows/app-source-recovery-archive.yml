@@ -1,0 +1,43 @@
+name: BFit exact public source recovery archive
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/verify-source-archive.py'
+      - '.github/workflows/app-source-recovery-archive.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Archive exact tracked public source and verify bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bfit-public-source-recovery"
+          mkdir "$out"
+          main=d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          for label in main app; do
+            if [ "$label" = main ]; then commit="$main"; else commit="$GITHUB_SHA"; fi
+            git cat-file -e "$commit^{commit}"
+            git archive --format=tar.gz "$commit" > "$out/$label.tar.gz"
+            python technical/native-reliability/verify-source-archive.py "$commit" "$out/$label.tar.gz" > "$out/$label-verification.json"
+            cat "$out/$label-verification.json"
+          done
+          (cd "$out" && sha256sum main.tar.gz app.tar.gz main-verification.json app-verification.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-public-source-recovery
+          path: ${{ runner.temp }}/bfit-public-source-recovery
+          retention-days: 7
+          if-no-files-found: error

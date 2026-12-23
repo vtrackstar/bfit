@@ -1,0 +1,59 @@
+name: BFit fictional commercial admission diagnostics
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/app-integration/private-delivery-admission.fixture.mjs'
+      - 'technical/app-integration/check-private-delivery-admission.mjs'
+      - 'technical/app-integration/private-transport.fixture.mjs'
+      - 'technical/app-integration/check-private-transport.mjs'
+      - 'technical/app-integration/release-boundary.fixture.mjs'
+      - 'technical/app-integration/check-release-boundary.mjs'
+      - 'technical/app-integration/coach-workflow.fixture.mjs'
+      - 'technical/app-integration/coaching-service.fixture.mjs'
+      - 'technical/app-integration/check-coaching-service.mjs'
+      - 'technical/app-integration/included-review.fixture.mjs'
+      - 'technical/app-integration/check-included-review.mjs'
+      - 'technical/app-integration/owner-service-queue.fixture.mjs'
+      - 'technical/app-integration/check-owner-service-queue.mjs'
+      - 'technical/app-integration/video-review-lifecycle.fixture.mjs'
+      - 'technical/app-integration/check-video-review-lifecycle.mjs'
+      - 'technical/native-reliability/common-video-adapter.fixture.mjs'
+      - 'technical/native-reliability/check-video-journal.mjs'
+      - 'technical/native-reliability/check-coaching-journal.mjs'
+      - 'technical/native-reliability/common-coaching-adapter.fixture.mjs'
+      - 'technical/native-reliability/common-transaction.fixture.mjs'
+      - 'technical/native-reliability/pistol-action-recovery.fixture.mjs'
+      - 'technical/app-integration/lab-translation.fixture.mjs'
+      - 'technical/app-integration/check-lab-translation.mjs'
+      - 'technical/app-integration/personalized-multimodal.fixture.mjs'
+      - 'technical/app-integration/personalized-structure.fixture.mjs'
+      - 'technical/app-integration/private-boundary.fixture.mjs'
+      - 'technical/app-integration/plan-reference-lifecycle.fixture.mjs'
+      - '.github/workflows/app-commercial-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  commercial:
+    if: github.ref == 'refs/heads/design/app-coaching-integration-2026-12-07'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node technical/app-integration/check-private-delivery-admission.mjs
+          node technical/app-integration/check-private-transport.mjs
+          node technical/app-integration/check-release-boundary.mjs
+          node technical/app-integration/check-video-review-lifecycle.mjs
+          node technical/app-integration/check-lab-translation.mjs
+          node technical/native-reliability/check-video-journal.mjs
+          node technical/app-integration/check-coaching-service.mjs
+          node technical/app-integration/check-included-review.mjs
+          node technical/app-integration/check-owner-service-queue.mjs
+          node technical/native-reliability/check-coaching-journal.mjs

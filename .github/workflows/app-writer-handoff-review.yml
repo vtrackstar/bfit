@@ -1,0 +1,15 @@
+name: BFit writer handoff evidence
+on:
+  pull_request:
+    paths: ['technical/native-reliability/**','technical/app-integration/**','.github/workflows/app-writer-handoff-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/native-reliability/check-writer-handoff-review.mjs

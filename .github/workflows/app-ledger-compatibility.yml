@@ -1,0 +1,32 @@
+name: Canonical safety ledger compatibility (isolated)
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/canonical-ledger-compatibility.mjs'
+      - '.github/workflows/app-ledger-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  ledger-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 1e16e1543b690aa3860de78db666091b116d0ca7
+          path: free-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a55643a0b75eaac5685b8ae6ece1a5fbcaed63
+          path: paid-source
+          persist-credentials: false
+      - name: Compare actual canonical ledger implementations
+        run: node technical/native-reliability/canonical-ledger-compatibility.mjs free-source paid-source

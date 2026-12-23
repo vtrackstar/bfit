@@ -1,0 +1,92 @@
+name: BFit app integration diagnostics (isolated)
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/app-integration/**'
+      - '.github/workflows/app-integration-diagnostic.yml'
+  workflow_dispatch:
+concurrency:
+  group: app-integration-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: github.ref == 'refs/heads/design/app-coaching-integration-2026-12-07'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check account-compatible training synchronization contract
+        run: node technical/app-integration/check-training-sync-contract.mjs
+      - name: Check synchronization receipt transition rules
+        run: node technical/app-integration/check-training-sync-receipt-contract.mjs
+      - name: Check guest-to-account review and consent
+        run: node technical/app-integration/check-guest-account-link.mjs
+      - name: Check authenticated account transport state machine
+        run: node technical/app-integration/check-account-sync-transport.mjs
+      - name: Run reference-only lifecycle fixtures
+        run: node technical/app-integration/plan-reference-lifecycle.fixture.mjs
+      - name: Run fictional coaching workflow fixtures
+        run: node technical/app-integration/coach-workflow.fixture.mjs
+      - name: Run fictional private boundary policy
+        run: node technical/app-integration/private-boundary.fixture.mjs
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium
+      - name: Check connected account interface with intercepted API
+        run: node technical/app-integration/check-connected-account-preview.mjs
+      - name: Check isolated account customer journey
+        run: node technical/app-integration/check-account-preview.mjs
+      - name: Check fictional coaching workspace in Chromium
+        run: node technical/app-integration/check-coach-workspace.mjs
+      - name: Checkout exact existing paid integration source
+        uses: actions/checkout@v4
+        with:
+          ref: 13ee86288e9be7254a11c2cf7f6a439324d97516
+          path: native-source
+          persist-credentials: false
+      - name: Run native-source diagnostics (not release approval)
+        run: node technical/app-integration/pinned-paid-adapter-probe.mjs native-source
+  storage-safety:
+    if: github.ref == 'refs/heads/design/app-coaching-integration-2026-12-07'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.64.0
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Same-origin cooperating writer diagnostics
+        run: node technical/app-integration/check-coordinated-writer.mjs
+      - name: Checkout exact offline pilot
+        if: always() && !cancelled()
+        uses: actions/checkout@v4
+        with:
+          ref: 471427676f27ce609ffb131e1e19a5cbd5b61de3
+          path: offline-source
+          persist-credentials: false
+      - name: Reproduce snapshot restore blockers and verify safety interaction
+        if: always() && !cancelled()
+        run: node technical/app-integration/pinned-snapshot-safety-probe.mjs offline-source
+      - name: Retain diagnostic evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-snapshot-safety-evidence
+          path: offline-source/offline-pilot-evidence/
+          if-no-files-found: warn
+          retention-days: 14

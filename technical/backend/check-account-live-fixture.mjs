@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {chromium,firefox,webkit} from "playwright";
+const sessions=JSON.parse(readFileSync(process.argv[2],"utf8")),base="https://127.0.0.1:8766",url=base+"/account-fixture/",api=base+"/v1/private/training-sync";
+const engine=process.env.BFIT_TEST_BROWSER||"chromium",browser=await ({chromium,firefox,webkit}[engine]).launch();
+let checks=0;const ck=(v,m)=>{assert(v,m);checks++};
+try{
+ const unauth=await browser.newContext({ignoreHTTPSErrors:true});
+ ck((await unauth.request.get(url)).status()===401,"unauthenticated UI denied");await unauth.close();
+ const make=async(name)=>{const c=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:320,height:844}});await c.addCookies([{name:"__Host-bfit_fixture",value:sessions[name].token,url:base,secure:true,httpOnly:true,sameSite:"Strict"}]);await c.route("**/*",r=>r.request().url().startsWith(base+"/")?r.continue():r.abort());return c;};
+ const c=await make("account-a"),p=await c.newPage(),errors=[],requests=[];
+ p.on("pageerror",e=>errors.push(String(e)));p.on("request",r=>{if(r.url().startsWith(api))requests.push(r.method());});
+ const click=id=>p.locator("#"+id).click(),wait=id=>p.locator("#"+id).waitFor();
+ const nav=await p.goto(url);ck(nav.status()===200&&nav.headers()["content-security-policy"].includes("script-src 'self'"),"authenticated CSP");
+ await click("guestTraining");await wait("local");ck(requests.length===0,"guest no API traffic");
+ await click("back");await click("connect");await wait("settings");
+ await click("review");await wait("preview");ck(await p.locator("#confirm").isDisabled(),"explicit consent");
+ await click("cancel");await wait("settings");ck((await (await c.request.get(api+"/snapshot")).json()).status==="no_snapshot","cancel no write");
+ await click("review");await wait("preview");await p.locator("#consent").check();await click("confirm");await wait("settings");ck((await (await c.request.get(api+"/snapshot")).json()).revision===1,"actual committed snapshot");
+ await click("review");await p.waitForFunction(()=>document.querySelector("#status").textContent.includes("No changes"));ck(requests.filter(x=>x==="POST").length===2,"unchanged no writes");
+ const foreign=await make("account-b");ck((await (await foreign.request.get(api+"/snapshot")).json()).status==="no_snapshot","foreign account isolated");await foreign.close();
+ await click("exportData");await wait("privacy");await p.locator("#privacyConsent").check();await click("privacyConfirm");await wait("saveExport");ck((await p.locator("#status").innerText()).includes("ready"),"owner export ready");await click("privacyCancel");await wait("settings");
+ await click("pauseSync");await wait("privacy");await p.locator("#privacyConsent").check();await click("privacyConfirm");await wait("settings");ck(await p.locator("#review").isDisabled(),"pause persisted");
+ await p.reload();await click("connect");await wait("settings");ck(await p.locator("#review").isDisabled(),"pause survives reload");
+ await click("deleteAccount");await wait("privacy");await p.locator("#privacyConsent").check();await click("privacyConfirm");await wait("settings");ck((await p.locator("#state").innerText()).includes("Deletion review"),"deletion review persisted");
+ ck((await (await c.request.get(api+"/snapshot")).json()).revision===1,"history retained");
+ ck(await p.evaluate(()=>localStorage.length===0&&sessionStorage.length===0&&document.documentElement.scrollWidth<=innerWidth+1),"no private browser storage; mobile viewport");
+ ck(errors.length===0,"no page errors");await c.close();
+}finally{await browser.close();}
+console.log(JSON.stringify({engine,checks,scope:"actual HTTPS, durable fixture sessions, PostgreSQL, exact fictional review oracle",releaseAdmission:false}));

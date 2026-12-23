@@ -1,0 +1,32 @@
+name: BFit exact legacy writer inventory
+on:
+  push:
+    branches: [design/app-coaching-integration-2026-12-07]
+    paths:
+      - 'technical/native-reliability/audit-legacy-writer-inventory.mjs'
+      - '.github/workflows/app-legacy-writer-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d0f04ab0e23e159d1c8d6f4cfcfda71531b00cca
+          path: main-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/native-reliability/audit-legacy-writer-inventory.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legacy-writer-inventory
+          path: legacy-writer-inventory.json
+          retention-days: 7
