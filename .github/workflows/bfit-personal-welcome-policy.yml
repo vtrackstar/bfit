@@ -29,7 +29,18 @@ jobs:
       - run: node technical/personal-experience/plus-set-observations.test.mjs
       - run: node technical/personal-experience/plus-report.test.mjs
       - run: python3 technical/personal-experience/verify-plus-report.py
+      - run: node technical/personal-experience/plus-report-pdf.test.mjs
       - run: node technical/personal-experience/plus-report-delivery.test.mjs
+      - name: Read back generated PDFs with independent parser when available
+        run: |
+          if command -v pdfinfo >/dev/null && command -v pdftotext >/dev/null; then
+            for p in artifacts/plus-report-candidate/local-*.pdf; do
+              pdfinfo "$p"
+              pdftotext "$p" - | grep -F 'Coverage and interpretation'
+            done
+          else
+            echo 'Independent PDF parser unavailable on this runner; manual readback still required.'
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: plus-report-candidate
