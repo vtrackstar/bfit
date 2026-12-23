@@ -14,7 +14,7 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
  button.dataset.bfitManualEntry="true";
  let disposed=false,pending=false,controller=null,requestEpoch=null,serial=0;
  const current=()=>!disposed&&button.isConnected&&eligible()===true&&document.visibilityState==="visible"&&!screen.querySelector(".warning")&&readEpoch()===requestEpoch;
- function close(){serial++;controller?.dispose();controller=null;requestEpoch=null;pending=false;button.disabled=false;}
+ function close(){serial++;controller?.dispose();controller=null;requestEpoch=null;pending=false;button.removeAttribute("aria-busy");}
  function onVisibility(){if(document.visibilityState!=="visible")close();}
  function onPageHide(){close();}
  async function show(){
@@ -22,12 +22,13 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
   if(controller&&document.querySelector('dialog.bfit-entry-candidate[open]'))return;
   if(controller)close();
   requestEpoch=readEpoch();if(!current())return;
-  pending=true;button.disabled=true;
+  // Preserve the explicit opener focus through asynchronous read-only validation.
+  button.focus({preventScroll:true});pending=true;button.setAttribute("aria-busy","true");
   const token=++serial;
   const active=await readPersonalWorkoutSignal(store.read,win.indexedDB);
   if(disposed||token!==serial)return;
-  pending=false;button.disabled=false;
-  if(!current())return;
+  pending=false;button.removeAttribute("aria-busy");
+  if(!current()||document.activeElement!==button)return;
   let timer;
   try{timer=quickTimerCheckpointSignal(win.sessionStorage);}catch{timer=undefined;}
   if(active!==false||timer===true){
