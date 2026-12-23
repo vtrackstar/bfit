@@ -85,56 +85,78 @@ export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear
   panel.addEventListener("focusout",event=>{if(event.relatedTarget&&!panel.contains(event.relatedTarget))dismiss();});
   return {suggestions,message};
 }
-const workoutTypes=new Set(["strength","running","speed-power","conditioning","mobility","mixed"]);
+// A category selects an initial measurement, never a prescription.
+export const MANUAL_TRACKING_PROFILES=Object.freeze({
+ "repetitions":{label:"Reps",kind:"strength",measure:"reps",countLabel:"Sets"},
+ "loaded-repetitions":{label:"Reps with weight",kind:"strength",measure:"reps",countLabel:"Sets"},
+ "mobility-reps":{label:"Mobility reps",kind:"mobility",measure:"reps",countLabel:"Sets"},
+ "run-distance":{label:"Running — distance",kind:"endurance",measure:"distance",countLabel:"Efforts"},
+ "run-time":{label:"Running — duration",kind:"endurance",measure:"duration",countLabel:"Efforts"},
+ "run-distance-time":{label:"Running — distance and time",kind:"endurance",measure:"distance-and-time",countLabel:"Efforts"},
+ "sprint-distance":{label:"Sprint — distance",kind:"sprint",measure:"distance",countLabel:"Sprints"},
+ "sprint-distance-time":{label:"Sprint — distance and target time",kind:"sprint",measure:"distance-and-time",countLabel:"Sprints"},
+ "contacts":{label:"Jump contacts",kind:"plyometric",measure:"contacts",countLabel:"Sets"},
+ "hold":{label:"Isometric hold",kind:"isometric",measure:"hold",countLabel:"Sets"},
+ "mobility-hold":{label:"Mobility hold",kind:"mobility",measure:"hold",countLabel:"Sets"},
+ "duration":{label:"Timed activity",kind:"conditioning",measure:"duration",countLabel:"Efforts"},
+ "interval":{label:"Work / recovery intervals",kind:"conditioning",measure:"interval",countLabel:"Intervals"},
+ "agility-distance":{label:"Agility — distance",kind:"agility",measure:"distance",countLabel:"Efforts"},
+ "agility-time":{label:"Agility — duration",kind:"agility",measure:"duration",countLabel:"Efforts"},
+ "throw-distance":{label:"Throw — distance",kind:"throw",measure:"distance",countLabel:"Attempts"}
+});
+export function manualWorkoutDefaultMetric(type){
+ return ({running:"run-distance",speed:"sprint-distance","speed-power":"contacts",power:"contacts",conditioning:"interval",mobility:"mobility-reps",isometrics:"hold",agility:"agility-time",throws:"throw-distance"})[type]??"repetitions";
+}
+const workoutTypes=new Set(["strength","running","speed","speed-power","power","conditioning","mobility","isometrics","agility","throws","mixed"]);
 const hold=reason=>({status:"HOLD",reason,candidate:null,authority:"none",executionMetricBySourceRow:{},saveAuthorized:false,executionAuthorized:false});
-
+const positive=(v,max)=>Number.isFinite(v)&&v>0&&v<=max;
 export function createManualWorkoutProgramCandidate({name,workoutType,movements}={}){
-  if(typeof name!=="string"||!name.trim()||name.trim().length>100||!workoutTypes.has(workoutType)||
-     !Array.isArray(movements)||movements.length<1||movements.length>30){
-    return hold("A workout name, supported workout type and 1–30 items are required.");
+ if(typeof name!=="string"||!name.trim()||name.trim().length>100||!workoutTypes.has(workoutType)||!Array.isArray(movements)||movements.length<1||movements.length>30)return hold("A workout name, supported workout type and 1–30 items are required.");
+ const sourceRows=[],sessionMovements=[],executionMetricBySourceRow={};
+ for(let index=0;index<movements.length;index++){
+  const item=movements[index],sourceRow=index+2,profile=Object.hasOwn(MANUAL_TRACKING_PROFILES,item?.metric??"")?MANUAL_TRACKING_PROFILES[item.metric]:null;
+  const invalid=reason=>hold("Workout item "+(index+1)+": "+reason);
+  if(!item||!profile||typeof item.name!=="string"||!item.name.trim()||item.name.trim().length>120||!Number.isSafeInteger(item.sets)||item.sets<1||item.sets>100||(item.restSeconds!=null&&(!Number.isFinite(item.restSeconds)||item.restSeconds<0||item.restSeconds>7200)))return invalid("enter a valid name, tracking method, count and recovery.");
+  if(item.librarySelection!=null&&!selectionOK(item.librarySelection,item.name))return invalid("choose the exercise library selection again or use a custom name.");
+  const cells=[{column:1,header:"exercise",raw:item.name.trim()},{column:2,header:profile.countLabel.toLowerCase(),raw:String(item.sets)},{column:3,header:"tracking",raw:item.metric}];
+  const add=(header,value)=>cells.push({column:cells.length+1,header,raw:String(value)});
+  const prescription={sets:item.sets};
+  if(item.restSeconds!=null){prescription.rest={value:item.restSeconds,unit:"s"};add("rest seconds",item.restSeconds);}
+  if(profile.measure==="reps"){
+   if(!Number.isSafeInteger(item.reps)||item.reps<1||item.reps>10000)return invalid("enter whole-number repetitions.");
+   prescription.reps=item.reps;add("reps",item.reps);
+   if(item.tempo!=null&&(typeof item.tempo!=="string"||item.tempo.length>80))return invalid("tempo is too long.");
+   if(item.tempo?.trim()){prescription.tempo=item.tempo.trim();add("tempo",prescription.tempo);}
+   if(item.metric==="loaded-repetitions"){
+    if(!Number.isFinite(item.load)||item.load<0||item.load>100000||!["lb","kg"].includes(item.unit))return invalid("enter a valid weight and unit.");
+    Object.assign(prescription,{load:{value:item.load,unit:item.unit},loadBasis:"combined",sideBasis:"total"});add("load",item.load);add("unit",item.unit);
+   }
+   executionMetricBySourceRow[String(sourceRow)]=item.metric==="loaded-repetitions"?"loaded-repetitions":"repetitions";
   }
-  const sourceRows=[],sessionMovements=[],executionMetricBySourceRow={};
-  for(let index=0;index<movements.length;index++){
-    const item=movements[index],sourceRow=index+2;
-    if(!item||typeof item.name!=="string"||!item.name.trim()||item.name.trim().length>120||
-       !Number.isSafeInteger(item.sets)||item.sets<1||item.sets>100||
-       !Number.isSafeInteger(item.reps)||item.reps<1||item.reps>10000||
-       !["repetitions","loaded-repetitions"].includes(item.metric)||
-       !Number.isFinite(item.restSeconds)||item.restSeconds<0||item.restSeconds>7200||
-       (item.tempo!==null&&item.tempo!==undefined&&(typeof item.tempo!=="string"||item.tempo.length>80))){
-      return hold("Workout item "+(index+1)+" has invalid name, target, tracking type or rest.");
-    }
-    if(item.librarySelection!=null&&!selectionOK(item.librarySelection,item.name))return hold("Workout item "+(index+1)+" has an invalid exercise library selection. Choose it again or use a custom name.");
-    const cells=[
-      {column:1,header:"exercise",raw:item.name.trim()},
-      {column:2,header:"sets",raw:String(item.sets)},
-      {column:3,header:"reps",raw:String(item.reps)},
-      {column:4,header:"tracking",raw:item.metric}
-    ];
-    const prescription={sets:item.sets,reps:item.reps,rest:{value:item.restSeconds,unit:"s"},tempo:item.tempo?.trim()||null};
-    if(item.metric==="loaded-repetitions"){
-      if(!Number.isFinite(item.load)||item.load<0||item.load>100000||!["lb","kg"].includes(item.unit)){
-        return hold("Workout item "+(index+1)+" needs a valid load and unit.");
-      }
-      cells.push({column:5,header:"load",raw:String(item.load)},{column:6,header:"unit",raw:item.unit});
-      Object.assign(prescription,{load:{value:item.load,unit:item.unit},loadBasis:"combined",sideBasis:"total"});
-    }
-    sourceRows.push({sourceRow,sourceId:null,source:cells,dayType:"training"});
-    const sourceDetails=item.librarySelection?{section:null,sourceLabel:null,plannedPrescription:null,keyCue:null,purpose:null,lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{bfitLibrarySelection:{id:item.librarySelection.id,name:item.librarySelection.name}}}:null;
-    sessionMovements.push({sourceRow,exercise:item.name.trim(),metric:null,role:"main",kind:workoutType,group:null,dayType:"training",prescription,sourceDetails});
-    executionMetricBySourceRow[String(sourceRow)]=item.metric;
+  if(["distance","distance-and-time"].includes(profile.measure)){
+   if(!positive(item.distance,1000000)||!["m","km","mi","yd"].includes(item.distanceUnit))return invalid("enter a positive distance and unit.");
+   prescription.distance={value:item.distance,unit:item.distanceUnit};add("distance",item.distance);add("distance unit",item.distanceUnit);
   }
-  const draft={
-    version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,
-    unassignedRows:[],blankRows:[],sourceKind:"manual",sourceNotes:[],
-    sessions:[{
-      sourceContext:{phase:null,week:null,day:"One workout",date:null},
-      sourceSessionLabel:"Workout",dayType:"training",sourceRows,movements:sessionMovements
-    }]
-  };
-  const result=createProgramContractCandidate(draft,{name:name.trim()});
-  if(result.status!=="REVIEW_REQUIRED"||!result.candidate)return hold(result.reason??"Workout needs correction before saving.");
-  return {status:"REVIEW_REQUIRED",candidate:result.candidate,authority:"none",executionMetricBySourceRow,saveAuthorized:false,executionAuthorized:false};
+  if(["duration","distance-and-time","hold","interval"].includes(profile.measure)){
+   if(!positive(item.seconds,86400))return invalid("enter a positive time in seconds.");
+   const field=profile.measure==="hold"?"hold":profile.measure==="interval"?"work":"time";prescription[field]={value:item.seconds,unit:"s"};add(field+" seconds",item.seconds);
+  }
+  if(profile.measure==="contacts"){
+   if(!Number.isSafeInteger(item.contacts)||item.contacts<1||item.contacts>10000)return invalid("enter whole-number jump contacts per set.");
+   prescription.contacts=item.contacts;add("contacts",item.contacts);
+  }
+  if(profile.measure==="interval"){
+   if(item.restSeconds==null)return invalid("enter recovery seconds (zero is allowed).");
+   prescription.intervals=item.sets;prescription.recovery={value:item.restSeconds,unit:"s"};delete prescription.rest;
+  }
+  sourceRows.push({sourceRow,sourceId:null,source:cells,dayType:"training"});
+  const sourceDetails=item.librarySelection?{section:null,sourceLabel:null,plannedPrescription:null,keyCue:null,purpose:null,lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{bfitLibrarySelection:{id:item.librarySelection.id,name:item.librarySelection.name}}}:null;
+  sessionMovements.push({sourceRow,exercise:item.name.trim(),metric:null,role:"main",kind:profile.kind,group:null,dayType:"training",prescription,sourceDetails});
+ }
+ const draft={version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,unassignedRows:[],blankRows:[],sourceKind:"manual",sourceNotes:[],sessions:[{sourceContext:{phase:null,week:null,day:"One workout",date:null},sourceSessionLabel:"Workout",dayType:"training",sourceRows,movements:sessionMovements}]};
+ const result=createProgramContractCandidate(draft,{name:name.trim()});
+ if(result.status!=="REVIEW_REQUIRED"||!result.candidate)return hold(result.reason??"Workout needs correction before saving.");
+ return {status:"REVIEW_REQUIRED",candidate:result.candidate,authority:"none",executionMetricBySourceRow,saveAuthorized:false,executionAuthorized:false};
 }
 
 export function runTests(){
