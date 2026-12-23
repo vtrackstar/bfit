@@ -13,11 +13,12 @@ const check=(p,text,checked=false)=>{const l=add(p,'label',undefined,'check'),c=
 const status=t=>{$('status').textContent=t};
 const labels={'box-notation':'Box jump notation','load-unit':'Missing weight units','rep-segments':'Split repetitions','warmup-role':'Warm-up or working set','exercise-label':'Exercise names','missing-year':'Missing year','ordinal-height-in':'Set number : height in inches','reps-height-in':'Repetitions : height in inches','lb':'Pounds (lb)','kg':'Kilograms (kg)','one-set-segments':'One set with a break','separate-sets':'Separate sets','warmup':'Warm-up','working':'Working set','unknown':'Not sure','hold':'Keep unresolved'};
 let catalog,state,pending=null,groupPage=0;const limit=25;
+let draftEdits={dates:{},basis:{},selected:{}};
 const getCatalog=async()=>{if(!catalog){const r=await fetch('../../exercise-library/catalog.json',{credentials:'same-origin'});if(!r.ok)throw Error('Exercise library unavailable');catalog=await r.json();}return catalog;};
 const read=async(file,max)=>{if(!file||file.size<1||file.size>max)throw Error('Choose a nonempty file within the size limit');return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());};
-async function start(){try{const f=$('history-file').files[0];if(f&&!/\.txt$/i.test(f.name))throw Error('Choose a .txt file');const typed=$('history-text').value; if(f&&typed.trim())throw Error('Choose a file or paste notes, not both');const text=f?await read(f,500000):typed;state=beginHistoricalImport(text,await getCatalog());if(state.status==='HOLD')throw Error(state.reason??'No reviewable text');$('intake').hidden=true;render();status('Review started. Nothing has been saved to workout history.');}catch(e){status(e.message)}}
+async function start(){try{const f=$('history-file').files[0];if(f&&!/\.txt$/i.test(f.name))throw Error('Choose a .txt file');const typed=$('history-text').value; if(f&&typed.trim())throw Error('Choose a file or paste notes, not both');const text=f?await read(f,500000):typed;state=beginHistoricalImport(text,await getCatalog());draftEdits={dates:{},basis:{},selected:{}};if(state.status==='HOLD')throw Error(state.reason??'No reviewable text');$('intake').hidden=true;render();status('Review started. Nothing has been saved to workout history.');}catch(e){status(e.message)}}
 $('start').addEventListener('click',start);
-$('resume').addEventListener('click',async()=>{try{const f=$('resume-file').files[0];state=restoreHistoricalCheckpoint(await read(f,5000000),await getCatalog());$('intake').hidden=true;render();status('Review restored. Check your previous decisions before continuing.')}catch(e){status(e.message)}});
+$('resume').addEventListener('click',async()=>{try{const f=$('resume-file').files[0];state=restoreHistoricalCheckpoint(await read(f,5000000),await getCatalog());draftEdits={dates:{},basis:{},selected:{}};$('intake').hidden=true;render();status('Review restored. Check your previous decisions before continuing.')}catch(e){status(e.message)}});
 $('download').addEventListener('click',()=>{try{const data=exportHistoricalCheckpoint(state);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=node('a');a.href=url;a.download='bfit-history-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Review checkpoint requested. Keep the downloaded file private.')}catch(e){status(e.message)}});
 function displayGroup(parent,groups,draw){
  if(!groups.length){add(parent,'p','No groups in this stage.');return;}
@@ -42,7 +43,7 @@ function showPreview(type,args,extra=null){
  }else if(type==='mapping'){add(p,'p',affected.length+' headings will be mapped.');for(const d of affected.slice(0,limit))add(p,'div',d.original+' → '+d.canonicalName,'row');}
  else if(type==='build-draft'){add(p,'p',affected.sessions.length+' session drafts · '+affected.held.length+' held rows · '+affected.unselectedLines.length+' unselected rows. Nothing is saved.');}
  else add(p,'p','Continue to the next review stage.');
- if(Array.isArray(affected)&&affected.length>limit)add(p,'p','Showing '+limit+' of '+affected.length+' affected entries.','muted');
+ if(Array.isArray(affected)&&affected.length>limit){const all=add(p,'details');add(all,'summary','Inspect all '+affected.length+' affected entries');for(const d of affected){const row=state.conflicts.review.rows[d.line-1];add(all,'div','Line '+d.line+': '+(row?.raw??d.original??'')+' → '+(d.canonicalName??labels[d.choice]??d.choice),'row');}}
  const actions=add(p,'div',undefined,'actions');
  btn(actions,'Apply and continue',()=>{state=confirmHistoricalImportAction(state,pending,{}, {confirmed:true});pending=null;render();status('Review updated. No workout records saved.')});
  btn(actions,'Cancel',()=>{pending=null;p.hidden=true;status('No changes applied.')},true);
@@ -71,14 +72,35 @@ function mapping(parent){
   q.oninput=update;choices.onchange=()=>{detail.textContent=matches.find(m=>m.id===choices.value)?.equipment??''};update();
   const scope=scopeFields(p,g);btn(p,'Preview mapping',()=>showPreview('mapping',{groupKey:g.key,exerciseId:choices.value,...scope()}));
  });
- const dates=add(parent,'details');add(dates,'summary','Confirm workout dates');const dateInputs={};
- for(const r of state.conflicts.review.rows.filter(r=>r.kind==='date-candidate')){const d=field(dates,'Line '+r.line+': '+r.raw);d.type='date';dateInputs[r.line]=d;}
+ const dates=add(parent,'details');add(dates,'summary','Confirm workout dates');const dateInputs={},dateSelections={};
+ const dateRows=state.conflicts.review.rows.filter(r=>r.kind==='date-candidate');
+ const fullDates=dateRows.filter(r=>r.date.year!==null&&r.date.flags.length===0);
+ const dateISO=(year,m,d)=>String(year).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+ const setDate=(line,value)=>{dateInputs[line].value=value;draftEdits.dates[line]=dateInputs[line].value;};
+ add(dates,'p','Confirm the dates as written, or select yearless entries that share the same year. Review unusual date notation individually.','muted');
+ btn(dates,'Confirm all clear four-digit dates',()=>{let n=0;for(const r of fullDates){if(!dateInputs[r.line].value){setDate(r.line,dateISO(r.date.year,r.date.month,r.date.day));n++;}}status(n+' clear dates filled. Existing corrections were kept.');},true);
+ const year=field(dates,'Year for selected yearless dates');year.type='number';year.min='1900';year.max='2100';year.placeholder='e.g. 2024';
+ btn(dates,'Fill year for selected dates',()=>{const y=Number(year.value);if(!Number.isInteger(y)||y<1900||y>2100)throw Error('Enter a year between 1900 and 2100');let n=0;for(const r of dateRows){if(dateSelections[r.line]?.checked&&!dateInputs[r.line].value){const iso=dateISO(y,r.date.month,r.date.day);const d=new Date(iso);if(!Number.isNaN(+d)&&d.toISOString().slice(0,10)===iso){setDate(r.line,iso);n++;}}}status(n+' selected dates filled. Invalid or previously confirmed dates were left unchanged.');},true);
+ for(const r of dateRows){
+  const box=add(dates,'div',undefined,'row');
+  if(r.date.flags.includes('year-missing')&&!r.date.flags.includes('invalid-calendar-date'))dateSelections[r.line]=check(box,'Include this date in the selected-year rule');
+  const d=field(box,'Line '+r.line+': '+r.raw);d.type='date';d.value=draftEdits.dates[r.line]??'';d.onchange=()=>{draftEdits.dates[r.line]=d.value};dateInputs[r.line]=d;
+  if(r.date.flags.length)add(box,'p','Needs review: '+r.date.flags.join(', ').replaceAll('-',' '),'muted');
+ }
  const results=add(parent,'details');add(results,'summary','Select results and confirm resistance basis');const rows=state.conflicts.review.rows.filter(r=>['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind));const selections={},basis={};
  const selectAll=check(results,'Select all candidate results (held items remain excluded)');
- selectAll.onchange=()=>Object.values(selections).forEach(c=>{c.checked=selectAll.checked});
- for(const r of rows){const box=add(results,'div',undefined,'row');selections[r.line]=check(box,'Line '+r.line+': '+r.raw);if(r.observation?.load)basis[r.line]=opts(box,'Resistance basis',[['','Not confirmed'],['combined','Total combined load'],['per-implement','Per dumbbell / implement'],['per-side','Per side'],['machine-display','Machine display']]);}
+ const basisChoices=[['','Not confirmed'],['combined','Total combined load'],['per-implement','Per dumbbell / implement'],['per-side','Per side'],['machine-display','Machine display']];
+ const loadGroups=new Map();
+ for(const r of rows.filter(r=>r.observation?.load)){const heading=state.conflicts.review.rows[r.exerciseLine-1]?.raw??'Unknown exercise';if(!loadGroups.has(heading))loadGroups.set(heading,[]);loadGroups.get(heading).push(r.line);}
+ if(loadGroups.size){
+  const group=opts(results,'Resistance basis for similar exercise entries',[['','Choose exercise heading'],...[...loadGroups].map(([h,ls])=>[h,h+' ('+ls.length+' results)'])]);
+  const bulk=opts(results,'Resistance basis to apply',basisChoices);
+  btn(results,'Fill remaining resistance basis for this exercise',()=>{if(!loadGroups.has(group.value)||!bulk.value)throw Error('Choose an exercise heading and resistance basis');let n=0;for(const l of loadGroups.get(group.value)){if(!basis[l].value){basis[l].value=bulk.value;draftEdits.basis[l]=bulk.value;n++;}}status(n+' resistance bases filled. Individual corrections were kept.');},true);
+ }
+ selectAll.onchange=()=>{for(const [l,c] of Object.entries(selections)){c.checked=selectAll.checked;draftEdits.selected[l]=c.checked}};
+ for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked};if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value};basis[r.line]=b;}}
  btn(parent,'Preview historical workouts',()=>showPreview('build-draft',{approvedLines:Object.keys(selections).filter(l=>selections[l].checked).map(Number),dateByLine:Object.fromEntries(Object.entries(dateInputs).filter(([,e])=>e.value).map(([l,e])=>[l,e.value])),loadBasisByLine:Object.fromEntries(Object.entries(basis).filter(([,e])=>e.value).map(([l,e])=>[l,e.value]))}));
- btn(parent,'Return to notation review',()=>{if(window.confirm('Returning discards later exercise mappings. Continue?')){state=restartHistoricalReview(state,'conflicts');groupPage=0;render();}},true);
+ btn(parent,'Return to notation review',()=>{if(window.confirm('Returning discards later exercise mappings. Continue?')){state=restartHistoricalReview(state,'conflicts');draftEdits={dates:{},basis:{},selected:{}};groupPage=0;render();}},true);
 }
 function draft(parent){
  add(parent,'h2','Review your historical workouts');const d=state.draft;add(parent,'p',d.sessions.length+' session drafts · '+d.held.length+' held rows · '+d.unselectedLines.length+' unselected rows.');
