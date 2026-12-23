@@ -56,3 +56,28 @@ export function presentRunner(s){
  s=once(s,'  panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));','  skipDetails.append(skip);panel.append(skipDetails,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));');
  return s;
 }
+
+export function presentNutritionDiary(s){
+ assert(!s.includes("bfit-diary-management"),"Nutrition presentation already applied");
+ // Keep form, actual totals, day confirmation, draft guards and history unchanged.
+ // Existing saved meal/library nodes and labels retain their IDs and event bindings.
+ const saved='<section aria-labelledby="saved-title"><h2 id="saved-title">Saved meals</h2>';
+ const library='<section aria-labelledby="library-title"><h2 id="library-title">My food library</h2>';
+ s=once(s,saved,'<details class="bfit-diary-management" aria-labelledby="saved-title"><summary id="saved-title">Saved meals</summary>');
+ s=once(s,'<div id="saved-list"></div></section>','<div id="saved-list"></div></details>');
+ s=once(s,library,'<details class="bfit-diary-management" aria-labelledby="library-title"><summary id="library-title">My food library</summary>');
+ s=once(s,'<div id="recipe-library"></div></section>','<div id="recipe-library"></div></details>');
+ // The shell builder may add its own styles; apply only to reviewed diary hooks.
+ return style(s,`
+ @media screen{
+ main>h1{font-size:clamp(28px,6vw,38px);letter-spacing:-.025em;margin:12px 0}
+ main>.row>#start-log{flex:1 1 100%;min-height:52px}
+ main>.row>a{font-size:.9rem}
+ main>section,main>form{box-shadow:none;border-radius:16px}
+ .bfit-diary-management{border-top:1px solid #41525d;margin:16px 0;padding:8px 0}
+ .bfit-diary-management>summary{font-weight:700;min-height:44px}
+ .bfit-diary-management>summary:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}
+ .bfit-diary-management input,.bfit-diary-management button{max-width:100%}
+ }
+ `);
+}
