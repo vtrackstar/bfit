@@ -3,7 +3,9 @@
 // Claims must come ONLY from the internal provider-verified projection.
 const LOGIN="bfit_customer_control_login",ROLE="bfit_customer_control_gateway";
 const fields=["sub","session_id","iss","aud","role","is_anonymous","iat","exp"];
-const settings=["request.jwt.claims","bfit.training_subject","bfit.training_account","bfit.enrollment_subject","bfit.deletion_job_account","bfit.deletion_job_subject","bfit.deletion_worker_job","bfit.restricted_trial_approval"];
+// auth.jwt() and auth.uid() may prioritize legacy singular claim GUCs.
+// A reused connection with either populated must be rejected before SQL admission.
+const settings=["request.jwt.claims","request.jwt.claim","request.jwt.claim.sub","request.jwt.claim.role","bfit.training_subject","bfit.training_account","bfit.enrollment_subject","bfit.deletion_job_account","bfit.deletion_job_subject","bfit.deletion_worker_job","bfit.restricted_trial_approval"];
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));

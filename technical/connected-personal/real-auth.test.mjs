@@ -1,6 +1,6 @@
 // Real disposable GoTrue Auth + local mail capture + actual auth.sessions checks.
 // Synthetic BFIT account binding, historical SQLite vault and flow. No hosted calls.
-import {randomUUID,createHash} from "node:crypto";
+import {randomUUID,randomBytes,createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {DatabaseSync} from "node:sqlite";
 import {createCustomerCredentialVault} from "./fixtures/historical-credential-vault.mjs";
@@ -144,5 +144,27 @@ try{
  const revokedPair=await json(await api("/token?grant_type=password",{email:email3,password:password3}),"revoked sign-in");
  const revokedProof=await verify(revokedPair.access_token);must(revokedProof,"third real Auth proof held");
  must((await api("/logout?scope=local",{},revokedPair.access_token)).ok,"third logout failed");
- await qualifyEnrollment({first:firstProof.claims,second:secondProof.claims,anonymous:claims(anonymous.access_token),revoked:revokedProof.claims});
+ await qualifyEnrollment({first:firstProof.claims,second:secondProof.claims,anonymous:claims(anonymous.access_token),revoked:revokedProof.claims,recover:async()=>{
+  // Provider capability qualification only; BFIT's own recovery route is not mounted.
+  // PKCE verifier stays in this test process, and no token/password is logged.
+  const verifier=randomBytes(32).toString("base64url");
+  const challenge=createHash("sha256").update(verifier).digest("base64url");
+  await wait(1200);
+  await json(await api("/recover",{email,code_challenge:challenge,code_challenge_method:"s256"}),"recovery start");
+  const target=await followLocalEmail(await messageAfter(seen,email)),code=target.searchParams.get("code");
+  must(uid(code),"recovery PKCE code missing");
+  const pair=await json(await api("/token?grant_type=pkce",{auth_code:code,code_verifier:verifier}),"recovery code exchange");
+  const proof=await verify(pair.access_token);
+  must(proof&&proof.claims.sub===subject&&actualSession(subject,proof.claims.session_id),"recovery identity not verified");
+  const replay=await api("/token?grant_type=pkce",{auth_code:code,code_verifier:verifier});
+  must(!replay.ok,"recovery code replay accepted");
+  const replacement=randomUUID()+"!R9";
+  const updated=await json(await fetch(local+"/user",{method:"PUT",headers:{"content-type":"application/json",authorization:"Bearer "+pair.access_token},body:JSON.stringify({password:replacement}),redirect:"error",signal:AbortSignal.timeout(8000)}),"password reset");
+  must(updated.id===subject,"password reset changed identity");
+  must(!(await api("/token?grant_type=password",{email,password})).ok,"old password accepted");
+  const recovered=await json(await api("/token?grant_type=password",{email,password:replacement}),"recovered password sign-in");
+  const fresh=await verify(recovered.access_token);
+  must(fresh&&fresh.claims.sub===subject&&actualSession(subject,fresh.claims.session_id),"recovered session invalid");
+  return fresh.claims;
+ }});
 }finally{db.close();}

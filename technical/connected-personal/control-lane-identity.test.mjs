@@ -18,7 +18,7 @@ function setup(o={}){
   if(sql.startsWith("SELECT rolcanlogin"))return [{restricted:o.restricted??true}];
   if(sql.startsWith("SELECT rolname::text"))return (o.memberships??[ROLE]).map(role=>({role}));
   if(sql.startsWith("SELECT pg_has_role"))return [{inherited:o.inherited??false}];
-  if(sql.startsWith("SELECT pg_catalog.current_setting")){cleanCalls++;return [Object.fromEntries(Array.from({length:8},(_,i)=>["g"+i,cleanCalls===o.dirtyAt?"poison":null]))];}
+  if(sql.startsWith("SELECT pg_catalog.current_setting")){cleanCalls++;return [Object.fromEntries(Array.from({length:12},(_,i)=>["g"+i,cleanCalls===o.dirtyAt&&(o.dirtyIndex===undefined||o.dirtyIndex===i)?"poison":null]))];}
   if(sql==="SET LOCAL ROLE "+ROLE){role=ROLE;return [];}
   if(sql==="RESET ROLE"){role=LOGIN;return [];}
   if(sql.startsWith("SELECT set_config")){if(args.length)values[sql]=args[0];return [];}
@@ -45,6 +45,7 @@ await check("untrusted extra claim",{}, {...c,user_metadata:{admin:true}});
 await check("wrong subject",{}, {...c,sub:account});
 await check("expired claim",{}, {...c,exp:now});
 for(const [name,o] of Object.entries({"wrong login":{login:"other"},"privileged login":{restricted:false},"extra membership":{memberships:[ROLE,"other"]},"inherited gateway":{inherited:true},"dirty initial context":{dirtyAt:1},"dirty role context":{dirtyAt:2},"trial off":{denyTrialAt:1},"account mismatch":{denyTrialAt:2},"trial closes":{denyTrialAt:3},"QA or revoked session":{own:{status:"review-required",releaseAdmission:false}},"consent held":{state:{status:"review-required"}},"deletion held":{state:{lifecycle:"deletion-review"}},"paused but enabled":{state:{lifecycle:"paused",enabled:true}},"upload authority":{state:{uploadAuthorized:true}},"release admission":{state:{releaseAdmission:true}},"zero revision":{state:{identityRevision:0}},"expiry during transaction":{expire:true},"dirty before commit":{dirtyAt:3},"missing narrow grant":{errorAt:"customer_trial_scope_matches"},"database error":{errorAt:"customer_consent_control"}}))await check(name,o);
+for(const [name,index] of [["legacy singular JWT",1],["legacy subject",2],["legacy role",3]])for(const phase of [1,2,3,4])await check(name+" poisoned at clean phase "+phase,{dirtyAt:phase,dirtyIndex:index});
 const integrated=setup();
 const result=await inspectConnectedIdentity("fixture.header.signature",{isolatedEnabled:true,issuer,now:()=>now,verifyProvider:async()=>({claims:{...c,user_metadata:{ignore:true}},user:{id:subject,role:"authenticated",is_anonymous:false,email_confirmed_at:"2026-01-01T00:00:00Z"}}),inspectSession:integrated.inspect});
 assert.equal(result.status,"identity-inspected");assert.equal(result.uploadAuthorized,false);assert.deepEqual(JSON.parse(integrated.values["SELECT set_config('request.jwt.claims',$1,true)"]),c);count++;
