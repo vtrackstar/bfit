@@ -9,7 +9,7 @@ const browser=await ({chromium,webkit}[engine]).launch({headless:true});
 const out=resolve("artifacts/experience-preview",engine);mkdirSync(out,{recursive:true});
 const reports=[];
 const html=readFileSync(resolve("technical/personal-experience/experience-preview.html"));
-const plusFiles=new Map(["plus-experience-preview.html","plus-membership.mjs","plus-period-review.mjs","welcome-activity.mjs"].map(name=>["/"+name,readFileSync(resolve("technical/personal-experience",name))]));
+const plusFiles=new Map(["plus-experience-preview.html","plus-membership.mjs","plus-period-review.mjs","plus-opaque-preview.mjs","welcome-activity.mjs"].map(name=>["/"+name,readFileSync(resolve("technical/personal-experience",name))]));
 const server=createServer((req,res)=>{
  if(req.method!=="GET"){res.writeHead(405);res.end();return;}
  const bytes=req.url==="/"?html:plusFiles.get(req.url);
@@ -61,6 +61,9 @@ try{
     assert.equal(await page.getByRole("heading",{name:"Recorded workout completions",exact:true}).count(),entitled?1:0);
     assert.equal(await page.getByText("Basic workout history and raw exports remain Free.",{exact:true}).isVisible(),true);
     if(entitled)assert.equal(await page.getByText("Previous equal-length period: 1",{exact:true}).isVisible(),true);
+    const opaque=page.locator(".locked-silhouette");
+    assert.equal(await opaque.count(),["guest","free","expired"].includes(state)?1:0);
+    if(await opaque.count()){assert.equal(await opaque.locator(".silhouette-bars span").count(),4);assert.equal(await opaque.innerText(),"Plus insights");assert.equal(await opaque.locator("[title],[data-value],svg,canvas").count(),0);await page.screenshot({path:resolve(out,width+"-opaque-"+state+".png"),fullPage:true});}
     await page.locator("#more").click();
     assert.equal(await page.getByText("Local records, manual backup and raw export remain available.",{exact:true}).isVisible(),true);
     assert.equal(await page.getByText("Automatic cloud backup",{exact:true}).count(),entitled?1:0);
