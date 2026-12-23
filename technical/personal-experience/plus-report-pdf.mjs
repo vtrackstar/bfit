@@ -106,6 +106,42 @@ export function renderComprehensivePdf(report){
   if(m.coverage)para(m.coverage,{size:9,color:muted,after:4});
   rule(y);y+=8;
  }
+ function plotChart(chart){
+  const estimate=chart.kind==="history"?225:112+chart.bars.length*32;
+  ensure(estimate);
+  para(chart.title,{size:11,bold:true,color:blue,after:4});
+  para(chart.context,{size:9,color:muted,after:5});
+  if(chart.kind==="history"){
+   const left=M+58,right=M+W-24,top=y+12,height=98,base=top+height;
+   const max=Math.max(1,...chart.points.map(p=>p.value)),scale=max*1.08;
+   const day=d=>Date.parse(d+"T00:00:00Z"),start=day(chart.start),span=day(chart.end)-start;
+   const xx=d=>left+(right-left)*(day(d)-start)/span;
+   const yy=v=>base-height*v/scale;
+   for(const value of [0,max/2,max]){
+    const yyv=yy(value);rect(left,yyv,right-left,.5,line);
+    text(String(Math.round(value*100)/100),M,yyv-5,8,false,muted);
+   }
+   for(const p of chart.points){
+    const px=xx(p.date),py=yy(p.value);
+    rect(px-2,py-2,4,4,green);
+   }
+   text(chart.start,left,base+8,8,false,muted);
+   text(chart.end,right-52,base+8,8,false,muted);
+   text(chart.unit,M,top-11,8,true,blue);
+   y=base+27;
+   const first=chart.points[0],last=chart.points.at(-1);
+   para("First recorded: "+first.value+" "+chart.unit+" ("+first.date+"); latest: "+last.value+" "+chart.unit+" ("+last.date+"). "+chart.points.length+" recorded days.",{size:9,bold:true,after:5});
+  }else{
+   const max=Math.max(1,...chart.bars.map(b=>b.value)),bw=W-85;
+   for(const b of chart.bars){
+    const names=wrap(b.label,W,9);ensure(names.length*13+22);
+    for(const name of names){text(name,M,y,9,false,ink);y+=13;}
+    rect(M,y,bw*b.value/max,8,blue);text(String(b.value),M+bw+5,y-2,9,true,blue);y+=19;
+   }
+   if(chart.omitted)para(chart.omitted+" additional included categories in the workbook.",{size:8.5,color:muted});
+  }
+  para(chart.description,{size:9,color:muted,after:7});rule(y);y+=9;
+ }
  function section(t){
   // Unavailable domains are covered in a single data-coverage index
   // rather than wasting report pages on empty graphs.
@@ -116,6 +152,7 @@ export function renderComprehensivePdf(report){
   para("Why it matters: "+explanation.why,{size:9.5,after:4});
   para("Your data: "+explanation.interpretation,{size:9.5,bold:true,after:4});
   para("Interpretation boundary: "+explanation.limit,{size:9,color:muted,after:8});
+  for(const chart of (report.charts??[]).filter(chart=>chart.section===t.name))plotChart(chart);
   // The PDF prioritizes interpreted metrics. The workbook includes the
   // full educational glossary and every included metric explanation.
   const focusLimit=t.name==="Nutrition overview"?9:t.name==="Training summary"?8:4;
