@@ -1,0 +1,33 @@
+// Test-only psql bridge. Fixed localhost fixture and credentials, no host
+// routing, no production parameter binding. Never use with live SQL or data.
+import {spawn} from "node:child_process";
+import {createInterface} from "node:readline";
+import {randomUUID} from "node:crypto";
+const literal=v=>{
+ if(typeof v==="number"&&Number.isSafeInteger(v))return String(v);
+ if(typeof v==="string"&&v.length<=20000&&!/[\u0000\r\n\\]/.test(v))return "'"+v.replaceAll("'","''")+"'";
+ throw Error("unsupported fixture SQL parameter");
+};
+export function connectFixtureState(lane){
+ if(process.env.BFIT_DISPOSABLE_STATE_FIXTURE!=="1"||lane!=="state")throw Error("fixture only");
+ const proc=spawn("psql",["-X","-h","127.0.0.1","-p","5432","-U","bfit_customer_state_login","-d","bfit_connected_identity_fixture","-Atq","-v","ON_ERROR_STOP=1"],{env:{PATH:process.env.PATH,PGPASSWORD:"disposable_state_fixture_only",PGCONNECT_TIMEOUT:"3"},stdio:["pipe","pipe","pipe"]});
+ let pending=null,closed=false;
+ const reject=()=>{closed=true;if(pending){clearTimeout(pending.timer);const p=pending;pending=null;p.reject(Error("fixture SQL transport failed"));}};
+ proc.on("error",reject);proc.on("exit",reject);proc.stdin.on("error",reject);proc.stderr.resume();
+ const reader=createInterface({input:proc.stdout,crlfDelay:Infinity});
+ reader.on("line",line=>{
+  if(!pending)return;
+  if(line!==pending.marker){pending.lines.push(line);return;}
+  const p=pending;pending=null;clearTimeout(p.timer);
+  try{p.resolve(p.rows?JSON.parse(p.lines.join("\n")):[]);}catch{p.reject(Error("fixture SQL output invalid"));}
+ });
+ return {async query(statement,args=[]){
+  if(closed||pending||typeof statement!=="string"||!Array.isArray(args)||statement.includes(";")||statement.includes("\\")||/[\r\n]/.test(statement))throw Error("fixture query held");
+  const sql=statement.replace(/\$(\d+)/g,(_,n)=>{const i=Number(n)-1;if(i<0||i>=args.length)throw Error("missing fixture parameter");return literal(args[i]);});
+  let command=sql,rows=false;
+  if(/^SELECT /i.test(sql)){rows=true;command="SELECT coalesce(json_agg(row_to_json(bfit_result)),'[]'::json)::text FROM ("+sql+") bfit_result";}
+  else if(/^(INSERT|UPDATE|DELETE) /i.test(sql)&&/ RETURNING /i.test(sql)){rows=true;command="WITH bfit_result AS ("+sql+") SELECT coalesce(json_agg(row_to_json(bfit_result)),'[]'::json)::text FROM bfit_result";}
+  else if(!/^(BEGIN|COMMIT|ROLLBACK|SET LOCAL |RESET ROLE|INSERT |UPDATE |DELETE )/i.test(sql))throw Error("unexpected fixture statement");
+  return new Promise((resolve,rejectPromise)=>{const marker="BFIT_DONE_"+randomUUID().replaceAll("-","");const timer=setTimeout(()=>{reject();proc.kill();},8000);pending={marker,lines:[],rows,resolve,reject:rejectPromise,timer};proc.stdin.write(command+";\n\\echo "+marker+"\n");});
+ },async close(){if(!closed){closed=true;proc.stdin.end();proc.kill();}reader.close();}};
+}
