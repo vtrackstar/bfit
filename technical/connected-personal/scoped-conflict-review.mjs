@@ -9,7 +9,7 @@ const need=v=>{if(!v)throw Error("held");},same=(a,b)=>canonicalJson(a)===canoni
 const flags=()=>({uploadAuthorized:false,localWriteAuthorized:false,releaseAdmission:false});
 const hold=()=>({status:"review-required",...flags()});
 const keys=new Set([...K.native,...K.routines,P,H]),order=([a],[b])=>a<b?-1:a>b?1:0;
-async function parse(v,scope,domain){
+export async function validateScopedSnapshot(v,scope,domain){
  need(exact(v,["accountId","subject","domain","revision","digest","raw"])&&v.accountId===scope.accountId&&v.subject===scope.subject&&v.domain===domain&&Number.isSafeInteger(v.revision)&&v.revision>=1&&hex(v.digest)&&typeof v.raw==="string"&&new TextEncoder().encode(v.raw).length<=8000000&&await sha256(v.raw)===v.digest);
  const rows=JSON.parse(v.raw);need(Array.isArray(rows)&&rows.length>0&&rows.length<=11&&JSON.stringify(rows)===v.raw);
  const map=new Map();for(const row of rows){need(Array.isArray(row)&&row.length===2&&row.every(x=>typeof x==="string")&&!map.has(row[0])&&JSON.stringify(JSON.parse(row[1]))===row[1]);map.set(...row);}
@@ -36,7 +36,7 @@ export async function reviewScopedConflict({enabled=false,readScope,readBase,rea
   const scope=structuredClone(await readScope());
   need(exact(scope,["status","accountId","subject","identityRevision","releaseAdmission"])&&scope.status==="scope-verified"&&uid(scope.accountId)&&uid(scope.subject)&&scope.accountId!==scope.subject&&Number.isSafeInteger(scope.identityRevision)&&scope.identityRevision>=1&&scope.releaseAdmission===false);
   const read=async()=>Promise.all([readBase(),readLocal(),readCloud()]).then(v=>structuredClone(v));
-  const [base,local,cloud]=await read();const [b,l,c]=await Promise.all([base,local,cloud].map(v=>parse(v,scope,domain)));
+  const [base,local,cloud]=await read();const [b,l,c]=await Promise.all([base,local,cloud].map(v=>validateScopedSnapshot(v,scope,domain)));
   // Trusted local reader must prove the last observed base revision separately.
   need(local.revision===base.revision&&cloud.revision>=base.revision&&(cloud.revision!==base.revision||cloud.digest===base.digest));
   let raw,counts={programsAdded:0,attemptsAdded:0};
