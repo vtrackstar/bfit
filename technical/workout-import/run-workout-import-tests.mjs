@@ -26,7 +26,10 @@ import { manualLibraryPickerTests } from "./manual-library-picker.test.mjs";
 
 import { runningSessionPlannerTests } from "./running-session-planner.test.mjs";
 
+import {manualGroupingCandidateTests} from "./manual-grouping-candidate.test.mjs";
+
 const suites = [
+  ["Manual grouping and exact alternating execution",manualGroupingCandidateTests],
   ["Running timeline and bounded randomized fartlek",runningSessionPlannerTests],
   ["Manual exercise library selection",manualLibraryPickerTests],
   ["Delimited CSV/TSV", () => delimitedTests(previewImport)],
