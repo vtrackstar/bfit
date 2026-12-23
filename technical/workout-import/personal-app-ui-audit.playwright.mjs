@@ -396,9 +396,12 @@ try{
      await page.locator("#runner").getByText("Substituted from Bodyweight Squat",{exact:true}).waitFor();
      await page.locator("#engine-actual-value").fill("5");
      await page.locator("#runner").getByRole("button",{name:"Save result",exact:true}).click();
-     await page.locator("#runner").getByText("Workout completed and saved to Personal history.",{exact:true}).waitFor();
+     await page.locator("#status").getByText("Workout completed and saved to Personal history.",{exact:true}).waitFor();
+     await page.locator("#runner").getByText("Session completed. Typed results are saved in Personal history.",{exact:true}).waitFor();
      assert.equal(await programBytes(),originalBytes);
      const results=await page.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs");const rows=new Map((await a.inspectAuthority(indexedDB)).snapshot.rows);const program=JSON.parse(rows.get("bfit-personal-programs-v1")).programs.find(p=>p.name==="UI audit today-only workout");return JSON.parse(rows.get("bfit-personal-session-history-v1")).attempts.find(a=>a.programId===program.id);});
+     assert.equal(results.status,"completed");
+     assert.equal(results.engineEntries.length,2);
      assert.deepEqual(results.engineEntries.map(e=>e.context.movementName),["Bodyweight Squat","Box squat"]);
      assert.equal(results.engineSubstitutions[0].fromWorkIndex,1);
     }

@@ -40,7 +40,12 @@ export function manualLibraryPickerTests(){
  const flex=createPersonalProgramRecord(flexCandidate,{name:flexInput.name,createdAt:"2026-12-22T12:00:00Z",idFactory:()=>"bfit-picker-"+String(++i).padStart(8,"0"),executionMetricBySourceRow:flexCandidate.executionMetricBySourceRow});
  const altered=JSON.parse(JSON.stringify(flex));altered.sessions[0].movements[0].name="Legacy changed exercise";
  const active=[{programId:flex.id,sessionId:flex.sessions[0].id,status:"active"}];
+ const loadedCandidate=create([{name:"Goblet Squat",metric:"loaded-repetitions",sets:2,reps:5,load:30,unit:"lb",restSeconds:60}]);
+ const loadedProgram=createPersonalProgramRecord(loadedCandidate,{name:"Loaded parity review",createdAt:"2026-12-22T12:00:00Z",idFactory:()=>"bfit-picker-"+String(++i).padStart(8,"0"),executionMetricBySourceRow:loadedCandidate.executionMetricBySourceRow});
+ const wrongLoad=JSON.parse(JSON.stringify(loadedProgram));wrongLoad.sessions[0].movements[0].target.load.value=35;
+ const wrongUnit=JSON.parse(JSON.stringify(loadedProgram));wrongUnit.sessions[0].movements[0].target.load.unit="kg";
  const checks=[
+ ["loaded equivalence remains review-only; exact load and units required",!canStartFlexibleRepetitionSession(loadedProgram,loadedProgram.sessions[0])&&canStartFlexibleRepetitionSession(loadedProgram,loadedProgram.sessions[0],[],{reviewLoaded:true})&&!canStartFlexibleRepetitionSession(wrongLoad,wrongLoad.sessions[0],[],{reviewLoaded:true})&&!canStartFlexibleRepetitionSession(wrongUnit,wrongUnit.sessions[0],[],{reviewLoaded:true})],
  ["fresh equivalent straight-set workout may opt in to attempt-only runner",canStartFlexibleRepetitionSession(flex,flex.sessions[0])],
  ["active attempts, divergent saved names and loaded work are not converted",!canStartFlexibleRepetitionSession(flex,flex.sessions[0],active)&&!canStartFlexibleRepetitionSession(altered,altered.sessions[0])&&!canStartFlexibleRepetitionSession(restoredMixed,restoredMixed.sessions[0])],
 
