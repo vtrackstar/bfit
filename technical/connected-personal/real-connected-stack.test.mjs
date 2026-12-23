@@ -369,6 +369,51 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  console.log("PASS disposable 32000-row scoped history indexed/forced scan plan comparison and rollback "+JSON.stringify(measurements));
  }
 
+
+ {
+ // Actual disposable restricted connections reused across transactions.
+ // This is a direct PostgreSQL fixture, NOT a hosted transaction pooler.
+ assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+ const roles={state:"state",control:"control",history:"history",writer:"native_write",receipt:"receipt"};
+ const settings=["request.jwt.claims","request.jwt.claim","request.jwt.claim.sub","request.jwt.claim.role","bfit.training_subject","bfit.training_account","bfit.enrollment_subject","bfit.deletion_job_account","bfit.deletion_job_subject","bfit.deletion_worker_job","bfit.restricted_trial_approval"];
+ const contextSql="SELECT pg_backend_pid() AS pid,current_user::text AS role,session_user::text AS login,"+settings.map((k,i)=>"current_setting('"+k+"',true) AS g"+i).join(",");
+ const read=async db=>(await db.query(contextSql))[0];
+ const clean=(v,login,pid)=>{assert.equal(v.login,login);assert.equal(v.role,login);assert.equal(v.pid,pid);for(let i=0;i<settings.length;i++)assert(v["g"+i]===null||v["g"+i]==="");};
+ const put=async(db,tag)=>{for(let i=0;i<settings.length;i++)await db.query("SELECT set_config($1,$2,true) AS value",[settings[i],tag+"-"+i]);};
+ const dirty=(v,login,gateway,pid,tag)=>{assert.equal(v.login,login);assert.equal(v.role,gateway);assert.equal(v.pid,pid);for(let i=0;i<settings.length;i++)assert.equal(v["g"+i],tag+"-"+i);};
+ const waitExit=async pid=>{for(let i=0;i<100;i++){if(sql("SELECT count(*) FROM pg_stat_activity WHERE pid="+pid)==="0")return;await new Promise(r=>setTimeout(r,25));}assert.equal(sql("SELECT count(*) FROM pg_stat_activity WHERE pid="+pid),"0");};
+ for(const [lane,stem] of Object.entries(roles)){
+  const login="bfit_customer_"+stem+"_login",gateway="bfit_customer_"+stem+"_gateway";
+  const db=connectRealFixtureLane(lane),peer=connectRealFixtureLane(lane);
+  let pid,otherPid;
+  try{
+   const initial=await read(db),independent=await read(peer);pid=initial.pid;otherPid=independent.pid;
+   assert(Number.isSafeInteger(pid)&&Number.isSafeInteger(otherPid)&&pid!==otherPid);
+   clean(initial,login,pid);clean(independent,login,otherPid);
+   for(const [end,tag] of [["COMMIT","first"],["ROLLBACK","second"],["COMMIT","third"]]){
+    await db.query("BEGIN");clean(await read(db),login,pid);
+    await db.query("SET LOCAL ROLE "+gateway);await put(db,tag);
+    dirty(await read(db),login,gateway,pid,tag);
+    // Independent physical connection must not inherit active context.
+    await peer.query("BEGIN");clean(await read(peer),login,otherPid);
+    await peer.query("SET LOCAL ROLE "+gateway);await put(peer,"peer");
+    dirty(await read(peer),login,gateway,otherPid,"peer");
+    dirty(await read(db),login,gateway,pid,tag);
+    await peer.query("ROLLBACK");clean(await read(peer),login,otherPid);
+    // Intentionally omit explicit RESET ROLE/GUC clearing to verify the
+    // database's transaction-local behavior, not normal adapter cleanup.
+    await db.query(end);clean(await read(db),login,pid);
+   }
+  }finally{
+   await Promise.all([db.close(),peer.close()]);
+   if(pid)await waitExit(pid);
+   if(otherPid)await waitExit(otherPid);
+  }
+ }
+ console.log("PASS five restricted login lanes restore transaction-local role and all eleven request settings after commit and rollback across repeated physical connection reuse");
+ console.log("PASS concurrent independent restricted connections retain isolated contexts and backend exit verified after disposal");
+ }
+
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
