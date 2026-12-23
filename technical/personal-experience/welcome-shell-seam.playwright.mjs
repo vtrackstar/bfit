@@ -249,6 +249,37 @@ try{
    assert.equal(await welcome.count(),0);
    assert.equal(await page.locator("[data-bfit-manual-entry]").count(),0);
    checks.push("direct destination is not interrupted");
+   assert.equal(await page.locator("#screen[data-bfit-presentation-tab='More'] [data-bfit-quiet-group='true']").count(),3);
+   await page.getByRole("link",{name:"Back up BFit data",exact:true}).waitFor();
+   const nav=page.getByRole("navigation",{name:"App navigation",exact:true});
+   for(const label of ["Today","Train","Progress","More"]){
+    const control=nav.getByRole("button",{name:label,exact:true});
+    assert.equal(await control.locator("svg[aria-hidden='true']").count(),1);
+   }
+   await nav.getByRole("button",{name:"Progress",exact:true}).click();
+   await page.locator("#unified-progress-panel").waitFor();
+   const refresh=page.getByRole("button",{name:"Refresh progress",exact:true});
+   assert.equal(await refresh.evaluate(e=>Boolean(document.querySelector("#unified-progress-panel").compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)),true);
+   await page.locator('[data-progress-view="Nutrition"]').click();
+   await page.locator('[data-progress-view="Nutrition"][aria-pressed="true"]').waitFor();
+   await nav.getByRole("button",{name:"Train",exact:true}).click();
+   await page.getByRole("link",{name:"Quick Timer",exact:true}).click();
+   await page.waitForURL(base+"app/programs.html#quick-timer");
+   await page.locator("#quick-timer").waitFor();
+   assert.deepEqual(await snapshot(),beforeManual);
+   checks.push("actual icon-label navigation, Progress order, More groups and direct Quick Timer route");
+   await page.goto(base+"nutrition/full-session-preview.html");
+   await page.getByRole("link",{name:"← Back to Today",exact:true}).waitFor();
+   const cleanDiary=page.frameLocator("#diary-frame");
+   await cleanDiary.getByRole("heading",{name:"My food diary",exact:true}).waitFor();
+   assert.equal(await cleanDiary.getByRole("link",{name:"Back to Nutrition",exact:true}).count(),0);
+   await page.locator("#habit-tab").click();
+   await page.frameLocator("#habit-frame").getByRole("heading",{name:"My habits",exact:true}).waitFor();
+   await page.locator("#diary-tab").click();
+   await cleanDiary.locator("#history").getByText("Presentation test food",{exact:false}).waitFor();
+   assert.deepEqual(await snapshot(),beforeManual);
+   checks.push("nutrition navigation uses outer tabs and preserves saved food");
+
   }
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
