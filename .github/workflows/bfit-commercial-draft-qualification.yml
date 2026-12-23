@@ -1,0 +1,22 @@
+name: BFIT commercial draft qualification
+on:
+  pull_request:
+    paths:
+      - 'technical/acquisition/assessment-*.mjs'
+      - 'technical/acquisition/creator-value-pilot.test.mjs'
+      - 'config/bfit-assessment-*.json'
+      - '.github/workflows/bfit-commercial-draft-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-commercial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run exact checked-out draft commercial contract tests
+        run: |
+          node --version
+          node --test technical/acquisition/assessment-plus-stripe-staging.test.mjs technical/acquisition/assessment-intake-draft.test.mjs technical/acquisition/creator-value-pilot.test.mjs
