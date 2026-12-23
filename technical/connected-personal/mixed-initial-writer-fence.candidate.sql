@@ -7,7 +7,7 @@ BEGIN;
 CREATE FUNCTION bfit_customer_state.consume_mixed_initial_confirmation(
  p_browser_hash text,p_ref text,p_browser_epoch bigint,p_generation bigint,
  p_account uuid,p_subject uuid,p_session uuid,p_operation text,
- p_ir bigint,p_cr bigint,p_ep bigint,p_token_hash text
+ p_ir bigint,p_cr bigint,p_ep bigint,p_token_hash text,p_request uuid,p_source_digest text,p_next_digest text
 ) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog
 AS $fn$
 DECLARE c jsonb; t bigint; b record; v record; request_hash text; expected_binding_hash text; changed bigint;
