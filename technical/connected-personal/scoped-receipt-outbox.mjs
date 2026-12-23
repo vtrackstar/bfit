@@ -1,7 +1,7 @@
 // Private, default-off receipt-only recovery candidate. Reuses historical
 // outbox DB/store/account slot; incompatible old entries are held, never reset.
 // No raw records, auth tokens, confirmation grants, transport or local apply.
-// Retirement is a separate opt-in training-only action after exact durable
+// Retirement is a separate domain-specific opt-in action after exact durable
 // authority marker and independent receipt verification. No automatic resend.
 const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v),hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -19,11 +19,12 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function validReceipt(r,i){
  return exact(r,["status","subject","account","domain","request","sourceDigest","baseDigest","revision","digest","uploadAuthorized","releaseAdmission"])&&r.status==="receipt-verified"&&r.subject===i.subject&&r.account===i.account&&r.domain===i.domain&&r.request===i.request&&r.sourceDigest===i.sourceDigest&&r.baseDigest===i.baseDigest&&r.revision===i.baseRevision+1&&r.digest===i.nextDigest&&r.uploadAuthorized===false&&r.releaseAdmission===false;
 }
-export function createScopedReceiptOutbox({enabled=false,subject,account,indexedDBRef=globalThis.indexedDB,readScope,readReceipt,readAttachment,retirementEnabled=false}={}){
+export function createScopedReceiptOutbox({enabled=false,subject,account,indexedDBRef=globalThis.indexedDB,readScope,readReceipt,readAttachment,readNutritionAttachment,retirementEnabled=false,nutritionRetirementEnabled=false}={}){
  if(enabled!==true)return Object.freeze({inspect:async()=>hold(),reserveNew:async()=>hold(),recover:async()=>hold(),retire:async()=>hold(),readPending:async()=>null});
  if(!uid(subject)||!uid(account)||subject===account||!indexedDBRef||![readScope,readReceipt].every(x=>typeof x==="function"))throw Error("private receipt configuration");
  const key=JSON.stringify([subject,account]);
  const verifyLocal=retirementEnabled===true?async(i,s)=>{const {createLocalTrainingCheckpointVerifier}=await import("./scoped-local-checkpoint.mjs");return createLocalTrainingCheckpointVerifier({indexedDBRef,readAttachment})(i,s);}:null;
+ const verifyNutrition=nutritionRetirementEnabled===true?async(i,s)=>{const {createLocalNutritionCheckpointVerifier}=await import("./scoped-local-checkpoint.mjs");return createLocalNutritionCheckpointVerifier({indexedDBRef,readNutritionAttachment})(i,s);}:null;
  const scope=async()=>{const s=structuredClone(await readScope());need(exact(s,["status","subject","accountId","identityRevision","releaseAdmission"])&&s.status==="scope-verified"&&s.subject===subject&&s.accountId===account&&uint(s.identityRevision)&&s.identityRevision>=1&&s.releaseAdmission===false);return s;};
  async function open(){
   return new Promise((resolve,reject)=>{
@@ -57,13 +58,14 @@ export function createScopedReceiptOutbox({enabled=false,subject,account,indexed
   },
   async retire({request,explicit=false}={}){
    try{
-    need(verifyLocal&&explicit===true&&uid(request));const s=await scope(),v=await read();
-    need(v?.receipt&&v.intent.request===request&&v.intent.domain==="training"&&v.intent.identityRevision===s.identityRevision);
+    need(explicit===true&&uid(request));const s=await scope(),v=await read();
+    need(v?.receipt&&v.intent.request===request&&v.intent.identityRevision===s.identityRevision);
+    const verify=v.intent.domain==="training"?verifyLocal:v.intent.domain==="nutrition"?verifyNutrition:null;need(verify);
     await verifyIntent(v.intent);
     const r=structuredClone(await readReceipt(structuredClone(v.intent)));
     need(validReceipt(r,v.intent)&&same(r,v.receipt)&&same(s,await scope()));
-    const p=await verifyLocal(v.intent,s);need(p?.status==="local-checkpoint-verified"&&same(s,await scope()));
-    const again=await verifyLocal(v.intent,s);need(same(p,again)&&same(s,await scope()));
+    const p=await verify(v.intent,s);need(p?.status==="local-checkpoint-verified"&&same(s,await scope()));
+    const again=await verify(v.intent,s);need(same(p,again)&&same(s,await scope()));
     // Cross-database transaction is NOT atomic. The existing authority marker
     // was committed first and is never deleted. Only the exact pending slot
     // can be retired; a concurrent replacement must survive.
