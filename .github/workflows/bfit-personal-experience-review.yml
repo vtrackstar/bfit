@@ -43,7 +43,7 @@ jobs:
           retention-days: 7
   baseline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: read
       actions: read
@@ -76,6 +76,37 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - name: Exercise isolated welcome component against exact retained guest shell
         run: node technical/personal-experience/welcome-shell-seam.playwright.mjs "$RUNNER_TEMP/bfit-entry-exact-parent"
+      - name: Build sealed private shell presentation candidate
+        run: node technical/personal-experience/build-shell-presentation-review.mjs "$RUNNER_TEMP/bfit-entry-exact-parent" "$RUNNER_TEMP/bfit-presentation-review"
+      - name: Audit actual presentation candidate in Chromium
+        env:
+          BFIT_UX_BROWSER: chromium
+          BFIT_UX_ROOT: ${{ runner.temp }}/bfit-presentation-review/normal
+          BFIT_UX_PERSONAL_REFINEMENTS: '1'
+          BFIT_UX_REQUIRE_CLEAN: '1'
+        run: |
+          export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
+          node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - name: Install WebKit for actual presentation review
+        run: npx --no-install playwright install --with-deps webkit
+      - name: Audit actual presentation candidate in WebKit
+        env:
+          BFIT_UX_BROWSER: webkit
+          BFIT_UX_ROOT: ${{ runner.temp }}/bfit-presentation-review/normal
+          BFIT_UX_PERSONAL_REFINEMENTS: '1'
+          BFIT_UX_REQUIRE_CLEAN: '1'
+        run: |
+          export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
+          node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-experience-sealed-presentation-evidence
+          path: |
+            ${{ runner.temp }}/bfit-presentation-review/review.json
+            artifacts/integrated-ux/
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
