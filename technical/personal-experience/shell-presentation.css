@@ -84,3 +84,21 @@
    background:transparent;color:inherit;box-shadow:none;border-color:var(--bfit-line,#405a64);
  }
 }
+
+/* Captured 390px viewport review: remove double bottom spacer, keep frequent
+   utility actions beside content, and use the actual unified progress hooks. */
+@media screen{
+ html[data-bfit-launch="local-first"] body>main#screen{flex:0 0 auto;padding-bottom:0}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Nutrition"]{order:1}
+ html[data-bfit-launch="local-first"] body>aside[aria-label="Offline downloads"]{order:2}
+ html[data-bfit-launch="local-first"] body>nav[data-athlete-primary]{order:3}
+ html[data-bfit-launch="local-first"] body>aside:is([aria-label="Nutrition"],[aria-label="Offline downloads"]){margin:0 auto;padding:0 16px}
+ html[data-bfit-launch="local-first"] body>aside:is([aria-label="Nutrition"],[aria-label="Offline downloads"]) a{width:100%;border-bottom:1px solid var(--bfit-line,var(--border));text-decoration:none;font-weight:600}
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="Progress"] .progress-subnav{margin-top:4px}
+ html[data-bfit-launch="local-first"] #screen[data-bfit-presentation-tab="Progress"] #unified-progress-panel>section:not(.warning){box-shadow:none}
+ html[data-bfit-launch="local-first"] #screen button.bfit-progress-refresh{background:transparent;color:inherit;width:100%;border-radius:0;border:0;border-bottom:1px solid var(--bfit-line,var(--border));text-align:left;justify-content:flex-start;margin-top:16px}
+ html[data-bfit-launch="local-first"] #screen [data-bfit-next-workout].warning{border-left:4px solid #f9cd80}
+ html[data-bfit-launch="local-first"] nav[data-athlete-primary] button[data-tab]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;min-height:56px;line-height:1.25}
+ html[data-bfit-launch="local-first"] nav[data-athlete-primary] button[data-tab]>svg{display:block;width:20px;height:20px;flex-shrink:0}
+ html[data-bfit-launch="local-first"] nav[data-athlete-primary] button[data-tab][aria-current="page"]{background:var(--bfit-card-raised,#253b33);color:var(--bfit-action,#a7e3aa);border-color:transparent;font-weight:750}
+}
