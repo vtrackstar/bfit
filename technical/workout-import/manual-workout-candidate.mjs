@@ -1,4 +1,5 @@
 import { createProgramContractCandidate } from "./program-contract-candidate.mjs";
+import { buildPersonalEngineSessionQueue } from "./personal-engine-runner-candidate.mjs";
 
 // Search only the local, reviewed catalog. Search normalization is not an identity rule.
 const searchKey=value=>typeof value==="string"?value.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim():"";
@@ -279,6 +280,34 @@ export function createManualWorkoutProgramCandidate({name,workoutType,movements}
  return {status:"REVIEW_REQUIRED",candidate:result.candidate,authority:"none",executionMetricBySourceRow,saveAuthorized:false,executionAuthorized:false};
 }
 
+// Explicit opt-in for fresh, equivalent straight-set manual repetition
+// sessions. Never convert a saved active attempt or a legacy name edit.
+export function canStartFlexibleRepetitionSession(program,session,attempts=[],{reviewLoaded=false}={}){
+ try{
+  if(program?.source?.kind!=="manual"||session?.dayType!=="training"||!session.movements.length||!Array.isArray(attempts)||attempts.some(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active"))return false;
+  const original=program.source.enginePlan?.sessions?.[session.order]?.movements;
+  if(!Array.isArray(original)||original.length!==session.movements.length)return false;
+  const expected=[];
+  const seconds=q=>q==null?null:q.unit==="s"||q.unit==="sec"?q.value:q.unit==="min"?q.value*60:NaN;
+  for(const [i,m] of session.movements.entries()){
+   const p=original[i].prescription??{},t=m.target;
+   const loaded=t.metric==="loaded-repetitions";
+   if(m.name!==original[i].name||m.group||original[i].group||m.sourceDetails?.additionalFields?.bfitSubstitution||m.executionMetric!==t.metric||(!loaded&&t.metric!=="repetitions")||t.sets.min!==t.sets.max||t.reps.min!==t.reps.max||p.setDetails?.length||p.setEntries?.length||p.stations?.length||p.protocolSegments?.length)return false;
+   // Loaded parity is review-only until the replacement target UI and
+   // actual-result semantics are separately qualified.
+   if(loaded){
+    if(!reviewLoaded||!t.load||!p.load||!Number.isFinite(t.load.value)||t.load.value<0||!["lb","kg"].includes(t.load.unit)||p.load.value!==t.load.value||p.load.unit!==t.load.unit||t.loadBasis!=="combined"||p.loadBasis!==t.loadBasis||t.sideBasis!=="total"||p.sideBasis!==t.sideBasis)return false;
+   }else if(t.load!=null||p.load!=null)return false;
+   for(let set=0;set<t.sets.max;set++)expected.push({movementIndex:i,setIndex:set,movementName:m.name,target:t.reps.max,rest:seconds(t.rest),tempo:t.tempo??null,load:loaded?t.load:null,loadBasis:loaded?t.loadBasis:null});
+  }
+  const queue=buildPersonalEngineSessionQueue(program,session);
+  if(queue.items.length!==expected.length)return false;
+  return queue.items.every((item,i)=>{
+   const e=expected[i];
+   return item.measure==="reps"&&item.movementIndex===e.movementIndex&&item.setIndex===e.setIndex&&item.movementName===e.movementName&&item.target===e.target&&seconds(item.rest)===e.rest&&(item.tempo??null)===e.tempo&&(e.load?item.prescribedLoad?.value===e.load.value&&item.prescribedLoad?.unit===e.load.unit&&item.loadBasis===e.loadBasis&&item.prescription?.sideBasis==="total":item.prescribedLoad==null)&&item.prescribedLoadRange==null&&item.circuitStationIndex==null;
+  });
+ }catch{return false;}
+}
 export function runTests(){
   let id=0;const idFactory=()=>"bfit-manual-"+String(++id).padStart(8,"0");
   const sample=[
