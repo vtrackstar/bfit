@@ -32,3 +32,4 @@ jobs:
         run: |
           node technical/workout-import/history-text-inventory.test.mjs
           node technical/workout-import/history-text-review.test.mjs
+          node technical/workout-import/history-conflict-review.test.mjs
