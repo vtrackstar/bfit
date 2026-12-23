@@ -1,12 +1,21 @@
 -- REVIEW ONLY, not a hosted migration. Existing non-bypass history owner.
 -- Two extra account_id-only ACLs/policies are proposed for blocking evidence.
 BEGIN;
+-- Only the owner-key column, not snapshot contents. Legacy public table has
+-- forced RLS and no policies at observed hosted checkpoint.
+GRANT SELECT(user_id) ON public.bfit_account_sync_training_snapshot TO bfit_customer_history_reader;
+CREATE POLICY customer_legacy_inventory_read ON public.bfit_account_sync_training_snapshot
+ FOR SELECT TO bfit_customer_history_reader
+ USING (user_id=NULLIF(current_setting('bfit.training_subject',true),'')::uuid
+ AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.auth_subject=user_id
+ AND i.account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid
+ AND i.lifecycle='active'));
 GRANT SELECT(account_id) ON bfit_training_candidate.erasure_receipt,bfit_training_candidate.restore_review TO bfit_customer_history_reader;
 CREATE POLICY inventory_scope_read ON bfit_training_candidate.erasure_receipt FOR SELECT TO bfit_customer_history_reader USING (account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=erasure_receipt.account_id AND i.auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
 CREATE POLICY inventory_scope_read ON bfit_training_candidate.restore_review FOR SELECT TO bfit_customer_history_reader USING (account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=restore_review.account_id AND i.auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
 CREATE FUNCTION bfit_account.customer_initial_history_inventory(p_account uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
-DECLARE sub uuid; ir bigint; cr bigint; ep bigint; active_sync boolean; life text; occupied boolean;
+DECLARE sub uuid; ir bigint; cr bigint; ep bigint; active_sync boolean; life text; occupied boolean; legacy_occupied boolean;
  hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
 BEGIN
  IF session_user::text<>'bfit_customer_history_login' OR p_account IS NULL
@@ -31,9 +40,10 @@ BEGIN
  OR EXISTS(SELECT 1 FROM bfit_training_candidate.customer_journal WHERE account_id=p_account)
  OR EXISTS(SELECT 1 FROM bfit_training_candidate.erasure_receipt WHERE account_id=p_account)
  OR EXISTS(SELECT 1 FROM bfit_training_candidate.restore_review WHERE account_id=p_account) INTO occupied;
+ SELECT EXISTS(SELECT 1 FROM public.bfit_account_sync_training_snapshot WHERE user_id=sub) INTO legacy_occupied;
  PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub OR NOT bfit_account.customer_trial_scope_matches(sub,p_account) THEN RETURN hold;END IF;
- RETURN jsonb_build_object('status',CASE WHEN occupied THEN 'candidate-history-present' ELSE 'candidate-history-empty' END,'accountId',p_account,'identityRevision',ir,'consentRevision',cr,'epoch',ep,'legacyInventoryVerified',false,'uploadAuthorized',false,'releaseAdmission',false);
+ RETURN jsonb_build_object('status',CASE WHEN occupied OR legacy_occupied THEN 'candidate-history-present' ELSE 'candidate-history-empty' END,'accountId',p_account,'identityRevision',ir,'consentRevision',cr,'epoch',ep,'legacyInventoryVerified',true,'legacySnapshotPresent',legacy_occupied,'uploadAuthorized',false,'releaseAdmission',false);
 END;
 $fn$;
 ALTER FUNCTION bfit_account.customer_initial_history_inventory(uuid) OWNER TO bfit_customer_history_reader;
@@ -41,5 +51,5 @@ REVOKE ALL ON FUNCTION bfit_account.customer_initial_history_inventory(uuid) FRO
 GRANT EXECUTE ON FUNCTION bfit_account.customer_initial_history_inventory(uuid) TO bfit_customer_history_gateway;
 COMMIT;
 -- This is candidate schema inventory only, NOT complete cloud history.
--- Public legacy snapshot, deletion lifecycle, other scopes and writer CAS
--- must be independently reconciled. No writes or initial-link authorization.
+-- Legacy snapshot presence is included; its payload/ownership transition and
+-- old writer fencing, other scopes, deletion lifecycle and writer CAS remain held. No writes or initial-link authorization.

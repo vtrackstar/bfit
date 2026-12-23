@@ -45,11 +45,16 @@ ALTER TABLE bfit_training_candidate.restore_review ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bfit_training_candidate.restore_review FORCE ROW LEVEL SECURITY;
 
 GRANT EXECUTE ON FUNCTION bfit_account.customer_session_subject(),bfit_account.customer_trial_scope_matches(uuid,uuid) TO bfit_customer_history_reader;
+CREATE TABLE public.bfit_account_sync_training_snapshot(user_id uuid PRIMARY KEY REFERENCES auth.users(id));
+ALTER TABLE public.bfit_account_sync_training_snapshot ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bfit_account_sync_training_snapshot FORCE ROW LEVEL SECURITY;
 \ir initial-history-inventory.candidate.sql
 DO $$ BEGIN
  IF has_function_privilege('authenticated','bfit_account.customer_initial_history_inventory(uuid)','EXECUTE')
  OR has_function_privilege('bfit_customer_history_login','bfit_account.customer_initial_history_inventory(uuid)','EXECUTE')
  OR has_column_privilege('bfit_customer_history_gateway','bfit_training_candidate.head','account_id','SELECT')
  OR has_column_privilege('bfit_customer_history_reader','bfit_training_candidate.head','account_id','INSERT')
+ OR has_column_privilege('authenticated','public.bfit_account_sync_training_snapshot','user_id','SELECT')
+ OR has_column_privilege('bfit_customer_history_gateway','public.bfit_account_sync_training_snapshot','user_id','SELECT')
  THEN RAISE EXCEPTION 'unexpected history inventory authority';END IF;
 END $$;
