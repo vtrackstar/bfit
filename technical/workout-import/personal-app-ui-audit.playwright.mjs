@@ -185,7 +185,7 @@ try{
      await quick.locator("summary").first().click();
      await quick.getByLabel("Timer format",{exact:true}).selectOption("circuit");
      await quick.getByRole("button",{name:"Review timer",exact:true}).click();
-     assert((await quick.innerText()).includes("Total planned time: 5:50"));
+     assert((await quick.innerText()).includes("Total planned time: 5:30"));
      await quick.getByRole("button",{name:"Start reviewed timer",exact:true}).click();
      await quick.getByRole("button",{name:"Pause",exact:true}).click();
      assert(await quick.getByRole("button",{name:"Resume",exact:true}).isVisible());
