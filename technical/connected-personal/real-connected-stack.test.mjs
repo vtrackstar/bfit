@@ -585,6 +585,51 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  console.log("PASS disposable worker function binds erasure to exact durable job and current session-clear inventory, rejects wrong approval/count/replay and denies direct worker deletion");
  }
 
+
+ {
+ // Disposable provider FK/retention dependency rehearsal, under postgres
+ // solely to inspect the pinned GoTrue schema. NOT a provider admin adapter.
+ // No retained audit/job policy is decided here: the job removal below is
+ // hypothetical and rolled back. Do not apply this SQL to a managed project.
+ assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+ for(const id of [account,subject,otherSubject])assert.match(id,/^[a-f0-9-]{36}$/);
+ const aid="'"+account+"'::uuid",sid="'"+subject+"'::uuid",other="'"+otherSubject+"'::uuid";
+ const counts=id=>"jsonb_build_object('users',(SELECT count(*) FROM auth.users WHERE id="+id+"),'identities',(SELECT count(*) FROM auth.identities WHERE user_id="+id+"),'sessions',(SELECT count(*) FROM auth.sessions WHERE user_id="+id+"),'refresh',(SELECT count(*) FROM auth.refresh_tokens WHERE user_id::text="+id+"::text),'legacy',(SELECT count(*) FROM public.bfit_account_sync_training_snapshot WHERE user_id="+id+"))";
+ const accountCounts="jsonb_build_object('identity',(SELECT count(*) FROM bfit_account.identity WHERE account_id="+aid+"),'consent',(SELECT count(*) FROM bfit_training_candidate.consent WHERE account_id="+aid+"),'jobs',(SELECT count(*) FROM bfit_account.deletion_review_job WHERE account_id="+aid+"),'credentials',(SELECT count(*) FROM bfit_customer_state.credential WHERE account="+aid+"))";
+ const before=JSON.parse(sql("SELECT jsonb_build_object('target',"+counts(sid)+",'other',"+counts(other)+",'account',"+accountCounts+")"));
+ assert.equal(before.target.users,1);assert.equal(before.target.sessions,0);assert.equal(before.other.users,1);assert.equal(before.other.legacy,1);assert(before.account.jobs>=1);
+ const output=sql(`BEGIN;
+ UPDATE bfit_account.identity SET lifecycle='deletion-review' WHERE account_id=${aid};
+ DO $check$ BEGIN
+  BEGIN DELETE FROM auth.users WHERE id=${sid}; RAISE EXCEPTION 'provider identity deleted before BFIT dependencies'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+  BEGIN DELETE FROM bfit_account.identity WHERE account_id=${aid}; RAISE EXCEPTION 'account identity deleted before consent/job dependencies'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+ END $check$;
+ SAVEPOINT provider_attempt;
+ -- Hypothetical release of the FK dependencies ONLY. Retention policy
+ -- and receipt minimization must be settled before a deployable worker.
+ DELETE FROM bfit_account.deletion_review_job WHERE account_id=${aid};
+ DELETE FROM bfit_training_candidate.consent WHERE account_id=${aid};
+ DELETE FROM bfit_account.identity WHERE account_id=${aid};
+ DELETE FROM auth.users WHERE id=${sid};
+ SELECT 'PROVIDER_AFTER';
+ SELECT jsonb_build_object('target',${counts(sid)},'other',${counts(other)},'account',${accountCounts});
+ ROLLBACK TO SAVEPOINT provider_attempt;
+ SELECT 'PROVIDER_RESTORED';
+ SELECT jsonb_build_object('target',${counts(sid)},'other',${counts(other)},'account',${accountCounts});
+ ROLLBACK;`);
+ const afterLine=output.split("\n");
+ const after=JSON.parse(afterLine[afterLine.indexOf("PROVIDER_AFTER")+1]),restored=JSON.parse(afterLine[afterLine.indexOf("PROVIDER_RESTORED")+1]);
+ assert.equal(after.target.users,0);assert.equal(after.target.identities,0);assert.equal(after.target.sessions,0);
+ assert.deepEqual(after.other,before.other);
+ assert.equal(after.account.identity,0);assert.equal(after.account.consent,0);assert.equal(after.account.jobs,0);
+ // Residual provider tokens and retired BFIT credentials are independent
+ // categories; report observed counts, never claim all traces were erased.
+ assert.equal(after.account.credentials,before.account.credentials);
+ assert.deepEqual(restored,before);
+ assert.deepEqual(JSON.parse(sql("SELECT jsonb_build_object('target',"+counts(sid)+",'other',"+counts(other)+",'account',"+accountCounts+")")),before);
+ console.log("PASS disposable provider identity FK ordering and isolated removal of real Auth user/identity with full rollback; residual refresh tokens="+after.target.refresh+" retired credential rows="+after.account.credentials);
+ }
+
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
