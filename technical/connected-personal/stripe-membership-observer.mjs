@@ -37,7 +37,10 @@ export function createSandboxMembershipAccess({enabled=false,readCommittedMember
  if(typeof readCommittedMembership!=="function")throw Error("durable membership reader required");
  async function read(s){
   if(s?.status!=="connected-session"||s.identity.lifecycle!=="active")return null;
-  const now=clock(),r=await readCommittedMembership(s);
+  const started=clock(),r=await readCommittedMembership(s),now=clock();
+  // A fresh provider observation may commit while the read is in flight.
+  // Validate at receipt time, never mint an unbounded grant after a stall.
+  if(!Number.isSafeInteger(started)||!Number.isSafeInteger(now)||now<started||now-started>30000)return null;
   if(r?.durable!==true||r.synthetic!==true||r.ownerId!==s.identity.accountId||r.subject!==s.claims.sub||r.sessionBinding!==s.claims.session_id||r.identityRevision!==s.identity.identityRevision||!Number.isSafeInteger(r.revision)||r.revision<1||!Number.isSafeInteger(r.observedAtMs)||r.observedAtMs>now||r.observedAtMs+300000<=now||!Number.isSafeInteger(r.paidThroughMs)||typeof r.riskHold!=="boolean"||typeof r.paid!=="boolean"||!["active","cancel-at-end","cancelled","failed","pending"].includes(r.state))return null;
   const active=r.paid&&!r.riskHold&&["active","cancel-at-end"].includes(r.state)&&r.paidThroughMs>now;
   return {r,active,now,until:Math.min(now+120000,r.observedAtMs+300000,active?r.paidThroughMs:Infinity)};

@@ -66,3 +66,15 @@ for(const f of ["cross-device-sync","cloud-backup"])assert.equal(await access.gr
 current.status="past_due";const failed=await observe(binding);assert.equal(failed.state,"failed");committed=persist(failed,4);assert.equal(await access.grant(session,"historical-import"),null);
 committed={...persist(observed,5),observedAtMs:now*1000-301000};assert.equal(await access.membership(session),null);
 console.log("PASS composed subscription/cash observation and committed membership access: activation, cancel-at-end, refund, nonpayment, stale and foreign sessions");
+
+// A refresh may commit across a wall-clock second during the durable read.
+{
+ const base=now*1000;let tick=base-1,delay=2,stamp=base;
+ const row={...persist(observed,6),paidThroughMs:base+120000,observedAtMs:base};
+ const timing=createSandboxMembershipAccess({enabled:true,clock:()=>tick,readCommittedMembership:async()=>{tick+=delay;return {...row,observedAtMs:stamp};}});
+ const grant=await timing.grant(session,"cross-device-sync");assert.equal(grant.checkedAtMs,base+1);assert.equal(grant.entitlementRevision,6);
+ stamp=tick+1000;assert.equal(await timing.grant(session,"cross-device-sync"),null,"future observation still denied");
+ stamp=base;delay=30001;assert.equal(await timing.grant(session,"cross-device-sync"),null,"stalled reads held");
+ delay=-1;assert.equal(await timing.grant(session,"cross-device-sync"),null,"backward clock held");
+ console.log("PASS membership refresh crossing clock boundary; future, stalled and backward time held");
+}
