@@ -39,3 +39,4 @@ jobs:
           node technical/workout-import/history-exercise-mapping.test.mjs
           node technical/workout-import/history-import-workflow.test.mjs
           node technical/workout-import/history-comparison-snapshot.test.mjs
+          node technical/workout-import/history-local-review-store.test.mjs
