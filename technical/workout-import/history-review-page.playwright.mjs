@@ -102,6 +102,30 @@ try{
    await page.getByRole('button',{name:'Return to historical draft',exact:true}).click();
    await page.getByRole('heading',{name:'Review your historical workouts'}).waitFor();
    assert.equal(await page.locator('#checkpoint').isVisible(),true);
+   // Local recovery is opt-in; never create a saved payload simply by reviewing.
+   const storeURL=new URL('history-local-review-store.mjs',url).href;
+   assert.equal(await page.evaluate(async u=>(await (await import(u)).readLocalHistoricalReview()).payload,storeURL),null);
+   await page.getByRole('button',{name:'Save review on this device',exact:true}).click();
+   await page.getByText('Review saved on this device. No workout history has been saved.',{exact:true}).waitFor();
+   const fresh=await context.newPage();await fresh.goto(url);
+   await fresh.getByRole('button',{name:'Resume saved review',exact:true}).click();
+   await fresh.getByRole('heading',{name:'Review your historical workouts'}).waitFor();
+   await fresh.getByText('View session drafts',{exact:true}).click();
+   assert.equal(await fresh.getByText('Line 3 · Dumbbell Bench Press · 10 reps · 50 lb',{exact:true}).count(),2);
+   await fresh.getByText('Review saved on this device. No workout history has been saved.',{exact:true}).waitFor();
+   const race=await fresh.evaluate(async u=>{
+    const m=await import(u),old=await m.readLocalHistoricalReview();
+    const next=await m.saveLocalHistoricalReview(old.payload,old.version);
+    let rejected=false;try{await m.saveLocalHistoricalReview(old.payload,old.version)}catch{rejected=true}
+    const deleted=await m.discardLocalHistoricalReview(next.version);
+    let resurrection=false;try{await m.saveLocalHistoricalReview(old.payload,next.version)}catch{resurrection=true}
+    return {rejected,resurrection,payload:(await m.readLocalHistoricalReview()).payload,version:deleted.version};
+   },storeURL);
+   assert.equal(race.rejected,true);assert.equal(race.resurrection,true);assert.equal(race.payload,null);
+   const after=await context.newPage();await after.goto(url);
+   await after.getByText('No review saved here. Local recovery is optional.',{exact:true}).waitFor();
+   assert.equal(await after.getByRole('button',{name:'Resume saved review',exact:true}).isVisible(),false);
+   await after.close();await fresh.close();
    assert.deepEqual(errors,[]);
    assert.equal(await page.evaluate(()=>localStorage.length),0);
    await context.close();
