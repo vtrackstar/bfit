@@ -62,5 +62,13 @@
     "refundAndPayoutReconciled": false,
     "qualifiedFulfillmentAndAvailability": false,
     "ownerActivation": false
+  },
+  "professionalServiceDelivery": {
+    "model": "founder-only",
+    "thirdPartyCoachingEnabled": false,
+    "thirdPartyCoachPayoutsEnabled": false,
+    "maxPrepaidServiceDays": 30,
+    "regulatoryReviewRequiredBeforeExpansion": true,
+    "regulatoryClassificationConfirmed": false
   }
 }
