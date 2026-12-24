@@ -59,13 +59,14 @@ export function reviewHistoricalText(text,{exerciseLookup=null}={}){
    else if(/^(?:upper body(?: day| workout)?|lower body(?: day| workout)?|leg day|pool edition|home gym workout)$/i.test(value)){exerciseLine=null;context=null;contextLine=null;row.kind='session-label';row.exerciseLine=null;}
    else if(/^(?:try|stay|stick|go (?:back|up|to|for)|up to|work on|let[’']s|might need|add)\b/i.test(value)||/^\(/.test(value)){row.kind='note-candidate';}
    else if(exerciseLine!==null){
-    const boxHeading=rows[exerciseLine-1]?.label==='Box jump';
-    const pair=boxHeading?/^(\d{1,2})\s*:\s*(\d{1,3})$/.exec(value):null;
+    const boxHeading=normalize(rows[exerciseLine-1]?.label??'')==='box jump';
+    if(boxHeading&&/^height for each set\s*:?$/i.test(value)){row.kind='note-candidate';rows.push(row);continue;}
+    const pair=boxHeading?/^(\d{1,2})\s*:\s*(\d{1,3})(?:\s+((?:difficult|hard|easy|work on|try|felt)\b.*))?$/i.exec(value):null;
     if(pair&&+pair[1]>0&&+pair[2]>0&&+pair[2]<=250){
-     row.kind='box-notation-candidate';row.pair={first:+pair[1],second:+pair[2]};
+     row.kind='box-notation-candidate';row.pair={first:+pair[1],second:+pair[2]};row.trailingNote=pair[3]??null;
      rows.push(row);continue;
     }
-    const m=loadLine.exec(value),obs=observation(value,context);
+    const m=loadLine.exec(value),obs=boxHeading&&/^(?:set\s+)?(?:first|second|third|fourth|last|\d+(?:st|nd|rd|th)?)\s*(?:set\s*)?:\s*\d+$/i.test(value)?null:observation(value,context);
     const w=/^warm[ -]?up(?:\s+set)?\s*(?:at|:)?\s*(\d+(?:\.\d+)?)\s*(lb|lbs|pounds?|kg)?\s*:\s*(\d+)\s*(?:reps?)?$/i.exec(value);
     if(w&&load(w[1],w[2])&&bounded(+w[3],1000)){
      row.kind='warmup-candidate';row.observation={count:1,reps:+w[3],load:load(w[1],w[2]),provenance:'imported-unverified'};
