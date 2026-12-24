@@ -242,12 +242,13 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
   const s=(await a.inspectGuestAuthority(indexedDB)).snapshot,keys=new Set([...K.native,...K.routines,...K.personal]);
   const raw=JSON.stringify(s.rows.filter(([k])=>keys.has(k)).sort(([x],[y])=>x<y?-1:x>y?1:0));
   globalThis.recoveryPoints={nutrition:{accountId:localScope.accountId,subject:localScope.subject,domain:"nutrition",revision:foodCloud.revision,digest:foodCloud.digest},training:{accountId:localScope.accountId,subject:localScope.subject,domain:"training",revision:2,digest:await sha256(raw)}};
-  globalThis.recoveryConsent=domain=>({status:"scope-consent-verified",accountId:localScope.accountId,subject:localScope.subject,domain,identityRevision:localScope.identityRevision,revision:2,epoch:2,enabled:false,lifecycle:"active",releaseAdmission:false});
+  globalThis.recoveryEpoch=2;
+  globalThis.recoveryConsent=domain=>({status:"scope-consent-verified",accountId:localScope.accountId,subject:localScope.subject,domain,identityRevision:localScope.identityRevision,revision:recoveryEpoch,epoch:recoveryEpoch,enabled:false,lifecycle:"active",releaseAdmission:false});
   globalThis.recoveryBox=(domain,enabled=true)=>createScopedRecoveryBackup({enabled,domain,readScope:async()=>structuredClone(localScope),readConsent:async()=>recoveryConsent(domain),readAttachment:async()=>domain==="nutrition"?nutritionAttach.inspect():attachBox.inspect(),readCheckpoint:async()=>structuredClone(recoveryPoints[domain])});
   globalThis.recoveryPhrase="fixture scoped recovery only 2026";
   globalThis.verifyRecovery=(domain,file,phrase=recoveryPhrase,explicit=true)=>recoveryBox(domain).verify({explicit,fileText:file,passphrase:phrase});
   globalThis.matchRecovery=async(domain,file)=>{const v=await verifyRecovery(domain,file);if(v.status!=="scoped-recovery-backup-verified")return v;
-   const k=recoveryPoints[domain],head={status:"recovery-head-reviewed",...k,identityRevision:localScope.identityRevision,scopeRevision:2,scopeEpoch:2,consentAuthorized:false,uploadAuthorized:false,releaseAdmission:false};
+   const k=recoveryPoints[domain],head={status:"recovery-head-reviewed",...k,identityRevision:localScope.identityRevision,scopeRevision:recoveryEpoch,scopeEpoch:recoveryEpoch,consentAuthorized:false,uploadAuthorized:false,releaseAdmission:false};
    return reviewMatchingRecoveryHead({enabled:true,explicit:true,domain,readScope:async()=>structuredClone(localScope),readConsent:async()=>recoveryConsent(domain),readRecoveryHead:async()=>head,readAttachment:async()=>v.attachment,readBackup:async()=>v.backup,readCheckpoint:async()=>v.checkpoint,readLocal:async()=>v.local});
   };
  });
@@ -269,6 +270,20 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.nutrition)).status,"review-required");
  await page.evaluate(account=>localScope.accountId=account,account);
  assert.equal(await page.evaluate(()=>snapshot()),recoveryBefore);pass("wrong passphrase, foreign domain and switched account cannot verify recovery bytes");
+
+ // Change only the trusted consent cycle, leaving identical local bytes.
+ // Earlier encrypted files must not become current proof just because the
+ // records and digests are still the same.
+ await page.evaluate(()=>recoveryEpoch=4);
+ assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.nutrition)).status,"review-required");
+ const repeated=await page.evaluate(()=>recoveryBox("nutrition").create({explicit:true,passphrase:recoveryPhrase}));assert.equal(repeated.status,"scoped-recovery-backup-created");
+ const repeatFile=JSON.stringify(repeated.envelope),repeatProof=await page.evaluate(file=>verifyRecovery("nutrition",file),repeatFile);assert.equal(repeatProof.status,"scoped-recovery-backup-verified");assert.equal(repeatProof.backup.scopeEpoch,4);assert.equal(repeatProof.backup.identityRevision,await page.evaluate(()=>localScope.identityRevision));assert.equal(repeatProof.backup.backupDigest,repeated.envelopeDigest);
+ const repeatReview=await page.evaluate(file=>matchRecovery("nutrition",file),repeatFile);assert.equal(repeatReview.status,"matching-recovery-reviewed");assert.equal(repeatReview.scopeEpoch,4);assert.equal(repeatReview.consentAuthorized,false);
+ assert.equal(await page.evaluate(()=>snapshot()),recoveryBefore);pass("second-cycle encrypted recovery requires fresh epoch-bound backup despite unchanged IndexedDB bytes");
+ await page.evaluate(()=>recoveryEpoch=2);
+ assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),repeatFile)).status,"review-required");
+ assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.nutrition)).status,"scoped-recovery-backup-verified");assert.equal(await page.evaluate(()=>snapshot()),recoveryBefore);pass("cross-cycle backup verification cannot silently roll consent forward or backward");
+
  await page2.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs"),o=await a.inspectGuestAuthority(indexedDB);const key="bfit-safety-v1:hold:abcdefghijklmnof";if(o.snapshot.rows.some(([k])=>k===key))throw Error("recovery race fixture key already exists");const r=await a.mutateGuestAuthority(indexedDB,{expectedRevision:o.snapshot.revision,decide(s){s.setItem(key,JSON.stringify({version:1,id:"abcdefghijklmnof",source:"first-push-up",scope:"local",day:"2026-12-23"}));return {ok:true};}});if(!r.ok||r.revision!==o.snapshot.revision+1)throw Error("recovery race fixture failed to advance revision");});
  const recoveryAfter=await page.evaluate(()=>snapshot());assert.notEqual(recoveryAfter,recoveryBefore);
  assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.nutrition)).status,"review-required");assert.equal(await page.evaluate(()=>snapshot()),recoveryAfter);pass("second tab authority change invalidates old encrypted recovery checkpoint");
