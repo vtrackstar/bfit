@@ -22,7 +22,7 @@ export function connectFixtureBillingInbox(lane){
  return connect("bfit_billing_inbox_login","bfit_connected_identity_fixture","disposable_billing_inbox_only");
 }
 export function connectFixtureBillingRuntime(lane){
- if(process.env.BFIT_DISPOSABLE_STATE_FIXTURE!=="1"||!["reader","worker"].includes(lane))throw Error("billing runtime fixture only");
+ if(process.env.BFIT_DISPOSABLE_STATE_FIXTURE!=="1"||!["reader","worker","device"].includes(lane))throw Error("billing runtime fixture only");
  return connect("bfit_billing_runtime_"+lane+"_login","bfit_connected_identity_fixture","disposable_billing_runtime_"+lane+"_only");
 }
 export function connectRealFixtureLane(lane){
