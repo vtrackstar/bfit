@@ -1,5 +1,6 @@
 // Public copy and the Hub teaser share a reviewed release record. No network/provider actions.
 import fs from 'node:fs';
+import {enhance} from './bfit-app-guide-landing.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -40,7 +41,7 @@ export const render=(cfg,css,interaction,visual,contact="../#connect")=>{
  const intro=offlineBeta?"Training on your own at home or in the gym? Use BFit to follow a workout, record each set and see what you did last week. You can log meals here too.":live?"I built the BFit App to make it easier to get to your training. Here’s what you can use right now and how to open it on your device.":"I’m building the BFit App to make it easier to follow your workouts, track your progress and stay consistent with your training. I want you to be able to get to your workout without having to search through the entire Hub.";
  const saved=browserOnly?'<p>Your workouts, food and habit entries stay in the browser or home-screen app you use; they do not sync to another device. Open More → Your records to download a private copy before clearing browser data or switching devices. Restoring from a downloaded file is not available in this beta. Keep the original records available on this device.</p>':live&&features.some(f=>f.id==="records")?'<p>Return to the same browser or home-screen icon where you saved your workouts. On iPhone and iPad, the icon can have its own workout history, separate from Safari or Chrome. In More, choose Back up BFit data to check whether you can make an encrypted copy. If you see “Backup paused,” keep this browser and its data in place. Contact Coach Bryan before changing devices or clearing site data. For a separate archive, choose Download combined local records. Keep your files and backup passphrase safe and separate. '+(restored?'Only the encrypted BFit backup can be reviewed for restoration; the combined archive cannot restore records. To restore, open More → Back up BFit data → Review a backup for restoration. Choose your encrypted file, enter its passphrase and review the proposed additions. Save the requested checkpoint backup before approving. Existing records are not overwritten; conflicts and unsupported records are held for review. Verify the restored history before changing or clearing the original device.':'Neither option restores workouts on another device.')+' If records seem missing, return to the original browser or home-screen icon first. Don’t clear browser data or remove the app if you need your saved history.</p>':'<p>On some phones, the home-screen app and the browser can keep separate workout histories. If you already have saved workouts, keep using the place where you saved them until you know how to bring them across. I’ll explain BFit’s saving and download options here before launch.</p>';
  const install=live?"Adding an icon is optional, not a requirement. You can train in your browser. If you want an icon, open the app below before saving workouts and use that icon each time.":"When BFit is ready, you’ll find the app link at the top of this page. You can use it in your browser or add an icon to your home screen if your device supports it. If you plan to use the icon, set it up before you start saving workouts. These are the usual steps; I’ll confirm which options work with BFit before launch.";
- return `<!doctype html>
+ const html=`<!doctype html>
 <html lang="en" data-bfit-resource="hub" data-bfit-surface="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The BFit App | BFit Training Hub</title>
@@ -153,6 +154,7 @@ ${captured?`<div class="phone-link"><img src="media/icon.png" alt="BFIT in blue 
  if(button&&link&&status&&navigator.clipboard&&navigator.clipboard.writeText){button.setAttribute("data-ready","");button.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(link.href);status.textContent="App link copied. Open it in Safari or Chrome.";}catch{status.textContent="Could not copy automatically. Press and hold the app link to copy it.";}});}
 })();
 </script>`:""}</body></html>\n`;
+ return offlineBeta?enhance(html):html;
 };
 export const validate=(cfg,fingerprint)=>{
  const fail=m=>{throw Error(m)};
