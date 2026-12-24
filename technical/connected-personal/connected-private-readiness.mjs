@@ -11,6 +11,8 @@ export async function verifyConnectedHostedReadiness(env,fetcher,makeSignal){
   if(signal.aborted||r.status!==200||r.headers.get("location")||!/^application\/json(?:\s*;|$)/i.test(r.headers.get("content-type")??"")||!r.body?.getReader)return hold();
   const reader=r.body.getReader();let size=0,raw="";
   try{for(;;){const {done,value}=await reader.read();if(signal.aborted)return hold();if(done)break;if(!(value instanceof Uint8Array)||(size+=value.byteLength)>1024)return hold();for(const byte of value){if(byte>127)return hold();raw+=String.fromCharCode(byte);}}}finally{try{await reader.cancel()}catch{}}
+  // The pinned Edge function emits this exact flat JSON serialization. Reject duplicate keys, escaped aliases, extra fields and stale response shapes.
+  if(raw!==JSON.stringify({status:"hosted-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false}))return hold();
   const b=JSON.parse(raw);
   if(!b||Object.getPrototypeOf(b)!==Object.prototype||Object.keys(b).sort().join(",")!=="billingMounted,lanes,publicAdmission,status,syncMounted"||b.status!=="hosted-connections-verified"||b.lanes!==5||b.publicAdmission!==false||b.billingMounted!==false||b.syncMounted!==false)return hold();
   return {status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false};
