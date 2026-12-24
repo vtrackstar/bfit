@@ -41,7 +41,14 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   assert.equal((await tx.write(a,claims,t.intent)).status,"commit-acknowledged");assert.equal((await tx.receipt(claims,t.intent)).status,"receipt-verified");
   const stored=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"));assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-programs-v1")[1]).programs,[program]);assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts,[attempt]);pass("actual validated populated Personal workout stored with exact verified receipt");
   const {origin,cookie,resolveSession,auth}=connectedRequest,initial=createConnectedInitialRoute({enabled:true,origin,issuer,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,validateSelectedSnapshot:validator});
-  const runtime=createConnectedPersonalRuntime({enabled:true,origin,catalog:{},auth,resolveSession,openHistory:async()=>null,
+  let fenceCalls=0,denyFenceAt=2;
+  const deviceTransactionFence=async(one,g)=>{
+   assert.equal(g.ownerId,account);assert.equal(g.subject,claims.sub);assert.equal(g.sessionBinding,claims.session_id);
+   assert.equal(g.identityRevision,1);assert.equal(g.feature,"cloud-backup");assert.equal(g.entitlementRevision,1);assert.equal(g.synthetic,true);
+   assert.equal((await one("SELECT current_user::text AS role")).role,"bfit_customer_native_write_gateway");
+   return ++fenceCalls!==denyFenceAt;
+  };
+  const runtime=createConnectedPersonalRuntime({enabled:true,origin,catalog:{},auth,resolveSession,openHistory:async()=>null,deviceTransactionFence,
    fixtureMode:true,readDeviceGrant:(s,feature)=>({status:"authorized",feature,synthetic:true,
     ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,entitlementRevision:1,checkedAtMs:Date.now(),validUntilMs:Date.now()+60000}),
    openInitial:initial});
@@ -54,7 +61,11 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   const prepared=await (await call("prepare",args)).json();assert.equal(prepared.status,"scoped-intent-reviewed");
   assert.equal((await call("commit",{...args,intent:prepared.intent,confirmed:false})).status,409);
   assert.equal((await call("prepare",{...args,proposal:{...proposal,rows:source.rows}})).status,409);
-  const committed=await (await call("commit",{...args,intent:prepared.intent,confirmed:true})).json();assert.equal(committed.status,"commit-acknowledged");
+  const denied=await (await call("commit",{...args,intent:prepared.intent,confirmed:true})).json();
+  assert.equal(denied.status,"review-required");assert.equal(fenceCalls,2);assert.equal(count(),"1");
+  pass("connected initial transfer rolls back selected rows when the same-transaction fence denies precommit");
+  const committed=await (await call("commit",{...args,intent:prepared.intent,confirmed:true})).json();
+  assert.equal(fenceCalls,4);assert.equal(committed.status,"commit-acknowledged");
   const receipt=await (await call("receipt",{domain:"nutrition",intent:prepared.intent})).json();assert.equal(receipt.status,"receipt-verified");assert.equal(receipt.digest,prepared.intent.nextDigest);
   pass("actual authenticated initial transfer stores only selected nutrition projection and verifies independent receipt");
   const [key,raw]=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"))[0];

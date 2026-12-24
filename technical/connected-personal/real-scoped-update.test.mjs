@@ -163,8 +163,13 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const {origin:syncOrigin,cookie:syncCookie,resolveSession:syncSession,auth:syncAuth}=connectedRequest;
   const syncConfig={enabled:true,origin:syncOrigin,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,readScopeEpoch:async()=>1};
   const syncRoute=createConnectedSyncRoute(syncConfig);
-  let revokeAt=0;
+  let revokeAt=0,transactionFenceCalls=0,denyTransactionFenceAt=0;
   const runtime=createConnectedPersonalRuntime({enabled:true,origin:syncOrigin,catalog:{},auth:syncAuth,resolveSession:syncSession,openHistory:async()=>null,
+   deviceTransactionFence:async(one,g)=>{
+    assert.equal(g.ownerId,account);assert.equal(g.subject,claims.sub);assert.equal(g.sessionBinding,claims.session_id);assert.equal(g.feature,"cross-device-sync");assert.equal(g.entitlementRevision,1);
+    assert.equal((await one("SELECT current_user::text AS role")).role,"bfit_customer_native_write_gateway");
+    return ++transactionFenceCalls!==denyTransactionFenceAt;
+   },
    fixtureMode:true,readDeviceGrant:(s,feature)=>revokeAt>0&&--revokeAt===0?null:({status:"authorized",feature,synthetic:true,
     ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,entitlementRevision:1,checkedAtMs:Date.now(),validUntilMs:Date.now()+60000}),
    openSync:syncRoute});
@@ -225,7 +230,12 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal((await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).status,409);
   assert.equal(count(),"3");
   pass("revocation during sync review blocks a previously confirmed nutrition write");
+  denyTransactionFenceAt=transactionFenceCalls+2;
+  const deniedSync=await (await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).json();
+  assert.equal(deniedSync.status,"review-required");assert.equal(transactionFenceCalls,denyTransactionFenceAt);assert.equal(count(),"3");
+  pass("same-transaction sync fence denial rolls back actual nutrition history and confirmation");
   const foodCommit=await (await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).json();
+  assert.equal(transactionFenceCalls,denyTransactionFenceAt+2);
   assert.equal(foodCommit.status,"commit-acknowledged");
   const foodReceipt=await (await syncCall("receipt",{domain:"nutrition",intent:foodReviewed.intent})).json();assert.equal(foodReceipt.status,"receipt-verified");
   pass("authenticated nutrition sync reviews and commits actual diary append through connected runtime");
