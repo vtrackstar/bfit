@@ -3,7 +3,7 @@ import {createCatalogHistoricalReview,createHistoricalMappingReview,previewHisto
 import {applyConflictDecision} from './history-conflict-review.mjs';
 import {previewTypedClarification,confirmTypedClarification} from './history-typed-clarification.mjs';
 import {buildHistoricalDraft} from './history-record-draft.mjs';
-import {createDuplicateReview,previewDuplicateDecision,confirmDuplicateDecision,summarizeDuplicateReview} from './history-duplicate-review.mjs';
+import {createDuplicateReview,previewDuplicateDecision,confirmDuplicateDecision,summarizeDuplicateReview,previewIncomingDuplicateDecision,confirmIncomingDuplicateDecision} from './history-duplicate-review.mjs';
 import {previewHistoricalManualCorrection,confirmHistoricalManualCorrection} from './history-manual-review.mjs';
 import {historicalComparisonFingerprint} from './history-comparison-fingerprint.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -38,6 +38,9 @@ function advance(s,event,context){
   if(context?.historyRevision!==s.duplicates.historyRevision||JSON.stringify(context.existing)!==JSON.stringify(s.duplicates.existing))throw Error('History changed; refresh duplicate review');
   const p=previewDuplicateDecision(s.duplicates,{...a,expectedRevision:s.duplicates.revision,expectedHistoryRevision:s.duplicates.historyRevision});
   next={duplicates:confirmDuplicateDecision(s.duplicates,p,{confirmed:true})};
+ }else if(s.stage==='duplicates'&&event.type==='incoming-duplicate'){
+  if(context?.historyRevision!==s.duplicates.historyRevision||JSON.stringify(context.existing)!==JSON.stringify(s.duplicates.existing))throw Error('History changed; refresh duplicate review');
+  const p=previewIncomingDuplicateDecision(s.duplicates,{...a,expectedRevision:s.duplicates.revision,expectedHistoryRevision:s.duplicates.historyRevision});next={duplicates:confirmIncomingDuplicateDecision(s.duplicates,p,{confirmed:true})};
  }else throw Error('Invalid stage or action');
  return {...s,...next,revision:s.revision+1,events:[...s.events,clone(event)],saveAuthorized:false,executionAuthorized:false};
 }
@@ -54,6 +57,7 @@ export function previewHistoricalImportAction(s,event,context={}){
   case 'mapping':affected=next.mapping.mappings.filter(d=>!s.mapping.mappings.some(x=>JSON.stringify(x)===JSON.stringify(d)));break;
   case 'build-draft':affected={sessions:next.draft.sessions,held:next.draft.held,unselectedLines:next.draft.unselectedLines};break;
   case 'duplicate':affected=next.duplicates.decisions.filter(d=>!s.duplicates.decisions.some(x=>JSON.stringify(x)===JSON.stringify(d)));break;
+  case 'incoming-duplicate':affected=next.duplicates.incomingDecisions.find(d=>d.groupId===clean.args.groupId);break;
   case 'begin-duplicates':affected={groups:next.duplicates.groups,incomingPairs:next.duplicates.incomingPairs};break;
   default:affected={stage:next.stage};
  }
