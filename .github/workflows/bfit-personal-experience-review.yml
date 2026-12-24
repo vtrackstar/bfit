@@ -118,6 +118,19 @@ jobs:
         run: |
           export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
           node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - name: Assemble functional connected Personal package
+        run: node technical/personal-experience/build-connected-personal-package.mjs "$RUNNER_TEMP/bfit-presentation-review/normal" "$RUNNER_TEMP/bfit-presentation-review/review.json" "$RUNNER_TEMP/bfit-connected-personal"
+      - name: Exercise connected app journey with actual importer and reports
+        run: node technical/personal-experience/connected-personal-package.playwright.mjs "$RUNNER_TEMP/bfit-connected-personal/normal" "$RUNNER_TEMP/bfit-connected-personal/review.json"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: bfit-connected-functional-candidate
+          path: |
+            ${{ runner.temp }}/bfit-connected-personal/
+            artifacts/connected-personal/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
