@@ -19,7 +19,7 @@ export function createScopedHistoryAtConsentReader({enabled=false,issuer,trialAp
  return async (binding,verifiedClaims,domain,mode)=>{
   let db,begun=false,committed=false;
   try{
-   if(!["training","nutrition"].includes(domain)||!["head","chain"].includes(mode)||!exact(binding,["subject","sessionId","accountId","identityRevision","scopeRevision","scopeEpoch"])||!uid(binding.accountId)||!uint(binding.identityRevision)||binding.identityRevision<1||![1,3].includes(binding.scopeRevision)||binding.scopeRevision!==binding.scopeEpoch||!exact(verifiedClaims,fields))return null;
+   if(!["training","nutrition"].includes(domain)||!["head","chain"].includes(mode)||!exact(binding,["subject","sessionId","accountId","identityRevision","scopeRevision","scopeEpoch"])||!uid(binding.accountId)||!uint(binding.identityRevision)||binding.identityRevision<1||!uint(binding.scopeRevision)||binding.scopeRevision<1||binding.scopeRevision>=Number.MAX_SAFE_INTEGER||binding.scopeRevision%2!==1||binding.scopeRevision!==binding.scopeEpoch||!exact(verifiedClaims,fields))return null;
    binding=Object.freeze(structuredClone(binding));const c=Object.freeze(structuredClone(verifiedClaims)),t=clock();
    const fresh=n=>uint(n)&&n>=t&&c.iat<=n&&n-c.iat<=300&&n<c.exp;
    if(!uid(c.sub)||!uid(c.session_id)||binding.subject!==c.sub||binding.sessionId!==c.session_id||c.iss!==issuer||c.aud!=="authenticated"||c.role!=="authenticated"||c.is_anonymous!==false||!uint(c.iat)||!uint(c.exp)||c.exp<=c.iat||c.exp-c.iat>3600||!fresh(t))return null;

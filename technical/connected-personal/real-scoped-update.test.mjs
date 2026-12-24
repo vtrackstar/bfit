@@ -464,6 +464,41 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    const repeatMatching=await verifyRepeat();assert.equal(repeatMatching.status,"matching-recovery-reviewed");assert.equal(repeatMatching.scopeEpoch,4);assert.equal(repeatMatching.baseRevision,3);assert.equal(repeatMatching.baseDigest,observed.digest);assert.equal(repeatMatching.consentAuthorized,false);
    pass("actual second revoked head requires current epoch and identity in injected backup proof before matching recovery review");
 
+   // Generalized version gate: complete a second reconsent, actual append,
+   // and third revocation, not a new hardcoded endpoint per cycle.
+   sql(readFileSync(new URL("./scoped-monotonic-lifecycle.candidate.sql",import.meta.url),"utf8"));
+   const secondArgs={cr:4,ep:4,rev:repeatMatching.baseRevision,head:repeatMatching.baseDigest,review:repeatMatching.reviewDigest};
+   const secondToken=await issue(secondArgs);
+   const secondApply={cr:4,ep:4,baseRev:secondArgs.rev,h:secondArgs.head,r:secondArgs.review};
+   held(await apply(secondToken,{...secondApply,cr:2,ep:2}));held(await apply(secondToken,{...secondApply,r:matching.reviewDigest}));
+   const secondRolled=await apply(secondToken,{...secondApply,rollback:true});assert.equal(secondRolled.status,"scope-reconsented");assert.deepEqual(grantRows(),{training:[true,1,1],nutrition:[false,4,4]});
+   const second=await apply(secondToken,secondApply);assert.equal(second.status,"scope-reconsented");assert.equal(second.scopeEpoch,5);assert.equal(second.uploadAuthorized,false);held(await apply(secondToken,secondApply));
+   const fifthBinding={...newBinding,scopeRevision:5,scopeEpoch:5};
+   const fifthHead=await vread(fifthBinding);assert.equal(fifthHead.digest,observed.digest);assert.equal(fifthHead.revision,3);assert.equal(await vread(newBinding),null);
+   held(await restoredTx.receipt(claims,restoredPlan.intent));
+   held(await restoredTx.receipt(claims,{...restoredPlan.intent,scopeEpoch:5}));
+   pass("unified repeated reconsent advances 4 to 5 and cannot revive prior read or receipt authorization");
+   const fifthFood=transition(nextFood,claims.sub,nextFood.revision,{type:"diary",action:{type:"add",entry:{id:"nutrition_reconsent_2",date:"2026-12-23",meal:"Dinner",item:note("Fixture second restored meal")}}},{today:"2026-12-23"});
+   const fifthRaw=JSON.stringify([[foodKey,encodeBundle(fifthFood,claims.sub)]]);
+   const fifthLocal={...repeatCheckpoint,raw:fifthRaw,digest:sha(fifthRaw)};
+   const fifthTx=createScopedUpdateAtConsentTransactions({...restoredConfig,readCheckpoint:async()=>repeatCheckpoint,readLocal:async()=>fifthLocal});
+   const fifthPlan=await fifthTx.prepare(fifthBinding,claims,"nutrition",randomUUID());assert.equal(fifthPlan.status,"scoped-update-reviewed");assert.equal(fifthPlan.intent.scopeEpoch,5);
+   const fifthGrant=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-update",requestDigest:fifthPlan.confirmationDigest},{explicit:true,browserToken:input.browserToken});assert(fifthGrant);
+   const fifthContext={...input,browserEpoch:snap.epoch,generation:snap.binding.generation,confirmationToken:fifthGrant};
+   held(await fifthTx.write(fifthContext,claims,{...fifthPlan.intent,scopeEpoch:3}));held(await fifthTx.receipt(claims,fifthPlan.intent));
+   const fifthWrite=await fifthTx.write(fifthContext,claims,fifthPlan.intent);assert.equal(fifthWrite.status,"commit-acknowledged");assert.equal(fifthWrite.scopeEpoch,5);
+   const fifthReceipt=await fifthTx.receipt(claims,fifthPlan.intent);assert.equal(fifthReceipt.status,"receipt-verified");assert.equal(fifthReceipt.scopeEpoch,5);
+   assert.equal(sql("SELECT scope_epoch FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=4"),"5");assert.equal((await vread(fifthBinding)).digest,fifthReceipt.digest);assert.equal(count(),"6");held(await fifthTx.write(fifthContext,claims,fifthPlan.intent));
+   pass("unified monotonic write and receipt admit a fresh epoch-five event with no previous epoch replay");
+   const thirdToken=await repeatGrant("scoped-revoke","nutrition",5);
+   const third=await revokeAgain(thirdToken,{epoch:5});assert.equal(third.status,"scope-revoked");assert.equal(third.scopeEpoch,6);held(await fifthTx.receipt(claims,fifthPlan.intent));assert.equal(await vread(fifthBinding),null);
+   const sixth=await headAgain(await repeatGrant("scoped-recovery-head","nutrition",6),{epoch:6});assert.equal(sixth.status,"recovery-head-reviewed");assert.equal(sixth.scopeEpoch,6);assert.equal(sixth.digest,fifthReceipt.digest);assert.equal(sixth.revision,4);assert.equal(count(),"6");
+   assert.equal((await vread(oldBinding,"training")).digest,plan.intent.nextDigest);
+   pass("unified third revocation advances to epoch six and digest-only recovery preserves the entire history");
+   // Remove test-only append and restore revoked baseline for earlier fixtures.
+   sql("DELETE FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=4; UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=4,epoch=4 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
+
+
    held(await restoredTx.receipt(claims,restoredPlan.intent));held(await restoredTx.prepare(newBinding,claims,"nutrition",randomUUID()));assert.equal(await vread(newBinding),null);assert.equal(count(),"5");
    pass("revoked restored consent denies new writes and prior epoch receipts while preserving the new event");
    // Disposable rollback to baseline for remaining preexisting lifecycle cases.

@@ -21,9 +21,10 @@ const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-25
 const flags=()=>({uploadAuthorized:false,releaseAdmission:false});
 const hold=()=>({status:"review-required",...flags()});
 
+const restoredEpoch=v=>uint(v)&&v>=3&&v<Number.MAX_SAFE_INTEGER&&v%2===1;
 const rk=["account","subject","request","identityRevision","consentRevision","epoch","sourceDigest","nextDigest","domain","baseDigest","baseRevision","historyProofDigest","localDigest","scopeEpoch","explicit"];
 export async function scopedUpdateAtConsentReviewDigest(r){
- if(!exact(r,rk)||!uid(r.account)||!uid(r.subject)||r.account===r.subject||!uid(r.request)||!["identityRevision","consentRevision","epoch","baseRevision"].every(k=>uint(r[k])&&r[k]<Number.MAX_SAFE_INTEGER)||r.identityRevision<1||r.epoch<1||r.baseRevision<1||r.baseRevision>63||![r.sourceDigest,r.nextDigest,r.baseDigest,r.historyProofDigest,r.localDigest].every(hex)||r.nextDigest===r.baseDigest||!["training","nutrition"].includes(r.domain)||r.scopeEpoch!==3||r.explicit!==true)return null;
+ if(!exact(r,rk)||!uid(r.account)||!uid(r.subject)||r.account===r.subject||!uid(r.request)||!["identityRevision","consentRevision","epoch","baseRevision"].every(k=>uint(r[k])&&r[k]<Number.MAX_SAFE_INTEGER)||r.identityRevision<1||r.epoch<1||r.baseRevision<1||r.baseRevision>63||![r.sourceDigest,r.nextDigest,r.baseDigest,r.historyProofDigest,r.localDigest].every(hex)||r.nextDigest===r.baseDigest||!["training","nutrition"].includes(r.domain)||!restoredEpoch(r.scopeEpoch)||r.explicit!==true)return null;
  if(r.sourceDigest!==await hash(JSON.stringify(["bfit-scoped-update-source-v1",r.historyProofDigest,r.localDigest])))return null;
  return hash(JSON.stringify(["bfit-scoped-update-at-consent-v1",r.account,r.request,r.identityRevision,r.consentRevision,r.epoch,r.sourceDigest,r.nextDigest,r.domain,r.baseDigest,r.baseRevision,r.scopeEpoch,true]));
 }
@@ -33,7 +34,7 @@ export function createScopedUpdateAtConsentTransactions({enabled=false,issuer,tr
  const config={enabled:true,issuer,trialApprovalDigest,connectLane,clock};
  const read=createScopedHistoryAtConsentReader(config),inventory=createInitialHistoryInventory(config);
  async function derive(binding,claims,domain,request){
-  need(["training","nutrition"].includes(domain)&&uid(request)&&exact(binding,["subject","sessionId","accountId","identityRevision","scopeRevision","scopeEpoch"])&&binding.scopeRevision===3&&binding.scopeEpoch===3&&uid(binding.accountId)&&uid(binding.subject)&&binding.subject===claims?.sub&&binding.sessionId===claims.session_id);
+  need(["training","nutrition"].includes(domain)&&uid(request)&&exact(binding,["subject","sessionId","accountId","identityRevision","scopeRevision","scopeEpoch"])&&restoredEpoch(binding.scopeEpoch)&&binding.scopeRevision===binding.scopeEpoch&&uid(binding.accountId)&&uid(binding.subject)&&binding.subject===claims?.sub&&binding.sessionId===claims.session_id);
   binding=Object.freeze(structuredClone(binding));claims=Object.freeze(structuredClone(claims));
   const {scopeRevision,scopeEpoch,...legacyBinding}=binding;
   const i=await inventory(legacyBinding,claims);
@@ -41,7 +42,7 @@ export function createScopedUpdateAtConsentTransactions({enabled=false,issuer,tr
   const target=Object.freeze({accountId:binding.accountId,subject:binding.subject,domain});
   const scope=()=>({status:"scope-verified",accountId:binding.accountId,subject:binding.subject,identityRevision:binding.identityRevision,releaseAdmission:false});
   const readScope=async()=>{const current=await inventory(legacyBinding,claims);need(current?.status==="candidate-history-empty"&&current.identityRevision===i.identityRevision&&current.consentRevision===i.consentRevision&&current.epoch===i.epoch&&current.legacyInventoryVerified===true&&current.legacySnapshotPresent===false);return scope();};
-  const p=await reviewConflictFromVerifiedHistory({enabled:true,domain,readScope,readHead:async()=>{const v=await read(binding,claims,domain,"head");if(!v)return null;const {scopeRevision,scopeEpoch,...head}=v;need(scopeRevision===3&&scopeEpoch===3);return head;},readHistory:async()=> (await read(binding,claims,domain,"chain"))?.history,readCheckpoint:()=>readCheckpoint(target),readLocal:()=>readLocal(target),includePrivatePreview:true});
+  const p=await reviewConflictFromVerifiedHistory({enabled:true,domain,readScope,readHead:async()=>{const v=await read(binding,claims,domain,"head");if(!v)return null;const {scopeRevision,scopeEpoch,...head}=v;need(scopeRevision===binding.scopeRevision&&scopeEpoch===binding.scopeEpoch);return head;},readHistory:async()=> (await read(binding,claims,domain,"chain"))?.history,readCheckpoint:()=>readCheckpoint(target),readLocal:()=>readLocal(target),includePrivatePreview:true});
   need(p.status==="merge-preview-reviewed"&&typeof p.privateRaw==="string"&&await hash(p.privateRaw)===p.nextDigest&&hex(p.privateLocalDigest)&&hex(p.historyProofDigest));
   const intent={account:binding.accountId,subject:binding.subject,request,identityRevision:binding.identityRevision,consentRevision:i.consentRevision,epoch:i.epoch,sourceDigest:await hash(JSON.stringify(["bfit-scoped-update-source-v1",p.historyProofDigest,p.privateLocalDigest])),nextDigest:p.nextDigest,domain,baseDigest:p.baseDigest,baseRevision:p.baseRevision,historyProofDigest:p.historyProofDigest,localDigest:p.privateLocalDigest,scopeEpoch:binding.scopeEpoch,explicit:true};
   need(await scopedUpdateAtConsentReviewDigest(intent));return {intent,raw:p.privateRaw,counts:p.counts};
