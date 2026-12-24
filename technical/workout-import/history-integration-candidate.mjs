@@ -28,14 +28,14 @@ export function confirmLedgerBackedDuplicateDecision(state,preview,ledger,{confi
  const context=trustedContext(state,ledger);
  return confirmHistoricalImportAction(state,preview,context,{confirmed});
 }
-export function previewIntegratedHistoricalSave(state,ledger,{batchId}={}){
+export function previewIntegratedHistoricalSave(state,ledger,{batchId,continuation=false}={}){
  trustedContext(state,ledger);
- const plan=previewHistoricalLedgerAppend(ledger,exportHistoricalCheckpoint(state),state.catalog,{batchId});
+ const plan=previewHistoricalLedgerAppend(ledger,exportHistoricalCheckpoint(state),state.catalog,{batchId,continuation});
  return {status:'CONFIRM_REQUIRED',reviewRevision:state.revision,plan,productionAuthorized:false};
 }
 export function confirmIntegratedHistoricalSave(state,ledger,preview,{confirmed=false,acknowledgePartial=false}={}){
  if(confirmed!==true||preview?.status!=='CONFIRM_REQUIRED'||preview.reviewRevision!==state.revision)throw Error('Explicit current final import confirmation required');
- const fresh=previewIntegratedHistoricalSave(state,ledger,{batchId:preview.plan.batchId});
+ const fresh=previewIntegratedHistoricalSave(state,ledger,{batchId:preview.plan.batchId,continuation:preview.plan.continuation===true});
  if(!same(fresh,preview))throw Error('Final import preview changed');
  return confirmHistoricalLedgerAppend(ledger,fresh.plan,state.catalog,{confirmed,acknowledgePartial});
 }
