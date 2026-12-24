@@ -41,6 +41,7 @@ jobs:
           node technical/connected-personal/stripe-sandbox-observation.test.mjs
           node technical/connected-personal/stripe-sandbox-checkout.test.mjs
           node technical/connected-personal/connected-billing-route.test.mjs
+          node technical/connected-personal/stripe-cash-observer.test.mjs
           node technical/connected-personal/scoped-history-review.test.mjs
           node technical/connected-personal/scoped-delta-storage.test.mjs
           node technical/connected-personal/scoped-storage-scale.test.mjs
