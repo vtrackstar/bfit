@@ -124,13 +124,13 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const saved3=await vault.get(ref3);assert(saved3);const proof3=await verifyProvider(saved3.authorization.slice(7));assert(proof3);
  const claims3=Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,proof3.claims[k]]));
  const snap3=await browserFence.snapshot(input3.browserToken,ref3);assert(snap3);
- const run3=async(statement,args,rollback=false)=>{const db=connectRealFixtureLane("control");try{await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE bfit_customer_control_gateway",[]);await db.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims3)]);await db.query("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[digest]);const result=(await db.query(statement,args))[0].result;await db.query(rollback?"ROLLBACK":"COMMIT",[]);return result;}catch{return {status:"review-required"};}finally{try{await db.query("ROLLBACK",[]);}catch{}await db.close();}};
+ const run3=async(statement,args,rollback=false)=>{const db=await connectRealFixtureLane("control");try{await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE bfit_customer_control_gateway",[]);await db.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims3)]);await db.query("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[digest]);const result=(await db.query(statement,args))[0].result;await db.query(rollback?"ROLLBACK":"COMMIT",[]);return result;}catch{return {status:"review-required"};}finally{try{await db.query("ROLLBACK",[]);}catch{}await db.close();}};
  const retire=(id=account,rev=6,rollback=false)=>run3("SELECT bfit_account.customer_retire_deletion_review_sessions($1::uuid,$2) AS result",[id,rev],rollback);
  assert.equal((await retire()).status,"review-required");assert(await vault.get(ref3));console.log("PASS active account cannot enter deletion session retirement");
- const tryCredentialWrite=async(statement,args=[])=>{const db=connectRealFixtureLane("state");try{await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE bfit_customer_state_gateway",[]);await db.query(statement,args);await db.query("ROLLBACK",[]);return true;}catch{return false;}finally{try{await db.query("ROLLBACK",[]);}catch{}await db.close();}};
+ const tryCredentialWrite=async(statement,args=[])=>{const db=await connectRealFixtureLane("state");try{await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE bfit_customer_state_gateway",[]);await db.query(statement,args);await db.query("ROLLBACK",[]);return true;}catch{return false;}finally{try{await db.query("ROLLBACK",[]);}catch{}await db.close();}};
  const pendingWrite=()=>tryCredentialWrite("UPDATE bfit_customer_state.credential SET state='pending' WHERE ref=$1",[ref3]);
  assert.equal(await pendingWrite(),true);
- const lock=connectRealFixtureLane("control");try{await lock.query("BEGIN",[]);await lock.query("SELECT pg_advisory_xact_lock(hashtextextended($1,58241029))",[account]);assert.equal(await pendingWrite(),false);}finally{await lock.query("ROLLBACK",[]);await lock.close();}
+ const lock=await connectRealFixtureLane("control");try{await lock.query("BEGIN",[]);await lock.query("SELECT pg_advisory_xact_lock(hashtextextended($1,58241029))",[account]);assert.equal(await pendingWrite(),false);}finally{await lock.query("ROLLBACK",[]);await lock.close();}
  assert(await vault.get(ref3));console.log("PASS credential publication or renewal holds on concurrent account lifecycle lock");
  const independent=await createIndependentSession();assert.equal(independent.claims.sub,subject);assert.notEqual(independent.claims.session_id,claims3.session_id);
  const dt3=await confirmations.issue({sessionRef:ref3,subject,session:claims3.session_id,account,operation:"request-deletion",requestDigest:sha(JSON.stringify(["bfit-control-review-v1",account,"request-deletion",5,4,5,true]))},{explicit:true,browserToken:input3.browserToken});assert(dt3);
@@ -382,7 +382,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const waitExit=async pid=>{for(let i=0;i<100;i++){if(sql("SELECT count(*) FROM pg_stat_activity WHERE pid="+pid)==="0")return;await new Promise(r=>setTimeout(r,25));}assert.equal(sql("SELECT count(*) FROM pg_stat_activity WHERE pid="+pid),"0");};
  for(const [lane,stem] of Object.entries(roles)){
   const login="bfit_customer_"+stem+"_login",gateway="bfit_customer_"+stem+"_gateway";
-  const db=connectRealFixtureLane(lane),peer=connectRealFixtureLane(lane);
+  const db=await connectRealFixtureLane(lane),peer=await connectRealFixtureLane(lane);
   let pid,otherPid;
   try{
    const initial=await read(db),independent=await read(peer);pid=initial.pid;otherPid=independent.pid;
@@ -422,7 +422,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const lockCount=()=>Number(sql("SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND classid IN ("+slots+","+subjects+") AND objsubid=2"));
  assert.equal(lockCount(),0);
  const connections=[];
- const open=async lane=>{const db=connectRealFixtureLane(lane);connections.push(db);const v=(await db.query("SELECT pg_backend_pid() AS pid"))[0];assert(Number.isSafeInteger(v.pid));return {db,pid:v.pid};};
+ const open=async lane=>{const db=await connectRealFixtureLane(lane);connections.push(db);const v=(await db.query("SELECT pg_backend_pid() AS pid"))[0];assert(Number.isSafeInteger(v.pid));return {db,pid:v.pid};};
  const tryLock=async(db,ns,key)=>(await db.query("SELECT pg_try_advisory_xact_lock($1::integer,$2::integer) AS ok",[ns,key]))[0].ok===true;
  const admit=async(client,lane,subjectKey)=>{
   const db=client.db;
