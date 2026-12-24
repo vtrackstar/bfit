@@ -67,6 +67,9 @@ jobs:
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/stripe-connected-store.fixture-test.sql
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/stripe-event-inbox.fixture.sql
           BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/stripe-disposable-inbox.test.mjs
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/stripe-connected-events.fixture.sql
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/stripe-connected-events.fixture-test.sql
+          node --check technical/connected-personal/stripe-connected-event-worker.mjs
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/control-lane-identity.fixture.sql
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/connected-hosted-state.fixture.sql
           BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/connected-hosted-state.test.mjs
