@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createRestoredLocalEvidence} from "./restored-local-evidence.mjs";
 import {createDisposableImportedHistoryAuthority} from "./imported-history-authority.mjs";
 import {composeHistoricalAuthority} from "./unified-candidate.mjs";
 import {beginHistoricalImport,previewHistoricalImportAction,confirmHistoricalImportAction} from "../workout-import/history-import-workflow.mjs";
@@ -493,10 +494,27 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    const fifthReceipt=await fifthTx.receipt(claims,fifthPlan.intent);assert.equal(fifthReceipt.status,"receipt-verified");assert.equal(fifthReceipt.scopeEpoch,5);
    assert.equal(sql("SELECT scope_epoch FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=4"),"5");assert.equal((await vread(fifthBinding)).digest,fifthReceipt.digest);assert.equal(count(),"6");held(await fifthTx.write(fifthContext,claims,fifthPlan.intent));
    pass("unified monotonic write and receipt admit a fresh epoch-five event with no previous epoch replay");
+
+   // The local-consumer contract is fed by actual restricted server
+   // readers rather than fixture-shaped receipts or invented raw snapshots.
+   let currentBinding=fifthBinding;
+   const bridgeConfig={enabled:true,domain:"nutrition",readBinding:async()=>currentBinding,readClaims:async()=>claims,readHistory:versioned,readReceipt:(c,i)=>fifthTx.receipt(c,i)};
+   const evidence=createRestoredLocalEvidence(bridgeConfig),req={accountId:account,subject:claims.sub,domain:"nutrition",revision:4,digest:fifthReceipt.digest,scopeEpoch:5};
+   const scopeEvidence=await evidence.readScope();assert.equal(scopeEvidence.status,"scope-verified");assert.equal(scopeEvidence.identityRevision,1);
+   const currentConsent=await evidence.readConsent("nutrition");assert.equal(currentConsent.status,"scope-consent-verified");assert.equal(currentConsent.epoch,5);
+   assert.deepEqual(await evidence.readReceipt(fifthPlan.intent),fifthReceipt);
+   const actualLocalCloud=await evidence.readCloudRevision(req);assert.equal(actualLocalCloud.scopeEpoch,5);assert.equal(actualLocalCloud.raw,fifthRaw);
+   assert.equal(await evidence.readConsent("training"),null);assert.equal(await evidence.readReceipt(restoredPlan.intent),null);
+   for(const invalid of [{...req,scopeEpoch:3},{...req,revision:3},{...req,digest:"b".repeat(64)},{...req,accountId:randomUUID()}])assert.equal(await evidence.readCloudRevision(invalid),null);
+   currentBinding={...fifthBinding,identityRevision:2};assert.equal(await evidence.readScope(),null);currentBinding=fifthBinding;
+   assert.equal(await createRestoredLocalEvidence({...bridgeConfig,enabled:false}).readCloudRevision(req),null);
+   pass("actual restricted server evidence feeds restored local scope consent receipt and exact head bytes without write authority");
+
    const thirdToken=await repeatGrant("scoped-revoke","nutrition",5);
    const third=await revokeAgain(thirdToken,{epoch:5});assert.equal(third.status,"scope-revoked");assert.equal(third.scopeEpoch,6);held(await fifthTx.receipt(claims,fifthPlan.intent));assert.equal(await vread(fifthBinding),null);
    const sixth=await headAgain(await repeatGrant("scoped-recovery-head","nutrition",6),{epoch:6});assert.equal(sixth.status,"recovery-head-reviewed");assert.equal(sixth.scopeEpoch,6);assert.equal(sixth.digest,fifthReceipt.digest);assert.equal(sixth.revision,4);assert.equal(count(),"6");
    assert.equal((await vread(oldBinding,"training")).digest,plan.intent.nextDigest);
+   assert.equal(await evidence.readConsent("nutrition"),null);assert.equal(await evidence.readReceipt(fifthPlan.intent),null);assert.equal(await evidence.readCloudRevision(req),null);
    pass("unified third revocation advances to epoch six and digest-only recovery preserves the entire history");
    // Remove test-only append and restore revoked baseline for earlier fixtures.
    sql("DELETE FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=4; UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=4,epoch=4 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
