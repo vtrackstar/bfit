@@ -1,5 +1,23 @@
 // Isolated presentation projection over a trusted already-authorized report, not an authorization boundary.
 // The host must verify owner/session/entitlement and epoch before delivering report and mounting this view.
+// Explicit anatomical grouping for the schematic only. Unmapped or mixed
+// catalog labels stay available as exact labels, never guessed into a region.
+const REGION_LABELS=Object.freeze({"Chest":["Pectoralis major"],"Shoulders":["Anterior deltoid","Anterior deltoids","Lateral deltoids","Posterior deltoid","Posterior deltoids","Deltoids","Shoulder muscles","Shoulder stabilizers","Rotator cuff","Infraspinatus","Supraspinatus","Teres minor"],"Biceps":["Biceps brachii","Brachialis","Brachioradialis"],"Core":["Abdominal wall","Rectus abdominis","Transverse abdominis","Obliques","Internal and external obliques","Trunk stabilizers","Quadratus lumborum"],"Quadriceps":["Quadriceps","Rectus femoris"],"Calves":["Calves","Calf complex","Calf complex (gastrocnemius and soleus)","Calf muscles","Gastrocnemius","Soleus"],"Traps":["Trapezius","Upper trapezius","Middle trapezius","Lower trapezius","Middle and lower trapezius"],"Back":["Rhomboids","Erector spinae","Multifidus","Scapular stabilizers","Levator scapulae"],"Lats":["Latissimus dorsi","Teres major"],"Triceps":["Triceps brachii"],"Glutes":["Gluteal muscles","Gluteus maximus","Gluteus medius","Gluteus medius and minimus","Gluteus minimus"],"Hamstrings":["Hamstrings","Hamstrings (stabilizing/co-contributing)"]});
+const regionFor=new Map(Object.entries(REGION_LABELS).flatMap(([region,labels])=>labels.map(label=>[label,region])));
+function bodyRegions(contributions){
+ const unavailable={status:"unavailable",rows:[]};
+ if(contributions.status!=="ready")return unavailable;
+ const groups=new Map(),seen=new Map();
+ for(const r of contributions.rows){
+  const region=regionFor.get(r.muscle);if(!region)continue;
+  const key=JSON.stringify([r.role,region,r.reference]),prior=seen.get(key);
+  if(prior!==undefined){if(prior!==r.sets)return unavailable;continue;}
+  seen.set(key,r.sets);
+  const k=JSON.stringify([r.role,region]),g=groups.get(k)??{role:r.role,label:region,sets:0};
+  g.sets+=r.sets;if(!Number.isSafeInteger(g.sets))return unavailable;groups.set(k,g);
+ }
+ return {status:"ready",rows:[...groups.values()]};
+}
 export function projectInsights({membership,report,revision}={}){
  const held=()=>({status:"unavailable",releaseAdmission:false});
  if(!["active-plus","active-coaching"].includes(membership?.state)||!membership.plus?.includes("advanced-insights")||membership.reason!=="Verified connected membership")return held();
@@ -62,14 +80,19 @@ export function projectAuthorizedInsights({report,revision}={}){
   if(match==="matched"&&label(exercise)&&["lb","kg"].includes(unit)&&label(basis)&&label(side)&&count(sets)&&sets>0&&Number.isFinite(volume)&&volume>=0)
    return {exercise,unit,basis,side,sets,volume};
  });
- const contributionSource=report.muscleContributions;
- const contributionRows=[];const contributionKeys=new Set();let contributionsValid=training&&ready("Catalog")&&contributionSource?.status==="ready"&&Array.isArray(contributionSource.rows)&&contributionSource.rows.length<=10000;
- if(contributionsValid)for(const r of contributionSource.rows){
-  const key=JSON.stringify([r?.role,r?.muscle,r?.reference]);
-  if(!["Primary","Secondary"].includes(r?.role)||!label(r.muscle)||!/^BFIT-\d{5}$/.test(r.reference??"")||!label(r.exercise)||!count(r.sets)||!r.sets||!(r.pattern===null||label(r.pattern))||contributionKeys.has(key)){contributionsValid=false;break;}
-  contributionKeys.add(key);contributionRows.push({role:r.role,muscle:r.muscle,reference:r.reference,exercise:r.exercise,sets:r.sets,pattern:r.pattern});
+ function linked(source,available){
+  const rows=[],keys=new Set();
+  if(!available||source?.status!=="ready"||!Array.isArray(source.rows)||source.rows.length>10000)return unavailable;
+  for(const r of source.rows){
+   const key=JSON.stringify([r?.role,r?.muscle,r?.reference]);
+   if(!["Primary","Secondary"].includes(r?.role)||!label(r.muscle)||!/^BFIT-\d{5}$/.test(r.reference??"")||!label(r.exercise)||!count(r.sets)||!r.sets||!(r.pattern===null||label(r.pattern))||keys.has(key))return unavailable;
+   keys.add(key);rows.push({role:r.role,muscle:r.muscle,region:regionFor.get(r.muscle)??null,reference:r.reference,exercise:r.exercise,sets:r.sets,pattern:r.pattern});
+  }
+  return {status:"ready",rows};
  }
- const contributions=contributionsValid?{status:"ready",rows:contributionRows}:unavailable;
+ const contributions=linked(report.muscleContributions,training&&ready("Catalog"));
+ const priorContributions=linked(report.priorMuscleContributions,report.priorMuscles?.name==="Muscle coverage"&&previousMuscles.status==="ready");
+ const regions=bodyRegions(contributions),priorRegions=bodyRegions(priorContributions);
  const recap=Array.isArray(report.highlights)&&report.highlights.length<=20&&report.highlights.every(r=>Array.isArray(r)&&label(r[0])&&(count(r[1])||r[1]==="Unavailable"))?report.highlights.map(([label,value])=>({label,value:value==="Unavailable"?null:value})):null;
  const strength=t("Strength comparison");const records=[];
  if(training&&strength&&Array.isArray(strength.rows)&&strength.rows.length<=200&&strength.omitted===0)for(const r of strength.rows){
@@ -78,5 +101,5 @@ export function projectAuthorizedInsights({report,revision}={}){
   if(!label(exercise)||!count(reps)||reps===0||!["lb","kg"].includes(unit)||!label(basis)||!label(side)||![current,prior].every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0)||!label(currentDate)||!label(priorDate))return held();
   records.push({exercise,reps,unit,basis,side,current,prior,currentDate,priorDate});
  }
- return {status:"ready",revision,period:report.period,muscles,previousMuscles,contributions,athletics,volumes,movement,recap,trends,records:{status:training&&Array.isArray(strength?.rows)&&strength.rows.length<=200&&strength.omitted===0?"ready":"unavailable",rows:records},limitations:["Recorded coverage only; primary and secondary counts stay separate.","Strength comparisons use the existing comparable 30-day review; lifetime and custom phase records are not yet supported.","Unknown, unavailable and truncated coverage is not zero."],releaseAdmission:false};
+ return {status:"ready",revision,period:report.period,muscles,previousMuscles,contributions,regions,priorRegions,athletics,volumes,movement,recap,trends,records:{status:training&&Array.isArray(strength?.rows)&&strength.rows.length<=200&&strength.omitted===0?"ready":"unavailable",rows:records},limitations:["Recorded coverage only; primary and secondary counts stay separate.","Strength comparisons use the existing comparable 30-day review; lifetime and custom phase records are not yet supported.","Unknown, unavailable and truncated coverage is not zero."],releaseAdmission:false};
 }
