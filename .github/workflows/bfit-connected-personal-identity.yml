@@ -57,6 +57,8 @@ jobs:
           PGPASSWORD: disposable_fixture_only
         run: |
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/identity-inspection.fixture.sql
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/stripe-subscription.fixture.sql
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/stripe-subscription.fixture-test.sql
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/control-lane-identity.fixture.sql
           psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/connected-hosted-state.fixture.sql
           BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/connected-hosted-state.test.mjs
