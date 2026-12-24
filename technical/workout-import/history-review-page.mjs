@@ -3,6 +3,8 @@ import {beginHistoricalImport,previewHistoricalImportAction,confirmHistoricalImp
 import {clarificationExamples,previewTypedClarification} from './history-typed-clarification.mjs';
 import {historicalExerciseSuggestions} from './history-exercise-mapping.mjs';
 import {previewBoxNotation} from './history-conflict-review.mjs';
+import {previewDuplicateMerge} from './history-duplicate-review.mjs';
+import {validateHistoricalComparisonSnapshot} from './history-comparison-snapshot.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const add=(parent,tag,text,cls)=>{const e=node(tag,text,cls);parent.append(e);return e;};
@@ -12,15 +14,16 @@ const field=(p,label,tag='input')=>{const l=add(p,'label',label),el=add(p,tag);e
 const opts=(p,label,items)=>{const e=field(p,label,'select');for(const [v,t] of items){const o=add(e,'option',t);o.value=v;}return e;};
 const check=(p,text,checked=false)=>{const l=add(p,'label',undefined,'check'),c=add(l,'input');c.type='checkbox';c.checked=checked;l.append(document.createTextNode(text));return c;};
 const status=t=>{$('status').textContent=t};
+const comparisonContext=()=>comparison?{historyRevision:comparison.historyRevision,existing:comparison.existing}:{};
 const labels={'box-notation':'Box jump notation','load-unit':'Missing weight units','rep-segments':'Split repetitions','warmup-role':'Warm-up or working set','exercise-label':'Exercise names','missing-year':'Missing year','ordinal-height-in':'Set number : height in inches','reps-height-in':'Repetitions : height in inches','lb':'Pounds (lb)','kg':'Kilograms (kg)','one-set-segments':'One set with a break','separate-sets':'Separate sets','warmup':'Warm-up','working':'Working set','unknown':'Not sure','hold':'Keep unresolved'};
-let catalog,state,pending=null,groupPage=0;const limit=25;
+let catalog,state,pending=null,groupPage=0,comparison=null;const limit=25;
 let draftEdits={dates:{},basis:{},selected:{}};
 function restoreEdits(s,raw){const out={dates:{},basis:{},selected:{}};if(s.stage!=='mapping'||!raw||typeof raw!=='object')return out;for(const r of s.conflicts.review.rows){const l=r.line;if(r.kind==='date-candidate'&&typeof raw.dates?.[l]==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.dates[l]))out.dates[l]=raw.dates[l];if(['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind)){if(typeof raw.selected?.[l]==='boolean')out.selected[l]=raw.selected[l];if(r.observation?.load&&['combined','per-implement','per-side','machine-display'].includes(raw.basis?.[l]))out.basis[l]=raw.basis[l];}}return out;}
 const getCatalog=async()=>{if(!catalog){const r=await fetch('../../exercise-library/catalog.json',{credentials:'same-origin'});if(!r.ok)throw Error('Exercise library unavailable');catalog=await r.json();}return catalog;};
 const read=async(file,max)=>{if(!file||file.size<1||file.size>max)throw Error('Choose a nonempty file within the size limit');return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());};
 async function start(){try{const f=$('history-file').files[0];if(f&&!/\.txt$/i.test(f.name))throw Error('Choose a .txt file');const typed=$('history-text').value; if(f&&typed.trim())throw Error('Choose a file or paste notes, not both');const text=f?await read(f,500000):typed;state=beginHistoricalImport(text,await getCatalog());draftEdits={dates:{},basis:{},selected:{}};if(state.status==='HOLD')throw Error(state.reason??'No reviewable text');$('intake').hidden=true;render();status('Review started. Nothing has been saved to workout history.');}catch(e){status(e.message)}}
 $('start').addEventListener('click',start);
-$('resume').addEventListener('click',async()=>{try{const f=$('resume-file').files[0];const serialized=await read(f,5000000);state=restoreHistoricalCheckpoint(serialized,await getCatalog());draftEdits=restoreEdits(state,JSON.parse(serialized).uiEdits);$('intake').hidden=true;render();status('Review restored. Check your previous decisions before continuing.')}catch(e){status(e.message)}});
+$('resume').addEventListener('click',async()=>{try{const f=$('resume-file').files[0];const serialized=await read(f,5000000);const cp=JSON.parse(serialized);if(cp.events?.some(e=>e.type==='begin-duplicates'))throw Error('Duplicate-stage checkpoints require the same comparison snapshot. Resume the earlier draft checkpoint and compare again.');state=restoreHistoricalCheckpoint(serialized,await getCatalog());draftEdits=restoreEdits(state,JSON.parse(serialized).uiEdits);$('intake').hidden=true;render();status('Review restored. Check your previous decisions before continuing.')}catch(e){status(e.message)}});
 $('download').addEventListener('click',()=>{try{const data=JSON.stringify({...JSON.parse(exportHistoricalCheckpoint(state)),uiEdits:state.stage==='mapping'?draftEdits:undefined});if(new TextEncoder().encode(data).length>5000000)throw Error('Review file exceeds the checkpoint size limit');const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=node('a');a.href=url;a.download='bfit-history-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Review checkpoint requested. Keep the downloaded file private.')}catch(e){status(e.message)}});
 function displayGroup(parent,groups,draw){
  if(!groups.length){add(parent,'p','No groups in this stage.');return;}
@@ -30,7 +33,7 @@ function displayGroup(parent,groups,draw){
 }
 function scopeFields(parent,g){const scope=opts(parent,'Apply to',[['remaining','All remaining matches'],['one','One entry'],['selected','Selected entries']]);const details=add(parent,'details');add(details,'summary','Original entries and individual exceptions');const selected=[];for(const m of g.members){const c=check(details,'Line '+m.line+': '+m.raw);selected.push([m.line,c]);}const single=opts(details,'Single entry',g.members.map(m=>[String(m.line),'Line '+m.line+': '+m.raw.slice(0,80)]));return ()=>({scope:scope.value,...(scope.value==='one'?{line:+single.value}:scope.value==='selected'?{lines:selected.filter(x=>x[1].checked).map(x=>x[0])}:{})});}
 function showPreview(type,args,extra=null){
- pending=previewHistoricalImportAction(state,{expectedRevision:state.revision,type,args});
+ pending=previewHistoricalImportAction(state,{expectedRevision:state.revision,type,args},comparisonContext());
  const p=$('confirmation');p.replaceChildren();p.hidden=false;
  const h=add(p,'h2','Check before applying');h.id='confirmation-title';h.tabIndex=-1;
  const affected=pending.affected;
@@ -44,10 +47,12 @@ function showPreview(type,args,extra=null){
   }
  }else if(type==='mapping'){add(p,'p',affected.length+' headings will be mapped.');for(const d of affected.slice(0,limit))add(p,'div',d.original+' → '+d.canonicalName,'row');}
  else if(type==='build-draft'){add(p,'p',affected.sessions.length+' session drafts · '+affected.held.length+' held rows · '+affected.unselectedLines.length+' unselected rows. Nothing is saved.');}
+ else if(type==='begin-duplicates'){add(p,'p',affected.groups.length+' possible matches against the selected comparison file · '+affected.incomingPairs.length+' repeated incoming pairs. This is not a live history check.');}
+ else if(type==='duplicate'){add(p,'p',affected.length+' workout decisions will change. No existing workouts are edited.');for(const d of affected)add(p,'div','Source date line '+d.sourceDateLine+' → '+(duplicateLabels[d.choice]??d.choice),'row');}
  else add(p,'p','Continue to the next review stage.');
- if(Array.isArray(affected)&&affected.length>limit){const all=add(p,'details');add(all,'summary','Inspect all '+affected.length+' affected entries');for(const d of affected){const row=state.conflicts.review.rows[d.line-1];add(all,'div','Line '+d.line+': '+(row?.raw??d.original??'')+' → '+(d.canonicalName??labels[d.choice]??d.choice),'row');}}
+ if(Array.isArray(affected)&&affected.length>limit&&type!=='duplicate'){const all=add(p,'details');add(all,'summary','Inspect all '+affected.length+' affected entries');for(const d of affected){const row=state.conflicts.review.rows[d.line-1];add(all,'div','Line '+d.line+': '+(row?.raw??d.original??'')+' → '+(d.canonicalName??labels[d.choice]??d.choice),'row');}}
  const actions=add(p,'div',undefined,'actions');
- btn(actions,'Apply and continue',()=>{state=confirmHistoricalImportAction(state,pending,{}, {confirmed:true});pending=null;render();status('Review updated. No workout records saved.')});
+ btn(actions,'Apply and continue',()=>{state=confirmHistoricalImportAction(state,pending,comparisonContext(), {confirmed:true});pending=null;render();status('Review updated. No workout records saved.')});
  btn(actions,'Cancel',()=>{pending=null;p.hidden=true;status('No changes applied.')},true);
  h.focus();p.scrollIntoView({block:'nearest'});
 }
@@ -108,14 +113,47 @@ function draft(parent){
  add(parent,'h2','Review your historical workouts');const d=state.draft;add(parent,'p',d.sessions.length+' session drafts · '+d.held.length+' held rows · '+d.unselectedLines.length+' unselected rows.');
  const sections=add(parent,'details');add(sections,'summary','View session drafts');for(const s of d.sessions){add(sections,'h3',s.date+' · '+s.entries.length+' entries');for(const e of s.entries)add(sections,'div','Line '+e.sourceLine+' · '+(state.mapping.index.all.get(e.exerciseId)?.name??e.exerciseId)+' · '+(e.reps===null?'Reps unknown':e.reps+' reps')+(e.load?' · '+e.load.amount+' '+e.load.unit:''),'row');}
  const held=add(parent,'details');add(held,'summary','Held and unselected results');for(const h of d.held)add(held,'div','Line '+h.line+': '+h.reasons.join(', '),'row');for(const l of d.unselectedLines)add(held,'div','Line '+l+': not selected','row');
- add(parent,'p','Existing workout history is not connected in this candidate. Duplicate comparison and saving are unavailable.','muted');
+ add(parent,'p','Live history is not connected in this candidate. You can test duplicate review against a comparison snapshot; nothing will be saved.','muted');
+ const comparisonPanel=add(parent,'details');add(comparisonPanel,'summary','Compare with a history snapshot (review only)');
+ add(comparisonPanel,'p','Use a compatible comparison JSON file. This is a development review, not a live account connection.');
+ const file=field(comparisonPanel,'Choose comparison snapshot');file.type='file';file.accept='.json,application/json';
+ const load=add(comparisonPanel,'button','Load comparison and preview');load.type='button';load.addEventListener('click',async()=>{try{const raw=await read(file.files[0],5000000);comparison=validateHistoricalComparisonSnapshot(JSON.parse(raw));showPreview('begin-duplicates',{historyRevision:comparison.historyRevision});}catch(e){status(e.message)}});
+
  btn(parent,'Return to exercise and date review',()=>{if(window.confirm('Reopen the draft for changes?')){state=restartHistoricalReview(state,'mapping');render()}},true);
 }
+const duplicateLabels={'keep-existing':'Keep existing workout','keep-both':'Keep both workouts','review-merge':'Review differences (no merge yet)','hold':'Decide later'};
+function describeEntry(e){
+ const name=state.mapping.index.all.get(e.exerciseId)?.name??e.exerciseId;
+ const reps=e.sideReps?'Left '+e.sideReps.left+' / right '+e.sideReps.right:e.reps===null?'Reps unknown':e.reps+' reps';
+ return name+' · '+reps+(e.load?' · '+e.load.amount+' '+e.load.unit+' ('+e.load.basis+')':'')+(e.height?' · '+e.height.value+' '+e.height.unit+' height':'');
+}
+function duplicatePage(parent){
+ const d=state.duplicates,p=historicalImportProgress(state).duplicateSummary;
+ add(parent,'h2','Review possible duplicate workouts');add(parent,'p','Comparison snapshot only — no live workout records are connected.');
+ add(parent,'p',p.ready.length+' ready for later review · '+p.excluded.length+' keep existing · '+p.held.length+' undecided · '+p.mergeReview.length+' merge review · '+p.incomingReview.length+' repeated incoming sessions.');
+ const groups=d.groups.map(g=>({...g,title:d.draft.sessions.find(s=>s.sourceDateLine===g.sourceDateLine).date+' · '+g.kind.replaceAll('-',' '),members:g.matches}));
+ displayGroup(parent,groups,(box,g)=>{
+  const source=d.draft.sessions.find(s=>s.sourceDateLine===g.sourceDateLine);
+  const current=d.decisions.find(x=>x.sourceDateLine===g.sourceDateLine);
+  add(box,'p','Current decision: '+(duplicateLabels[current?.choice]??'Not reviewed'),'muted');
+  const compare=add(box,'div',undefined,'actions');
+  const incoming=add(compare,'section');add(incoming,'h3','Incoming workout');add(incoming,'p',source.date);for(const e of source.entries)add(incoming,'div',describeEntry(e),'row');
+  const old=add(compare,'section');add(old,'h3','Existing snapshot workout');
+  for(const match of g.matches){const s=d.existing.find(x=>x.id===match.existingId);add(old,'p',s.date+' · '+match.kind.replaceAll('-',' '));for(const e of s.entries)add(old,'div',describeEntry(e),'row');}
+  const choice=opts(box,'Choose duplicate action',g.options.map(v=>[v,duplicateLabels[v]]));choice.value=current?.choice??'hold';
+  const bulk=check(box,'Apply to all remaining exact matches');bulk.disabled=g.kind!=='same-date-exact-facts';choice.onchange=()=>{bulk.disabled=g.kind!=='same-date-exact-facts'||choice.value==='review-merge';if(bulk.disabled)bulk.checked=false};
+  btn(box,'Preview duplicate decision',()=>showPreview('duplicate',{sourceDateLine:g.sourceDateLine,choice:choice.value,scope:bulk.checked?'remaining-similar':'one'}));
+  if(g.matches.length===1)btn(box,'Compare unmatched sets',()=>{const m=previewDuplicateMerge(d,g.sourceDateLine,g.matches[0].existingId);const panel=add(box,'section',undefined,'source');add(panel,'h3','Differences only — merge not enabled');add(panel,'p',m.matches.length+' matched sets');for(const x of m.incomingOnly)add(panel,'div','Incoming only: '+describeEntry(x.entry),'row');for(const x of m.existingOnly)add(panel,'div','Existing only: '+describeEntry(x.entry),'row');},true);
+ });
+ if(d.incomingPairs.length){const x=add(parent,'details');add(x,'summary','Repeated workouts inside this import');for(const a of d.incomingPairs)add(x,'div','Source date lines '+a.sourceDateLine+' and '+a.otherSourceDateLine+' have identical recorded results. Both are held for later review.','row');}
+ add(parent,'p','No workout records have been saved. Merging and production import remain disabled.','muted');
+ btn(parent,'Return to historical draft',()=>{state=restartHistoricalReview(state,'draft',comparisonContext());comparison=null;groupPage=0;render()},true);
+}
 function render(){
- $('progress').hidden=false;$('review').hidden=false;$('checkpoint').hidden=false;$('confirmation').hidden=true;pending=null;
- const p=historicalImportProgress(state),steps={conflicts:'1 of 3 · Notation',mapping:'2 of 3 · Exercises and results',draft:'3 of 3 · Review draft'};
+ $('progress').hidden=false;$('review').hidden=false;$('checkpoint').hidden=state.stage==='duplicates';$('confirmation').hidden=true;pending=null;
+ const p=historicalImportProgress(state),steps={conflicts:'1 of 3 · Notation',mapping:'2 of 3 · Exercises and results',draft:'3 of 3 · Review draft',duplicates:'Optional · Duplicate comparison'};
  $('progress').textContent=(steps[state.stage]??'Review')+' · '+p.candidateRows+' candidate results · '+p.conflictDecisions+' notation decisions · '+p.mappedHeadings+' mapped headings';
  const main=$('review');main.replaceChildren();
- if(state.stage==='conflicts')conflicts(main);else if(state.stage==='mapping')mapping(main);else if(state.stage==='draft')draft(main);else add(main,'p','This checkpoint requires an existing history connection that is not available here.');
+ if(state.stage==='conflicts')conflicts(main);else if(state.stage==='mapping')mapping(main);else if(state.stage==='draft')draft(main);else if(state.stage==='duplicates')duplicatePage(main);
  const raw=add(main,'details');add(raw,'summary','Unclassified source lines ('+p.unclassifiedLines.length+')');const query=field(raw,'Search unclassified source text');query.placeholder='Search notes or line number';const list=add(raw,'div');const nav=add(raw,'div',undefined,'actions');let page=0;const prev=btn(nav,'Previous',()=>{page--;drawRaw()},true),next=btn(nav,'Next',()=>{page++;drawRaw()},true);function drawRaw(){const q=query.value.trim().toLowerCase();const hits=p.unclassifiedLines.filter(l=>!q||String(l)===q||state.conflicts.review.rows[l-1].raw.toLowerCase().includes(q));page=Math.max(0,Math.min(page,Math.ceil(hits.length/limit)-1));list.replaceChildren();add(list,'p',hits.length?('Showing '+(page*limit+1)+'–'+Math.min((page+1)*limit,hits.length)+' of '+hits.length):'No matching lines.','muted');for(const l of hits.slice(page*limit,(page+1)*limit))add(list,'div','Line '+l+': '+state.conflicts.review.rows[l-1].raw,'source');prev.disabled=page===0;next.disabled=(page+1)*limit>=hits.length;}query.oninput=()=>{page=0;drawRaw()};drawRaw();
 }
