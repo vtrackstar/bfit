@@ -93,10 +93,10 @@ if(cfg.release.accessMode==="browser-offline-beta")for(const width of [320,390,1
  const origin=page.locator('nav a[href="#first-visit"]'), install=page.locator('#first-visit a[href="#install"]');
  const back=page.getByRole('button',{name:'Back to my spot'});
  await origin.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
- const y=await page.evaluate(()=>scrollY);
+ const y=await origin.evaluate(el=>el.getBoundingClientRect().top);
  await origin.click();
  await install.focus();
- const y2=await page.evaluate(()=>scrollY);
+ const y2=await install.evaluate(el=>el.getBoundingClientRect().top);
  await page.keyboard.press('Enter');
  const iosDetails=page.locator('[data-device=ios]');if(await iosDetails.getAttribute('open')===null)await iosDetails.locator(':scope > summary').click();
  const safari=page.locator('[data-browser=safari]');if(await safari.getAttribute('open')===null)await safari.locator(':scope > summary').click();
@@ -104,7 +104,7 @@ if(cfg.release.accessMode==="browser-offline-beta")for(const width of [320,390,1
  await page.evaluate(()=>scrollBy({top:540,behavior:'instant'}));
  for(const [link,position] of [[install,y2],[origin,y]]){
    await back.click({timeout:3000});
-   await page.waitForFunction(([selector,y])=>document.activeElement===document.querySelector(selector)&&Math.abs(scrollY-y)<2,
+   await page.waitForFunction(([selector,y])=>document.activeElement===document.querySelector(selector)&&Math.abs(document.querySelector(selector).getBoundingClientRect().top-y)<2,
      [link===origin?'nav a[href="#first-visit"]':'#first-visit a[href="#install"]',position],{timeout:3000});
  }
  assert.equal(page.url(),base+'app-guide/');
