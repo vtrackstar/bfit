@@ -124,6 +124,10 @@ END $$;
 CREATE FUNCTION commercial_fixture.begin_delivery(oid text) RETURNS text
  LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 BEGIN
+ -- Coordinate the delivery claim with financial reconciliation on the same order row.
+ PERFORM 1 FROM commercial_fixture.orders WHERE order_id=oid AND state='paid' FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'hold-order-state'; END IF;
+ IF EXISTS(SELECT 1 FROM commercial_fixture.financial_review WHERE order_id=oid AND review_required) THEN RETURN 'hold-financial-review'; END IF;
  UPDATE commercial_fixture.outbox SET state='sending' WHERE order_id=oid AND state='pending';
  IF FOUND THEN RETURN 'claimed-delivery'; END IF;
  RETURN 'hold-existing-delivery';
@@ -142,3 +146,38 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION commercial_fixture.reserve_checkout(text,bigint), commercial_fixture.bind_checkout(text,text,text,boolean,bigint,bigint), commercial_fixture.expire_checkout(text,text,boolean,text,bigint), commercial_fixture.begin_delivery(text), commercial_fixture.finish_delivery(text,text,boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION commercial_fixture.reserve_checkout(text,bigint), commercial_fixture.bind_checkout(text,text,text,boolean,bigint,bigint), commercial_fixture.expire_checkout(text,text,boolean,text,bigint), commercial_fixture.begin_delivery(text), commercial_fixture.finish_delivery(text,text,boolean) TO commercial_fixture_worker;
+
+-- Financial snapshots are normalized synthetic provider retrieval results. No refund/payout execution.
+CREATE TABLE commercial_fixture.financial_review (
+ order_id text PRIMARY KEY REFERENCES commercial_fixture.orders(order_id),
+ provider_revision bigint NOT NULL CHECK(provider_revision>0),
+ refunded_cents integer NOT NULL CHECK(refunded_cents>=0),
+ dispute_state text NOT NULL CHECK(dispute_state IN ('none','open','won','lost')),
+ review_required boolean NOT NULL DEFAULT true
+);
+REVOKE ALL ON commercial_fixture.financial_review FROM PUBLIC;
+CREATE FUNCTION commercial_fixture.reconcile_financial(oid text,sid text,customer text,revision bigint,refund_cents integer,dispute text,verified boolean) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE o commercial_fixture.orders%ROWTYPE; old commercial_fixture.financial_review%ROWTYPE;
+BEGIN
+ IF oid IS NULL OR oid !~ '^SYN-[A-Za-z0-9_-]{1,100}$' OR verified IS DISTINCT FROM true OR revision IS NULL OR revision<=0 OR refund_cents IS NULL OR refund_cents<0 OR dispute IS NULL OR dispute NOT IN ('none','open','won','lost') THEN RETURN 'hold-invalid'; END IF;
+ SELECT * INTO o FROM commercial_fixture.orders WHERE order_id=oid FOR UPDATE;
+ IF NOT FOUND OR o.state<>'paid' OR o.session_id IS DISTINCT FROM sid OR o.customer_id IS DISTINCT FROM customer OR refund_cents>o.amount THEN RETURN 'hold-order-mismatch'; END IF;
+ SELECT * INTO old FROM commercial_fixture.financial_review WHERE order_id=oid;
+ IF FOUND THEN
+  IF revision<old.provider_revision THEN RETURN 'hold-stale'; END IF;
+  IF revision=old.provider_revision THEN
+   RETURN CASE WHEN old.refunded_cents=refund_cents AND old.dispute_state=dispute THEN 'duplicate-snapshot' ELSE 'hold-conflict' END;
+  END IF;
+  IF refund_cents<old.refunded_cents THEN RETURN 'hold-refund-regression'; END IF;
+ END IF;
+ -- Every nontrivial change remains in manual review, including a won dispute.
+ -- A clean snapshot cannot clear a previously held order.
+ IF refund_cents=0 AND dispute='none' AND old.order_id IS NULL THEN RETURN 'no-financial-change'; END IF;
+ INSERT INTO commercial_fixture.financial_review VALUES(oid,revision,refund_cents,dispute,true)
+ ON CONFLICT(order_id) DO UPDATE SET provider_revision=EXCLUDED.provider_revision,refunded_cents=EXCLUDED.refunded_cents,dispute_state=EXCLUDED.dispute_state,review_required=true;
+ UPDATE commercial_fixture.outbox SET state='review' WHERE order_id=oid AND state IN ('pending','sending');
+ RETURN 'review-recorded';
+END $$;
+REVOKE ALL ON FUNCTION commercial_fixture.reconcile_financial(text,text,text,bigint,integer,text,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION commercial_fixture.reconcile_financial(text,text,text,bigint,integer,text,boolean) TO commercial_fixture_worker;
