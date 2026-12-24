@@ -83,6 +83,10 @@ for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
  assert.equal(await page.locator("#figures svg").count(),2);
  await page.locator('[data-region="Glutes"]').first().press("Enter");
  assert.equal(await page.locator("#muscle").inputValue(),"Glutes");
+ await page.locator("#role").selectOption("primary");
+ await page.locator("#detail summary").filter({hasText:"Contributing exercises"}).click();
+ await page.locator("#detail").getByText(/Goblet Squat.*Squat/).waitFor();
+ await page.locator("#detail").getByText("3 sets",{exact:true}).waitFor();
  await page.getByRole("button",{name:"Recap",exact:true}).click();
  await page.locator("#recap-data").getByText("Completed",{exact:true}).waitFor();
  await page.getByRole("button",{name:"Records",exact:true}).click();
