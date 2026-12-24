@@ -20,15 +20,19 @@ export function createDuplicateReview(draft,existing,{historyRevision}={}){
   groups.get(p.sourceDateLine).matches.push({existingId:p.existingId,kind:p.kind});
  }
  // Also expose repeated sessions within the incoming file. Never collapse them automatically.
- const incomingPairs=[],byDate=new Map();
+ const incomingPairs=[],incomingGroups=[],byFacts=new Map();
  for(const s of source.sessions){
-  const old=byDate.get(s.date)??[];
-  const keys=s.entries.map(fact);
-  for(const other of old){if(keys.length===other.keys.length&&keys.every((k,i)=>k===other.keys[i]))incomingPairs.push({sourceDateLine:s.sourceDateLine,otherSourceDateLine:other.line,kind:'incoming-same-date-exact-facts'});}
-  old.push({line:s.sourceDateLine,keys});byDate.set(s.date,old);
+  const k=JSON.stringify([s.date,s.entries.map(fact)]);
+  if(!byFacts.has(k))byFacts.set(k,[]);
+  byFacts.get(k).push(s.sourceDateLine);
+ }
+ // Represent each equal group with a linear number of links, not every possible pair.
+ for(const lines of byFacts.values())if(lines.length>1){
+  const first=lines[0];incomingGroups.push({groupId:first,sourceDateLines:lines,date:source.sessions.find(s=>s.sourceDateLine===first).date,options:['keep-all','keep-one','hold']});
+  for(const line of lines.slice(1))incomingPairs.push({sourceDateLine:line,otherSourceDateLine:first,kind:'incoming-same-date-exact-facts'});
  }
  const reviewGroups=[...groups.values()].map(g=>({...g,kind:g.matches.length===1?g.matches[0].kind:'multiple-matches',options:g.matches.length===1?[...choices]:['keep-both','hold']}));
- return {status:'REVIEW_REQUIRED',revision:0,historyRevision,draft:source,existing:current,groups:reviewGroups,incomingPairs,decisions:[],authority:'none',saveAuthorized:false,executionAuthorized:false};
+ return {status:'REVIEW_REQUIRED',revision:0,historyRevision,draft:source,existing:current,groups:reviewGroups,incomingPairs,incomingGroups,incomingDecisions:[],decisions:[],authority:'none',saveAuthorized:false,executionAuthorized:false};
 }
 export function previewDuplicateDecision(state,command){
  if(state?.status!=='REVIEW_REQUIRED'||command.expectedRevision!==state.revision||command.expectedHistoryRevision!==state.historyRevision)throw Error('Stale duplicate review');
@@ -61,14 +65,32 @@ export function previewDuplicateMerge(state,sourceDateLine,existingId){
  source.entries.forEach((e,i)=>{const bucket=buckets.get(fact(e));const j=bucket?.shift();if(j!==undefined){used.add(j);matches.push({incomingIndex:i,existingIndex:j});}else incomingOnly.push({incomingIndex:i,entry:clone(e)});});
  return {status:'MANUAL_MERGE_REVIEW',sourceDateLine,existingId,matches,incomingOnly,existingOnly:old.entries.flatMap((e,i)=>used.has(i)?[]:[{existingIndex:i,entry:clone(e)}]),saveAuthorized:false,mergeAuthorized:false};
 }
+export function previewIncomingDuplicateDecision(state,command){
+ if(state?.status!=='REVIEW_REQUIRED'||command.expectedRevision!==state.revision||command.expectedHistoryRevision!==state.historyRevision)throw Error('Stale incoming duplicate review');
+ const group=state.incomingGroups.find(g=>g.groupId===command.groupId);
+ if(!group||!group.options.includes(command.choice)||(command.choice==='keep-one'&&!group.sourceDateLines.includes(command.keepLine)))throw Error('Invalid incoming duplicate decision');
+ const kept=command.choice==='keep-all'?[...group.sourceDateLines]:command.choice==='keep-one'?[command.keepLine]:[];
+ const excluded=command.choice==='keep-one'?group.sourceDateLines.filter(l=>l!==command.keepLine):[];
+ return {status:'CONFIRM_REQUIRED',revision:state.revision,historyRevision:state.historyRevision,command:clone(command),date:group.date,kept,excluded,held:command.choice==='hold'?[...group.sourceDateLines]:[],saveAuthorized:false};
+}
+export function confirmIncomingDuplicateDecision(state,preview,{confirmed=false}={}){
+ if(confirmed!==true||preview?.status!=='CONFIRM_REQUIRED')throw Error('Explicit incoming duplicate confirmation required');
+ const fresh=previewIncomingDuplicateDecision(state,preview.command);
+ if(JSON.stringify(fresh)!==JSON.stringify(preview))throw Error('Incoming duplicate preview changed');
+ const decisions=new Map(state.incomingDecisions.map(d=>[d.groupId,d]));
+ decisions.set(fresh.command.groupId,{groupId:fresh.command.groupId,choice:fresh.command.choice,kept:fresh.kept,excluded:fresh.excluded,held:fresh.held});
+ return {...state,revision:state.revision+1,incomingDecisions:[...decisions.values()]};
+}
 export function summarizeDuplicateReview(state){
  const decisions=new Map(state.decisions.map(d=>[d.sourceDateLine,d.choice]));
  const conflicts=new Set(state.groups.map(g=>g.sourceDateLine));
- const incomingConflicts=new Set(state.incomingPairs.flatMap(p=>[p.sourceDateLine,p.otherSourceDateLine]));
- const summary={ready:[],excluded:[],held:[],mergeReview:[],incomingReview:[],saveAuthorized:false};
+ const incomingConflicts=new Set(state.incomingGroups.flatMap(g=>g.sourceDateLines));
+ const incomingKept=new Set(state.incomingDecisions.flatMap(d=>d.kept)),incomingExcluded=new Set(state.incomingDecisions.flatMap(d=>d.excluded));
+ const summary={ready:[],excluded:[],held:[],mergeReview:[],incomingReview:[],incomingExcluded:[],saveAuthorized:false};
  for(const s of state.draft.sessions){
   const l=s.sourceDateLine,c=decisions.get(l);
-  if(incomingConflicts.has(l)){summary.incomingReview.push(l);continue;}
+  if(incomingExcluded.has(l)){summary.incomingExcluded.push(l);continue;}
+  if(incomingConflicts.has(l)&&!incomingKept.has(l)){summary.incomingReview.push(l);continue;}
   if(!conflicts.has(l)||c==='keep-both')summary.ready.push(l);
   else if(c==='keep-existing')summary.excluded.push(l);
   else if(c==='review-merge')summary.mergeReview.push(l);
