@@ -58,7 +58,14 @@ export function createTemporaryRelayPairing({fingerprint,expires,receiver,readSe
    if(ready.status!==200||ready.headers.has("set-cookie")||ready.headers.has("location")||!ready.headers.get("cache-control")?.includes("no-store")||await ready.text()!==JSON.stringify(expected))return provedHold("readiness");
    const guest=await get("/bfit/api/connected-account");
    if(clock()>=expires||guest.status!==200||guest.headers.has("set-cookie")||guest.headers.has("location")||!guest.headers.get("cache-control")?.includes("no-store")||await guest.text()!==JSON.stringify({status:"guest"}))return provedHold("guest");
-   return new Response(JSON.stringify({status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false,guestOnly:true}),{headers:{...headers,"content-type":"application/json"}});
+   // Bind the exact successful receipt to this one-use proof; the public
+   // relay never returns the signature or any provider response headers.
+   const receipt={status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false,guestOnly:true};
+   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(auth.slice(7)),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+   const signature=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("bfit-private-relay-v1:"+JSON.stringify(receipt))));
+   const proof=Array.from(signature,b=>b.toString(16).padStart(2,"0")).join("");
+   if(clock()>=expires)return provedHold("expired");
+   return new Response(JSON.stringify({...receipt,proof}),{headers:{...headers,"content-type":"application/json"}});
   }catch{return deny();}
  };
 }

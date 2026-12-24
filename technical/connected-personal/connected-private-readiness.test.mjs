@@ -89,7 +89,7 @@ try{
 // Qualify the temporary pairing helper against the same receiver contract,
 // using only disposable fixture credentials. It is not mounted in Edge.
 import {createTemporaryRelayPairing} from "./temporary-relay-pairing.mjs";
-import {createHash} from "node:crypto";
+import {createHash,createHmac} from "node:crypto";
 const token="d".repeat(64),fingerprint=createHash("sha256").update(token).digest("hex"),endpoint="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-personal";
 let clock=10000,calls=0,open=false;
 const pair=()=>createTemporaryRelayPairing({fingerprint,expires:clock+60000,clock:()=>clock,readSecret:()=>env.BFIT_PROXY_SECRET,receiver:async req=>{
@@ -103,7 +103,8 @@ assert.equal((await paired(call({"x-bfit-pair":fingerprint}))).status,204);
 for(const q of [call({"x-bfit-pair":"e".repeat(64)}),call({"x-bfit-pair":fingerprint,cookie:"x=y"}),call({"x-bfit-pair":fingerprint},"GET",endpoint+"?x=y"),call({"x-bfit-sandbox-check":"1",authorization:"Bearer "+"f".repeat(64)},"POST")])assert.equal((await paired(q)).status,403);
 assert.equal(calls,0);
 const authenticated=()=>call({"x-bfit-sandbox-check":"1",authorization:"Bearer "+token},"POST");
-const receipt=await paired(authenticated());assert.equal(receipt.status,200);assert.deepEqual(await receipt.json(),{status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false,guestOnly:true});
+const receipt=await paired(authenticated());assert.equal(receipt.status,200);const receiptValue={status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false,guestOnly:true};
+assert.deepEqual(await receipt.json(),{...receiptValue,proof:createHmac("sha256",token).update("bfit-private-relay-v1:"+JSON.stringify(receiptValue)).digest("hex")});
 assert.equal(calls,2);assert.equal((await paired(authenticated())).status,403);
 open=true;assert.equal((await pair()(authenticated())).status,403);assert.equal(calls,3);
 const expired=pair();clock+=60000;assert.equal((await expired(authenticated())).status,403);assert.equal(calls,3);
