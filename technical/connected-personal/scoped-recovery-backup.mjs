@@ -23,7 +23,7 @@ export function createScopedRecoveryBackup({enabled=false,domain,indexedDBRef=gl
   const [s,c,a,k]=await read();
   need(exact(s,["status","accountId","subject","identityRevision","releaseAdmission"])&&s.status==="scope-verified"&&uid(s.accountId)&&uid(s.subject)&&s.accountId!==s.subject&&positive(s.identityRevision)&&s.releaseAdmission===false);
   const bound={accountId:s.accountId,subject:s.subject,domain};
-  need(exact(c,["status","accountId","subject","domain","identityRevision","revision","epoch","enabled","lifecycle","releaseAdmission"])&&c.status==="scope-consent-verified"&&c.accountId===s.accountId&&c.subject===s.subject&&c.domain===domain&&c.identityRevision===s.identityRevision&&c.revision===2&&c.epoch===2&&c.enabled===false&&c.lifecycle==="active"&&c.releaseAdmission===false);
+  need(exact(c,["status","accountId","subject","domain","identityRevision","revision","epoch","enabled","lifecycle","releaseAdmission"])&&c.status==="scope-consent-verified"&&c.accountId===s.accountId&&c.subject===s.subject&&c.domain===domain&&c.identityRevision===s.identityRevision&&[2,4].includes(c.revision)&&c.epoch===c.revision&&c.enabled===false&&c.lifecycle==="active"&&c.releaseAdmission===false);
   need(a?.status===(domain==="training"?"local-attachment-verified":"nutrition-attachment-verified")&&a.accountId===s.accountId&&a.subject===s.subject&&positive(a.identityRevision)&&a.identityRevision<=s.identityRevision&&a.backupVerified===true&&a.releaseAdmission===false);
   need(exact(k,["accountId","subject","domain","revision","digest"])&&k.accountId===s.accountId&&k.subject===s.subject&&k.domain===domain&&positive(k.revision)&&k.revision<=64&&hex(k.digest));
   const observed=await inspectGuestAuthority(indexedDBRef);need(observed.status==="ready");const snapshot=observed.snapshot;
@@ -57,7 +57,7 @@ export function createScopedRecoveryBackup({enabled=false,domain,indexedDBRef=gl
     need(bundle.source.origin===globalThis.location.origin&&bundle.source.sourceRevision===x.payload.localRevision&&bundle.records.length===1);
     const row=bundle.records[0];need(row.collection===collection&&row.id==="scoped-recovery"&&row.schemaVersion===1&&same(row.payload,x.payload));
     need((await derive()).pin===x.pin);
-    const backup={status:"recovery-backup-verified",accountId:x.local.accountId,subject:x.local.subject,domain,localDigest:x.local.digest,backupDigest:await sha256(envelope),releaseAdmission:false};
+    const backup={status:"recovery-backup-verified",accountId:x.local.accountId,subject:x.local.subject,domain,localDigest:x.local.digest,backupDigest:await sha256(envelope),...(x.payload.consent.epoch===4?{scopeEpoch:4,identityRevision:x.payload.scope.identityRevision}:{}),releaseAdmission:false};
     // Caller can feed this read-only evidence to the matching recovery
     // review; no plaintext backup content is returned beyond scoped local.
     return {status:"scoped-recovery-backup-verified",attachment:x.proof,backup,checkpoint:x.k,local:x.local,...flags};
