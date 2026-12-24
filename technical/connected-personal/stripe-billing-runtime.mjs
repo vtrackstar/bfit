@@ -2,13 +2,32 @@
 // No payment authority is accepted from browser input or redirect URLs.
 import {createConnectedBillingStore} from "./stripe-connected-store.mjs";
 import {createConnectedBillingRoute} from "./connected-billing-route.mjs";
-import {createSandboxMembershipAccess} from "./stripe-membership-observer.mjs";
+import {createSandboxMembershipAccess,createSandboxMembershipObserver} from "./stripe-membership-observer.mjs";
 import {createConnectedEventStore,createSandboxEventWorker} from "./stripe-connected-event-worker.mjs";
 import {createSandboxWebhookIngress} from "./stripe-sandbox-checkout.mjs";
 export function createSandboxBillingRuntime({enabled=false,origin,catalog,client,readProviderAccount,transaction,enqueueVerified,signingSecret}={}){
  if(enabled!==true)return Object.freeze({resolveMembership:async()=>null,grant:async()=>null,openBilling:async()=>new Response(null,{status:503}),webhook:async()=>({status:"disabled",httpStatus:503}),processEvent:async()=>({status:"disabled"})});
  const store=createConnectedBillingStore({enabled:true,transaction});
- const access=createSandboxMembershipAccess({enabled:true,readCommittedMembership:store.readCommittedMembership});
+ const observe=createSandboxMembershipObserver({enabled:true,catalog,client,readProviderAccount});
+ const refresh=async b=>{
+  if(b?.verified!==true||b.providerAccountId!==catalog.providerAccountId||b.priceId!==catalog.priceId||!b.subscriptionId||!Number.isSafeInteger(b.revision)||b.revision<0)return false;
+  const v=await observe(b);
+  if(v?.status!=="sandbox-membership-observed"||v.ownerId!==b.ownerId||v.subscriptionId!==b.subscriptionId)return false;
+  return Number.isSafeInteger(await store.commitMembership(v,b.revision));
+ };
+ // A scheduled observation may fail or be delayed. A customer requesting
+ // stale access gets a fresh provider read, then the committed record.
+ // Never refresh a persistent financial-risk hold into an entitlement.
+ const readCurrentMembership=async s=>{
+  const b=await store.readBinding(s),m=b?.membership;
+  if(b?.verified!==true||!b.subscriptionId)return null;
+  if(!m?.riskHold&&(!m||m.observedAtMs+240000<=Date.now())){
+   await refresh({...b,revision:m?.revision??0});
+   return store.readCommittedMembership(s);
+  }
+  return m??null;
+ };
+ const access=createSandboxMembershipAccess({enabled:true,readCommittedMembership:readCurrentMembership});
  const provisionCustomer=async s=>{
   try{
    const before=await readProviderAccount();if(before?.id!==catalog.providerAccountId||before.livemode!==false)return null;
@@ -35,9 +54,26 @@ export function createSandboxBillingRuntime({enabled=false,origin,catalog,client
    return {status:"drained",processed,held,nextCursor:ids.length===limit?ids.at(-1):null,releaseAdmission:false};
   }catch{return {status:"review-required",releaseAdmission:false};}
  };
+ const refreshMemberships=async({after=null,limit=16}={})=>{
+  try{
+   if((after!==null&&!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(after))||!Number.isInteger(limit)||limit<1||limit>32)return {status:"review-required"};
+   const rows=await store.dueMemberships(after,limit);
+   if(!Array.isArray(rows)||rows.length>limit)return {status:"review-required"};
+   let refreshed=0,held=0;
+   for(const b of rows){if(await refresh(b))refreshed++;else held++;}
+   return {status:"refreshed",refreshed,held,nextCursor:rows.length===limit?rows.at(-1).ownerId:null,releaseAdmission:false};
+  }catch{return {status:"review-required",releaseAdmission:false};}
+ };
+ // Host scheduler calls this bounded step; persist the returned cursors
+ // between invocations if more than one page is needed. No public route.
+ const runMaintenance=async({eventCursor=null,membershipCursor=null,limit=8}={})=>{
+  const events=await drainEvents({after:eventCursor,limit});
+  const memberships=await refreshMemberships({after:membershipCursor,limit});
+  return {status:events.status==="drained"&&memberships.status==="refreshed"?"maintenance-complete":"review-required",events,memberships,releaseAdmission:false};
+ };
  const webhook=createSandboxWebhookIngress({enabled:true,sandboxAccountId:catalog.providerAccountId,client,signingSecret,readProviderAccount,enqueueVerified});
  return Object.freeze({
-  openBilling,processEvent,drainEvents,webhook,grant:access.grant,
+  openBilling,processEvent,drainEvents,refreshMemberships,runMaintenance,webhook,grant:access.grant,
   resolveMembership:async s=>{
    try{
     const b=await store.readBinding(s);

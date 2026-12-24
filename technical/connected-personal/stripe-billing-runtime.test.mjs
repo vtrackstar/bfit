@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
 import {createSandboxBillingRuntime} from "./stripe-billing-runtime.mjs";
 import {createConnectedPersonalRuntime} from "./connected-personal-runtime.mjs";
 import {createDisposableStripeInbox} from "./stripe-disposable-inbox.mjs";
@@ -65,13 +66,20 @@ assert.equal((await account()).membership,"active-plus");assert.equal((await acc
 assert.equal((await (await call("portal")).json()).status,"portal-ready");assert.equal((await call("checkout")).status,409);
 for(const format of ["pdf","xlsx"]){const result=await report(true).prepare({format,period});assert.equal(result.status,"prepared");assert(result.bytes.length>100);}
 assert.equal((await report(false).prepare({format:"pdf",period})).status,"unavailable");
+const age=()=>execFileSync("psql",["-X","-h","127.0.0.1","-U","bfit_fixture","-d","bfit_connected_identity_fixture","-Atq","-v","ON_ERROR_STOP=1","-c","UPDATE bfit_billing_fixture.connected_membership SET observed_at=floor(extract(epoch FROM clock_timestamp()))::bigint-400"],{env:{PATH:process.env.PATH,PGPASSWORD:"disposable_fixture_only"},timeout:10000});
+age();const maintenance=await billing.runMaintenance({limit:8});assert.equal(maintenance.status,"maintenance-complete");assert.equal(maintenance.memberships.refreshed,1);assert.equal(maintenance.memberships.held,0);
+assert.equal((await billing.grant(session,"personal-reports")).entitlementRevision,2);
+age();billing=createSandboxBillingRuntime(config);
+assert.equal((await account()).membership,"active-plus");assert.equal((await billing.grant(session,"personal-reports")).entitlementRevision,3);
+assert.equal((await report(true).prepare({format:"pdf",period})).status,"prepared");
 subscription={...subscription,cancel_at_period_end:true,cancel_at:end};
 const cancel=await deliver("customer.subscription.updated",subscription,"cancel");
 let cursor=null,drained=0;do{const batch=await billing.drainEvents({after:cursor,limit:2});assert.equal(batch.status,"drained");drained+=batch.processed;cursor=batch.nextCursor;}while(cursor!==null);
-assert.equal(drained,1);assert.equal((await billing.processEvent(cancel)).revision,2);assert.equal((await account()).membership,"active-plus");
+assert.equal(drained,1);assert.equal((await billing.processEvent(cancel)).revision,4);assert.equal((await account()).membership,"active-plus");
 charge={...charge,refunded:true,amount_refunded:499};
 const refund=await deliver("charge.refunded",charge,"refund");
-assert.equal((await billing.processEvent(refund)).revision,3);assert.equal((await account()).reportsAvailable,false);assert.equal(await billing.grant(session,"historical-import"),null);assert.equal((await report(true).prepare({format:"xlsx",period})).status,"unavailable");
-assert.equal((await billing.processEvent(refund)).revision,3);assert.equal((await billing.processEvent(first)).revision,1);assert.equal((await account()).reportsAvailable,false);
+assert.equal((await billing.processEvent(refund)).revision,5);assert.equal((await account()).reportsAvailable,false);assert.equal(await billing.grant(session,"historical-import"),null);assert.equal((await report(true).prepare({format:"xlsx",period})).status,"unavailable");
+assert.equal((await billing.processEvent(refund)).revision,5);assert.equal((await billing.processEvent(first)).revision,1);assert.equal((await account()).reportsAvailable,false);
+age();assert.equal((await billing.runMaintenance()).memberships.refreshed,0);assert.equal(await billing.grant(session,"personal-reports"),null);
 signed=false;assert.equal((await account()).status,"guest");assert.equal((await call("checkout")).status,401);
-console.log("PASS connected billing runtime: durable customer provisioning and lost provider response recovery, free-to-checkout-to-webhook-to-Plus PDF/XLSX, paged event drain, lost commit recovery, paid cancellation term, refund revocation and guest denial");
+console.log("PASS connected billing runtime: durable customer provisioning and lost provider response recovery, free-to-checkout-to-webhook-to-Plus PDF/XLSX, paged event drain, scheduled and on-demand stale membership refresh, lost commit recovery, paid cancellation term, refund revocation and guest denial");

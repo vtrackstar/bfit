@@ -173,4 +173,19 @@ ALTER FUNCTION bfit_billing_fixture.connected_customer_reserve(uuid,uuid,uuid,bi
 ALTER FUNCTION bfit_billing_fixture.connected_customer_record(uuid,uuid,uuid,bigint,text,text) OWNER TO bfit_subscription_fixture_owner;
 REVOKE ALL ON FUNCTION bfit_billing_fixture.connected_customer_reserve(uuid,uuid,uuid,bigint,text),bfit_billing_fixture.connected_customer_record(uuid,uuid,uuid,bigint,text,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION bfit_billing_fixture.connected_customer_reserve(uuid,uuid,uuid,bigint,text),bfit_billing_fixture.connected_customer_record(uuid,uuid,uuid,bigint,text,text) TO bfit_subscription_fixture_reader;
+-- Server-only bounded refresh inventory. Existing CAS remains the only writer.
+CREATE FUNCTION bfit_billing_fixture.connected_due_memberships(p_after uuid,p_limit integer) RETURNS jsonb LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+ SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x."ownerId"),'[]'::jsonb) FROM (
+  SELECT true AS verified,b.account_id AS "ownerId",b.provider_account AS "providerAccountId",b.customer_id AS "customerId",b.subscription_id AS "subscriptionId",b.price_id AS "priceId",coalesce(m.revision,0) AS revision
+  FROM bfit_billing_fixture.connected_binding b LEFT JOIN bfit_billing_fixture.connected_membership m USING(account_id)
+  WHERE b.provider_account='acct_fixture' AND b.subscription_id IS NOT NULL
+   AND (p_after IS NULL OR b.account_id>p_after)
+   AND NOT coalesce(m.risk_hold,false)
+   AND (m.observed_at IS NULL OR m.observed_at<=floor(extract(epoch FROM clock_timestamp()))::bigint-180)
+  ORDER BY b.account_id LIMIT greatest(0,least(coalesce(p_limit,0),32))
+ ) x;
+$fn$;
+ALTER FUNCTION bfit_billing_fixture.connected_due_memberships(uuid,integer) OWNER TO bfit_subscription_fixture_owner;
+REVOKE ALL ON FUNCTION bfit_billing_fixture.connected_due_memberships(uuid,integer) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION bfit_billing_fixture.connected_due_memberships(uuid,integer) TO bfit_subscription_fixture_worker;
 COMMIT;
