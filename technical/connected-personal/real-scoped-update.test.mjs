@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createBoundedLaneConnector} from "./bounded-lane-connector.mjs";
 import {createBoundedHistoryReader} from "./bounded-history-reader.mjs";
 import {performance} from "node:perf_hooks";
@@ -321,6 +322,41 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal(await read(binding,claims,"nutrition","head"),null);
   assert.equal(count(),"4");
   pass("actual scoped reconsent rehearsal advances consent epoch without rewriting history, rejects stale recovery and replay, and rolls back");
+  }
+
+
+  {
+  // Candidate first reconsent through actual restricted control lane and
+  // browser confirmation store. Matching review uses prior fixture evidence.
+  assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+  sql(readFileSync(new URL("./scoped-reconsent.candidate.sql",import.meta.url),"utf8"));
+  const state=()=>JSON.parse(sql("SELECT jsonb_build_object('revision',revision,'epoch',epoch,'enabled',enabled) FROM bfit_training_candidate.scoped_consent WHERE account_id='"+account+"'::uuid AND domain='nutrition'"));
+  const old={revision:2,epoch:2,enabled:false},next={revision:3,epoch:3,enabled:true};
+  const head=matching.baseDigest,review=matching.reviewDigest,rev=matching.baseRevision;
+  const issue=async(overrides={})=>{
+   const v={domain:"nutrition",ir:1,cr:2,ep:2,rev,head,review,...overrides};
+   const requestDigest=sha(JSON.stringify(["bfit-scoped-reconsent-v1",account,v.domain,v.ir,v.cr,v.ep,v.rev,v.head,v.review,true]));
+   const tok=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-reconsent",requestDigest},{explicit:true,browserToken:input.browserToken});assert(tok);return tok;
+  };
+  const apply=(tok,{domain="nutrition",ir=1,cr=2,ep=2,h=head,r=review,baseRev=rev,browser=input.browserToken,explicit=true,lane="control",rollback=false}={})=>run(lane,"SELECT bfit_account.customer_scoped_reconsent($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,$10,$11,$12,$13,$14) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,domain,ir,cr,ep,baseRev,h,r,sha(tok),explicit],rollback);
+  const tok=await issue();
+  try{
+   assert.deepEqual(state(),old);
+   held(await apply(tok,{explicit:false}));held(await apply(tok,{browser:"c".repeat(64)}));held(await apply(tok,{domain:"training"}));held(await apply(tok,{h:"0".repeat(64)}));held(await apply(tok,{r:"0".repeat(64)}));held(await apply(tok,{lane:"history"}));
+   const stale=await issue({head:"0".repeat(64)});held(await apply(stale,{h:"0".repeat(64)}));
+   assert.deepEqual(state(),old);assert.equal(count(),"4");
+   pass("actual restricted reconsent confirmation rejects wrong browser domain head review and stale matching history");
+   const rolled=await apply(tok,{rollback:true});assert.equal(rolled.status,"scope-reconsented");assert.deepEqual(state(),old);
+   const committed=await apply(tok);assert.equal(committed.status,"scope-reconsented");assert.equal(committed.uploadAuthorized,false);assert.deepEqual(state(),next);
+   held(await apply(tok));held(await apply(await issue()));
+   assert.equal(count(),"4");assert.equal(sql("SELECT digest FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=2"),head);
+   assert.equal(await read(binding,claims,"nutrition","head"),null);
+   assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);
+   pass("actual first reconsent consumes browser confirmation atomically, advances epoch and keeps old sync paths held");
+  }finally{
+   // Restore synthetic revoked baseline for remaining existing lifecycle tests.
+   sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
+  }
   }
 
   // Test actual account-level control and shared lock against populated scopes.
