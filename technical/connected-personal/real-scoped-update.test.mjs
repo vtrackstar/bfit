@@ -14,6 +14,7 @@ import {note} from "../nutrition/nutrition-core.mjs";
 import {createScopedUpdateTransactions} from "./scoped-update-transactions.mjs";
 import {createScopedHistoryReader} from "./scoped-history-reader.mjs";
 import {createScopedHistoryAtConsentReader} from "./scoped-history-at-consent.mjs";
+import {createScopedUpdateAtConsentTransactions} from "./scoped-update-at-consent.mjs";
 import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./scoped-history-review.mjs";
 import {randomUUID,createHash} from "node:crypto";
 import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
@@ -369,6 +370,34 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    const trainingHead=await vread(oldBinding,"training");assert.equal(trainingHead.digest,plan.intent.nextDigest);
    const offReader=createScopedHistoryAtConsentReader({enabled:false});assert.equal(await offReader(newBinding,claims,"nutrition","head"),null);
    pass("exact consent-version history reads restore matching scope only and reject stale epoch identity and foreign scope");
+
+   sql(readFileSync(new URL("./scoped-update-at-consent.candidate.sql",import.meta.url),"utf8"));
+   const nextFood=transition(expectedFood,claims.sub,expectedFood.revision,{type:"diary",action:{type:"add",entry:{id:"nutrition_reconsent_1",date:"2026-12-23",meal:"Dinner",item:note("Fixture restored consent meal")}}},{today:"2026-12-23"});
+   const restoredRaw=JSON.stringify([[foodKey,encodeBundle(nextFood,claims.sub)]]);
+   const restoredCheckpoint={...recoveryCheckpoint},restoredLocal={...restoredCheckpoint,digest:sha(restoredRaw),raw:restoredRaw};
+   const restoredConfig={...foodConfig,readCheckpoint:async()=>restoredCheckpoint,readLocal:async()=>restoredLocal};
+   const restoredTx=createScopedUpdateAtConsentTransactions(restoredConfig);
+   held(await restoredTx.prepare(oldBinding,claims,"nutrition",randomUUID()));
+   const restoredPlan=await restoredTx.prepare(newBinding,claims,"nutrition",randomUUID());
+   assert.equal(restoredPlan.status,"scoped-update-reviewed");assert.equal(restoredPlan.intent.scopeEpoch,3);assert.equal(restoredPlan.intent.baseRevision,2);assert.equal(restoredPlan.counts.diaryEntriesAdded,1);
+   const restoredGrant=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-update",requestDigest:restoredPlan.confirmationDigest},{explicit:true,browserToken:input.browserToken});assert(restoredGrant);
+   const restoredContext={...input,browserEpoch:snap.epoch,generation:snap.binding.generation,confirmationToken:restoredGrant};
+   held(await restoredTx.receipt(claims,restoredPlan.intent));held(await restoredTx.write(restoredContext,claims,{...restoredPlan.intent,scopeEpoch:1}));held(await foodTx.receipt(claims,fp.intent));
+   held(await restoredTx.write({...restoredContext,browserToken:"b".repeat(64)},claims,restoredPlan.intent));assert.equal(count(),"4");
+   const lost=createScopedUpdateAtConsentTransactions({...restoredConfig,connectLane:async lane=>{const db=connectRealFixtureLane(lane);return {query:async(q,args)=>{const v=await db.query(q,args);if(lane==="writer"&&q==="COMMIT")throw Error("fixture lost restored acknowledgement");return v;},close:()=>db.close()};}});
+   assert.equal((await lost.write(restoredContext,claims,restoredPlan.intent)).status,"commit-review-required");
+   const observed=await restoredTx.receipt(claims,restoredPlan.intent);assert.equal(observed.status,"receipt-verified");assert.equal(observed.scopeEpoch,3);assert.equal(observed.digest,restoredPlan.intent.nextDigest);
+   assert.equal(sql("SELECT scope_epoch FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=3"),"3");assert.equal((await vread(newBinding)).digest,observed.digest);assert.equal(count(),"5");
+   assert.deepEqual(validateNutritionRow(foodKey,JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=3"))[0][1]),nextFood);
+   held(await restoredTx.write(restoredContext,claims,restoredPlan.intent));held(await restoredTx.receipt(claims,{...restoredPlan.intent,scopeEpoch:1}));
+   pass("restored-consent semantic nutrition append and durable epoch receipt recover lost acknowledgement without replay");
+   sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
+   held(await restoredTx.receipt(claims,restoredPlan.intent));held(await restoredTx.prepare(newBinding,claims,"nutrition",randomUUID()));assert.equal(await vread(newBinding),null);assert.equal(count(),"5");
+   pass("revoked restored consent denies new writes and prior epoch receipts while preserving the new event");
+   // Disposable rollback to baseline for remaining preexisting lifecycle cases.
+   sql("DELETE FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=3");
+   sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=true,revision=3,epoch=3 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
+
    // Old receipt/writer paths remain held after reconsent; data version
    // permission is not inferred from a fresh read.
    assert.equal(await read(binding,claims,"nutrition","head"),null);
