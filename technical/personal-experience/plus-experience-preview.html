@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BFIT Plus — isolated design review</title>
+<style>
+:root{color-scheme:dark;font:100% system-ui,sans-serif;background:#101820;color:#f7f7f4}*{box-sizing:border-box}main{max-width:540px;margin:auto;padding:20px}h1,h2{color:#b8ddf2;line-height:1.2}h1{font-size:2rem}h2{font-size:1.2rem}p{line-height:1.5}button,select{font:inherit;color:inherit;background:#1b2832;border:1px solid #82959d;border-radius:10px;min-height:44px;padding:10px;max-width:100%}button:focus-visible,select:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}button[aria-pressed=true]{color:#14251a;background:#a7e3aa;border-color:#a7e3aa;font-weight:700}.row{padding:14px 0;border-bottom:1px solid #41525d}.muted{color:#c0cbd0;font-size:.9rem}.review{border:1px solid #41525d;border-radius:16px;padding:16px;margin:12px 0}.big{font-size:2rem;font-weight:700;color:#a7e3aa}ul{padding-left:20px}li{margin:10px 0}[hidden]{display:none!important}label,select{display:block;width:100%;margin:6px 0}
+.locked-silhouette{position:relative;overflow:hidden;min-height:140px;margin:12px 0;padding:18px;border-radius:14px;background:#1b2832}.silhouette-bars{display:flex;gap:12%;align-items:flex-end;height:100px;opacity:.34;filter:blur(5px)}.silhouette-bars span{display:block;flex:1;border-radius:12px 12px 6px 6px;background:#b8ddf2}.silhouette-bars .low{height:34%}.silhouette-bars .medium{height:63%}.silhouette-bars .high{height:86%}.silhouette-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;background:#10182038;text-shadow:0 1px 5px #101820}
+
+/* Plus uses editorial hierarchy, not more cards, more color or more chrome. */
+.eyebrow{font-size:.72rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:#b8ddf2;margin:0 0 8px}
+.membership-hero{padding:22px 0 16px;border-bottom:1px solid #41525d}.membership-hero h2{font-size:1.7rem;letter-spacing:-.035em;margin:0 0 8px;color:#f7f7f4}.membership-price{display:flex;align-items:baseline;gap:7px;margin:12px 0}.membership-price strong{font-size:2.4rem;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.membership-price span{font-size:.88rem;color:#c0cbd0}.value-group{padding:16px 0;border-bottom:1px solid #41525d}.value-group h3{font-size:1rem;color:#f7f7f4;margin:0 0 5px}.value-group p{margin:0 0 6px}.benefit-line{font-size:.88rem;color:#b8ddf2;line-height:1.5}.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.metric{padding:10px 0;border-top:1px solid #41525d;min-width:0}.metric strong{display:block;font-size:1.55rem;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#f7f7f4}.metric span{display:block;font-size:.81rem;color:#c0cbd0;line-height:1.35}.review{background:#1b2832;border:1px solid #41525d}.review .big{font-size:2.6rem;line-height:1;letter-spacing:-.035em;margin:14px 0 4px}.review h2{margin:8px 0;font-size:1.2rem;color:#f7f7f4}.review p{margin:8px 0}.quiet-compare{padding:12px 0;border-top:1px solid #41525d;font-size:.9rem}.membership-footnote{margin:16px 0;color:#c0cbd0;font-size:.84rem}.review-control{border-bottom:1px solid #41525d;padding:10px 0}.review-control summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#c0cbd0;font-size:.88rem}.review-control summary:focus-visible{outline:3px solid #a7e3aa;outline-offset:3px}.locked-silhouette{min-height:154px}.silhouette-label{background:#10182066}
+.plus-report-actions{padding:16px 0;border-top:1px solid #41525d}.plus-report-actions button{display:block;width:100%;margin:8px 0;text-align:left}.plus-report-actions button:first-of-type{background:#a7e3aa;color:#14251a;font-weight:700;border-color:#a7e3aa}.plus-report-actions button:disabled{opacity:.6}
+.metric-comparison{display:grid;gap:8px;margin:12px 0}.metric-chart-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:.8rem}.metric-track{height:10px;border-radius:4px;background:#101820;overflow:hidden}.metric-bar{display:block;height:100%;background:#a7e3aa}.metric-chart-row:nth-child(2) .metric-bar{background:#b8ddf2}.metric-explanation{padding:12px}.metric-explanation h2{overflow-wrap:anywhere}
+.history-plot svg{width:100%;height:auto;display:block;color:#c0cbd0}.metric-history{padding:12px}.metric-history p{overflow-wrap:anywhere}
+</style><main><p class="muted">BFIT Personal · isolated prototype · fictional records only</p><details class="review-control" open><summary>Design review controls</summary><label for="scenario">Review membership state</label><select id="scenario"><option value="guest">Guest Free</option><option value="free">Connected Free</option><option value="active-plus">Plus</option><option value="active-coaching">Plus included with coaching</option><option value="expired">Expired</option><option value="offline">Offline</option><option value="unknown">Unverified</option></select></details>
+<nav aria-label="Prototype destinations"><button id="progress" aria-pressed="true">Progress</button><button id="more" aria-pressed="false">More</button></nav><div id="content" aria-live="polite"></div>
+<p class="muted">Design review only. No account access, purchases or cloud operations. Report downloads contain fictional records only.</p></main>
+<script type="module">
+import {projectMembership,PLUS_OFFER} from "./plus-membership.mjs";
+import {reviewPersonalPeriods} from "./plus-period-review.mjs";
+import {buildOpaqueActivityPreview} from "./plus-opaque-preview.mjs";
+import {createReportDelivery} from "./plus-report-delivery.mjs";
+import {buildComprehensiveReport} from "./plus-comprehensive-report.mjs";
+import {buildReportEducation} from "./plus-report-education.mjs";
+import {demoPerformanceSource} from "./plus-comprehensive-demo.mjs";
+import {mountPlusReportControls,downloadLocalReport} from "./plus-report-controls.mjs";
+const $=id=>document.getElementById(id);let tab="progress",epoch=0,reportCleanup=()=>{};
+const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
+const readback={status:"ready",revision:1,attempts:[["a","completed","2026-12-04"],["b","completed-with-skips","2026-12-05"],["c","completed","2026-11-09"],["d","completed","2026-12-12"],["e","completed","2026-12-19"],["f","completed","2026-12-20"]].map(([id,status,d])=>({id,status,startedAt:d+"T10:00:00.000Z",completedAt:d+"T11:00:00.000Z",entries:[]}))};
+const names={"cloud-backup":"Automatic cloud backup","cross-device-sync":"Cross-device synchronization","advanced-insights":"Advanced training insights","monthly-review":"Monthly recorded-training review","formatted-pdf":"Detailed PDF reports","formatted-xlsx":"Detailed Excel reports","eligible-service-savings":"10% off eligible BFIT services (proposed)"};
+function render(){
+ reportCleanup();epoch++;
+ const scenario=$("scenario").value;
+ const m=projectMembership({identity:scenario==="guest"?{status:"guest"}:{status:"verified",ownerId:"example"},entitlement:scenario==="unknown"?null:{verified:true,ownerId:"example",state:scenario==="offline"?"active-plus":scenario,checkedAtMs:1,validUntilMs:100},nowMs:5,commercialReady:true,offline:scenario==="offline"});
+ const root=$("content");root.replaceChildren(node("h1",tab==="progress"?"Progress":"More"));
+ if(tab==="progress"){
+  root.append(node("h2","Your recorded training"),node("p","Basic workout history and raw exports remain Free."));
+  if(m.plus.length){
+   const r=reviewPersonalPeriods(readback,{startDay:"2026-12-01",endDay:"2027-01-01"}),panel=node("section","","review");
+   panel.append(node("p","Monthly review · fictional example","eyebrow"),node("h2","Recorded workout completions"),node("p",String(r.current.recordedCompleted),"big"),node("p",r.summary,"muted"));
+   const metrics=node("div","","metric-grid");
+   for(const [value,label] of [[r.current.daysWithCompletion,"Days with recorded completion"],[r.current.fullyCompleted,"Fully completed workouts"]]){const metric=node("div","","metric");metric.append(node("strong",String(value)),node("span",label));metrics.append(metric);}
+   panel.append(metrics,node("p","Previous equal-length period: "+r.prior.recordedCompleted,"quiet-compare"),node("p","With skipped work: "+r.current.completedWithSkips,"muted"),node("p",r.limitations[0],"muted"));
+   root.append(panel);
+   const mountedEpoch=epoch,eligible=()=>epoch===mountedEpoch&&tab==="progress"&&["active-plus","active-coaching"].includes($("scenario").value);
+   const {observed,catalog,derive}=demoPerformanceSource(readback),endDay="2026-12-31";
+   const advanced=buildComprehensiveReport({observed,catalog,endDay,derive});
+   if(advanced.status==="ready"){
+    const summary=node("section","","review");summary.append(node("p","Your performance review · fictional records","eyebrow"),node("h2","Beyond workout counts"));
+    const grid=node("div","","metric-grid");
+    for(const [label,value] of advanced.highlights){const metric=node("div","","metric");metric.append(node("strong",String(value)),node("span",label));grid.append(metric);}
+    summary.append(grid);
+    const education=buildReportEducation(advanced);
+    const focus=education.sections.find(s=>s.name==="Strength comparison")?.metrics[0]||education.sections.find(s=>s.name==="Training summary")?.metrics[0];
+    if(focus){
+     const explanation=node("section","","review metric-explanation");
+     explanation.append(node("p","Understand your metric","eyebrow"),node("h2",focus.label),node("p","What it measures: "+focus.definition),node("p","Your result: "+focus.interpretation,"quiet-compare"));
+     if(focus.chart?.kind==="pair"){
+      const [a,b]=focus.chart.values,scale=Math.max(1,a,b),chart=node("div","","metric-comparison");
+      chart.setAttribute("role","img");chart.setAttribute("aria-label","Current "+a+" "+focus.unit+"; previous "+b+" "+focus.unit+". Both bars start at zero.");
+      for(const [label,v] of [["Current",a],["Previous",b]]){const row=node("div","","metric-chart-row"),track=node("div","","metric-track"),bar=node("span","","metric-bar");bar.style.width=(100*v/scale)+"%";track.append(bar);row.append(node("span",label),track,node("strong",String(v)+(focus.unit?" "+focus.unit:"")));chart.append(row);}
+      explanation.append(chart);
+     }
+     explanation.append(node("p","Why it matters: "+focus.why,"muted"));if(focus.coverage)explanation.append(node("p",focus.coverage,"muted"));
+     summary.append(explanation);
+    }
+    const history=advanced.charts.find(c=>c.kind==="history"&&c.section==="Strength history")||advanced.charts.find(c=>c.kind==="history");
+    if(history){
+     const pane=node("section","","review metric-history"),axis=node("div","","history-plot");
+     pane.append(node("h2","Your recorded history"),node("p",history.title+" · "+history.unit),node("p",history.context,"muted"));
+     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 300 146");svg.setAttribute("role","img");svg.setAttribute("aria-label",history.title+"; "+history.points.length+" recorded dates from "+history.start+" to "+history.end+". Missing days have no points.");
+     const shape=(tag,attrs)=>{const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n;};
+     const max=Math.max(1,...history.points.map(p=>p.value)),day=d=>Date.parse(d+"T00:00:00Z"),start=day(history.start),span=day(history.end)-start;
+     const xx=d=>40+(day(d)-start)*249/span,yy=v=>113-v/max*90;
+     for(const value of [0,max/2,max]){shape("line",{x1:40,x2:289,y1:yy(value),y2:yy(value),stroke:"currentColor","stroke-opacity":.22});shape("text",{x:35,y:yy(value)+3,"font-size":9,"text-anchor":"end",fill:"currentColor"}).textContent=String(Math.round(value*100)/100);}
+     for(const p of history.points)shape("circle",{cx:xx(p.date),cy:yy(p.value),r:3,fill:"#a7e3aa"});
+     shape("text",{x:40,y:132,"font-size":9,fill:"currentColor"}).textContent=history.start.slice(5);
+     shape("text",{x:289,y:132,"font-size":9,"text-anchor":"end",fill:"currentColor"}).textContent=history.end.slice(5);
+     const first=history.points[0],last=history.points.at(-1);
+     axis.append(svg);pane.append(axis,node("p","First recorded: "+first.value+" "+history.unit+" · "+first.date),node("p","Latest recorded: "+last.value+" "+history.unit+" · "+last.date),node("p",history.description,"muted"));summary.append(pane);
+    }
+    const human=node("details","","review-control");human.append(node("summary",education.coach.heading),node("p",education.coach.status,"muted"),node("p",education.coach.description));summary.append(human);
+
+    const strength=advanced.tables.find(t=>t.name==="Strength comparison").rows[0];
+    if(strength)summary.append(node("p",strength[0]+" · "+strength[1]+" reps","eyebrow"),node("p","Comparable recorded loads: "+strength[6]+" → "+strength[5]+" "+strength[2],"quiet-compare"));
+    const nutrition=advanced.tables.find(t=>t.name==="Nutrition overview").rows.find(row=>row[0]==="Days with food logged");
+    if(nutrition)summary.append(node("p","Food logged on "+nutrition[1]+" days; "+nutrition[2]+" in the previous period.","quiet-compare"));
+    const coverage=node("details","","review-control");coverage.append(node("summary","Included report sections and coverage"));for(const t of advanced.tables)coverage.append(node("p",t.name+" · "+(t.rows.length?t.rows.length+" included rows":t.empty),"muted"));summary.append(coverage);root.append(summary);
+   }
+   const delivery=createReportDelivery({enabled:true,now:()=>5,readEpoch:()=>epoch,readAuthorizedGrant:async()=>eligible()?{status:"authorized",feature:"personal-reports",ownerId:"example",sessionBinding:"fixture",entitlementRevision:1,formats:["pdf","xlsx"],checkedAtMs:1,validUntilMs:100}:null,readOwnedRecords:async()=>eligible()?{ownerId:"example",sessionBinding:"fixture",records:readback}:null,readPerformanceSource:async()=>eligible()?{ownerId:"example",sessionBinding:"fixture",observed,catalog}:null,deriveProgress:derive});
+   reportCleanup=mountPlusReportControls({document,host:root,delivery,scope:"comprehensive",endDay,readEpoch:()=>epoch,eligible,download:result=>downloadLocalReport(document,result)});
+  }else{
+   root.append(node("p",m.state==="guest"?"Your records stay on this device.":"Basic progress remains available.","muted"));
+   if(["guest","free","expired"].includes(m.state)){
+    const silhouette=buildOpaqueActivityPreview(readback,{endDay:"2027-01-01"});
+    const section=node("section","","row");
+    section.append(node("h2","More from your training"));
+    if(silhouette.status==="available"){
+     const graphic=node("div","","locked-silhouette");
+     graphic.setAttribute("role","img");
+     graphic.setAttribute("aria-label","Obscured preview derived from example recorded activity. Detailed values are not included.");
+     const bars=node("div","","silhouette-bars");bars.setAttribute("aria-hidden","true");
+     for(const band of silhouette.bands)bars.append(node("span","",band));
+     graphic.append(bars,node("span","Plus insights","silhouette-label"));section.append(graphic);
+     section.append(node("p","Preview of additional insights based on your recorded activity. Values and labels are intentionally omitted.","muted"));
+    }else section.append(node("p","Keep recording workouts. A preview appears when enough activity is available.","muted"));
+    root.append(section);
+   }
+  }
+ }else{
+  root.append(node("h2","Your membership"),node("p",m.state==="active-coaching"?"Plus included with coaching":m.state==="active-plus"?"Plus · fictional active state":m.reason));
+  root.append(node("p","Local records, manual backup and raw export remain available.","row"));
+  if(m.plus.length||m.showUpgrade||m.state==="guest"){
+   const hero=node("section","","membership-hero");hero.append(node("p","BFIT PERSONAL PLUS · PROPOSED","eyebrow"),node("h2","Make more of every session."),node("p","Understand your training, keep your records protected and save on eligible personal help."));
+   if(m.state==="active-coaching")hero.append(node("p","Included with active coaching · proposed","muted"));
+   else{const price=node("div","","membership-price");price.append(node("strong","$"+(PLUS_OFFER.priceCents/100).toFixed(2)),node("span","every "+PLUS_OFFER.cycleDays+" days"));hero.append(price);}
+   root.append(hero);
+   const groups=[["Understand your performance","See what your recorded training shows over time.",["advanced-insights","monthly-review","formatted-pdf","formatted-xlsx"]],["Keep your progress with you","Plan for secure device continuity, with your consent.",["cloud-backup","cross-device-sync"]],["Save on personal help","A membership benefit for eligible BFIT services.",["eligible-service-savings"]]];
+   for(const [title,description,features] of groups){
+    const group=node("section","","value-group");group.append(node("h3",title),node("p",description,"muted"));
+    for(const k of features){if(m.plus.includes(k))group.append(node("p",names[k],"benefit-line"));else group.append(node("p","Planned: "+names[k],"benefit-line"));}
+    root.append(group);
+   }
+   root.append(node("p","Cloud connection requires explicit consent and qualified sync. Discounts require eligible service and margin approval. No purchase is available in this design review.","membership-footnote"),node("p","Your workouts, basic progress, local records, manual backups and raw exports stay Free.","membership-footnote"));
+  }
+ }
+ for(const id of ["progress","more"])$(id).setAttribute("aria-pressed",String(id===tab));
+}
+$("scenario").addEventListener("change",render);for(const id of ["progress","more"])$(id).addEventListener("click",()=>{tab=id;render();});render();
+</script></html>

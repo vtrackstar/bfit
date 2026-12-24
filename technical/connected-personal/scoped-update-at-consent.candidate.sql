@@ -81,6 +81,8 @@ BEGIN
  RETURN jsonb_build_object('status','committed','domain',p_domain,'revision',prev+1,'digest',h,'scopeEpoch',p_scope,'releaseAdmission',false);
 END;
 $fn$;
+-- The receipt checks the current identity revision under the existing subject/account RLS policy.
+GRANT SELECT(revision) ON bfit_account.identity TO bfit_customer_receipt_reader;
 CREATE FUNCTION bfit_account.customer_scoped_update_at_consent_receipt(p_account uuid,p_domain text,p_request uuid,p_revision bigint,p_source text,p_base text,p_digest text,p_ir bigint,p_scope bigint) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
 DECLARE sub uuid;ok boolean;hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
 BEGIN
