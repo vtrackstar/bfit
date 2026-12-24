@@ -26,12 +26,17 @@ export async function scopedInitialReviewDigest(r){
 }
 // Server-only candidate: readers must be internal trusted adapters, never
 // caller-supplied JSON or a browser assertion of backup verification.
-export function createScopedInitialTransactions({enabled=false,issuer,trialApprovalDigest,connectLane,sourceReaders,clock=()=>Math.floor(Date.now()/1000)}={}){
+export function createScopedInitialTransactions({enabled=false,issuer,trialApprovalDigest,connectLane,sourceReaders,readSelectedProposal,clock=()=>Math.floor(Date.now()/1000)}={}){
  if(enabled!==true)return Object.freeze({prepare:async()=>hold(),write:async()=>hold(),receipt:async()=>hold()});
- if(typeof issuer!=="string"||!/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1$/.test(issuer)||!hex(trialApprovalDigest)||typeof connectLane!=="function"||!sourceReaders)throw Error("private scoped configuration");
+ if(typeof issuer!=="string"||!/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1$/.test(issuer)||!hex(trialApprovalDigest)||typeof connectLane!=="function"||(!sourceReaders&&typeof readSelectedProposal!=="function")||(sourceReaders&&readSelectedProposal!==undefined))throw Error("private scoped configuration");
  const readers=Object.freeze({...sourceReaders});
  const derive=async(domain,request)=>{
   need(["training","nutrition"].includes(domain)&&uid(request));
+  if(typeof readSelectedProposal==="function"){
+   const x=await readSelectedProposal(domain,request);
+   need(x?.intent?.domain===domain&&x.intent.request===request&&typeof x.raw==="string"&&await hash(x.raw)===x.intent.nextDigest&&await scopedInitialReviewDigest(x.intent));
+   return x;
+  }
   const p=await prepareScopedInitialMigration({...readers,enabled:true,includePrivatePacket:true});
   need(p.status==="scoped-payload-reviewed"&&p.privatePacket?.selection?.[domain]===true);
   const x=p.privatePacket,raw=JSON.stringify(x[domain].rows);

@@ -87,6 +87,18 @@ export function createBrowserGuestMigration({enabled=false,indexedDBRef=globalTh
    const result=await prepareScopedInitialMigration({enabled:true,readSource:readAuthority,validateSource:validateGuestSnapshot,readVerifiedReview,readScope:readMigrationScope,readInventory:readMigrationInventory,guestNutritionOwner});
    if(!await readVerifiedReview())return hold();
    return result;
+  },
+  async selectedTransfer(domain){
+   const c=checkpoint,g=generation;
+   if(!["training","nutrition"].includes(domain)||!c?.verified||c.selection?.[domain]!==true||!validTime(c)||typeof readMigrationScope!=="function"||typeof readMigrationInventory!=="function")return hold();
+   const review=async()=>{
+    if(g!==generation||checkpoint!==c||!c.verified||!validTime(c)||!await live(c.ticket))return null;
+    return {accountId:c.ticket.accountId,identityRevision:c.ticket.identityRevision,sourceRevision:c.ticket.sourceRevision,sourceDigest:c.ticket.sourceDigest,reviewDigest:c.reviewDigest,checkpointDigest:c.envelopeDigest,selection:{training:domain==="training",nutrition:domain==="nutrition"}};
+   };
+   const r=await prepareScopedInitialMigration({enabled:true,readSource:readAuthority,validateSource:validateGuestSnapshot,readVerifiedReview:review,readScope:readMigrationScope,readInventory:readMigrationInventory,guestNutritionOwner,includePrivatePacket:true});
+   if(r.status!=="scoped-payload-reviewed"||!await review())return hold();
+   const x=r.privatePacket;
+   return {status:"selected-transfer-ready",proposal:{domain,sourceRevision:x.sourceRevision,sourceDigest:x.sourceDigest,reviewDigest:x.reviewDigest,checkpointDigest:x.checkpointDigest,rows:x[domain].rows},releaseAdmission:false};
   },cancel
  });
 }

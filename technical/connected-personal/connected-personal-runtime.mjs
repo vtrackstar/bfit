@@ -32,14 +32,14 @@ export function createConnectedRequestSession({enabled=false,inspectBrowser,brow
   }catch{return null;}
  };
 }
-export function createConnectedPersonalRuntime({enabled=false,origin,catalog,auth,resolveSession,openHistory,resolveMembership,openReport,openBilling,openSync}={}){
+export function createConnectedPersonalRuntime({enabled=false,origin,catalog,auth,resolveSession,openHistory,resolveMembership,openReport,openBilling,openSync,openInitial}={}){
  if(enabled!==true)return async()=>hold();
  if(typeof auth!=="function"||typeof resolveSession!=="function"||typeof openHistory!=="function")throw Error("Connected runtime ports required");
  return async req=>{
   try{
    const u=new URL(req.url);if(u.origin!==origin)return hold(404);
    if(u.pathname.startsWith("/bfit/api/customer-auth/"))return auth(req);
-   if(!["/bfit/api/connected-account","/bfit/api/connected-history","/bfit/api/connected-billing","/bfit/api/connected-sync"].includes(u.pathname))return hold(404);
+   if(!["/bfit/api/connected-account","/bfit/api/connected-history","/bfit/api/connected-billing","/bfit/api/connected-sync","/bfit/api/connected-initial"].includes(u.pathname))return hold(404);
    const session=await resolveSession(req);
    if(u.pathname==="/bfit/api/connected-account"){
     const route=createConnectedAccountRoute({enabled:true,origin,resolveIdentity:async()=>session?.status==="guest"?session:session?.identity,resolveMembership:async(q,i)=>resolveMembership?.(session,q,i)});
@@ -52,7 +52,7 @@ export function createConnectedPersonalRuntime({enabled=false,origin,catalog,aut
     return route(req);
    }
    if(req.method!=="POST"||req.headers.get("origin")!==origin)return hold(403);
-   const action=u.pathname.endsWith("billing")?openBilling:openSync;
+   const action=u.pathname.endsWith("billing")?openBilling:u.pathname.endsWith("initial")?openInitial:openSync;
    if(typeof action!=="function")return hold();
    return action(req,session);
   }catch{return hold();}
