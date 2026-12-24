@@ -27,7 +27,7 @@ export function createHistoricalMappingReview(conflictState,catalog){
  for(const row of conflictState.review.rows){
   if(row.kind!=='exercise-candidate')continue;
   // Group exact source headings, retaining all qualifiers; do not conflate equipment variants.
-  const groupKey=key(row.raw);
+  const groupKey=row.manualConfirmed?JSON.stringify(['manual',key(row.raw),key(row.label)]):key(row.raw);
   if(!groups.has(groupKey)){
    const query=row.label.replace(/ \(equipment unresolved\)$| \(direction unresolved\)$/,'');
    groups.set(groupKey,{key:groupKey,query,sourceHeading:row.raw,members:[],suggestions:historicalExerciseSuggestions(index,query)});
