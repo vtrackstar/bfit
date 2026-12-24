@@ -31,8 +31,10 @@ for(const n of modules)add("technical/workout-import/"+n,read(new URL("../workou
 // files untouched; resolve only relative .mjs imports in permitted source dirs.
 const visiting=new Set();
 function browserModule(path){
- if(visiting.has(path))return;visiting.add(path);
- assert(/^(app|runtime|nutrition|technical\/(connected-personal|personal-migration|nutrition|workout-import))\/[A-Za-z0-9_./-]+\.mjs$/.test(path)&&!path.split("/").some(x=>x===".."||x==="."));
+ // Parent package already sealed and qualified its own complete dependency graph.
+ // Do not traverse its internals or expand the new connected allowlist.
+ if(prior.has(path)||visiting.has(path))return;visiting.add(path);
+ assert(/^(app|runtime|nutrition|technical\/(connected-personal|personal-migration|nutrition|workout-import))\/[A-Za-z0-9_./-]+\.mjs$/.test(path)&&!path.split("/").some(x=>x===".."||x==="."),"Unexpected connected dependency "+path);
  if(!files.has(path)){
   assert(path.startsWith("technical/"),"Missing sealed dependency "+path);
   add(path,read(new URL("../../"+path,import.meta.url)));
