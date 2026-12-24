@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'technical/acquisition/assessment-*.mjs'
+      - 'technical/acquisition/commercial-intake-routing*.mjs'
       - 'technical/acquisition/storefront-source/**'
       - 'technical/acquisition/creator-value-pilot.test.mjs'
       - 'config/bfit-assessment-*.json'
@@ -22,7 +23,7 @@ jobs:
       - name: Run exact checked-out draft commercial contract tests
         run: |
           node --version
-          node --test technical/acquisition/assessment-plus-stripe-staging.test.mjs technical/acquisition/assessment-intake-draft.test.mjs technical/acquisition/creator-value-pilot.test.mjs technical/acquisition/assessment-commercial-preview.test.mjs technical/acquisition/assessment-storefront-preview.test.mjs technical/acquisition/assessment-fulfillment-simulation.test.mjs technical/acquisition/assessment-report-examples.test.mjs
+          node --test technical/acquisition/assessment-plus-stripe-staging.test.mjs technical/acquisition/assessment-intake-draft.test.mjs technical/acquisition/creator-value-pilot.test.mjs technical/acquisition/assessment-commercial-preview.test.mjs technical/acquisition/assessment-storefront-preview.test.mjs technical/acquisition/assessment-fulfillment-simulation.test.mjs technical/acquisition/assessment-report-examples.test.mjs technical/acquisition/commercial-intake-routing.test.mjs
           node scripts/sync-program-catalog.mjs --check
           node scripts/sync-program-catalog.mjs --assessment-preview > "$RUNNER_TEMP/bfit-assessment-hub-preview.html"
           test -s "$RUNNER_TEMP/bfit-assessment-hub-preview.html"
