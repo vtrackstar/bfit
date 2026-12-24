@@ -47,6 +47,7 @@ done
 # With the existing pinned Playwright qualification dependencies:
 node technical/workout-import/history-review-page.playwright.mjs
 node technical/workout-import/history-ledger-rehearsal.playwright.mjs
+node technical/workout-import/history-review-extended.playwright.mjs
 ```
 
 These are wired into `bfit-workout-import-tests.yml` and `bfit-workout-import-foundation.yml`. Also run the existing shared suite, backend/technical foundation, coaching and smoke workflows on the combined head.
@@ -78,3 +79,29 @@ At code head `450ad89154ca06624a9f710516133e570d9c6bc8`, reconstructed the origi
 ### Integration admission
 
 The remaining combined work is the production authority and account/sync lifecycle, Plus admission, the real Train/Import and Progress UI seams, PDF/XLSX appendix registration, PWA/package wiring, and combined-head/browser/device release gates. Do not promote the localhost test database. Standalone candidate admission remains conditional on all six workflows passing at the final code revision and any subsequently changed tests. Keep this branch isolated until the owner-approved mass integration.
+
+## Final standalone development follow-up — prepared for combined integration
+
+**Reference code checkpoint:** `358c9f60410339fc7aac196466813d93de2dcec6` (subsequent documentation commit may change head). Resolve current PR #287 head and verify exact-head CI, not just older successful workflows.
+
+### Completed candidate seams
+
+- `history-comparison-fingerprint.mjs` binds the exact serialized comparison facts/revision with SHA-256. Duplicate-stage manual checkpoint and opt-in local recovery require the exact comparison context, or the reviewer can explicitly restart at the earlier draft. No additional existing-history payload is stored in the checkpoint. Legacy unbound duplicate checkpoints fail closed. All six workflows passed on recovery revision `2d7f661ffeeec62f22b936c5a7c66d5e0aa450cb` ([browser foundation 51475536434](https://github.com/vtrackstar/bfit/actions/runs/51475536434)).
+- `history-ledger-candidate.mjs`: explicit same-source continuation only for previously held/unselected/unclassified source lines. Previously accepted source lines cannot be rewritten, accepted session dates are immutable, and prior batches remain append-only. Logical source sessions count once in duplicate comparison, Progress and report. Added `history-continuation.test.mjs` (10 focused checks, importer CI succeeded at `80d5ad1651f01e4871556a72369a35e0dad2e238`). Local rehearsal UI exposes previously unresolved selection and continuation preview, never a public production write.
+- `history-manual-review.mjs`: manually classify an unclassified source line as note, exercise heading or recorded result; explicit date-block and exercise context, count/reps/role/load unit/basis/height controls, original source retained, explicit confirmation and replay. Known exercise mapping is still required. Added `history-manual-review.test.mjs` (12 focused checks). **Both Chromium 390px and WebKit 320px extended manual correction + continuation browser journey passed** at `e444b8d856a086ed9f6743361d4c0083cca794a2` ([foundation 51476714447, job 159079373262](https://github.com/vtrackstar/bfit/actions/runs/51476714447/job/159079373262)); importer regression [51476714287](https://github.com/vtrackstar/bfit/actions/runs/51476714287) also passed. Newer exact-head qualification remains required.
+- Repeated incoming identical source sessions are grouped in linear-size groups and support explicit keep-all/keep-one/hold. Existing history conflicts remain independent. Added four focused tests; importer CI passed on `6b2f3b8af9f4fed4590acc5fbf9080f71d3623f5` ([51476943241](https://github.com/vtrackstar/bfit/actions/runs/51476943241)). The final browser journey now covers explicit keep-one through committed rehearsal save. This newer browser test is not yet qualified at handoff creation.
+- Existing comparison indexed by date and fact; cap 50,000 matching pairs and 50,000 results per side, fail closed rather than truncating conflicts. Two additional focused scale tests passed in isolated execution. Production scale/canonical data model still requires combined qualification.
+
+### Private full-catalog original-file qualification
+
+Original 46,826 bytes reconstructed from the private file read plus verified trailing LF; SHA-256 matched the mounted original. No source text, source filename details beyond the previously documented size, names or private notes were written to GitHub. All processing was private and in-memory, with repository code from exact ref `450ad89154ca06624a9f710516133e570d9c6bc8` for the conservative run and `714194cc4159700248ef5dc6b7ad80edf8716733` for the stress run; bundled catalog blob `4ac54481977a8b3c6e5089bf75e179d5f7cb82d6` (264 entries).
+
+- 2,203 source line slots, 90 date candidates, 312 exercise headings, 217 set observation rows and 3 box notation candidates, 899 unclassified lines (including potential notes and unsupported expressions). 203 headings received simulated unique exact catalog mappings; others require reviewer input. All raw source preserved; no inferred real-world confirmation.
+- Conservative test selected only explicitly dated, uniquely mapped, unloaded, unsegmented scalar observations: 26 source rows, seven simulated saved sessions, 26 results, zero held selected rows, 1,093 omission records. Duplicate checkpoint round-trip and report/Progress agreement passed.
+- Broader stress test used 170 deliberately simulated ambiguity decisions, not assertions about the user's history; selected 220 candidate source rows, held 160, appended 60 distinct source rows as 75 results across 18 simulated sessions. Three load series, one chart; box height series absent because eligible mapped/dated box observations were not available in that rehearsal. Source preserved, duplicate checkpoint replay exact, report and Progress agree. No user record saved. Do not present simulated values as confirmed workout records or interpret omissions as failure to preserve data.
+
+### Integration-only dependencies versus explicit limits
+
+The defined standalone candidate feature set now has intake, review, manual recovery, mapping, bulk controls, optional device recovery, both duplicate paths, exact-source continuation, final save rehearsal, read models, reports, and a shared integration seam. Remaining required work: exact latest head CI (including the newest repeated-session browser test), then canonical storage/Accounts, native-history comparison, ownership/sync/retention, Plus entitlement, shell routes and offline package, report PDF/XLSX renderer registration, combined physical-device and release qualification. Avoid implementing the rehearsal DB or localhost switch as production features.
+
+Deliberate limits: arbitrary custom-exercise creation needs the canonical custom identity contract; do not invent catalog IDs. Unsupported nonexact merges stay review-only, with keep both/keep existing/hold rather than silent overwrite. Manual correction supports scalar reps, per-limb convention, resistance and height, not arbitrary sport measurements. User review of actual original-file interpretations remains required. These are explicit scope limits, not claims of complete automatic recognition. No production release or cross-branch merge approved here.
