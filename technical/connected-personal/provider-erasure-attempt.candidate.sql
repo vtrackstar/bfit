@@ -75,4 +75,51 @@ ALTER FUNCTION bfit_provider_erasure_candidate.record_observation(uuid,uuid,text
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA bfit_provider_erasure_candidate FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION bfit_provider_erasure_candidate.claim_attempt(uuid),bfit_provider_erasure_candidate.read_claim(uuid,uuid) TO bfit_provider_attempt_worker;
 GRANT EXECUTE ON FUNCTION bfit_provider_erasure_candidate.record_observation(uuid,uuid,text) TO bfit_provider_attempt_verifier;
+
+-- Independent reconciliation can read a claimed (even expired) permit but
+-- cannot use it to execute deletion. Receipt readback never returns subject.
+CREATE FUNCTION bfit_provider_erasure_candidate.read_pending(p_job uuid,p_attempt uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
+DECLARE v record;
+BEGIN
+ IF session_user::text<>'bfit_provider_attempt_verifier' OR p_job IS NULL OR p_attempt IS NULL OR coalesce(current_setting('bfit.provider_attempt_job',true),'')<>'' THEN RETURN NULL;END IF;
+ PERFORM set_config('bfit.provider_attempt_job',p_job::text,true);
+ SELECT * INTO v FROM bfit_provider_erasure_candidate.permit WHERE job_id=p_job AND attempt_id=p_attempt AND claimed;
+ PERFORM set_config('bfit.provider_attempt_job','',true);
+ IF v.job_id IS NULL THEN RETURN NULL;END IF;
+ RETURN jsonb_build_object('status','provider-erasure-attempt-claimed','jobId',v.job_id,'subject',v.subject,'attemptId',v.attempt_id,'retentionDigest',v.retention_digest,'dependencyDigest',v.dependency_digest,'signInFenceDigest',v.sign_in_fence_digest,'validUntil',v.valid_until,'releaseAdmission',false);
+END $fn$;
+CREATE FUNCTION bfit_provider_erasure_candidate.read_receipt(p_job uuid,p_attempt uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
+DECLARE v record;
+BEGIN
+ IF session_user::text<>'bfit_provider_attempt_verifier' OR p_job IS NULL OR p_attempt IS NULL OR coalesce(current_setting('bfit.provider_attempt_job',true),'')<>'' THEN RETURN NULL;END IF;
+ PERFORM set_config('bfit.provider_attempt_job',p_job::text,true);
+ SELECT job_id,attempt_id,verification_digest INTO v FROM bfit_provider_erasure_candidate.receipt WHERE job_id=p_job AND attempt_id=p_attempt;
+ PERFORM set_config('bfit.provider_attempt_job','',true);
+ IF v.job_id IS NULL THEN RETURN NULL;END IF;
+ RETURN jsonb_build_object('jobId',v.job_id,'attemptId',v.attempt_id,'verificationDigest',v.verification_digest);
+END $fn$;
+CREATE FUNCTION bfit_provider_erasure_candidate.record_verified_observation(p_permit jsonb,p_proof text) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
+DECLARE j uuid; a uuid; n bigint;
+BEGIN
+ IF session_user::text<>'bfit_provider_attempt_verifier' OR p_permit IS NULL OR p_proof IS NULL OR p_proof!~'^[a-f0-9]{64}$' OR coalesce(current_setting('bfit.provider_attempt_job',true),'')<>'' THEN RETURN false;END IF;
+ j:=(p_permit->>'jobId')::uuid;a:=(p_permit->>'attemptId')::uuid;
+ IF j IS NULL OR a IS NULL THEN RETURN false;END IF;
+ PERFORM set_config('bfit.provider_attempt_job',j::text,true);
+ DELETE FROM bfit_provider_erasure_candidate.permit v WHERE v.job_id=j AND v.attempt_id=a AND v.claimed
+ AND p_permit=jsonb_build_object('status','provider-erasure-attempt-claimed','jobId',v.job_id,'subject',v.subject,'attemptId',v.attempt_id,'retentionDigest',v.retention_digest,'dependencyDigest',v.dependency_digest,'signInFenceDigest',v.sign_in_fence_digest,'validUntil',v.valid_until,'releaseAdmission',false);
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n<>1 THEN PERFORM set_config('bfit.provider_attempt_job','',true);RETURN false;END IF;
+ INSERT INTO bfit_provider_erasure_candidate.receipt(job_id,attempt_id,verification_digest) VALUES(j,a,p_proof);
+ PERFORM set_config('bfit.provider_attempt_job','',true);
+ RETURN true;
+END $fn$;
+ALTER FUNCTION bfit_provider_erasure_candidate.read_pending(uuid,uuid) OWNER TO bfit_provider_attempt_owner;
+ALTER FUNCTION bfit_provider_erasure_candidate.read_receipt(uuid,uuid) OWNER TO bfit_provider_attempt_owner;
+ALTER FUNCTION bfit_provider_erasure_candidate.record_verified_observation(jsonb,text) OWNER TO bfit_provider_attempt_owner;
+REVOKE ALL ON FUNCTION bfit_provider_erasure_candidate.read_pending(uuid,uuid),bfit_provider_erasure_candidate.read_receipt(uuid,uuid),bfit_provider_erasure_candidate.record_verified_observation(jsonb,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION bfit_provider_erasure_candidate.read_pending(uuid,uuid),bfit_provider_erasure_candidate.read_receipt(uuid,uuid),bfit_provider_erasure_candidate.record_verified_observation(jsonb,text) TO bfit_provider_attempt_verifier;
+-- Retire weaker fixture-only observation endpoint; no alternate write path.
+REVOKE EXECUTE ON FUNCTION bfit_provider_erasure_candidate.record_observation(uuid,uuid,text) FROM bfit_provider_attempt_verifier;
+DROP FUNCTION bfit_provider_erasure_candidate.record_observation(uuid,uuid,text);
+
 COMMIT;
