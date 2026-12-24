@@ -41,7 +41,7 @@ export function validateHistoricalLedger(x){
     if(newLines.has(e.sourceLine)&&newLines.get(e.sourceLine)!==s.sourceDateLine)throw Error('Source result assigned to multiple sessions');newLines.set(e.sourceLine,s.sourceDateLine);
    }
   }
-  for(const o of b.omissions){if(!pos(o.line)||o.line>lineCount||!['held','unselected','unclassified','duplicate-excluded','duplicate-held','merge-held','incoming-held'].includes(o.kind))throw Error('Invalid omission record');if(['held','unselected','unclassified'].includes(o.kind))source.recoverable.add(o.line);}
+  for(const o of b.omissions){if(!pos(o.line)||o.line>lineCount||!['held','unselected','unclassified','duplicate-excluded','duplicate-held','merge-held','incoming-held','incoming-excluded'].includes(o.kind))throw Error('Invalid omission record');if(['held','unselected','unclassified'].includes(o.kind))source.recoverable.add(o.line);}
   for(const l of newLines.keys()){source.accepted.add(l);source.recoverable.delete(l);}
  }
  if(bytes(JSON.stringify(x))>20000000)throw Error('Historical ledger capacity reached');
@@ -94,7 +94,8 @@ function prepare(ledger,checkpoint,catalog,{batchId,continuation=false}={}){
   ...summary.excluded.map(line=>({line,kind:'duplicate-excluded'})),
   ...summary.held.map(line=>({line,kind:'duplicate-held'})),
   ...summary.mergeReview.map(line=>({line,kind:'merge-held'})),
-  ...summary.incomingReview.map(line=>({line,kind:'incoming-held'}))
+  ...summary.incomingReview.map(line=>({line,kind:'incoming-held'})),
+  ...summary.incomingExcluded.map(line=>({line,kind:'incoming-excluded'}))
  ];
  // A ready session with an unresolved candidate in its source date block is partial.
  // It may be imported only with the global explicit partial-import acknowledgment.
