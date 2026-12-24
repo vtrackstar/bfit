@@ -40,9 +40,9 @@ DECLARE v record;
 BEGIN
  IF session_user::text<>'bfit_provider_attempt_worker' OR p_job IS NULL OR coalesce(current_setting('bfit.provider_attempt_job',true),'')<>'' THEN RETURN NULL;END IF;
  PERFORM set_config('bfit.provider_attempt_job',p_job::text,true);
- UPDATE bfit_provider_erasure_candidate.permit SET claimed=true WHERE job_id=p_job AND NOT claimed AND valid_until>floor(extract(epoch FROM clock_timestamp()))::bigint RETURNING * INTO v;
+ UPDATE bfit_provider_erasure_candidate.permit SET claimed=true WHERE job_id=p_job AND NOT claimed AND valid_until>floor(extract(epoch FROM clock_timestamp()))::bigint AND NOT EXISTS(SELECT 1 FROM bfit_provider_erasure_candidate.receipt WHERE job_id=p_job) RETURNING * INTO v;
  PERFORM set_config('bfit.provider_attempt_job','',true);
- IF NOT FOUND OR v.job_id IS NULL THEN RETURN NULL;END IF;
+ IF v.job_id IS NULL THEN RETURN NULL;END IF;
  RETURN jsonb_build_object('status','provider-erasure-attempt-claimed','jobId',v.job_id,'subject',v.subject,'attemptId',v.attempt_id,'retentionDigest',v.retention_digest,'dependencyDigest',v.dependency_digest,'signInFenceDigest',v.sign_in_fence_digest,'validUntil',v.valid_until,'releaseAdmission',false);
 END $fn$;
 CREATE FUNCTION bfit_provider_erasure_candidate.read_claim(p_job uuid,p_attempt uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
