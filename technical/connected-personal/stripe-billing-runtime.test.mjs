@@ -76,9 +76,33 @@ subscription={...subscription,cancel_at_period_end:true,cancel_at:end};
 const cancel=await deliver("customer.subscription.updated",subscription,"cancel");
 let cursor=null,drained=0;do{const batch=await billing.drainEvents({after:cursor,limit:2});assert.equal(batch.status,"drained");drained+=batch.processed;cursor=batch.nextCursor;}while(cursor!==null);
 assert.equal(drained,1);assert.equal((await billing.processEvent(cancel)).revision,4);assert.equal((await account()).membership,"active-plus");
+// Test the actual competing membership lock with independent restricted
+// PostgreSQL connections, not a mock or same-transaction reentrant lock.
+const deviceGrant=await billing.grant(session,"cross-device-sync");
+assert.equal(deviceGrant.entitlementRevision,4);
+const device=connectFixtureBillingRuntime("device"),competitor=connectFixtureBillingRuntime("worker");
+const fenceArgs=[session.identity.accountId,session.claims.sub,session.claims.session_id,session.identity.identityRevision,deviceGrant.entitlementRevision,"cross-device-sync",deviceGrant.validUntilMs];
+const fenceSql="SELECT bfit_billing_fixture.device_membership_fence($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7) AS allowed";
+try{
+ await device.query("BEGIN");
+ await device.query("SET LOCAL ROLE bfit_subscription_fixture_device_writer");
+ assert.equal((await device.query(fenceSql,fenceArgs))[0].allowed,true);
+ await competitor.query("BEGIN");
+ await competitor.query("SET LOCAL ROLE bfit_subscription_fixture_worker");
+ assert.equal((await competitor.query("SELECT pg_try_advisory_xact_lock(hashtextextended($1,58241029)) AS acquired",[session.identity.accountId]))[0].acquired,false);
+ // The actual membership commit must wait for that device transaction.
+ // A short lock timeout fails without changing the membership.
+ await competitor.query("SET LOCAL lock_timeout='200ms'");
+ const t=Math.floor(Date.now()/1000);
+ await assert.rejects(competitor.query("SELECT bfit_billing_fixture.connected_membership_commit($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS revision",[session.identity.accountId,customer,sub,catalog.priceId,4,t,0,"active",false,true,false]));
+ await device.query("COMMIT");
+}finally{await device.close();await competitor.close();}
+assert.equal((await billing.grant(session,"cross-device-sync")).entitlementRevision,4);
 charge={...charge,refunded:true,amount_refunded:499};
 const refund=await deliver("charge.refunded",charge,"refund");
-assert.equal((await billing.processEvent(refund)).revision,5);assert.equal((await account()).reportsAvailable,false);assert.equal(await billing.grant(session,"historical-import"),null);assert.equal((await report(true).prepare({format:"xlsx",period})).status,"unavailable");
+assert.equal((await billing.processEvent(refund)).revision,5);assert.equal((await account()).reportsAvailable,false);
+const staleDevice=connectFixtureBillingRuntime("device");try{await staleDevice.query("BEGIN");await staleDevice.query("SET LOCAL ROLE bfit_subscription_fixture_device_writer");assert.equal((await staleDevice.query(fenceSql,fenceArgs))[0].allowed,false);await staleDevice.query("ROLLBACK");}finally{await staleDevice.close();}
+console.log("PASS independent device and billing transactions serialize; refund invalidates stale device grant");assert.equal(await billing.grant(session,"historical-import"),null);assert.equal((await report(true).prepare({format:"xlsx",period})).status,"unavailable");
 assert.equal((await billing.processEvent(refund)).revision,5);assert.equal((await billing.processEvent(first)).revision,1);assert.equal((await account()).reportsAvailable,false);
 age();assert.equal((await billing.runMaintenance()).memberships.refreshed,0);assert.equal(await billing.grant(session,"personal-reports"),null);
 signed=false;assert.equal((await account()).status,"guest");assert.equal((await call("checkout")).status,401);
