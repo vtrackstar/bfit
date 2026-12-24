@@ -433,7 +433,27 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
     restoreFixture();
    }
 
-   sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
+
+   sql(readFileSync(new URL("./scoped-repeat-recovery.candidate.sql",import.meta.url),"utf8"));
+   const repeatGrant=async(operation,domain,epoch)=>{
+    const prefix=operation==="scoped-revoke"?"bfit-scoped-revoke-v1":"bfit-scoped-recovery-head-v1";
+    const token=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation,requestDigest:sha(JSON.stringify([prefix,account,domain,1,epoch,epoch,true]))},{explicit:true,browserToken:input.browserToken});assert(token);return token;
+   };
+   const revokeAgain=(token,{domain="nutrition",epoch=3,browser=input.browserToken,rollback=false}={})=>run("control","SELECT bfit_account.customer_scoped_revoke($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,$10,true) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,domain,1,epoch,epoch,sha(token)],rollback);
+   const revokeAgainToken=await repeatGrant("scoped-revoke","nutrition",3);
+   held(await revokeAgain(revokeAgainToken,{domain:"training"}));held(await revokeAgain(revokeAgainToken,{browser:"b".repeat(64)}));held(await revokeAgain(await repeatGrant("scoped-revoke","nutrition",1),{epoch:1}));
+   assert.deepEqual(grantRows(),originalGrants);
+   const repeatRolled=await revokeAgain(revokeAgainToken,{rollback:true});assert.equal(repeatRolled.status,"scope-revoked");assert.equal(repeatRolled.scopeEpoch,4);assert.deepEqual(grantRows(),originalGrants);
+   const repeatRevoked=await revokeAgain(revokeAgainToken);assert.equal(repeatRevoked.status,"scope-revoked");assert.equal(repeatRevoked.scopeRevision,4);assert.equal(repeatRevoked.scopeEpoch,4);assert.deepEqual(grantRows(),{training:[true,1,1],nutrition:[false,4,4]});held(await revokeAgain(revokeAgainToken));
+   pass("unified second scoped revocation closes only the restored domain and rejects stale epoch and confirmation replay");
+   const headAgain=(token,{domain="nutrition",epoch=4,browser=input.browserToken,rollback=false,lane="history"}={})=>run(lane,"SELECT bfit_account.customer_scoped_recovery_head_at_consent($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,true) AS result",[sha(browser),ref,snap.epoch,snap.binding.generation,account,domain,1,epoch,sha(token)],rollback);
+   const headAgainToken=await repeatGrant("scoped-recovery-head","nutrition",4);
+   held(await headAgain(headAgainToken,{domain:"training"}));held(await headAgain(headAgainToken,{browser:"b".repeat(64)}));held(await headAgain(headAgainToken,{lane:"control"}));held(await recoveryHead(await repeatGrant("scoped-recovery-head","nutrition",2)));
+   held(await headAgain(await repeatGrant("scoped-recovery-head","nutrition",2),{epoch:2}));
+   const headRolled=await headAgain(headAgainToken,{rollback:true});assert.equal(headRolled.status,"recovery-head-reviewed");
+   const again=await headAgain(headAgainToken);assert.equal(again.status,"recovery-head-reviewed");assert.equal(again.scopeRevision,4);assert.equal(again.scopeEpoch,4);assert.equal(again.revision,3);assert.equal(again.digest,observed.digest);assert.equal(again.consentAuthorized,false);assert.equal(again.uploadAuthorized,false);assert(!Object.hasOwn(again,"raw"));held(await headAgain(headAgainToken));
+   assert.deepEqual(grantRows(),{training:[true,1,1],nutrition:[false,4,4]});assert.equal((await vread(oldBinding,"training")).digest,plan.intent.nextDigest);
+   pass("unified epoch-four recovery returns verified digest only and holds old epoch, wrong domain and replay");
    held(await restoredTx.receipt(claims,restoredPlan.intent));held(await restoredTx.prepare(newBinding,claims,"nutrition",randomUUID()));assert.equal(await vread(newBinding),null);assert.equal(count(),"5");
    pass("revoked restored consent denies new writes and prior epoch receipts while preserving the new event");
    // Disposable rollback to baseline for remaining preexisting lifecycle cases.
