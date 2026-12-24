@@ -28,16 +28,18 @@ CREATE POLICY imported_fixture_grant_read ON bfit_training_candidate.imported_hi
 -- Read locks the same account key as native sync, lifecycle and deletion.
 -- Trusted server validates the returned complete native snapshot and ledger.
 CREATE FUNCTION bfit_account.customer_imported_history_state(p_account uuid,p_ir bigint,p_scope bigint) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
-DECLARE sub uuid;sess uuid;v record;g record;rows jsonb;rev bigint;total bigint;now_sec bigint;result jsonb;hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
+DECLARE sub uuid;sess uuid;v record;g record;rows jsonb;rev bigint;total bigint;now_sec bigint;result jsonb;inv jsonb;hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
 BEGIN
  IF session_user::text<>'bfit_customer_native_write_login' OR p_account IS NULL OR p_ir IS NULL OR p_ir<1 OR p_scope IS NULL OR p_scope NOT BETWEEN 1 AND 9007199254740990 OR p_scope%2<>1 OR coalesce(current_setting('bfit.training_subject',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' THEN RETURN hold;END IF;
- sub:=bfit_account.customer_session_subject();IF sub IS NULL OR NOT bfit_account.customer_trial_scope_matches(sub,p_account) THEN RETURN hold;END IF;
+ sub:=bfit_account.customer_session_subject();IF sub IS NULL THEN RETURN hold;END IF;
+ inv:=bfit_account.customer_scoped_writer_legacy_inventory(p_account);
+ IF inv->>'status' IS DISTINCT FROM 'candidate-history-empty' OR inv->>'identityRevision' IS DISTINCT FROM p_ir::text THEN RETURN hold;END IF;
  sess:=(current_setting('request.jwt.claims',true)::jsonb->>'session_id')::uuid;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_account::text,58241029));
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RETURN hold;END IF;
  PERFORM set_config('bfit.training_subject',sub::text,true);PERFORM set_config('bfit.training_account',p_account::text,true);
  result:=hold;
- IF EXISTS(SELECT 1 FROM bfit_account.identity i JOIN bfit_training_candidate.consent c USING(account_id) JOIN bfit_training_candidate.scoped_consent s USING(account_id) WHERE i.account_id=p_account AND i.auth_subject=sub AND i.lifecycle='active' AND i.revision=p_ir AND NOT c.enabled AND s.domain='training' AND s.enabled AND s.revision=p_scope AND s.epoch=p_scope) THEN
+ IF EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_consent s WHERE s.account_id=p_account AND s.domain='training' AND s.enabled AND s.revision=p_scope AND s.epoch=p_scope) THEN
   SELECT x.* INTO v FROM (SELECT 1::bigint revision,digest,raw FROM bfit_training_candidate.scoped_initial WHERE account_id=p_account AND domain='training' UNION ALL SELECT revision,digest,raw FROM bfit_training_candidate.scoped_event WHERE account_id=p_account AND domain='training') x ORDER BY revision DESC LIMIT 1;
   SELECT count(*),coalesce(sum(octet_length(raw)),0),coalesce(jsonb_agg(raw ORDER BY revision),'[]'::jsonb) INTO rev,total,rows FROM bfit_training_candidate.imported_history_batch WHERE account_id=p_account;
   IF v.revision IS NOT NULL AND v.digest=encode(sha256(convert_to(v.raw,'UTF8')),'hex') AND bfit_account.customer_scoped_rows_valid('training',v.raw,sub) AND total<=20000000 AND rev=(SELECT coalesce(max(revision),0) FROM bfit_training_candidate.imported_history_batch WHERE account_id=p_account) THEN
@@ -47,7 +49,7 @@ BEGIN
   END IF;
  END IF;
  PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
- IF bfit_account.customer_session_subject() IS DISTINCT FROM sub OR NOT bfit_account.customer_trial_scope_matches(sub,p_account) THEN RAISE EXCEPTION 'session changed' USING ERRCODE='40001';END IF;
+ IF bfit_account.customer_session_subject() IS DISTINCT FROM sub OR bfit_account.customer_scoped_writer_legacy_inventory(p_account) IS DISTINCT FROM inv THEN RAISE EXCEPTION 'session changed' USING ERRCODE='40001';END IF;
  RETURN result;
 END $fn$;
 ALTER FUNCTION bfit_account.customer_imported_history_state(uuid,bigint,bigint) OWNER TO bfit_training_linker;
