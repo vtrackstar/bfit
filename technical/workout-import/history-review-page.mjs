@@ -6,6 +6,9 @@ import {previewBoxNotation} from './history-conflict-review.mjs';
 import {previewDuplicateMerge} from './history-duplicate-review.mjs';
 import {validateHistoricalComparisonSnapshot} from './history-comparison-snapshot.mjs';
 import {readLocalHistoricalReview,saveLocalHistoricalReview,discardLocalHistoricalReview} from './history-local-review-store.mjs';
+import {readRehearsalHistoricalLedger,appendRehearsalHistoricalLedger} from './history-ledger-rehearsal-store.mjs';
+import {historicalLedgerComparison} from './history-ledger-candidate.mjs';
+import {previewIntegratedHistoricalSave,buildIntegratedHistoricalViews} from './history-integration-candidate.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const add=(parent,tag,text,cls)=>{const e=node(tag,text,cls);parent.append(e);return e;};
@@ -17,7 +20,7 @@ const check=(p,text,checked=false)=>{const l=add(p,'label',undefined,'check'),c=
 const status=t=>{$('status').textContent=t};
 const comparisonContext=()=>comparison?{historyRevision:comparison.historyRevision,existing:comparison.existing}:{};
 const labels={'box-notation':'Box jump notation','load-unit':'Missing weight units','rep-segments':'Split repetitions','warmup-role':'Warm-up or working set','exercise-label':'Exercise names','missing-year':'Missing year','ordinal-height-in':'Set number : height in inches','reps-height-in':'Repetitions : height in inches','lb':'Pounds (lb)','kg':'Kilograms (kg)','one-set-segments':'One set with a break','separate-sets':'Separate sets','warmup':'Warm-up','working':'Working set','unknown':'Not sure','hold':'Keep unresolved'};
-let catalog,state,pending=null,groupPage=0,comparison=null;const limit=25;
+let catalog,state,pending=null,groupPage=0,comparison=null,rehearsalLedger=null,rehearsalBusy=false;const limit=25;
 let draftEdits={dates:{},basis:{},selected:{}};
 function restoreEdits(s,raw){const out={dates:{},basis:{},selected:{}};if(s.stage!=='mapping'||!raw||typeof raw!=='object')return out;for(const r of s.conflicts.review.rows){const l=r.line;if(r.kind==='date-candidate'&&typeof raw.dates?.[l]==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.dates[l]))out.dates[l]=raw.dates[l];if(['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind)){if(typeof raw.selected?.[l]==='boolean')out.selected[l]=raw.selected[l];if(r.observation?.load&&['combined','per-implement','per-side','machine-display'].includes(raw.basis?.[l]))out.basis[l]=raw.basis[l];}}return out;}
 let localVersion=0,localHasDraft=false,localEnabled=false,localAvailable=false,localBusy=false,localQueue=Promise.resolve();
@@ -167,8 +170,15 @@ function draft(parent){
  const comparisonPanel=add(parent,'details');add(comparisonPanel,'summary','Compare with a history snapshot (review only)');
  add(comparisonPanel,'p','Use a compatible comparison JSON file. This is a development review, not a live account connection.');
  const file=field(comparisonPanel,'Choose comparison snapshot');file.type='file';file.accept='.json,application/json';
- const load=add(comparisonPanel,'button','Load comparison and preview');load.type='button';load.addEventListener('click',async()=>{try{const raw=await read(file.files[0],5000000);comparison=validateHistoricalComparisonSnapshot(JSON.parse(raw));showPreview('begin-duplicates',{historyRevision:comparison.historyRevision});}catch(e){status(e.message)}});
+ const load=add(comparisonPanel,'button','Load comparison and preview');load.type='button';load.addEventListener('click',async()=>{try{const raw=await read(file.files[0],5000000);rehearsalLedger=null;comparison=validateHistoricalComparisonSnapshot(JSON.parse(raw));showPreview('begin-duplicates',{historyRevision:comparison.historyRevision});}catch(e){status(e.message)}});
 
+ // A localhost-only rehearsal is deliberately separate from the uploaded snapshot path.
+ if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+  const rehearsal=add(parent,'details');add(rehearsal,'summary','Test final import (local rehearsal only)');
+  add(rehearsal,'p','This writes reviewed results into a separate development database on this browser. It does not save to BFIT, an account or a subscription. Use synthetic test data only.');
+  const start=add(rehearsal,'button','Compare with rehearsal history');start.type='button';
+  start.onclick=async()=>{start.disabled=true;try{rehearsalLedger=await readRehearsalHistoricalLedger();comparison=historicalLedgerComparison(rehearsalLedger);showPreview('begin-duplicates',{historyRevision:comparison.historyRevision});}catch(e){rehearsalLedger=null;comparison=null;status(e.message)}finally{start.disabled=false}};
+ }
  btn(parent,'Return to exercise and date review',()=>{if(window.confirm('Reopen the draft for changes?')){state=restartHistoricalReview(state,'mapping');render()}},true);
 }
 const duplicateLabels={'keep-existing':'Keep existing workout','keep-both':'Keep both workouts','review-merge':'Review differences (no merge yet)','hold':'Decide later'};
@@ -179,7 +189,7 @@ function describeEntry(e){
 }
 function duplicatePage(parent){
  const d=state.duplicates,p=historicalImportProgress(state).duplicateSummary;
- add(parent,'h2','Review possible duplicate workouts');add(parent,'p','Comparison snapshot only — no live workout records are connected.');
+ add(parent,'h2','Review possible duplicate workouts');add(parent,'p',rehearsalLedger?'Development rehearsal database only — no live BFIT records are connected.':'Comparison snapshot only — no live workout records are connected.');
  add(parent,'p',p.ready.length+' ready for later review · '+p.excluded.length+' keep existing · '+p.held.length+' undecided · '+p.mergeReview.length+' merge review · '+p.incomingReview.length+' repeated incoming sessions.');
  const groups=d.groups.map(g=>({...g,title:d.draft.sessions.find(s=>s.sourceDateLine===g.sourceDateLine).date+' · '+g.kind.replaceAll('-',' '),members:g.matches}));
  displayGroup(parent,groups,(box,g)=>{
@@ -196,8 +206,43 @@ function duplicatePage(parent){
   if(g.matches.length===1)btn(box,'Compare unmatched sets',()=>{const m=previewDuplicateMerge(d,g.sourceDateLine,g.matches[0].existingId);const panel=add(box,'section',undefined,'source');add(panel,'h3','Differences only — merge not enabled');add(panel,'p',m.matches.length+' matched sets');for(const x of m.incomingOnly)add(panel,'div','Incoming only: '+describeEntry(x.entry),'row');for(const x of m.existingOnly)add(panel,'div','Existing only: '+describeEntry(x.entry),'row');},true);
  });
  if(d.incomingPairs.length){const x=add(parent,'details');add(x,'summary','Repeated workouts inside this import');for(const a of d.incomingPairs)add(x,'div','Source date lines '+a.sourceDateLine+' and '+a.otherSourceDateLine+' have identical recorded results. Both are held for later review.','row');}
- add(parent,'p','No workout records have been saved. Merging and production import remain disabled.','muted');
- btn(parent,'Return to historical draft',()=>{state=restartHistoricalReview(state,'draft',comparisonContext());comparison=null;groupPage=0;render()},true);
+ add(parent,'p','No production workout records have been saved. Merging and production import remain disabled.','muted');
+ if(rehearsalLedger)btn(parent,'Review final rehearsal import',()=>showRehearsalSave(parent));
+ btn(parent,'Return to historical draft',()=>{state=restartHistoricalReview(state,'draft',comparisonContext());comparison=null;rehearsalLedger=null;groupPage=0;render()},true);
+}
+function showRehearsalSave(parent){
+ if(!rehearsalLedger||rehearsalBusy||!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error('Rehearsal only');
+ const currentState=state,ledger=rehearsalLedger;
+ const preview=previewIntegratedHistoricalSave(currentState,ledger,{batchId:'import-'+crypto.randomUUID()});
+ const plan=preview.plan,p=$('confirmation');p.replaceChildren();p.hidden=false;pending=null;
+ const h=add(p,'h2','Confirm rehearsal import');h.id='confirmation-title';h.tabIndex=-1;
+ add(p,'p',plan.sessionCount+' reviewed workouts · '+plan.resultCount+' results · '+plan.omissions.length+' omitted source lines.');
+ add(p,'p','This is an isolated local development save, not a production import.');
+ const summary=add(p,'details');add(summary,'summary','Inspect workouts and omitted lines');for(const s of plan.sessions){add(summary,'h3',s.date+' · '+s.entries.length+' results');for(const e of s.entries)add(summary,'div',describeEntry(e),'row');}for(const o of plan.omissions)add(summary,'div','Source line '+o.line+' · '+o.kind,'row');
+ const ack=plan.requiresPartialAcknowledgment?check(p,'I acknowledge that unresolved or excluded source lines will not be included in the imported results'):null;
+ const save=add(p,'button','Save reviewed workouts to rehearsal');save.type='button';save.disabled=!!ack;if(ack)ack.onchange=()=>{save.disabled=!ack.checked||rehearsalBusy};
+ const cancel=btn(p,'Cancel rehearsal save',()=>{p.hidden=true},true);
+ save.onclick=async()=>{
+  if(rehearsalBusy||state!==currentState||rehearsalLedger!==ledger||!p.isConnected||p.hidden)return;
+  rehearsalBusy=true;save.disabled=true;cancel.disabled=true;
+  // Freeze other review controls while the transaction is pending.
+  parent.inert=true;
+  let committed;
+  try{committed=await appendRehearsalHistoricalLedger(plan,currentState.catalog,{confirmed:true,acknowledgePartial:ack?.checked===true},{rehearsal:true});}
+  catch(e){status('Rehearsal save failed: '+e.message);parent.inert=false;rehearsalBusy=false;save.disabled=!!ack&&!ack.checked;cancel.disabled=false;return;}
+  rehearsalLedger=committed;comparison=historicalLedgerComparison(committed);p.replaceChildren();
+  add(p,'h2','Rehearsal import saved');add(p,'p',plan.sessionCount+' workouts and '+plan.resultCount+' results committed to the isolated database.');
+  add(p,'p','No live BFIT or account records were changed.');
+  try{
+   const dates=committed.batches.flatMap(b=>b.sessions.map(s=>s.date)).sort();
+   const v=buildIntegratedHistoricalViews(committed,currentState.catalog,{start:dates[0],end:dates.at(-1)});
+   add(p,'h3','Historical Progress preview');add(p,'p',v.progress.sessions+' imported sessions · '+v.progress.recordedDays+' training days · '+v.progress.results+' recorded results.');
+   const sections=add(p,'details');add(sections,'summary','Report appendix preview');for(const t of v.report.tables){add(sections,'h3',t.name);add(sections,'p',t.description);add(sections,'p',t.totalRows+' rows');} 
+  }catch(e){add(p,'p','Saved successfully; report preview unavailable: '+e.message);}
+  status('Rehearsal commit verified. Production unchanged.');rehearsalBusy=false;
+  btn(p,'Return to historical draft',()=>{parent.inert=false;state=restartHistoricalReview(currentState,'draft');comparison=null;rehearsalLedger=null;groupPage=0;render()},true);
+ };
+ h.focus();p.scrollIntoView({block:'nearest'});
 }
 function render(){
  $('progress').hidden=false;$('review').hidden=false;$('checkpoint').hidden=state.stage==='duplicates';$('confirmation').hidden=true;pending=null;
