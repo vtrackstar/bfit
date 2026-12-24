@@ -1,7 +1,8 @@
 // Real Auth enrollment integration. Test-only psql transport; never a host adapter.
 import {execFileSync,execFile} from "node:child_process";
 import {createControlLaneIdentityInspection} from "./control-lane-identity.mjs";
-import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
+import {connectNativeRealFixtureLane as connectRealFixtureLane} from "./fixtures/native-pg-transport.mjs";
+import {qualifyNativeTransport} from "./hosted-postgres-transport.test.mjs";
 import {promisify} from "node:util";
 const exec=promisify(execFile);
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
@@ -31,6 +32,7 @@ const defaults=r=>r?.status==="account-ready"&&uid(r.accountId)&&r.revision===1&
 export async function qualifyEnrollment({first,second,anonymous,revoked,recover,qualifyConnected}){
  must(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE==="1","fixture only");
  execFileSync("psql",[...dbargs,"-f","/tmp/bfit-connected-personal/real-enrollment.fixture.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ await qualifyNativeTransport();
  let checks=0;
  const pass=x=>{checks++;console.log("PASS "+x);};
  must(hold(run(first,enroll))&&count(first.sub)===0,"closed gate allowed enrollment");pass("closed gate blocks real confirmed user enrollment");

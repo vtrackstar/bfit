@@ -12,7 +12,7 @@ import {inspectConnectedIdentity} from "./identity-inspection.mjs";
 import {qualifyEnrollment} from "./real-enrollment.test.mjs";
 import {qualifyRealConnected} from "./real-connected-stack.test.mjs";
 import {createHostedAccountComposition} from "./hosted-account-composition.mjs";
-import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
+import {connectNativeRealFixtureLane as connectRealFixtureLane} from "./fixtures/native-pg-transport.mjs";
 import {createConnectedAuthRoutes} from "./connected-auth-routes.mjs";
 const local="http://bfit-real-auth:9999",issuer="https://fictional.supabase.co/auth/v1",mail="http://bfit-real-auth-mail:8025";
 const key="sb_publishable_disposable_fixture_only",callback=local+"/callback";

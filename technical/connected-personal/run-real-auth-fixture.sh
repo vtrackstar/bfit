@@ -20,6 +20,8 @@ docker pull ghcr.io/axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4
 docker pull node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 docker create --name "$NODE_CONTAINER" --network none node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e >/dev/null
 docker cp "$NODE_CONTAINER:/usr/local/bin/node" "$NODE_TMP/node"
+# Install the exact driver before creating the isolated service network.
+npm install --prefix "$NODE_TMP/pg" --save-exact --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org pg@8.23.1
 docker network create --internal "$NETWORK" >/dev/null
 docker run -d --name "$PG_CONTAINER" --network "$NETWORK" --log-driver=none \
   -e POSTGRES_PASSWORD=disposable_fixture_only postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57 >/dev/null
@@ -69,6 +71,7 @@ unset GOTRUE_JWT_KEYS GOTRUE_JWT_SECRET
 # Only copy the Node executable and repository test sources, never mount Docker socket.
 docker cp "$NODE_TMP/node" "$PG_CONTAINER:/tmp/bfit-node"
 docker cp technical/connected-personal "$PG_CONTAINER:/tmp/bfit-connected-personal"
+docker cp "$NODE_TMP/pg/node_modules" "$PG_CONTAINER:/tmp/node_modules"
 docker exec "$PG_CONTAINER" mkdir -p /tmp/workout-import /tmp/nutrition /tmp/personal-migration
 for f in guest-authority-snapshot-validator.mjs personal-records.mjs workout-engine-contract.mjs workout-engine-execution-candidate.mjs history-comparison-fingerprint.mjs history-comparison-snapshot.mjs history-conflict-review.mjs history-duplicate-review.mjs history-exercise-mapping.mjs history-import-workflow.mjs history-integration-candidate.mjs history-ledger-candidate.mjs history-manual-review.mjs history-progress-projection.mjs history-record-draft.mjs history-report-appendix.mjs history-text-inventory.mjs history-text-review.mjs history-typed-clarification.mjs; do docker cp "technical/workout-import/$f" "$PG_CONTAINER:/tmp/workout-import/$f"; done
 for f in nutrition-authority-bridge.mjs nutrition-local-adapter.mjs nutrition-core.mjs diary-core.mjs diary-storage-contract.mjs habit-core.mjs; do docker cp "technical/nutrition/$f" "$PG_CONTAINER:/tmp/nutrition/$f"; done

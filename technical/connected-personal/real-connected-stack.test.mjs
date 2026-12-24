@@ -13,7 +13,7 @@ import {execFileSync,execFile} from "node:child_process";
 import {createProviderErasureVerifier} from "./provider-admin-erasure.mjs";
 import {createHash} from "node:crypto";
 import {createControlLaneIdentityInspection} from "./control-lane-identity.mjs";
-import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
+import {connectNativeRealFixtureLane as connectRealFixtureLane} from "./fixtures/native-pg-transport.mjs";
 const origin="https://fixture.example.invalid",base=origin+"/bfit/api/customer-auth/",digest="a".repeat(64);
 const sha=v=>createHash("sha256").update(v).digest("hex");
 const cookie=r=>r.split(";")[0];
