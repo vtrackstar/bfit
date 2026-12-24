@@ -28,7 +28,7 @@ export function createConnectedRequestSession({enabled=false,inspectBrowser,brow
    if(claims.sub!==saved.binding.subject||claims.session_id!==saved.binding.session||claims.iat!==saved.binding.issuedAt||claims.exp!==saved.binding.expiresAt)return null;
    const after=await browserFence.snapshot(c.browserToken,ref);
    if(!equal(before,after))return null;
-   return {status:"connected-session",identity:i,claims,sessionRef:ref,browserToken:c.browserToken,browserEpoch:before.epoch,generation:before.binding.generation};
+   return {status:"connected-session",identity:i,claims,sessionRef:ref,browserToken:c.browserToken,sessionToken:c.sessionToken,browserEpoch:before.epoch,generation:before.binding.generation};
   }catch{return null;}
  };
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {createConnectedPersonalRuntime} from "./connected-personal-runtime.mjs";
+import {createConnectedSyncRoute} from "./connected-sync-route.mjs";
 import {createRestoredLocalEvidence} from "./restored-local-evidence.mjs";
 import {createDisposableImportedHistoryAuthority} from "./imported-history-authority.mjs";
 import {composeHistoricalAuthority} from "./unified-candidate.mjs";
@@ -159,7 +160,23 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   held(await tx.write(ctx,claims,{...plan.intent,historyProofDigest:sha("wrong")}));held(await tx.write({...ctx,browserToken:"b".repeat(64)},claims,plan.intent));assert.equal(count(),"2");
   pass("changed local source substituted proof and wrong browser cannot append");
   const interrupted=createScopedUpdateTransactions({...txConfig,connectLane:async lane=>{const db=connectRealFixtureLane(lane);return {query:async(q,args)=>{const v=await db.query(q,args);if(lane==="writer"&&q==="COMMIT")throw Error("fixture lost acknowledgement");return v;},close:()=>db.close()};}});
+  const {origin:syncOrigin,cookie:syncCookie,resolveSession:syncSession,auth:syncAuth}=connectedRequest;
+  const syncConfig={enabled:true,origin:syncOrigin,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,readScopeEpoch:async()=>1};
+  const syncRoute=createConnectedSyncRoute(syncConfig);
+  const runtime=createConnectedPersonalRuntime({enabled:true,origin:syncOrigin,catalog:{},auth:syncAuth,resolveSession:syncSession,openHistory:async()=>null,openSync:syncRoute});
+  const syncCall=(action,args,headers={})=>runtime(new Request(syncOrigin+"/bfit/api/connected-sync",{method:"POST",headers:{origin:syncOrigin,"content-type":"application/json",cookie:syncCookie,...headers},body:JSON.stringify({action,args})}));
+  const trainingHead=await (await syncCall("head",{domain:"training"})).json();assert.equal(trainingHead.revision,3);
+  assert.equal((await syncCall("head",{domain:"training"},{cookie:""})).status,401);
+  assert.equal((await syncCall("head",{domain:"training"},{origin:"https://foreign.example"})).status,403);
+  const proposed={domain:"training",request:plan.intent.request,checkpoint,local};
+  const reviewed=await (await syncCall("prepare",proposed)).json();assert.deepEqual(reviewed.intent,plan.intent);
+  assert.equal((await syncCall("commit",{...proposed,intent:reviewed.intent,confirmed:false})).status,409);
+  // Keep the original lost-ack regression using the established transaction
+  // adapter, then prove the same committed receipt via authenticated HTTP.
   assert.equal((await interrupted.write(ctx,claims,plan.intent)).status,"commit-review-required");assert.equal(count(),"3");
+  const viaReceipt=await (await syncCall("receipt",{domain:"training",intent:reviewed.intent})).json();assert.equal(viaReceipt.status,"receipt-verified");
+  const viaCloud=await (await syncCall("cloud",{domain:"training",revision:viaReceipt.revision,digest:viaReceipt.digest,scopeEpoch:1})).json();assert.equal(viaCloud.digest,plan.intent.nextDigest);
+  pass("authenticated training sync prepares review and independently recovers committed receipt and cloud snapshot");
   assert.equal((await tx.receipt(claims,plan.intent)).status,"receipt-verified");
   pass("semantic merge commits atomically and receipt-only recovery handles lost acknowledgement");
   const synced=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE revision=4"));
@@ -198,7 +215,12 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const savedFood=foodLocal;foodLocal=wrap(append("nutrition_sync_2"));held(await foodTx.write(fc,claims,fp.intent));foodLocal=savedFood;assert.equal(count(),"3");
   pass("nutrition source change requires fresh reviewed intent");
   const uncertainFood=createScopedUpdateTransactions({...foodConfig,connectLane:async lane=>{const db=connectRealFixtureLane(lane);return {query:async(q,args)=>{const v=await db.query(q,args);if(lane==="writer"&&q==="COMMIT")throw Error("fixture lost acknowledgement");return v;},close:()=>db.close()};}});
-  assert.equal((await uncertainFood.write(fc,claims,fp.intent)).status,"commit-review-required");
+  const foodProposal={domain:"nutrition",request:fp.intent.request,checkpoint:foodCheckpoint,local:foodLocal};
+  const foodReviewed=await (await syncCall("prepare",foodProposal)).json();assert.deepEqual(foodReviewed.intent,fp.intent);
+  const foodCommit=await (await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).json();
+  assert.equal(foodCommit.status,"commit-acknowledged");
+  const foodReceipt=await (await syncCall("receipt",{domain:"nutrition",intent:foodReviewed.intent})).json();assert.equal(foodReceipt.status,"receipt-verified");
+  pass("authenticated nutrition sync reviews and commits actual diary append through connected runtime");
   assert.equal((await foodTx.receipt(claims,fp.intent)).status,"receipt-verified");
   const storedFood=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE domain='nutrition' AND revision=2"));
   assert.deepEqual(validateNutritionRow(foodKey,storedFood[0][1]),expectedFood);
