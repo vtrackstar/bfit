@@ -16,3 +16,14 @@ assert.equal(response.status,303);assert.equal(response.headers.getSetCookie().l
 assert.equal((await relayConnectedAccount(cb,env,async()=>new Response(null,{status:303,headers:{location:"https://other.example/"}}))).status,503);
 assert.equal((await relayConnectedAccount(cb,env,async()=>new Response(null,{status:303,headers:{location:origin+"/bfit/app/app/account.html","set-cookie":"__Host-bfit-customer=x; Domain=other.example"}}))).status,503);
 console.log("PASS connected Cloudflare relay preserves existing secret, exact route and cookie boundary");
+
+// Actual browser bootstrap contract from connected-auth-routes, not a synthetic lifetime.
+const boot=new Request(origin+"/bfit/api/customer-auth/browser",{method:"POST",headers:{origin,"sec-fetch-site":"same-origin"}});
+const browserCookie="__Host-bfit-browser="+"c".repeat(64)+"; Max-Age=2592000; Path=/; Secure; HttpOnly; SameSite=Lax";
+const bootstrap=await relayConnectedAccount(boot,env,async()=>new Response(null,{status:204,headers:{"set-cookie":browserCookie}}));
+assert.equal(bootstrap.status,204);assert.equal(bootstrap.headers.get("set-cookie"),browserCookie);
+assert.equal((await relayConnectedAccount(account,env,async()=>new Response(null,{status:204,headers:{"set-cookie":browserCookie}}))).status,503);
+assert.equal((await relayConnectedAccount(boot,env,async()=>new Response(null,{status:202,headers:{"set-cookie":browserCookie}}))).status,503);
+assert.equal((await relayConnectedAccount(boot,env,async()=>new Response(null,{status:204,headers:[["set-cookie",browserCookie],["set-cookie",browserCookie]]}))).status,503);
+assert.equal((await relayConnectedAccount(boot,env,async()=>new Response(null,{status:204,headers:{"set-cookie":browserCookie.replace("2592000","3600")}}))).status,503);
+console.log("PASS browser bootstrap cookie lifetime, route and duplicate boundaries");
