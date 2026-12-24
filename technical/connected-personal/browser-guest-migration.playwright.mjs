@@ -231,6 +231,48 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  const foodRetired=await page.evaluate(()=>Promise.all([foodOutbox.retire({request:foodPending.intent.request,explicit:true}),reopenFoodOutbox().retire({request:foodPending.intent.request,explicit:true})]));
  assert.equal(foodRetired.filter(v=>v.status==="receipt-retired").length,1);const fc=foodRetired.find(v=>v.status==="receipt-retired").checkpoint;
  assert.equal(fc.domain,"nutrition");assert.equal(fc.revision,3);assert.equal(fc.digest,await page.evaluate(()=>foodPending.receipt.digest));assert.equal((await page.evaluate(()=>reopenFoodOutbox().inspect())).status,"empty");assert.equal(await page.evaluate(()=>snapshot()),foodAppliedBytes);pass("nutrition checkpoint retires exactly one slot without modifying authority");
+
+ // Actual authority, durable attachment and independently reopened encrypted
+ // scoped bytes. The revoked consent and cloud checkpoint are fixture readers.
+ await page.evaluate(async()=>{
+  const {createScopedRecoveryBackup}=await import("/bfit/app/technical/connected-personal/scoped-recovery-backup.mjs");
+  const {reviewMatchingRecoveryHead}=await import("/bfit/app/technical/connected-personal/scoped-recovery-match.mjs");
+  const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
+  const {GUEST_AUTHORITY_ROW_KEYS:K}=await import("/bfit/app/technical/workout-import/guest-authority-snapshot-validator.mjs");
+  const s=(await a.inspectGuestAuthority(indexedDB)).snapshot,keys=new Set([...K.native,...K.routines,...K.personal]);
+  const raw=JSON.stringify(s.rows.filter(([k])=>keys.has(k)).sort(([x],[y])=>x<y?-1:x>y?1:0));
+  globalThis.recoveryPoints={nutrition:{accountId:localScope.accountId,subject:localScope.subject,domain:"nutrition",revision:foodCloud.revision,digest:foodCloud.digest},training:{accountId:localScope.accountId,subject:localScope.subject,domain:"training",revision:2,digest:await sha256(raw)}};
+  globalThis.recoveryConsent=domain=>({status:"scope-consent-verified",accountId:localScope.accountId,subject:localScope.subject,domain,identityRevision:localScope.identityRevision,revision:2,epoch:2,enabled:false,lifecycle:"active",releaseAdmission:false});
+  globalThis.recoveryBox=(domain,enabled=true)=>createScopedRecoveryBackup({enabled,domain,readScope:async()=>structuredClone(localScope),readConsent:async()=>recoveryConsent(domain),readAttachment:async()=>domain==="nutrition"?nutritionAttach.inspect():attachBox.inspect(),readCheckpoint:async()=>structuredClone(recoveryPoints[domain])});
+  globalThis.recoveryPhrase="fixture scoped recovery only 2026";
+  globalThis.verifyRecovery=(domain,file,phrase=recoveryPhrase,explicit=true)=>recoveryBox(domain).verify({explicit,fileText:file,passphrase:phrase});
+  globalThis.matchRecovery=async(domain,file)=>{const v=await verifyRecovery(domain,file);if(v.status!=="scoped-recovery-backup-verified")return v;
+   const k=recoveryPoints[domain],head={status:"recovery-head-reviewed",...k,identityRevision:localScope.identityRevision,scopeRevision:2,scopeEpoch:2,consentAuthorized:false,uploadAuthorized:false,releaseAdmission:false};
+   return reviewMatchingRecoveryHead({enabled:true,explicit:true,domain,readScope:async()=>structuredClone(localScope),readConsent:async()=>recoveryConsent(domain),readRecoveryHead:async()=>head,readAttachment:async()=>v.attachment,readBackup:async()=>v.backup,readCheckpoint:async()=>v.checkpoint,readLocal:async()=>v.local});
+  };
+ });
+ const recoveryBefore=await page.evaluate(()=>snapshot());
+ assert.equal((await page.evaluate(()=>recoveryBox("nutrition",false).create({explicit:true,passphrase:recoveryPhrase}))).status,"review-required");
+ assert.equal((await page.evaluate(()=>recoveryBox("nutrition").create({explicit:false,passphrase:recoveryPhrase}))).status,"review-required");pass("scoped browser recovery backup defaults off and requires explicit choice");
+ const files={};
+ for(const domain of ["training","nutrition"]){
+  const v=await page.evaluate(domain=>recoveryBox(domain).create({explicit:true,passphrase:recoveryPhrase}),domain);
+  assert.equal(v.status,"scoped-recovery-backup-created");assert.equal(v.savedFileVerified,false);assert(!JSON.stringify(v.envelope).includes("fixture-guest"));
+  files[domain]=JSON.stringify(v.envelope);
+  const verified=await page.evaluate(({domain,file})=>verifyRecovery(domain,file),{domain,file:files[domain]});assert.equal(verified.status,"scoped-recovery-backup-verified");assert.equal(verified.backup.backupDigest,v.envelopeDigest);assert.equal(verified.local.domain,domain);assert.equal(verified.local.digest,verified.checkpoint.digest);
+  const matched=await page.evaluate(({domain,file})=>matchRecovery(domain,file),{domain,file:files[domain]});assert.equal(matched.status,"matching-recovery-reviewed");assert.equal(matched.consentAuthorized,false);
+ }
+ assert.equal(await page.evaluate(()=>snapshot()),recoveryBefore);pass("both actual IndexedDB scope projections reopen encrypted bytes and feed matching recovery review without mutation");
+ assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file,"wrong recovery passphrase"),files.nutrition)).status,"review-required");
+ assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.training)).status,"review-required");
+ await page.evaluate(other=>localScope.accountId=other,other);
+ assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.nutrition)).status,"review-required");
+ await page.evaluate(account=>localScope.accountId=account,account);
+ assert.equal(await page.evaluate(()=>snapshot()),recoveryBefore);pass("wrong passphrase, foreign domain and switched account cannot verify recovery bytes");
+ await page2.evaluate(async()=>{const a=await import("/bfit/app/runtime/guest-record-authority.mjs"),o=await a.inspectGuestAuthority(indexedDB);const r=await a.mutateGuestAuthority(indexedDB,{expectedRevision:o.snapshot.revision,decide(s){s.setItem("bfit-safety-v1:hold:abcdefghijklmnox",JSON.stringify({version:1,id:"abcdefghijklmnox",source:"first-push-up",scope:"local",day:"2026-12-23"}));return {ok:true};}});if(!r.ok)throw Error("recovery race fixture held");});
+ const recoveryAfter=await page.evaluate(()=>snapshot());assert.notEqual(recoveryAfter,recoveryBefore);
+ assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.nutrition)).status,"review-required");assert.equal(await page.evaluate(()=>snapshot()),recoveryAfter);pass("second tab authority change invalidates old encrypted recovery checkpoint");
+
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}
