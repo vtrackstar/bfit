@@ -17,16 +17,15 @@ export function projectHistoricalProgress(ledger,catalog,{start,end}={}){
  validateHistoricalLedger(ledger);
  if(!validDate(start)||!validDate(end)||start>end)throw Error('Invalid historical progress period');
  const index=historicalLibraryIndex(catalog),days=new Map(),exercises=new Map(),loadSeries=new Map(),heightSeries=new Map(),volumes=new Map();
- const roles={working:0,warmup:0,unknown:0},coverage={eligible:0,unavailable:0},omissions={};let sessions=0,results=0,partialSessions=0;
+ const roles={working:0,warmup:0,unknown:0},coverage={eligible:0,unavailable:0},omissions={};let sessions=0,results=0,sessionsInBatchesWithOmissions=0;
  for(const batch of ledger.batches){
   // Omissions without a reliable date are batch-level context, never attributed to a selected period.
   for(const o of batch.omissions)omissions[o.kind]=(omissions[o.kind]??0)+1;
-  const sourceDateLines=batch.sessions.map(s=>s.sourceDateLine).sort((a,b)=>a-b);
   for(const s of batch.sessions){
    if(s.date<start||s.date>end)continue;
-   sessions++;const nextLine=sourceDateLines.find(l=>l>s.sourceDateLine)??Infinity;
-   // This conservative flag can include non-session notes; it does not imply a missed workout.
-   if(batch.omissions.some(o=>['held','unselected','unclassified'].includes(o.kind)&&o.line>=s.sourceDateLine&&o.line<nextLine))partialSessions++;
+   sessions++;
+   // Omitted lines may belong to dates that did not import. Do not attribute them to individual sessions.
+   if(batch.omissions.length)sessionsInBatchesWithOmissions++;
    let day=days.get(s.date);if(!day){day={date:s.date,sessions:0,results:0};days.set(s.date,day);}day.sessions++;
    for(const e of s.entries){
     results++;day.results++;roles[e.role]++;
@@ -52,5 +51,5 @@ export function projectHistoricalProgress(ledger,catalog,{start,end}={}){
    }
   }
  }
- return {schema:1,source:'user-reviewed-import',start,end,sessions,recordedDays:days.size,results,partialSessions,roles,coverage,days:[...days.values()].sort(sortDate),exercises:[...exercises.values()].sort((a,b)=>b.results-a.results||a.exerciseId.localeCompare(b.exerciseId)),loadSeries:finishSeries(loadSeries),heightSeries:finishSeries(heightSeries),loadTimesReps:[...volumes.values()].map(v=>({...v,loadTimesReps:round(v.loadTimesReps)})),allBatchOmissions:omissions,limitations:['Imported data is user-reviewed, not independently verified.','Dates are calendar days, not completion timestamps.','Load units, implement basis, side and set role remain separate.','Load × repetitions is not whole-body tonnage; segmented and asymmetric sets are excluded from comparable load metrics.','Logged box height is not vertical jump height.','No native adherence, streak, completion or verified personal record is inferred.']};
+ return {schema:1,source:'user-reviewed-import',start,end,sessions,recordedDays:days.size,results,sessionsInBatchesWithOmissions,roles,coverage,days:[...days.values()].sort(sortDate),exercises:[...exercises.values()].sort((a,b)=>b.results-a.results||a.exerciseId.localeCompare(b.exerciseId)),loadSeries:finishSeries(loadSeries),heightSeries:finishSeries(heightSeries),loadTimesReps:[...volumes.values()].map(v=>({...v,loadTimesReps:round(v.loadTimesReps)})),allBatchOmissions:omissions,limitations:['Imported data is user-reviewed, not independently verified.','Dates are calendar days, not completion timestamps.','Load units, implement basis, side and set role remain separate.','Load × repetitions is not whole-body tonnage; segmented and asymmetric sets are excluded from comparable load metrics.','Logged box height is not vertical jump height.','No native adherence, streak, completion or verified personal record is inferred.']};
 }
