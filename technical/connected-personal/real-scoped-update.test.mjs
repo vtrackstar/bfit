@@ -13,6 +13,7 @@ import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs"
 import {note} from "../nutrition/nutrition-core.mjs";
 import {createScopedUpdateTransactions} from "./scoped-update-transactions.mjs";
 import {createScopedHistoryReader} from "./scoped-history-reader.mjs";
+import {createScopedHistoryAtConsentReader} from "./scoped-history-at-consent.mjs";
 import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./scoped-history-review.mjs";
 import {randomUUID,createHash} from "node:crypto";
 import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
@@ -353,6 +354,28 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    assert.equal(await read(binding,claims,"nutrition","head"),null);
    assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);
    pass("actual first reconsent consumes browser confirmation atomically, advances epoch and keeps old sync paths held");
+
+   sql(readFileSync(new URL("./scoped-history-at-consent.candidate.sql",import.meta.url),"utf8"));
+   const versioned=createScopedHistoryAtConsentReader({enabled:true,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane});
+   const oldBinding={...binding,scopeRevision:1,scopeEpoch:1},newBinding={...binding,scopeRevision:3,scopeEpoch:3};
+   const vread=(b,domain="nutrition",mode="head")=>versioned(b,claims,domain,mode);
+   assert.equal(await vread(oldBinding),null);
+   assert.equal(await vread({...newBinding,scopeEpoch:1}),null);
+   assert.equal(await vread({...newBinding,identityRevision:2}),null);
+   assert.equal(await vread({...newBinding,accountId:"22222222-2222-4222-8222-222222222222"}),null);
+   assert.equal(await vread(newBinding,"training"),null);
+   const newHead=await vread(newBinding);assert(newHead);assert.equal(newHead.scopeRevision,3);assert.equal(newHead.scopeEpoch,3);assert.equal(newHead.digest,head);assert.equal(newHead.revision,rev);
+   const chain=await vread(newBinding,"nutrition","chain");assert(chain);assert.equal(chain.history.length,rev);assert.equal(chain.history.at(-1).digest,head);assert.equal(chain.scopeEpoch,3);
+   const trainingHead=await vread(oldBinding,"training");assert.equal(trainingHead.digest,plan.intent.nextDigest);
+   const offReader=createScopedHistoryAtConsentReader({enabled:false});assert.equal(await offReader(newBinding,claims,"nutrition","head"),null);
+   pass("exact consent-version history reads restore matching scope only and reject stale epoch identity and foreign scope");
+   // Old receipt/writer paths remain held after reconsent; data version
+   // permission is not inferred from a fresh read.
+   assert.equal(await read(binding,claims,"nutrition","head"),null);
+   sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
+   assert.equal(await vread(newBinding),null);assert.equal(await vread(oldBinding),null);assert.equal(count(),"4");
+   pass("revoked consent denies versioned history without deleting or rewriting stored data");
+
   }finally{
    // Restore synthetic revoked baseline for remaining existing lifecycle tests.
    sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
