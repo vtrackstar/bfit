@@ -20,14 +20,14 @@ const check=(p,text,checked=false)=>{const l=add(p,'label',undefined,'check'),c=
 const status=t=>{$('status').textContent=t};
 const comparisonContext=()=>comparison?{historyRevision:comparison.historyRevision,existing:comparison.existing}:{};
 const labels={'box-notation':'Box jump notation','load-unit':'Missing weight units','rep-segments':'Split repetitions','warmup-role':'Warm-up or working set','exercise-label':'Exercise names','missing-year':'Missing year','ordinal-height-in':'Set number : height in inches','reps-height-in':'Repetitions : height in inches','lb':'Pounds (lb)','kg':'Kilograms (kg)','one-set-segments':'One set with a break','separate-sets':'Separate sets','warmup':'Warm-up','working':'Working set','unknown':'Not sure','hold':'Keep unresolved'};
-let catalog,state,pending=null,groupPage=0,comparison=null,rehearsalLedger=null,rehearsalBusy=false;const limit=25;
+let catalog,state,pending=null,groupPage=0,comparison=null,rehearsalLedger=null,rehearsalBusy=false,rehearsalSaved=false;const limit=25;
 let draftEdits={dates:{},basis:{},selected:{}};
 function restoreEdits(s,raw){const out={dates:{},basis:{},selected:{}};if(s.stage!=='mapping'||!raw||typeof raw!=='object')return out;for(const r of s.conflicts.review.rows){const l=r.line;if(r.kind==='date-candidate'&&typeof raw.dates?.[l]==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.dates[l]))out.dates[l]=raw.dates[l];if(['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind)){if(typeof raw.selected?.[l]==='boolean')out.selected[l]=raw.selected[l];if(r.observation?.load&&['combined','per-implement','per-side','machine-display'].includes(raw.basis?.[l]))out.basis[l]=raw.basis[l];}}return out;}
 let localVersion=0,localHasDraft=false,localEnabled=false,localAvailable=false,localBusy=false,localQueue=Promise.resolve();
 const localStatus=t=>{$('local-status').textContent=t};
 function localControls(){
  $('local-resume').hidden=!(localAvailable&&localHasDraft&&!state);
- $('local-enable').hidden=!(localAvailable&&state?.status==='REVIEW_REQUIRED'&&!localEnabled&&!localHasDraft);
+ $('local-enable').hidden=!(localAvailable&&state?.status==='REVIEW_REQUIRED'&&!rehearsalSaved&&!localEnabled&&!localHasDraft);
  $('local-discard').hidden=!(localAvailable&&(localHasDraft||localEnabled));
  for(const id of ['local-resume','local-enable','local-discard'])$(id).disabled=localBusy;
 }
@@ -250,7 +250,7 @@ function showRehearsalSave(parent){
   let committed;
   try{committed=await appendRehearsalHistoricalLedger(plan,currentState.catalog,{confirmed:true,acknowledgePartial:ack?.checked===true},{rehearsal:true});}
   catch(e){status('Rehearsal save failed: '+e.message);parent.inert=false;rehearsalBusy=false;save.disabled=!!ack&&!ack.checked;cancel.disabled=false;return;}
-  rehearsalLedger=committed;comparison=historicalLedgerComparison(committed);localEnabled=false;await localQueue;if(localHasDraft){localStatus('Rehearsal saved. An earlier review checkpoint remains; delete it when no longer needed.');}localControls();p.replaceChildren();
+  rehearsalLedger=committed;comparison=historicalLedgerComparison(committed);rehearsalSaved=true;$('checkpoint').hidden=true;localEnabled=false;await localQueue;if(localHasDraft){localStatus('Rehearsal saved. An earlier review checkpoint remains; delete it when no longer needed.');}localControls();p.replaceChildren();
   add(p,'h2','Rehearsal import saved');add(p,'p',plan.sessionCount+' workouts and '+plan.resultCount+' results committed to the isolated database.');
   add(p,'p','No live BFIT or account records were changed.');
   try{
@@ -260,7 +260,7 @@ function showRehearsalSave(parent){
    const sections=add(p,'details');add(sections,'summary','Report appendix preview');for(const t of v.report.tables){add(sections,'h3',t.name);add(sections,'p',t.description);add(sections,'p',t.totalRows+' rows');} 
   }catch(e){add(p,'p','Saved successfully; report preview unavailable: '+e.message);}
   status('Rehearsal commit verified. Production unchanged.');rehearsalBusy=false;
-  btn(p,'Return to historical draft',()=>{parent.inert=false;state=restartHistoricalReview(currentState,'draft');comparison=null;rehearsalLedger=null;groupPage=0;render()},true);
+  btn(p,'Return to historical draft',()=>{parent.inert=false;rehearsalSaved=false;state=restartHistoricalReview(currentState,'draft');comparison=null;rehearsalLedger=null;groupPage=0;render()},true);
  };
  h.focus();p.scrollIntoView({block:'nearest'});
 }
