@@ -1,0 +1,75 @@
+name: BFIT connected hosted rehearsal
+on:
+  pull_request:
+    paths:
+      - 'technical/connected-personal/hosted-personal-worker*'
+      - 'technical/connected-personal/prepare-hosted-rehearsal.py'
+      - '.github/workflows/bfit-connected-hosted-rehearsal.yml'
+  workflow_dispatch:
+    inputs:
+      publish_rehearsal:
+        description: Deploy only to existing bfit-host-rehearsal (no connected APIs or payment activation)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bfit-connected-hosted-rehearsal
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact retained qualification and prepare hosted asset tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vtrackstar/bfit/actions/runs/51579508658 | jq -e '.conclusion=="success" and .head_sha=="5e017efa9f60043c7b71534cd54e2fa82e9691da"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17764224045 | jq -e '.name=="bfit-connected-functional-candidate" and .digest=="sha256:dc5cc5132e5981d21979e08d0249c83ff6a971f45d9a887bb706f8d205d51b85" and .expired==false and .workflow_run.id==51579508658' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17764224045/zip > candidate.zip
+          python -I technical/connected-personal/prepare-hosted-rehearsal.py candidate.zip rehearsal
+          node technical/connected-personal/hosted-personal-worker.test.mjs
+      - name: Validate exact Cloudflare deployment configuration
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --dry-run --config rehearsal/wrangler.json --outdir rehearsal-dry-run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connected-hosted-rehearsal-ready
+          path: rehearsal/
+          if-no-files-found: error
+          retention-days: 7
+  rehearsal:
+    if: github.event_name == 'workflow_dispatch' && github.actor == 'vtrackstar' && inputs.publish_rehearsal
+    needs: package
+    # Reuse the existing protected credential environment; never target bfit-app.
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: connected-hosted-rehearsal-ready
+          path: rehearsal
+      - name: Publish existing rehearsal Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test "$(jq -r .name rehearsal/wrangler.json)" = bfit-host-rehearsal
+          test "$(jq -r .connectedApis rehearsal/receipt.json)" = false
+          npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --config rehearsal/wrangler.json
+          base=https://bfit-host-rehearsal.trainwithbfit.workers.dev
+          curl -fsS "$base/bfit/app/app/package-inventory.json" > observed.json
+          echo '6463ff791c9031746b2dd24741c48ee4c302889109ab937cb9ae5abe038fbcb0  observed.json' | sha256sum -c -
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/bfit/api/connected-account")" = 503
