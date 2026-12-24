@@ -21,6 +21,27 @@ const cells=(...values)=>values.map(v=>v===null||v===undefined?"Not available":t
 function trainingOverview(t){
  return t?.status==="ready"?[["Completed",metric(t,"completed")],["Completed with skips",metric(t,"partial")],["Active attempts",metric(t,"active")],["Days with recorded work",list(t.dates).length],["Legacy recorded sets",metric(t,"nativeSets")],["Typed completed work items",metric(t,"typedResults")],["Skipped work items",metric(t,"skipped")],["Unmeasured typed work",metric(t,"unmeasured")]]:[["Training coverage",missing(t)]];
 }
+// Source-linked legacy resistance counts only. Preserve canonical IDs and exact
+// catalog labels, never distribute aggregate counts across exercises.
+function muscleContributions(t,catalog){
+ const hold=()=>({status:"unavailable",rows:[]});
+ if(t?.status!=="ready"||!Array.isArray(t.exercises)||t.exercises.length>LIMIT||!Array.isArray(catalog?.entries)||catalog.entries.length>LIMIT)return hold();
+ const entries=new Map();
+ for(const e of catalog.entries){if(!/^BFIT-\d{5}$/.test(e?.id??"")||entries.has(e.id))return hold();entries.set(e.id,e);}
+ const rows=[],seen=new Set();
+ for(const e of t.exercises){
+  if(e?.match!=="matched")continue;
+  if(!count(e.sets)||!e.sets)continue;
+  const c=entries.get(e.reference);
+  if(!c||!str(c.name)||seen.has(e.reference))return hold();
+  seen.add(e.reference);
+  for(const [role,labels] of [["Primary",c.muscles_primary],["Secondary",c.muscles_secondary]]){
+   if(!Array.isArray(labels)||labels.length>100||labels.some(m=>!str(m))||new Set(labels).size!==labels.length)return hold();
+   for(const muscle of labels){if(rows.length>=LIMIT)return hold();rows.push({role,muscle,reference:e.reference,exercise:c.name,sets:e.sets,pattern:str(c.movement_pattern)||null});}
+  }
+ }
+ return {status:"ready",rows};
+}
 function muscleTable(t){
  const muscles=[];
  for(const [kind,rows] of [["Primary",t?.muscles],["Secondary",t?.secondaryMuscles]])for(const r of list(rows))muscles.push(cells(kind,r.name,r.sets));
@@ -99,6 +120,6 @@ export function buildComprehensiveReport({observed,catalog,endDay,derive}={}){
   if(chartModel.omitted)limitations.push(chartModel.omitted+" additional eligible chart series omitted by display cap. See the included data tables.");
   const t=current.training,n=current.nutrition;
   const highlights=[["Completed workouts",t?.status==="ready"&&count(t.completed)&&count(t.partial)?t.completed+t.partial:"Unavailable"],["Recorded training days",t?.status==="ready"?list(t.dates).length:"Unavailable"],["Food logging days",n?.status==="ready"?metric(n.overview,"loggedDays"):"Unavailable"],["Comparable strength groups",review.strength.status==="ready"?review.strength.comparableGroups:"Unavailable"]];
-  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,priorMuscles:prior.training?.status==="ready"&&prior.catalog==="ready"?muscleTable(prior.training):null,highlights,tables,charts:chartModel.charts,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
+  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,muscleContributions:current.catalog==="ready"?muscleContributions(t,catalog):{status:"unavailable",rows:[]},priorMuscles:prior.training?.status==="ready"&&prior.catalog==="ready"?muscleTable(prior.training):null,highlights,tables,charts:chartModel.charts,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
  }catch{return unavailable();}
 }
