@@ -25,6 +25,11 @@ function body(){
   }
  }
  if(!view.previousMuscles.rows.some(r=>r.label===muscle))detail.append("No previous count available for this region.");
+ const section=document.createElement("details"),heading=document.createElement("summary");heading.textContent="Contributing exercises";section.append(heading,"Recorded legacy resistance sets linked to exact catalog muscle labels; typed or unmatched work is not inferred.");
+ const matches=view.contributions?.rows?.filter(r=>r.muscle===muscle&&r.role.toLowerCase()===$("role").value)??[];
+ if(!matches.length)section.append("No source-linked exercises available for this label and role.");
+ for(const r of matches.sort((a,b)=>b.sets-a.sets||a.exercise.localeCompare(b.exercise)).slice(0,30))section.append(row(r.exercise+(r.pattern?" · "+r.pattern:""),r.sets+" sets"));
+ if(matches.length>30)section.append("Showing 30 of "+matches.length+" exercises.");detail.append(section);
 }
 function tab(name){
  for(const button of document.querySelectorAll("[data-tab]")){
@@ -36,7 +41,7 @@ function tab(name){
 function render(){
  const period=view.period;
  $("notice").textContent=period.start+" to "+period.end+" · compared with "+period.priorStart+" to "+period.priorEnd;
- const choices=new Set([...names,...view.muscles.rows.map(r=>r.label)]);
+ const choices=new Set([...names,...view.muscles.rows.map(r=>r.label),...(view.contributions?.rows??[]).map(r=>r.muscle)]);
  $("muscle").replaceChildren(...Array.from(choices,n=>new Option(n,n)));
  $("muscle").value=view.muscles.rows[0]?.label??names[0];
  $("role").value=view.muscles.rows[0]?.role.toLowerCase()??"primary";
