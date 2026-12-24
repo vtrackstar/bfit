@@ -4,6 +4,7 @@ import {applyConflictDecision} from './history-conflict-review.mjs';
 import {previewTypedClarification,confirmTypedClarification} from './history-typed-clarification.mjs';
 import {buildHistoricalDraft} from './history-record-draft.mjs';
 import {createDuplicateReview,previewDuplicateDecision,confirmDuplicateDecision,summarizeDuplicateReview} from './history-duplicate-review.mjs';
+import {historicalComparisonFingerprint} from './history-comparison-fingerprint.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const stableCatalog=c=>JSON.stringify([c.schema_version,c.published_at??null,c.entries.map(e=>[e.id,e.name,e.aliases,e.readiness,e.equipment??'',e.domain??''])]);
 const maxEvents=10000;
@@ -28,7 +29,7 @@ function advance(s,event,context){
   const inputs=historicalMappingDraftInputs(s.mapping,s.conflicts);
   next={stage:'draft',draft:buildHistoricalDraft(s.conflicts,{expectedRevision:s.conflicts.revision,approvedLines:a.approvedLines,dateByLine:a.dateByLine,loadBasisByLine:a.loadBasisByLine,...inputs})};
  }else if(s.stage==='draft'&&event.type==='begin-duplicates'){
-  if(a.historyRevision!==context?.historyRevision)throw Error('History changed; refresh duplicate review');
+  if(a.historyRevision!==context?.historyRevision||a.comparisonFingerprint!==historicalComparisonFingerprint(context))throw Error('History changed; refresh duplicate review');
   next={stage:'duplicates',duplicates:createDuplicateReview(s.draft,context.existing,{historyRevision:a.historyRevision})};
  }else if(s.stage==='duplicates'&&event.type==='duplicate'){
   if(context?.historyRevision!==s.duplicates.historyRevision||JSON.stringify(context.existing)!==JSON.stringify(s.duplicates.existing))throw Error('History changed; refresh duplicate review');
@@ -40,6 +41,7 @@ function advance(s,event,context){
 export function previewHistoricalImportAction(s,event,context={}){
  if(s?.status!=='REVIEW_REQUIRED'||s.events.length>=maxEvents||event?.expectedRevision!==s.revision)throw Error('Invalid or stale import review');
  const clean={type:event.type,args:clone(event.args??{})};
+ if(clean.type==='begin-duplicates'){const fingerprint=historicalComparisonFingerprint(context);if(clean.args.comparisonFingerprint!==undefined&&clean.args.comparisonFingerprint!==fingerprint)throw Error('History changed; refresh duplicate review');clean.args.comparisonFingerprint=fingerprint;}
  const next=advance(s,clean,context);
  // Show the precise affected data for each decision, not just a success flag.
  let affected;
