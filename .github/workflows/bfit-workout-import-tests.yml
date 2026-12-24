@@ -41,3 +41,4 @@ jobs:
           node technical/workout-import/history-comparison-snapshot.test.mjs
           node technical/workout-import/history-local-review-store.test.mjs
           node technical/workout-import/history-ledger-candidate.test.mjs
+          node technical/workout-import/history-progress-projection.test.mjs
