@@ -9,6 +9,7 @@ import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs"
 import {emptyBundle,encodeBundle,transition} from "../nutrition/nutrition-local-adapter.mjs";
 import {note} from "../nutrition/nutrition-core.mjs";
 import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
+import {installSameTransactionBilling} from "./fixtures/same-transaction-billing.mjs";
 const sha=v=>createHash("sha256").update(v).digest("hex"),date="2026-12-23T12:00:00.000Z";
 const program={schema:1,id:"program_0001",name:"Fixture training plan",createdAt:date,updatedAt:date,source:{kind:"manual",sourceRowCount:1},sessions:[{id:"session_01",order:0,sourceContext:{phase:null,week:null,day:null,date:null},sourceSessionLabel:"Monday",dayType:"training",sourceRows:[{sourceRow:2,sourceId:null,cells:[],dayType:"training"}],movements:[{id:"movement_01",sourceRow:2,order:0,name:"Squat",sourceMetric:null,executionMetric:"repetitions",target:{sets:{min:1,max:1},reps:{min:5,max:5},metric:"repetitions",rest:null,tempo:null,load:null,loadBasis:null,sideBasis:null}}]}]};
 const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",startedAt:date,completedAt:date,status:"completed",entries:[{movementId:"movement_01",setIndex:0,reps:5,recordedAt:date,belowTarget:false,aboveTarget:false,load:null,loadUnit:null,loadBasis:null,sideBasis:null}],skipped:[],remainingMovementIds:[]};
@@ -29,6 +30,7 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
  assert.equal(t.status,"scoped-intent-reviewed");assert.equal(n.status,"scoped-intent-reviewed");assert(!JSON.stringify(n).includes("Fixture meal"));
  const a=await context(t),b=await context(n),before=JSON.stringify(source);
  const count=()=>sql("SELECT count(*) FROM bfit_training_candidate.scoped_initial");
+ const billing=installSameTransactionBilling({sql,account,claims});
  let checks=0;const pass=x=>{checks++;console.log("PASS "+x);},held=v=>assert.equal(v.status,"review-required");
  try{
   assert.equal(count(),"0");const old=source;source={...source,revision:8};held(await tx.write(a,claims,t.intent));source=old;assert.equal(count(),"0");pass("changed validated source cannot consume original scoped confirmation");
@@ -46,7 +48,10 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
    assert.equal(g.ownerId,account);assert.equal(g.subject,claims.sub);assert.equal(g.sessionBinding,claims.session_id);
    assert.equal(g.identityRevision,1);assert.equal(g.feature,"cloud-backup");assert.equal(g.entitlementRevision,1);assert.equal(g.synthetic,true);
    assert.equal((await one("SELECT current_user::text AS role")).role,"bfit_customer_native_write_gateway");
-   return ++fenceCalls!==denyFenceAt;
+   const call=++fenceCalls;
+   const allowed=await billing.fence(one,call===denyFenceAt?{...g,entitlementRevision:g.entitlementRevision+1}:g);
+   if(call===1&&allowed)await billing.proveContention();
+   return allowed;
   };
   const runtime=createConnectedPersonalRuntime({enabled:true,origin,catalog:{},auth,resolveSession,openHistory:async()=>null,deviceTransactionFence,
    fixtureMode:true,readDeviceGrant:(s,feature)=>({status:"authorized",feature,synthetic:true,
@@ -71,7 +76,8 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   const [key,raw]=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"))[0];
   assert.deepEqual(validateNutritionRow(key,raw).nutrition.diary,food.nutrition.diary);assert.equal(key,"bfit-nutrition-v1:"+claims.sub);assert.equal(count(),"2");pass("validated nutrition survives uncertain commit and receipt-only recovery");
   held(await tx.write(b,claims,n.intent));assert.equal(count(),"2");assert.equal(JSON.stringify(source),before);pass("duplicate write denied and original local records remain unchanged");
-  await qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest});
- }finally{sql("DELETE FROM bfit_training_candidate.scoped_initial; DELETE FROM bfit_training_candidate.scoped_consent");}
+  await qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest,billing});
+  await billing.checkRefund();
+ }finally{try{sql("DELETE FROM bfit_training_candidate.scoped_initial; DELETE FROM bfit_training_candidate.scoped_consent");}finally{billing.close();}}
  console.log("PASS "+checks+" real scoped semantic writer adapter cases; actual Personal/nutrition validators, injected checkpoint/scope/inventory and native/safety reviewers");
 }

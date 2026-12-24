@@ -25,7 +25,7 @@ import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./s
 import {randomUUID,createHash} from "node:crypto";
 import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
 const sha=v=>createHash("sha256").update(v).digest("hex");
-export async function qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest}){
+export async function qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest,billing}){
  const snap=await browserFence.snapshot(input.browserToken,ref);assert(snap);
  const baseRaw=sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"),base=sha(baseRaw),nutrition=sql("SELECT digest FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'");
  const nextRaw=(id,reps,from=baseRaw)=>{const rows=JSON.parse(from);const row=rows.find(r=>r[0]==="bfit-personal-session-history-v1");const a=JSON.parse(row[1]);a.attempts.push({...a.attempts[0],id,entries:a.attempts[0].entries.map(e=>({...e,reps,aboveTarget:reps>5}) )});row[1]=JSON.stringify(a);return JSON.stringify(rows);};
@@ -163,15 +163,16 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const {origin:syncOrigin,cookie:syncCookie,resolveSession:syncSession,auth:syncAuth}=connectedRequest;
   const syncConfig={enabled:true,origin:syncOrigin,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,readScopeEpoch:async()=>1};
   const syncRoute=createConnectedSyncRoute(syncConfig);
-  let revokeAt=0,transactionFenceCalls=0,denyTransactionFenceAt=0;
+  let revokeAt=0,transactionFenceCalls=0,denyTransactionFenceAt=0,grantRevision=billing.revision;
   const runtime=createConnectedPersonalRuntime({enabled:true,origin:syncOrigin,catalog:{},auth:syncAuth,resolveSession:syncSession,openHistory:async()=>null,
    deviceTransactionFence:async(one,g)=>{
-    assert.equal(g.ownerId,account);assert.equal(g.subject,claims.sub);assert.equal(g.sessionBinding,claims.session_id);assert.equal(g.feature,"cross-device-sync");assert.equal(g.entitlementRevision,1);
+    assert.equal(g.ownerId,account);assert.equal(g.subject,claims.sub);assert.equal(g.sessionBinding,claims.session_id);assert.equal(g.feature,"cross-device-sync");assert.equal(g.entitlementRevision,grantRevision);
     assert.equal((await one("SELECT current_user::text AS role")).role,"bfit_customer_native_write_gateway");
-    return ++transactionFenceCalls!==denyTransactionFenceAt;
+    const call=++transactionFenceCalls;
+    return billing.fence(one,call===denyTransactionFenceAt?{...g,entitlementRevision:g.entitlementRevision+1}:g);
    },
    fixtureMode:true,readDeviceGrant:(s,feature)=>revokeAt>0&&--revokeAt===0?null:({status:"authorized",feature,synthetic:true,
-    ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,entitlementRevision:1,checkedAtMs:Date.now(),validUntilMs:Date.now()+60000}),
+    ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,entitlementRevision:grantRevision,checkedAtMs:Date.now(),validUntilMs:Date.now()+60000}),
    openSync:syncRoute});
   const syncCall=(action,args,headers={})=>runtime(new Request(syncOrigin+"/bfit/api/connected-sync",{method:"POST",headers:{origin:syncOrigin,"content-type":"application/json",cookie:syncCookie,...headers},body:JSON.stringify({action,args})}));
   const trainingHead=await (await syncCall("head",{domain:"training"})).json();assert.equal(trainingHead.revision,3);
@@ -230,6 +231,13 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal((await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).status,409);
   assert.equal(count(),"3");
   pass("revocation during sync review blocks a previously confirmed nutrition write");
+  // Deliberately replay the old synthetic grant after a real membership CAS.
+  billing.advance(false);
+  const staleCalls=transactionFenceCalls;
+  const stale=await (await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).json();
+  assert.equal(stale.status,"review-required");assert.equal(transactionFenceCalls,staleCalls+1);assert.equal(count(),"3");
+  pass("actual cancellation revision rejects stale grant before writing nutrition history");
+  grantRevision=billing.advance(true);
   denyTransactionFenceAt=transactionFenceCalls+2;
   const deniedSync=await (await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).json();
   assert.equal(deniedSync.status,"review-required");assert.equal(transactionFenceCalls,denyTransactionFenceAt);assert.equal(count(),"3");
