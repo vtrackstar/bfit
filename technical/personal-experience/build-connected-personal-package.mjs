@@ -24,9 +24,25 @@ dashboard=once(dashboard,progress,'refreshProgress.classList.add("bfit-progress-
 files.set("app/training-dashboard.mjs",Buffer.from(dashboard));
 const online=[];
 function add(path,bytes){files.set(path,bytes);online.push(path);}
-for(const n of ["account.html","connected-account.mjs"])add("app/"+n,read(new URL("./"+n,import.meta.url)));
+for(const n of ["account.html","connected-account.mjs","connected-device-panel.mjs"])add("app/"+n,read(new URL("./"+n,import.meta.url)));
 const modules=["history-connected.html","history-review-page.mjs","history-import-workflow.mjs","history-typed-clarification.mjs","history-exercise-mapping.mjs","history-conflict-review.mjs","history-duplicate-review.mjs","history-comparison-snapshot.mjs","history-local-review-store.mjs","history-ledger-rehearsal-store.mjs","history-ledger-candidate.mjs","history-integration-candidate.mjs","history-comparison-fingerprint.mjs","history-manual-review.mjs","history-progress-projection.mjs","history-record-draft.mjs","history-report-appendix.mjs","history-text-inventory.mjs","history-text-review.mjs"];
 for(const n of modules)add("technical/workout-import/"+n,read(new URL("../workout-import/"+n,import.meta.url)));
+// Copy the connected browser-only module graph. Keep existing sealed offline
+// files untouched; resolve only relative .mjs imports in permitted source dirs.
+const visiting=new Set();
+function browserModule(path){
+ if(visiting.has(path))return;visiting.add(path);
+ assert(/^(app|runtime|nutrition|technical\/(connected-personal|personal-migration|nutrition|workout-import))\/[A-Za-z0-9_./-]+\.mjs$/.test(path)&&!path.split("/").some(x=>x===".."||x==="."));
+ if(!files.has(path)){
+  assert(path.startsWith("technical/"),"Missing sealed dependency "+path);
+  add(path,read(new URL("../../"+path,import.meta.url)));
+ }
+ const code=files.get(path).toString();
+ for(const m of code.matchAll(/(?:from\s*|import\s*\()\s*["'](\.{1,2}\/[^"']+\.mjs)["']/g)){
+  const target=join(dirname(path),m[1]).split(sep).join("/");browserModule(target);
+ }
+}
+browserModule("app/connected-device-panel.mjs");
 const catalog="exercise-library/catalog.json";
 if(!files.has(catalog))add(catalog,read(new URL("../../exercise-library/catalog.json",import.meta.url)));
 const row=path=>{const b=files.get(path);return {path,bytes:b.length,sha256:hash(b)};};

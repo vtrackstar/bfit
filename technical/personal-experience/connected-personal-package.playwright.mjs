@@ -58,6 +58,7 @@ for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
  // Fixture supplies the already-qualified provider session. No claim that
  // this browser completed actual email callback or hosted authentication.
  signed=true;await page.reload();await page.getByText("Personal Plus active",{exact:true}).waitFor();
+ await page.getByRole("button",{name:"Set up or manage sync"}).click();await page.locator("#device-status").filter({hasText:/Review required|unavailable/}).waitFor();assert.equal(await page.locator("#device-controls").isVisible(),false);
  await page.goto(origin+prefix+"app/index.html");await nav.getByRole("button",{name:"Train",exact:true}).click();await page.getByRole("link",{name:"Import training history",exact:true}).click();
  await page.getByText("0 imported workouts · 0 training days · 0 recorded results",{exact:true}).waitFor();
  await page.locator("#history-text").fill("12/2/2026\nDB Bench Press\n2 sets of 10 at 50 lb");

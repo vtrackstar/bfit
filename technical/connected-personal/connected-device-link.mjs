@@ -83,7 +83,7 @@ export function createConnectedDeviceLink({enabled=false,indexedDBRef=globalThis
   recover:domain=>run(async()=>{await observe();if(await readAttached(domain))return {status:"already-attached",domain,releaseAdmission:false};return attachment(domain).prepare();}),
   attach:({domain,reviewDigest,explicit=false}={})=>run(async()=>{
    need(explicit===true&&validDomain(domain));await observe();
-   const result=await attachment(domain).attach({reviewDigest,explicit:true});need(result.status==="attachment-readback-verified");
+   const result=await attachment(domain).attach({reviewDigest,explicit:true});need(result.status===(domain==="nutrition"?"nutrition-attachment-readback-verified":"attachment-readback-verified"));
    need(await readAttached(domain));await store(domain,"readwrite",()=>null);
    return {status:"device-linked",domain,releaseAdmission:false};
   }),
