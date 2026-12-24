@@ -336,6 +336,63 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  const restoredAppliedBytes=await page.evaluate(()=>snapshot());assert.equal((await page.evaluate(()=>reopenRestoredBox().retire({request:restoredIntent.request,explicit:true}))).status,"receipt-retired");
  assert.equal((await page.evaluate(()=>restoredBox.inspect())).status,"empty");assert.equal(await page.evaluate(()=>snapshot()),restoredAppliedBytes);pass("restored epoch nutrition applies exactly once and retires only after version-bound durable marker and receipt");
 
+
+ // Restored training uses the same pending slot, independent consent and
+ // existing durable attachment. Nutrition remains untouched.
+ await page.evaluate(async()=>{
+  const {createScopedLocalTrainingApply}=await import("/bfit/app/technical/connected-personal/scoped-local-training-apply.mjs");
+  const {createScopedReceiptOutbox}=await import("/bfit/app/technical/connected-personal/scoped-receipt-outbox.mjs");
+  const {GUEST_AUTHORITY_ROW_KEYS:K}=await import("/bfit/app/technical/workout-import/guest-authority-snapshot-validator.mjs");
+  const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
+  const s=(await a.inspectGuestAuthority(indexedDB)).snapshot,{subject,accountId:account}=localScope,keys=new Set([...K.native,...K.routines,...K.personal]);
+  const rows=s.rows.filter(([k])=>keys.has(k)).sort(([x],[y])=>x<y?-1:x>y?1:0),localDigest=await sha256(JSON.stringify(rows));
+  const next=structuredClone(rows),entry=next.find(x=>x[0]===K.personal[1]),history=JSON.parse(entry[1]);history.attempts.push({...history.attempts[0],id:"attempt_restored_03"});entry[1]=JSON.stringify(history);
+  const raw=JSON.stringify(next),nextDigest=await sha256(raw),historyProofDigest=await sha256("restored training history");
+  globalThis.trainingConsent={status:"scope-consent-verified",accountId:account,subject,domain:"training",identityRevision:1,revision:3,epoch:3,enabled:true,lifecycle:"active",releaseAdmission:false};
+  const intent={account,subject,request:"99999999-9999-4999-8999-999999999999",identityRevision:1,consentRevision:0,epoch:1,sourceDigest:await sha256(JSON.stringify(["bfit-scoped-update-source-v1",historyProofDigest,localDigest])),nextDigest,domain:"training",baseDigest:localDigest,baseRevision:3,historyProofDigest,localDigest,scopeEpoch:3,explicit:true};
+  globalThis.trainingIntent=intent;
+  globalThis.trainingReceipt={status:"receipt-verified",subject,account,domain:"training",request:intent.request,sourceDigest:intent.sourceDigest,baseDigest:intent.baseDigest,revision:4,digest:nextDigest,scopeEpoch:3,uploadAuthorized:false,releaseAdmission:false};
+  globalThis.trainingCloud={accountId:account,subject,domain:"training",revision:4,digest:nextDigest,raw,scopeRevision:3,scopeEpoch:3};
+  const rc={enabled:true,subject,account,indexedDBRef:indexedDB,readScope:async()=>structuredClone(localScope),readConsent:async()=>structuredClone(trainingConsent),readReceipt:async()=>structuredClone(trainingReceipt),readAttachment:()=>attachBox.inspect(),retirementEnabled:true};
+  globalThis.restoredTrainingBox=createScopedReceiptOutbox(rc);globalThis.reopenRestoredTrainingBox=()=>createScopedReceiptOutbox(rc);
+  const cfg={enabled:true,indexedDBRef:indexedDB,readScope:rc.readScope,readConsent:rc.readConsent,readAttachment:rc.readAttachment,readPending:()=>restoredTrainingBox.readPending(),readCloudRevision:async()=>structuredClone(trainingCloud)};
+  globalThis.restoredTrainingApply=createScopedLocalTrainingApply(cfg);globalThis.reopenRestoredTrainingApply=()=>createScopedLocalTrainingApply(cfg);
+ });
+ const restoredTrainingBefore=await page.evaluate(()=>snapshot());
+ assert.equal((await page.evaluate(()=>restoredTrainingBox.reserveNew(pending.intent,true))).status,"review-required");
+ await page.evaluate(()=>trainingConsent.domain="nutrition");assert.equal((await page.evaluate(()=>restoredTrainingBox.reserveNew(trainingIntent,true))).status,"review-required");await page.evaluate(()=>trainingConsent.domain="training");
+ assert.equal((await page.evaluate(()=>restoredTrainingBox.reserveNew(trainingIntent,true))).status,"reserved-for-single-attempt");
+ assert.equal((await page.evaluate(()=>reopenRestoredTrainingBox().recover())).status,"receipt-verified-awaiting-local-apply");
+ const restoredTrainingPlan=await page.evaluate(()=>restoredTrainingApply.prepare());assert.equal(restoredTrainingPlan.status,"local-apply-reviewed");assert.equal(restoredTrainingPlan.counts.attemptsAdded,1);
+ await page.evaluate(()=>trainingConsent.identityRevision=2);
+ assert.equal((await page.evaluate(d=>restoredTrainingApply.apply({reviewDigest:d,explicit:true}),restoredTrainingPlan.reviewDigest)).status,"review-required");
+ await page.evaluate(()=>trainingConsent.identityRevision=1);
+ await page.evaluate(()=>{trainingConsent.revision=5;trainingConsent.epoch=5;});
+ assert.equal((await page.evaluate(()=>restoredTrainingBox.recover())).status,"review-required");
+ assert.equal((await page.evaluate(()=>restoredTrainingApply.prepare())).status,"review-required");
+ assert.equal(await page.evaluate(()=>snapshot()),restoredTrainingBefore);pass("restored training holds legacy intent, wrong domain and identity or later consent cycle");
+ // Reset fixture evidence only; no actual consent rollback path.
+ await page.evaluate(()=>{trainingConsent.revision=3;trainingConsent.epoch=3;trainingCloud.scopeRevision=5;});
+ assert.equal((await page.evaluate(()=>restoredTrainingApply.prepare())).status,"review-required");
+ await page.evaluate(()=>trainingCloud.scopeRevision=3);
+ const restoredTrainingFresh=await page.evaluate(()=>restoredTrainingApply.prepare());assert.equal(restoredTrainingFresh.status,"local-apply-reviewed");
+ const trainingRace=await page.evaluate(d=>Promise.all([restoredTrainingApply.apply({reviewDigest:d,explicit:true}),reopenRestoredTrainingApply().apply({reviewDigest:d,explicit:true})]),restoredTrainingFresh.reviewDigest);
+ assert.equal(trainingRace.filter(x=>x.status==="local-apply-readback-verified").length,1);
+ const rt0=JSON.parse(restoredTrainingBefore).snapshot,rt1=JSON.parse(await page.evaluate(()=>snapshot())).snapshot,rtmap=new Map(rt1.rows);
+ assert.equal(rt1.revision,rt0.revision+1);
+ for(const [k,v] of rt0.rows)if(k!=="bfit-personal-session-history-v1")assert.equal(rtmap.get(k),v);
+ const priorAttempts=JSON.parse(new Map(rt0.rows).get("bfit-personal-session-history-v1")).attempts,newAttempts=JSON.parse(rtmap.get("bfit-personal-session-history-v1")).attempts;
+ assert.equal(newAttempts.length,priorAttempts.length+1);assert.deepEqual(newAttempts.slice(0,-1),priorAttempts);
+ assert.equal(JSON.parse(rtmap.get("bfit-fixture-receipt:99999999-9999-4999-8999-999999999999")).action.endsWith(",3]"),true);
+ assert.equal((await page.evaluate(()=>reopenRestoredTrainingApply().prepare())).status,"local-already-applied");
+ const restoredTrainingBytes=await page.evaluate(()=>snapshot());
+ await page.evaluate(()=>trainingReceipt.scopeEpoch=5);
+ assert.equal((await page.evaluate(()=>restoredTrainingBox.retire({request:trainingIntent.request,explicit:true}))).status,"review-required");
+ await page.evaluate(()=>trainingReceipt.scopeEpoch=3);
+ const trainingRetireRace=await page.evaluate(()=>Promise.all([restoredTrainingBox.retire({request:trainingIntent.request,explicit:true}),reopenRestoredTrainingBox().retire({request:trainingIntent.request,explicit:true})]));
+ assert.equal(trainingRetireRace.filter(x=>x.status==="receipt-retired").length,1);
+ assert.equal((await page.evaluate(()=>restoredTrainingBox.inspect())).status,"empty");assert.equal(await page.evaluate(()=>snapshot()),restoredTrainingBytes);pass("restored training commits one additive application and retires one exact epoch receipt while preserving nutrition");
+
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}
