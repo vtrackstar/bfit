@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Materialize only exact, qualified browser bytes for hosted rehearsal."""
 import hashlib,json,pathlib,re,sys,zipfile
-ARCHIVE="1e3bff34ccc97827eef372365dee4b3506fbfb1b0ac5bc76659950495f1c4a31"
-SEAL="86982d6e7e75cf360823883986b72d5ac09f068d8d8b8af242d348322f5e47d5"
+ARCHIVE="2c7630eaa13478c3af4ef864df249260b25338f8fc5828c69530f2d907d58892"
+SEAL="7c9510b9ee52f750dfd60fbf89500c6b7631e37b45b4387e5c683f6b8021af9d"
 PREFIX="_temp/bfit-connected-personal/"
 sha=lambda b:hashlib.sha256(b).hexdigest()
 def prepare(archive,out):
@@ -14,10 +14,10 @@ def prepare(archive,out):
         receipt=json.loads(z.read(PREFIX+"review.json"))
         inventory=z.read(PREFIX+"normal/app/package-inventory.json")
         assert sha(inventory)==receipt["candidateSeal"]==SEAL
-        assert receipt["files"]==293 and receipt["offlineFiles"]==193 and receipt["releaseAdmission"] is False
+        assert receipt["files"]==296 and receipt["offlineFiles"]==193 and receipt["releaseAdmission"] is False
         manifest=json.loads(inventory)
         rows=manifest["entries"]
-        assert len(rows)==293 and manifest["releaseAdmission"] is False
+        assert len(rows)==296 and manifest["releaseAdmission"] is False
         files={}
         for row in rows:
             path=row["path"]
@@ -35,6 +35,11 @@ def prepare(archive,out):
         cohort=json.loads(files["install-worker.js"].decode().splitlines()[0].removeprefix("const COHORT=").removesuffix(";"))
         assert cohort["id"]==receipt["cohort"] and len(cohort["entries"])==193
         assert all(sha(files[e["path"]])==e["sha256"] and len(files[e["path"]])==e["bytes"] for e in cohort["entries"])
+        assert sha(json.dumps(cohort["entries"],separators=(",",":")).encode())==cohort["id"]
+        online={"app/insights.html","app/insights.mjs","app/plan-comparison.review.html"}
+        assert online.issubset(files) and online.issubset(receipt["online"])
+        assert online.isdisjoint(e["path"] for e in cohort["entries"])
+        assert not any(path.endswith(("connected-edge-entry.mjs","connected-private-readiness.mjs","stripe-membership-observer.mjs")) for path in files)
         # Asset tree must never include server modules or fixture evidence.
         for path,data in files.items():
             dest=out/"assets"/"bfit"/"app"/path
@@ -46,7 +51,7 @@ def prepare(archive,out):
         "workers_dev":True,"preview_urls":False,
         "assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":True}
     },indent=2)+"\n")
-    (out/"receipt.json").write_text(json.dumps({"sourceCommit":"194f11d0e984883fe35a5fa671a24dab28d6c922","candidateSeal":SEAL,"files":len(files),"offlineFiles":193,"target":"bfit-host-rehearsal","connectedApis":False,"releaseAdmission":False},indent=2)+"\n")
-    print("PASS exact hosted rehearsal package: 293 sealed files + inventory, 193 offline files, both browser receipts")
+    (out/"receipt.json").write_text(json.dumps({"sourceCommit":"717bc3ea17ff4386760f42704f072feb92b87187","candidateSeal":SEAL,"files":len(files),"offlineFiles":193,"target":"bfit-host-rehearsal","connectedApis":False,"releaseAdmission":False},indent=2)+"\n")
+    print("PASS exact hosted rehearsal package: 296 sealed files + inventory, 193 offline files, both browser receipts")
 if __name__=="__main__":
     prepare(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]))

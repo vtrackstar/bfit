@@ -33,9 +33,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/vtrackstar/bfit/actions/runs/51583279567 | jq -e '.conclusion=="success" and .head_sha=="194f11d0e984883fe35a5fa671a24dab28d6c922"' >/dev/null
-          gh api repos/vtrackstar/bfit/actions/artifacts/17767167491 | jq -e '.name=="bfit-connected-functional-candidate" and .digest=="sha256:1e3bff34ccc97827eef372365dee4b3506fbfb1b0ac5bc76659950495f1c4a31" and .expired==false and .workflow_run.id==51583279567' >/dev/null
-          gh api repos/vtrackstar/bfit/actions/artifacts/17767167491/zip > candidate.zip
+          gh api repos/vtrackstar/bfit/actions/runs/51604839126 | jq -e '.conclusion=="success" and .head_sha=="717bc3ea17ff4386760f42704f072feb92b87187"' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17774314854 | jq -e '.name=="bfit-connected-functional-candidate" and .digest=="sha256:2c7630eaa13478c3af4ef864df249260b25338f8fc5828c69530f2d907d58892" and .expired==false and .workflow_run.id==51604839126' >/dev/null
+          gh api repos/vtrackstar/bfit/actions/artifacts/17774314854/zip > candidate.zip
           python -I technical/connected-personal/prepare-hosted-rehearsal.py candidate.zip rehearsal
           node technical/connected-personal/hosted-personal-worker.test.mjs
       - name: Validate exact Cloudflare deployment configuration
@@ -71,5 +71,5 @@ jobs:
           npm exec --yes --package=wrangler@4.171.1 -- wrangler deploy --config rehearsal/wrangler.json
           base=https://bfit-host-rehearsal.trainwithbfit.workers.dev
           curl -fsS "$base/bfit/app/app/package-inventory.json" > observed.json
-          echo '86982d6e7e75cf360823883986b72d5ac09f068d8d8b8af242d348322f5e47d5  observed.json' | sha256sum -c -
+          echo '7c9510b9ee52f750dfd60fbf89500c6b7631e37b45b4387e5c683f6b8021af9d  observed.json' | sha256sum -c -
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/bfit/api/connected-account")" = 503

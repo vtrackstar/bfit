@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {verifyConnectedHostedReadiness} from "./connected-private-readiness.mjs";
-import {isConnectedRelayRoute} from "./connected-cloudflare-relay.mjs";
+import {relayConnectedAccount,isConnectedRelayRoute} from "./connected-cloudflare-relay.mjs";
 const env={BFIT_PROXY_SECRET:"a".repeat(64),BFIT_CUSTOMER_PUBLISHABLE_KEY:"sb_publishable_fixture123"};
 const good={status:"hosted-connections-verified",protocol:2,lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false};
 const request=async(body,status=200,headers={"content-type":"application/json"},e=env)=>verifyConnectedHostedReadiness(e,async(url,opts)=>{
@@ -68,5 +68,20 @@ try{
  failedLane=null;
  for(const rows of [[],[{}],[{enabled:null}],[{enabled:0}],[{enabled:"false"}],[{enabled:true}],[{enabled:false,extra:true}],[{enabled:false},{enabled:true}]])
   assert.equal(await run(rows),"held");
+ // Exercise the public guest status through the relay with the gate closed.
+ // The browser cannot choose the internal path, even via injected headers.
+ const origin="https://bfit-app.trainwithbfit.workers.dev";
+ const forward=(url,opts)=>handler(new Request(url,opts));
+ for(const rows of [[{enabled:false}],[{enabled:null}],[],[{enabled:false},{enabled:true}]]){
+  gate=rows;
+  const response=await relayConnectedAccount(new Request(origin+"/bfit/api/connected-account",{
+   headers:{"x-bfit-request-path":"/bfit/internal/connected-readiness","x-bfit-proxy-secret":"untrusted"}
+  }),env,forward);
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{status:"guest"});
+  assert.equal(response.headers.get("cache-control"),"private, no-store");
+  assert(!response.headers.has("set-cookie"));
+  assert.deepEqual(closed,opened);
+ }
  console.log("PASS private protocol 2 through Edge and five simulated restricted connections");
 }finally{hooks.deregister();delete globalThis.Deno;delete globalThis.fixtureClient}

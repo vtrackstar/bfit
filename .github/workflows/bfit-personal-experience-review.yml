@@ -36,6 +36,10 @@ jobs:
         env:
           BFIT_PREVIEW_BROWSER: ${{ matrix.browser }}
         run: node technical/personal-experience/plus-report-visual.playwright.mjs
+      - name: Check shared plan comparison in all three private layouts
+        env:
+          BFIT_PREVIEW_BROWSER: ${{ matrix.browser }}
+        run: node technical/personal-experience/plan-comparison.playwright.mjs
       - name: Plus insights read-only projection regression
         run: node technical/personal-experience/performance-insights-projection.test.mjs
       - uses: actions/upload-artifact@v4
