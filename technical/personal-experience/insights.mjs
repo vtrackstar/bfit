@@ -8,25 +8,30 @@ function bar(label,value,max){const e=document.createElement("div");e.className=
 function figure(label,shapes){const f=document.createElement("figure");const vals=names.map(n=>sets(n,$("role").value)),max=Math.max(0,...vals.map(v=>v??0));const colors=["#34434d","#436c7c","#72a5b3","#a7e3aa"];f.innerHTML='<svg viewBox="0 0 150 245" aria-label="'+label+' body schematic">'+frame+shapes.map(([name,d])=>{const i=names.indexOf(name),v=vals[i],fill=colors[v?Math.min(3,Math.ceil(v/max*3)):0];return '<path class="muscle" role="button" tabindex="0" aria-label="'+name+', '+(v===null?'no count available':v+' matched sets')+'" aria-pressed="'+(name===$("muscle").value)+'" data-region="'+name+'" d="'+d+'" fill="'+fill+'"/>';}).join("")+'</svg><figcaption class="muted">'+label+'</figcaption>';return f;}
 
 let view,serial=0,expiry;
-const sets=(muscle,role)=>view.muscles.rows.find(r=>r.label===muscle&&r.role.toLowerCase()===role)?.sets??null;
+const grouped=n=>names.includes(n);
+const source=(muscle,prior=false)=>grouped(muscle)?(prior?view.priorRegions:view.regions):(prior?view.previousMuscles:view.muscles);
+const sets=(muscle,role,prior=false)=>source(muscle,prior)?.rows.find(r=>r.label===muscle&&r.role.toLowerCase()===role)?.sets??null;
 const show=v=>v??"Unavailable";
 function body(){
  const muscle=$("muscle").value;
  $("figures").replaceChildren(figure("Front",front),figure("Back",rear));
  const detail=$("detail");
  detail.replaceChildren();
+ if(grouped(muscle)){const explanation=document.createElement("p");explanation.className="muted";explanation.textContent="Mapped catalog region · legacy resistance sets only";detail.append(explanation);}
  for(const role of ["primary","secondary"]){
   const current=sets(muscle,role);
-  const prior=view.previousMuscles.rows.find(r=>r.label===muscle&&r.role.toLowerCase()===role)?.sets;
+  const prior=sets(muscle,role,true);
   detail.append(row(muscle+" · "+role+" sets",show(current)));
   if(prior!=null){
    const delta=current==null?null:current-prior;
    detail.append(row("Previous 30 days",prior+(delta===null?"":" (change "+(delta>0?"+":"")+delta+")")));
   }
  }
- if(!view.previousMuscles.rows.some(r=>r.label===muscle))detail.append("No previous count available for this region.");
- const section=document.createElement("details"),heading=document.createElement("summary");heading.textContent="Contributing exercises";section.append(heading,"Recorded legacy resistance sets linked to exact catalog muscle labels; typed or unmatched work is not inferred.");
- const matches=view.contributions?.rows?.filter(r=>r.muscle===muscle&&r.role.toLowerCase()===$("role").value)??[];
+ if(!source(muscle,true)?.rows.some(r=>r.label===muscle))detail.append("No previous count available for this region.");
+ const section=document.createElement("details"),heading=document.createElement("summary");heading.textContent="Contributing exercises";section.append(heading,"Recorded legacy resistance sets linked to catalog muscle labels. Each exercise is counted once per region and role; typed or unmatched work is not inferred.");
+ const eligible=grouped(muscle)?view.regions?.status==="ready":view.contributions?.status==="ready";
+ const linked=eligible?view.contributions.rows.filter(r=>(grouped(muscle)?r.region===muscle:r.muscle===muscle)&&r.role.toLowerCase()===$("role").value):[];
+ const matches=[...new Map(linked.map(r=>[r.reference,r])).values()];
  if(!matches.length)section.append("No source-linked exercises available for this label and role.");
  for(const r of matches.sort((a,b)=>b.sets-a.sets||a.exercise.localeCompare(b.exercise)).slice(0,30))section.append(row(r.exercise+(r.pattern?" · "+r.pattern:""),r.sets+" sets"));
  if(matches.length>30)section.append("Showing 30 of "+matches.length+" exercises.");detail.append(section);
