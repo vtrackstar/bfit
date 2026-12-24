@@ -12,6 +12,25 @@ const hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const equal=(a,b)=>{if(!hex(a)||!hex(b))return false;let d=0;for(let i=0;i<64;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 const headers={"cache-control":"private, no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff"};
 const deny=()=>new Response(null,{status:403,headers});
+// A hosted POST may represent an empty body as a stream rather than null.
+// Never read an unproved request. After bearer proof, accept only EOF with
+// zero bytes, under a strict deadline; no payload or customer data is read.
+async function emptyBody(req){
+ const length=req.headers.get("content-length");
+ if(length!==null&&length!=="0")return false;
+ if(req.body===null)return true;
+ const reader=req.body.getReader();let timer;
+ try{
+  const deadline=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),750);});
+  for(let i=0;i<8;i++){
+   const next=await Promise.race([reader.read(),deadline]);
+   if(next===null)return false;
+   if(next.done)return true;
+   if(next.value?.byteLength!==0)return false;
+  }return false;
+ }catch{return false;}finally{clearTimeout(timer);try{void reader.cancel().catch(()=>{});reader.releaseLock();}catch{}}
+}
+const provedHold=stage=>new Response(null,{status:403,headers:{...headers,"x-bfit-pairing-stage":stage}});
 export function createTemporaryRelayPairing({fingerprint,expires,receiver,readSecret,clock=Date.now}){
  if(!hex(fingerprint)||!Number.isSafeInteger(expires)||expires<=clock()||expires-clock()>600000||typeof receiver!=="function"||typeof readSecret!=="function")throw Error("temporary pairing configuration held");
  let used=false;
@@ -19,9 +38,9 @@ export function createTemporaryRelayPairing({fingerprint,expires,receiver,readSe
   const pair=req.headers.has("x-bfit-pair"),check=req.headers.has("x-bfit-sandbox-check");
   if(!pair&&!check)return null; // permanent shared-secret receiver remains authoritative
   try{
-   if(clock()>=expires||used||!validPath(req.url)||req.body!==null||req.headers.has("cookie")||req.headers.has("x-bfit-proxy-secret")||req.headers.has("x-bfit-request-path")||req.headers.has("x-bfit-request-origin")||pair===check)return deny();
+   if(clock()>=expires||used||!validPath(req.url)||req.headers.has("cookie")||req.headers.has("x-bfit-proxy-secret")||req.headers.has("x-bfit-request-path")||req.headers.has("x-bfit-request-origin")||pair===check)return deny();
    if(pair){
-    if(req.method!=="GET"||req.headers.has("authorization")||!equal(req.headers.get("x-bfit-pair"),fingerprint))return deny();
+    if(req.method!=="GET"||req.body!==null||req.headers.has("authorization")||!equal(req.headers.get("x-bfit-pair"),fingerprint))return deny();
     return new Response(null,{status:204,headers:{...headers,"x-bfit-pair":fingerprint}});
    }
    const auth=req.headers.get("authorization")??"";
@@ -30,13 +49,15 @@ export function createTemporaryRelayPairing({fingerprint,expires,receiver,readSe
    const digest=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
    if(clock()>=expires||used||!equal(digest,fingerprint))return deny();
    used=true;
-   const secret=readSecret();if(!hex(secret))return deny();
+   if(!await emptyBody(req))return provedHold("body");
+   if(clock()>=expires)return provedHold("expired");
+   const secret=readSecret();if(!hex(secret))return provedHold("configuration");
    const get=path=>receiver(new Request(sandbox,{headers:{"x-bfit-proxy-secret":secret,"x-bfit-request-origin":origin,"x-bfit-request-path":path}}));
    const ready=await get("/bfit/internal/connected-readiness");
    const expected={status:"hosted-connections-verified",protocol:2,lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false};
-   if(ready.status!==200||ready.headers.has("set-cookie")||ready.headers.has("location")||!ready.headers.get("cache-control")?.includes("no-store")||await ready.text()!==JSON.stringify(expected))return deny();
+   if(ready.status!==200||ready.headers.has("set-cookie")||ready.headers.has("location")||!ready.headers.get("cache-control")?.includes("no-store")||await ready.text()!==JSON.stringify(expected))return provedHold("readiness");
    const guest=await get("/bfit/api/connected-account");
-   if(clock()>=expires||guest.status!==200||guest.headers.has("set-cookie")||guest.headers.has("location")||!guest.headers.get("cache-control")?.includes("no-store")||await guest.text()!==JSON.stringify({status:"guest"}))return deny();
+   if(clock()>=expires||guest.status!==200||guest.headers.has("set-cookie")||guest.headers.has("location")||!guest.headers.get("cache-control")?.includes("no-store")||await guest.text()!==JSON.stringify({status:"guest"}))return provedHold("guest");
    return new Response(JSON.stringify({status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false,guestOnly:true}),{headers:{...headers,"content-type":"application/json"}});
   }catch{return deny();}
  };

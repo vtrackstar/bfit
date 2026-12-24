@@ -123,3 +123,20 @@ console.log("PASS temporary relay fingerprint, bearer proof, expiry, guest-only 
  assert.equal((await gateway(call({"x-bfit-sandbox-check":"1",authorization:"Bearer "+token},"POST",internal))).status,403);
  console.log("PASS gateway-routed function root pairing and unchanged bearer authorization");
 }
+
+// An actual HTTP server may represent a zero-length POST as a readable stream.
+// Only a valid one-shot bearer may trigger bounded inspection. Nonempty,
+// inconsistent length, and stalled bodies fail without invoking any receiver.
+{
+ clock=10000;open=false;const before=calls;
+ const authHeaders={"x-bfit-sandbox-check":"1",authorization:"Bearer "+token};
+ const post=(body,headers=authHeaders)=>new Request(endpoint,{method:"POST",body,headers,duplex:"half"});
+ const empty=pair();assert.equal((await empty(post(new Uint8Array(0)))).status,200);assert.equal(calls,before+2);
+ for(const req of [post(new Uint8Array([1])),post(new Uint8Array(0),{...authHeaders,"content-length":"1"}),post(new ReadableStream({start(){}}))]){
+  const guarded=pair(),r=await guarded(req);assert.equal(r.status,403);assert.equal(r.headers.get("x-bfit-pairing-stage"),"body");assert.equal(calls,before+2);assert.equal((await guarded(authenticated())).status,403);
+ }
+ const wrong=pair(),denied=await wrong(post(new Uint8Array(0),{...authHeaders,authorization:"Bearer "+"f".repeat(64)}));assert.equal(denied.status,403);assert.equal(denied.headers.has("x-bfit-pairing-stage"),false);
+ assert.equal((await wrong(authenticated())).status,200);assert.equal(calls,before+4);
+ open=true;const held=await pair()(authenticated());assert.equal(held.status,403);assert.equal(held.headers.get("x-bfit-pairing-stage"),"readiness");open=false;
+ console.log("PASS proved zero-byte stream, nonempty/stalled rejection, consumed proof, bounded private stages");
+}
