@@ -223,11 +223,22 @@ class PostgresOutbox(unittest.TestCase):
     def test_clean_snapshot_no_hold_and_browser_denied(self):
         self.worker(self.e)
         self.assertEqual(self.financial(),'no-financial-change')
-        self.assertEqual(self.count('financial_review'),0)
+        self.assertEqual(self.count('financial_review'),1)
+        self.assertFalse(self.db.execute('SELECT review_required FROM commercial_fixture.financial_review').fetchone()[0])
         with connect() as db:
             db.execute('SET ROLE commercial_fixture_browser')
             with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                 db.execute("SELECT commercial_fixture.reconcile_financial('SYN-order','SYN-session','SYN-customer',1,0,'open',true)")
         self.assertEqual(self.operation('begin_delivery','SYN-order'),'claimed-delivery')
+
+    def test_clean_snapshot_preserves_revision_watermark(self):
+        self.worker(self.e)
+        self.assertEqual(self.financial(revision=3),'no-financial-change')
+        self.assertEqual(self.financial(revision=2,refund=100),'hold-stale')
+        self.assertEqual(self.financial(revision=3,dispute='open'),'hold-conflict')
+        self.assertEqual(self.financial(revision=4),'no-financial-change')
+        self.assertEqual(self.financial(revision=5,dispute='open'),'review-recorded')
+        self.assertEqual(self.financial(revision=6),'review-recorded')
+        self.assertEqual(self.operation('begin_delivery','SYN-order'),'hold-financial-review')
 
 if __name__=='__main__': unittest.main(verbosity=2)

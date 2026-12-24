@@ -173,7 +173,11 @@ BEGIN
  END IF;
  -- Every nontrivial change remains in manual review, including a won dispute.
  -- A clean snapshot cannot clear a previously held order.
- IF refund_cents=0 AND dispute='none' AND old.order_id IS NULL THEN RETURN 'no-financial-change'; END IF;
+ IF refund_cents=0 AND dispute='none' AND COALESCE(old.review_required,false)=false THEN
+  INSERT INTO commercial_fixture.financial_review VALUES(oid,revision,0,'none',false)
+  ON CONFLICT(order_id) DO UPDATE SET provider_revision=EXCLUDED.provider_revision;
+  RETURN 'no-financial-change';
+ END IF;
  INSERT INTO commercial_fixture.financial_review VALUES(oid,revision,refund_cents,dispute,true)
  ON CONFLICT(order_id) DO UPDATE SET provider_revision=EXCLUDED.provider_revision,refunded_cents=EXCLUDED.refunded_cents,dispute_state=EXCLUDED.dispute_state,review_required=true;
  UPDATE commercial_fixture.outbox SET state='review' WHERE order_id=oid AND state IN ('pending','sending');
