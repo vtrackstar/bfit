@@ -36,3 +36,13 @@ assert.equal(run(linkedReport).contributions.rows.length,2);
 assert.equal(run({...linkedReport,muscleContributions:{status:"ready",rows:[linkedReport.muscleContributions.rows[0],linkedReport.muscleContributions.rows[0]]}}).contributions.status,"unavailable");
 assert.equal(run({...linkedReport,muscleContributions:null}).contributions.status,"unavailable");
 console.log("PASS source-linked contribution validation, no duplicate or inferred counts");
+
+const glute={role:"Secondary",reference:"BFIT-00001",exercise:"Goblet Squat",sets:3,pattern:"Squat"};
+const groupedReport={...linkedReport,muscleContributions:{status:"ready",rows:[{...glute,muscle:"Gluteus medius"},{...glute,muscle:"Gluteus minimus"},{...glute,muscle:"Hip stabilizers"},{...glute,muscle:"Gluteus maximus",role:"Primary"}]},priorMuscleContributions:{status:"ready",rows:[{...glute,muscle:"Gluteus maximus",sets:2,role:"Primary"}]}};
+const mapped=run(groupedReport);
+assert.deepEqual(mapped.regions.rows,[{role:"Secondary",label:"Glutes",sets:3},{role:"Primary",label:"Glutes",sets:3}]);
+assert.deepEqual(mapped.priorRegions.rows,[{role:"Primary",label:"Glutes",sets:2}]);
+assert.equal(mapped.contributions.rows.find(r=>r.muscle==="Hip stabilizers").region,null);
+const ambiguous={...groupedReport,muscleContributions:{status:"ready",rows:[{...glute,muscle:"Gluteus medius"},{...glute,muscle:"Gluteus minimus",sets:4}]}};
+assert.equal(run(ambiguous).regions.status,"unavailable");
+console.log("PASS schematic region grouping deduplicates exact exercise IDs, preserves roles and holds conflicting counts");
