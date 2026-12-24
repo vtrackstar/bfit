@@ -37,20 +37,22 @@ export function createConnectedRenewalRoute({enabled=false,origin,renew,allowRen
   }catch{return reply(503);}
  };
 }
-export function createHostedAccountComposition({enabled=false,origin,issuer,publishableKey,trialApprovalDigest,connectLane,key,flowKey,fetcher=fetch,admit,allowStart,allowRenew,beginProvider,revokeProvider}={}){
+export function createHostedAccountComposition({enabled=false,origin,issuer,publishableKey,trialApprovalDigest,admissionMode="restricted-trial",enrollmentEnabled=false,connectLane,key,flowKey,fetcher=fetch,admit,allowStart,allowRenew,beginProvider,revokeProvider}={}){
  if(enabled!==true)return null;
  if(![admit,allowStart,allowRenew,beginProvider,revokeProvider].every(v=>typeof v==="function"))throw Error("explicit host admission and rate limit ports required");
- const state=createConnectedHostedState({enabled:true,browserFenceEnabled:true,atomicBrowserPublication:true,origin,key,flowKey,connectLane});
+ if(enrollmentEnabled===true&&admissionMode!=="public")throw Error("enrollment requires public admission");
+ const state=createConnectedHostedState({enabled:true,browserFenceEnabled:true,atomicBrowserPublication:true,enrollmentEnabled,origin,key,flowKey,connectLane});
  const {vault,flows,browserFence,confirmations}=state;
- const inspectSession=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest,connectLane});
+ const inspectSession=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest,admissionMode,connectLane});
  const verifyProvider=createProviderCurrentUser({enabled:true,issuer,publishableKey,fetcher});
- const lifecycle=createConnectedSessionLifecycle({enabled:true,issuer,publishableKey,vault,flows,inspectSession,fetcher});
- const inspectIdentity=createVaultIdentityInspection({enabled:true,vault,issuer,verifyProvider,inspectSession});
+ const enrollSession=enrollmentEnabled===true?(binding,claims)=>inspectSession(binding,claims,{enroll:true}):null;
+ const lifecycle=createConnectedSessionLifecycle({enabled:true,issuer,publishableKey,vault,flows,inspectSession,admissionMode,enrollSession,fetcher});
+ const inspectIdentity=createVaultIdentityInspection({enabled:true,vault,issuer,verifyProvider,inspectSession,admissionMode});
  const inspect=createBrowserBoundIdentityInspection({enabled:true,browserFence,inspectIdentity});
  const resolveSession=createConnectedRequestSession({enabled:true,inspectBrowser:inspect,browserFence,vault,verifyProvider});
  const renew=createBrowserBoundRenewal({enabled:true,browserFence,lifecycle,admit});
  const renewRoute=createConnectedRenewalRoute({enabled:true,origin,renew,allowRenew});
- const authRoute=createConnectedAuthRoutes({enabled:true,origin,browserFence,vault,flows,confirmations,verifyRetired:vault.verifyRetired,verifyFlowAbsent:flows.verifyAbsent,admit,allowStart,signIn:lifecycle.signIn,beginProvider,revokeProvider});
+ const authRoute=createConnectedAuthRoutes({enabled:true,enrollmentEnabled,origin,browserFence,vault,flows,confirmations,verifyRetired:vault.verifyRetired,verifyFlowAbsent:flows.verifyAbsent,admit,allowStart,signIn:lifecycle.signIn,beginProvider,revokeProvider});
  const auth=req=>new URL(req.url).pathname==="/bfit/api/customer-auth/renew"?renewRoute(req):authRoute(req);
  // Resolve the browser identity afresh for every routed operation. These
  // ports are server-only; no cookie, claims or secret is serialized here.

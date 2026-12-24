@@ -1,5 +1,5 @@
 // BFIT connected identity S1: isolated server-only adapter; no guest imports, writes or deployment.
-export async function inspectConnectedIdentity(token, { isolatedEnabled = false, issuer, verifyProvider, inspectSession, expectedBinding, now = () => Math.floor(Date.now()/1000) } = {}) {
+export async function inspectConnectedIdentity(token, { isolatedEnabled = false, issuer, verifyProvider, inspectSession, admissionMode="restricted-trial", expectedBinding, now = () => Math.floor(Date.now()/1000) } = {}) {
   // Server-only read-only candidate. Nothing returned authorizes a write, upload, or release.
   const deny = () => ({status:"identity-review-required",uploadAuthorized:false,releaseAdmission:false});
   const uuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
@@ -30,7 +30,7 @@ export async function inspectConnectedIdentity(token, { isolatedEnabled = false,
     const after = now();
     if (!integer(after) || after<t || after>=c.exp || after-c.iat>300 ||
         s?.subject !== c.sub || s?.sessionId !== c.session_id || s?.active !== true ||
-        s?.restrictedTrial !== true || !uuid(s?.accountId) || !integer(s?.identityRevision) || s.identityRevision < 1 || s.accountId === c.sub ||
+        !(admissionMode==="restricted-trial"?s?.restrictedTrial===true:admissionMode==="public"&&s?.publicAdmission===true&&s?.restrictedTrial===false) || !uuid(s?.accountId) || !integer(s?.identityRevision) || s.identityRevision < 1 || s.accountId === c.sub ||
         (expectedBinding !== undefined && expectedBinding.account !== s.accountId) ||
         !["active","paused"].includes(s?.lifecycle)) return deny();
     return {status:"identity-inspected",accountId:s.accountId,identityRevision:s.identityRevision,

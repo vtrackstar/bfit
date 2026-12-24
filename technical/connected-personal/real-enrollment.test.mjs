@@ -1,5 +1,7 @@
 // Real Auth enrollment integration. Test-only psql transport; never a host adapter.
 import {execFileSync,execFile} from "node:child_process";
+import {createControlLaneIdentityInspection} from "./control-lane-identity.mjs";
+import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
 import {promisify} from "node:util";
 const exec=promisify(execFile);
 const uid=v=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
@@ -42,7 +44,12 @@ export async function qualifyEnrollment({first,second,anonymous,revoked,recover,
  must(hold(run(first,enroll))&&count(first.sub)===0,"QA enrolled");sql("DELETE FROM bfit_account.qa_native_subject");pass("QA registry exclusion preserved");
  const results=await Promise.all([1,2].map(()=>exec("psql",[...dbargs,"-c",command(first,enroll)],{timeout:15000,maxBuffer:65536}).then(x=>JSON.parse(x.stdout.trim()))));
  must(results.every(defaults)&&results[0].accountId===results[1].accountId&&count(first.sub)===1,"parallel enrollment not idempotent");const account=results[0].accountId;must(account!==first.sub,"account equals auth subject");pass("real parallel enrollment creates one account and disabled consent");
- const b=run(second,enroll);must(defaults(b)&&b.accountId!==account&&count(second.sub)===1,"second account not independent");pass("second real identity receives separate account");
+ const publicInspect=createControlLaneIdentityInspection({enabled:true,issuer:second.iss,admissionMode:"public",connectLane:connectRealFixtureLane});
+ const b=await publicInspect({subject:second.sub,sessionId:second.session_id},projection(second),{enroll:true});
+ must(b?.publicAdmission===true&&b.restrictedTrial===false&&b.identityRevision===1&&b.accountId!==account&&count(second.sub)===1,"second account not independent");
+ must(defaults(run(second,enroll))&&run(second,own).accountId===b.accountId,"enrollment state mismatch");
+ must((await publicInspect({subject:second.sub,sessionId:second.session_id},projection(second)))?.accountId===b.accountId,"public account readback");
+ pass("second real identity enrolls through shared hosted control adapter with disabled consent");
  must(run(first,own).accountId===account&&run(second,own).accountId===b.accountId,"own lookup mismatch");must(hold(run(first,inspect(b.accountId))),"cross-account state exposed");pass("role-scoped own-account lookup and cross-account denial");
  must(defaults(run(first,enroll))&&count(first.sub)===1,"repeat enrollment changed state");pass("repeat enrollment preserves existing identity and consent");
  // Recovery uses the actual provider email/PKCE/update-user flow, then a new
@@ -58,7 +65,7 @@ export async function qualifyEnrollment({first,second,anonymous,revoked,recover,
  must(hold(run(first,inspect(b.accountId)))&&hold(run(second,inspect(account))),"recovery crossed account boundary");
  pass("recovered and separate accounts remain isolated");
  sql("UPDATE bfit_account.customer_release_gate SET enabled=false,restricted_trial_enabled=true,restricted_trial_subject="+uuid(first.sub)+",restricted_trial_account="+uuid(account)+",restricted_trial_expires=clock_timestamp()+interval '1 hour',restricted_trial_approval_digest=repeat('a',64)");
- must(hold(run(first,enroll,"a".repeat(64))),"trial admitted enrollment");must(run(first,own,"a".repeat(64)).accountId===account,"trial own lookup failed");must(hold(run(second,own,"a".repeat(64))),"wrong trial subject allowed");pass("restricted trial permits existing identity only, not enrollment");
+ must(await publicInspect({subject:first.sub,sessionId:first.session_id},projection(first),{enroll:true})===null,"closed public gate admitted hosted enrollment");must(hold(run(first,enroll,"a".repeat(64))),"trial admitted enrollment");must(run(first,own,"a".repeat(64)).accountId===account,"trial own lookup failed");must(hold(run(second,own,"a".repeat(64))),"wrong trial subject allowed");pass("restricted trial permits existing identity only, not enrollment");
  await qualifyConnected({account,subject:first.sub,otherSubject:second.sub});
  sql("UPDATE bfit_account.customer_release_gate SET restricted_trial_enabled=false,restricted_trial_subject=NULL,restricted_trial_account=NULL,restricted_trial_expires=NULL,restricted_trial_approval_digest=NULL");
  must(hold(run(first,own))&&hold(run(second,enroll)),"gate close failed");pass("closing disposable gate denies further admission");

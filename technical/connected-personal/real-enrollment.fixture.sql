@@ -259,7 +259,7 @@ ALTER FUNCTION bfit_account.customer_own_account() OWNER TO bfit_customer_lookup
 ALTER FUNCTION bfit_account.customer_consent_control(uuid,text,bigint,bigint,bigint,boolean) OWNER TO bfit_training_controller;
 GRANT EXECUTE ON FUNCTION bfit_account.customer_session_subject() TO bfit_account_enroller,bfit_customer_lookup_owner,bfit_training_controller;
 GRANT EXECUTE ON FUNCTION bfit_account.customer_trial_scope_matches(uuid,uuid) TO bfit_account_enroller,bfit_training_controller;
-GRANT EXECUTE ON FUNCTION bfit_account.customer_public_release_enabled() TO bfit_training_controller;
+GRANT EXECUTE ON FUNCTION bfit_account.customer_public_release_enabled() TO bfit_training_controller,bfit_customer_control_gateway;
 GRANT EXECUTE ON FUNCTION bfit_account.customer_consent_control(uuid,text,bigint,bigint,bigint,boolean) TO bfit_account_enroller,bfit_customer_control_gateway;
 GRANT EXECUTE ON FUNCTION bfit_account.customer_enroll(boolean),bfit_account.customer_own_account() TO bfit_customer_control_gateway;
 -- The previously qualified narrow predicate candidate is installed in THIS fixture only.

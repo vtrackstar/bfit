@@ -41,7 +41,7 @@ async function body(req){
  return strictAuthJson(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
  }catch{return null;}finally{clearTimeout(timer);void reader.cancel().catch(()=>{});try{reader.releaseLock()}catch{}}
 }
-export function createConnectedAuthRoutes({enabled=false,browserFence=null,origin,signIn,vault,confirmations,flows,verifyRetired,verifyFlowAbsent,beginProvider,revokeProvider,admit,allowStart}={}){
+export function createConnectedAuthRoutes({enabled=false,enrollmentEnabled=false,browserFence=null,origin,signIn,vault,confirmations,flows,verifyRetired,verifyFlowAbsent,beginProvider,revokeProvider,admit,allowStart}={}){
  if(enabled!==true)return async()=>response(503);
  if(typeof origin!=="string"||!/^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?$/.test(origin)||new URL(origin).origin!==origin||
  ![signIn,vault?.get,vault?.revoke,confirmations?.revokeSession,flows?.cancel,flows?.begin,verifyRetired,verifyFlowAbsent,beginProvider,revokeProvider,admit,allowStart].every(v=>typeof v==="function"))throw Error("private route configuration");
@@ -85,7 +85,7 @@ export function createConnectedAuthRoutes({enabled=false,browserFence=null,origi
     if(c.session)return response(409);
     if(await admit()!==true)return response(503);
     const v=await body(req);
-    if(!exact(v,["email","explicit","kind"])||v.explicit!==true||v.kind!=="established-sign-in"||typeof v.email!=="string"||v.email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(v.email))return response(400);
+    if(!exact(v,["email","explicit","kind"])||v.explicit!==true||!(v.kind==="established-sign-in"||(enrollmentEnabled===true&&v.kind==="first-enrollment"))||typeof v.email!=="string"||v.email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(v.email))return response(400);
     if(await allowStart({email:v.email})!==true)return response(429);
     if(!browserFence&&!await cancel(c.flow))return response(409);
     const f=await flows.begin({explicit:true,kind:v.kind});

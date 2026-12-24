@@ -11,12 +11,13 @@ const uint=v=>Number.isSafeInteger(v)&&v>=0;
 const exact=(v,k)=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 const need=v=>{if(!v)throw Error("private identity held");};
 const cleanSql="SELECT "+settings.map((k,i)=>"pg_catalog.current_setting('"+k+"',true) AS g"+i).join(",");
-export function createControlLaneIdentityInspection({enabled=false,issuer,trialApprovalDigest,connectLane,clock=()=>Math.floor(Date.now()/1000)}={}){
+export function createControlLaneIdentityInspection({enabled=false,issuer,trialApprovalDigest,admissionMode="restricted-trial",connectLane,clock=()=>Math.floor(Date.now()/1000)}={}){
  if(enabled!==true)return async()=>null;
- if(typeof issuer!=="string"||!/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1$/.test(issuer)||typeof trialApprovalDigest!=="string"||!/^[a-f0-9]{64}$/.test(trialApprovalDigest)||typeof connectLane!=="function"||typeof clock!=="function")throw Error("private identity configuration");
- return async (binding,verifiedClaims)=>{
+ if(typeof issuer!=="string"||!/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1$/.test(issuer)||!["restricted-trial","public"].includes(admissionMode)||(admissionMode==="restricted-trial"&&(typeof trialApprovalDigest!=="string"||!/^[a-f0-9]{64}$/.test(trialApprovalDigest)))||typeof connectLane!=="function"||typeof clock!=="function")throw Error("private identity configuration");
+ return async (binding,verifiedClaims,{enroll=false}={})=>{
   let db,begun=false,committed=false;
   try{
+   if(enroll!==false&&(enroll!==true||admissionMode!=="public"))return null;
    if(!exact(binding,["subject","sessionId"])||!exact(verifiedClaims,fields))return null;
    const c=Object.freeze(structuredClone(verifiedClaims)),t=clock();
    const fresh=n=>uint(n)&&n>=t&&c.iat<=n&&n-c.iat<=300&&n<c.exp;
@@ -37,21 +38,27 @@ export function createControlLaneIdentityInspection({enabled=false,issuer,trialA
    const during=await scope();need(during.original===false&&during.role===ROLE&&during.login===LOGIN);
    await clean();
    await q("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(c)]);
-   await q("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[trialApprovalDigest]);
-   const trial=async account=>{const row=await one("SELECT bfit_account.customer_trial_scope_matches($1::uuid,$2::uuid) AS result",[c.sub,account]);need(exact(row,["result"])&&row.result===true);};
+   if(admissionMode==="restricted-trial")await q("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[trialApprovalDigest]);
+   const trial=async account=>{const row=admissionMode==="public"?await one("SELECT bfit_account.customer_public_release_enabled() AS result"):await one("SELECT bfit_account.customer_trial_scope_matches($1::uuid,$2::uuid) AS result",[c.sub,account]);need(exact(row,["result"])&&row.result===true);};
    await trial(null);
+   let enrolled=null;
+   if(enroll===true){
+    enrolled=(await one("SELECT bfit_account.customer_enroll(true) AS result")).result;
+    need(enrolled?.status==="account-ready"&&uid(enrolled.accountId)&&enrolled.accountId!==c.sub&&enrolled.uploadAuthorized===false&&enrolled.releaseAdmission===false);
+   }
    const own=(await one("SELECT bfit_account.customer_own_account() AS result")).result;
    need(exact(own,["status","accountId","releaseAdmission"])&&own.status==="own-account-verified"&&uid(own.accountId)&&own.accountId!==c.sub&&own.releaseAdmission===false);
-   const account=own.accountId;await trial(account);
+   const account=own.accountId;if(enrolled)need(enrolled.accountId===account);await trial(account);
    const state=(await one("SELECT bfit_account.customer_consent_control($1::uuid,'inspect',NULL,NULL,NULL,false) AS result",[account])).result;
    need(exact(state,["status","lifecycle","identityRevision","consentRevision","epoch","enabled","uploadAuthorized","releaseAdmission"])&&state.status==="account-state"&&["active","paused"].includes(state.lifecycle)&&[state.identityRevision,state.consentRevision,state.epoch].every(uint)&&state.identityRevision>=1&&state.epoch>=1&&typeof state.enabled==="boolean"&&(!state.enabled||state.lifecycle==="active")&&state.uploadAuthorized===false&&state.releaseAdmission===false);
+   if(enrolled)need(enrolled.revision===state.identityRevision&&enrolled.consent?.identityRevision===state.identityRevision&&enrolled.consent?.consentRevision===state.consentRevision&&enrolled.consent?.epoch===state.epoch&&enrolled.consent?.enabled===state.enabled);
    await trial(account);need(fresh(clock()));
    await q("SELECT set_config('request.jwt.claims','',true)");await q("SELECT set_config('bfit.restricted_trial_approval','',true)");
    await clean();await q("RESET ROLE");
    const after=await scope();need(after.original===true&&after.role===LOGIN&&after.login===LOGIN);
    await clean();need(fresh(clock()));await q("COMMIT");committed=true;
    if(!fresh(clock()))return null;
-   return {subject:c.sub,sessionId:c.session_id,active:true,restrictedTrial:true,accountId:account,identityRevision:state.identityRevision,lifecycle:state.lifecycle};
+   return {subject:c.sub,sessionId:c.session_id,active:true,restrictedTrial:admissionMode==="restricted-trial",...(admissionMode==="public"?{publicAdmission:true}:{}),accountId:account,identityRevision:state.identityRevision,lifecycle:state.lifecycle};
   }catch{return null;}
   finally{if(db){if(begun&&!committed)try{await db.query("ROLLBACK",[]);}catch{}try{await db.close();}catch{}}}
  };

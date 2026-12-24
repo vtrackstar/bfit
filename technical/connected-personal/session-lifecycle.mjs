@@ -18,9 +18,11 @@ const hold=()=>({status:"review-required",uploadAuthorized:false,releaseAdmissio
 const state=status=>({status,uploadAuthorized:false,releaseAdmission:false});
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,"0")).join("");
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
-export function createConnectedSessionLifecycle({enabled=false,issuer,publishableKey,flows,vault,inspectSession,fetcher=fetch,clock=Date.now,timeoutMs=5000}={}){
+export function createConnectedSessionLifecycle({enabled=false,issuer,publishableKey,flows,vault,inspectSession,admissionMode="restricted-trial",enrollSession=null,fetcher=fetch,clock=Date.now,timeoutMs=5000}={}){
  if(enabled!==true)return Object.freeze({signIn:async()=>hold(),renew:async()=>hold()});
  if(![flows?.consume,vault?.create,vault?.get,vault?.revoke,vault?.reserve,vault?.commit,vault?.retire,inspectSession,fetcher,clock].every(v=>typeof v==="function"))throw Error("private lifecycle configuration");
+ if(enrollSession!==null&&(admissionMode!=="public"||typeof enrollSession!=="function"))throw Error("explicit enrollment configuration");
+ const admitted=s=>admissionMode==="public"?s?.publicAdmission===true&&s?.restrictedTrial===false:s?.restrictedTrial===true;
  const verify=createProviderCurrentUser({enabled:true,issuer,publishableKey,fetcher,timeoutMs});
  const seconds=()=>Math.floor(clock()/1000);
  async function exchange(grant,body){
@@ -39,9 +41,9 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
  }
  // Same provider verifier and account/session gate as the read-only inspection.
  // Capture the provider-verified claims from this invocation only; no shared proof cache.
- async function inspectPair(v,expectedBinding){
+ async function inspectPair(v,expectedBinding,enroll=false){
   if(!v)return null;let proof;
-  const status=await inspectConnectedIdentity(v.access_token,{isolatedEnabled:true,issuer,inspectSession,expectedBinding,now:seconds,
+  const status=await inspectConnectedIdentity(v.access_token,{isolatedEnabled:true,issuer,admissionMode,inspectSession:enroll?enrollSession:inspectSession,expectedBinding,now:seconds,
    verifyProvider:async token=>{proof=await verify(token);return proof;}});
   const c=proof?.claims,t=seconds();
   if(status.status!=="identity-inspected"||v.user.id!==c?.sub||!uint(t)||t<c.iat||t-c.iat>60||t>=c.exp)return null;
@@ -55,10 +57,10 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
     if(publicationContext!==null&&(!exact(publicationContext,["browserToken","flowToken","epoch"])||!hex(publicationContext.browserToken)||publicationContext.flowToken!==input.browserProof||!uint(publicationContext.epoch)))return hold();
     const context=publicationContext===null?null:Object.freeze(structuredClone(publicationContext));
     const flow=await flows.consume(input.flowRef,input.browserProof),start=clock();
-    if(!exact(flow,["kind","verifier","expiresAtMs"])||flow.kind!=="established-sign-in"||typeof flow.verifier!=="string"||
+    if(!exact(flow,["kind","verifier","expiresAtMs"])||!(flow.kind==="established-sign-in"||(flow.kind==="first-enrollment"&&enrollSession!==null))||typeof flow.verifier!=="string"||
        !/^[A-Za-z0-9._~-]{43,128}$/.test(flow.verifier)||!uint(start)||!uint(flow.expiresAtMs)||start>=flow.expiresAtMs||flow.expiresAtMs-start>300000)return hold();
     const pair=await exchange("pkce",{auth_code:input.code,code_verifier:flow.verifier});
-    const inspected=await inspectPair(pair);
+    const inspected=await inspectPair(pair,undefined,flow.kind==="first-enrollment");
     if(!inspected||clock()<start||clock()>=flow.expiresAtMs)return hold();
     const {status,c}=inspected,token=random();ref=await hash(token);
     const binding=Object.freeze({ref,account:status.accountId,subject:c.sub,session:c.session_id,generation:0,issuedAt:c.iat,expiresAt:c.exp,localUntil:seconds()+3600});
@@ -67,7 +69,7 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
     attempted=true;
     if(await vault.create({binding,authorization,refreshToken:pair.refresh_token},context)!==true)return hold();
     const again=await inspectSession({subject:c.sub,sessionId:c.session_id},Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,c[k]])))),saved=await vault.get(ref),t=seconds(),end=clock();
-    if(again?.subject!==c.sub||again.sessionId!==c.session_id||again.active!==true||again.restrictedTrial!==true||
+    if(again?.subject!==c.sub||again.sessionId!==c.session_id||again.active!==true||!admitted(again)||
        again.accountId!==binding.account||again.identityRevision!==status.identityRevision||again.lifecycle!==status.lifecycle||
        !same(saved?.binding,binding)||saved.authorization!==authorization||!uint(t)||!uint(end)||end<start||end>=flow.expiresAtMs||t<c.iat||t>=c.exp||t-c.iat>60)return hold();
     success=true;
@@ -101,7 +103,7 @@ export function createConnectedSessionLifecycle({enabled=false,issuer,publishabl
     if(!saved)return hold();
     if(context){
      const again=await inspectSession({subject:c.sub,sessionId:c.session_id},Object.freeze(Object.fromEntries(["sub","session_id","iss","aud","role","is_anonymous","iat","exp"].map(k=>[k,c[k]]))));
-     if(again?.subject!==c.sub||again.sessionId!==c.session_id||again.active!==true||again.restrictedTrial!==true||again.accountId!==b.account||again.identityRevision!==status.identityRevision||again.lifecycle!==status.lifecycle||!await vault.verifyRenewal(next,context,authorization))return hold();
+     if(again?.subject!==c.sub||again.sessionId!==c.session_id||again.active!==true||!admitted(again)||again.accountId!==b.account||again.identityRevision!==status.identityRevision||again.lifecycle!==status.lifecycle||!await vault.verifyRenewal(next,context,authorization))return hold();
     }
     committed=true;return state("renewed");
    }catch{return hold();}finally{
