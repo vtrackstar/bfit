@@ -52,6 +52,32 @@ async function prepare(page,continuation){
  await page.getByRole('heading',{name:'Rehearsal import saved'}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
 }
+async function repeated(page){
+ const repeatedRaw='1/2/2025\nDB Bench Press\n1 set of 10 at 50 lb\n1/2/2025\nDB Bench Press\n1 set of 10 at 50 lb';
+ await page.goto(url);await page.locator('#history-text').fill(repeatedRaw);
+ await page.getByRole('button',{name:'Review my history'}).click();await page.getByRole('heading',{name:'Clarify your notation'}).waitFor();
+ await page.getByRole('button',{name:'Continue to exercises'}).click();await apply(page);
+ await page.getByLabel('Select exercise',{exact:true}).selectOption('BFIT-00026');await page.getByRole('button',{name:'Preview mapping'}).click();await apply(page);
+ await page.getByText('Confirm workout dates',{exact:true}).click();await page.getByRole('button',{name:'Confirm all clear four-digit dates'}).click();
+ await page.getByText('Select results and confirm resistance basis',{exact:true}).click();
+ await page.getByLabel('Select all candidate results (held items remain excluded)').check();
+ await page.getByLabel('Resistance basis for similar exercise entries').selectOption('DB Bench Press');
+ await page.getByLabel('Resistance basis to apply').selectOption('per-implement');
+ await page.getByRole('button',{name:'Fill remaining resistance basis for this exercise'}).click();
+ await page.getByRole('button',{name:'Preview historical workouts'}).click();await apply(page);
+ await page.getByText('Test final import (local rehearsal only)',{exact:true}).click();await page.getByRole('button',{name:'Compare with rehearsal history'}).click();await apply(page);
+ await page.getByText('Repeated workouts inside this import',{exact:true}).click();
+ await page.getByLabel('Incoming duplicate action for line 1',{exact:true}).selectOption('keep-one');
+ await page.getByLabel('Source session to retain',{exact:true}).selectOption('4');
+ await page.getByRole('button',{name:'Preview repeated-session decision'}).click();
+ assert.match(await page.locator('#confirmation').innerText(),/Retain source date line 4/);
+ assert.match(await page.locator('#confirmation').innerText(),/Exclude source date line 1/);await apply(page);
+ await page.getByRole('button',{name:'Review final rehearsal import',exact:true}).click();
+ await page.getByLabel('I acknowledge that unresolved or excluded source lines will not be included in the imported results').check();
+ await page.getByRole('button',{name:'Save reviewed workouts to rehearsal'}).click();
+ await page.getByRole('heading',{name:'Rehearsal import saved'}).waitFor();
+ assert.match(await page.locator('#confirmation').innerText(),/2 imported sessions.*2 training days.*3 recorded results/);
+}
 try{
  for(const [name,engine,width] of [['Chromium',chromium,390],['WebKit',webkit,320]]){
   const browser=await engine.launch({headless:true});
@@ -62,8 +88,8 @@ try{
    await prepare(page,true);
    assert.match(await page.locator('#confirmation').innerText(),/1 imported sessions.*1 training days.*2 recorded results/);
    const result=await page.evaluate(async()=>{const db=await import('/technical/workout-import/history-ledger-rehearsal-store.mjs');const l=await db.readRehearsalHistoricalLedger();return {revision:l.revision,batches:l.batches.length,continuation:l.batches[1].continuationOf===l.batches[0].id};});
-   assert.deepEqual(result,{revision:2,batches:2,continuation:true});assert.deepEqual(errors,[]);
-   await context.close();console.log('PASS',name,width,'manual correction, incremental append and logical session count');
+   assert.deepEqual(result,{revision:2,batches:2,continuation:true});await repeated(page);assert.deepEqual(errors,[]);
+   await context.close();console.log('PASS',name,width,'manual correction, incremental append, repeated incoming selection and logical session count');
   }finally{await browser.close()}
  }
 }finally{await new Promise(r=>server.close(r))}
