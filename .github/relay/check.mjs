@@ -65,7 +65,7 @@ function wrapPrior(source,digest,expires){
 `);
 }
 
-function wrap(source,digest,expires){
+function wrapManual(source,digest,expires){
  demand(valid(digest)&&Number.isSafeInteger(expires));
  const anchor="var worker_default = { async fetch(request, env) {";
  demand(source.split(anchor).length===2);
@@ -96,6 +96,41 @@ function wrap(source,digest,expires){
 `);
 }
 
+function wrap(source,digest,expires){
+ demand(valid(digest)&&Number.isSafeInteger(expires));
+ const anchor="var worker_default = { async fetch(request, env) {";
+ demand(source.split(anchor).length===2);
+ return source.replace(anchor,()=>anchor+`
+  if(request.url===${JSON.stringify(host+path)}){
+   const deny=()=>new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+   const auth=request.headers.get("authorization")||"";
+   if(Date.now()>=${expires}||request.method!=="POST"||request.headers.has("cookie")||!/^Bearer [a-f0-9]{64}$/.test(auth))return deny();
+   let bytes;
+   try{bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(auth.slice(7))));}catch{return deny();}
+   if(Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")!=="${digest}")return deny();
+   const held=stage=>new Response(null,{status:502,headers:{"cache-control":"private, no-store","x-bfit-rehearsal-stage":stage}});
+   let r;
+   try{r=await globalThis.fetch("${sandbox}",{method:"POST",redirect:"manual",headers:{authorization:auth,"x-bfit-sandbox-check":"1"},signal:AbortSignal.timeout(20000)});}catch{return held("upstream-fetch");}
+   if(r.status>=300&&r.status<400)return held("upstream-redirect");
+   if(r.status===403&&r.headers.get("cache-control")?.includes("no-store")&&!r.headers.has("set-cookie")&&!r.headers.has("location")){
+    const reason=r.headers.get("x-bfit-pairing-stage");
+    if(["body","expired","configuration","readiness","guest"].includes(reason))return held("sandbox-"+reason);
+   }
+   if(r.status!==200)return held("upstream-status-"+r.status);
+   if(!r.headers.get("cache-control")?.includes("no-store")||r.headers.has("set-cookie")||r.headers.has("location"))return held("upstream-headers");
+   let text;
+   try{
+    const reader=r.body.getReader(),buffer=new Uint8Array(1024);let length=0;
+    try{for(;;){const result=await reader.read();if(result.done)break;if(length+result.value.length>buffer.length){await reader.cancel();return held("upstream-size");}buffer.set(result.value,length);length+=result.value.length;}}finally{reader.releaseLock();}
+    text=new TextDecoder("utf-8",{fatal:true}).decode(buffer.subarray(0,length));
+   }catch{return held("upstream-body");}
+   if(text!==${JSON.stringify(JSON.stringify(expected))})return held("upstream-contract");
+   if(Date.now()>=${expires})return held("expired");
+   return new Response(text,{headers:{"content-type":"application/json","cache-control":"private, no-store"}});
+  }
+`);
+}
+
 // The script-content API returns the most recently uploaded source, not
 // necessarily the version serving traffic after a rollback. Reconstruct only
 // the exact, previously reviewed wrapper; never learn a new baseline hash.
@@ -111,7 +146,7 @@ function recoverPinnedSource(source,pin=original){
  const digest=wrapper.match(/\.join\(""\)!=="([a-f0-9]{64})"/);
  demand(expiry&&digest&&Number.isSafeInteger(Number(expiry[1])));
  const base=source.slice(0,start)+source.slice(end);
- demand(hash(base)===pin&&[wrapLegacy,wrapPrior,wrap].some(build=>build(base,digest[1],Number(expiry[1]))===source));
+ demand(hash(base)===pin&&[wrapLegacy,wrapPrior,wrapManual,wrap].some(build=>build(base,digest[1],Number(expiry[1]))===source));
  return base;
 }
 async function publicStatus(url,headers={},timeout=10000){
@@ -203,7 +238,7 @@ async function publish(){
   const r=await publicStatus(path,{authorization:"Bearer "+token},45000);
   console.log("Authenticated relay response status "+r.status);
   const stage=r.headers.get("x-bfit-rehearsal-stage");
-  if(stage&&/^(upstream-(fetch|redirect|status-[1-5][0-9]{2}|headers|size|body|contract)|expired)$/.test(stage))console.log("Authenticated relay held stage "+stage);
+  if(stage&&/^(upstream-(fetch|redirect|status-[1-5][0-9]{2}|headers|size|body|contract)|sandbox-(body|expired|configuration|readiness|guest)|expired)$/.test(stage))console.log("Authenticated relay held stage "+stage);
   demand(r.status===200&&!r.headers.has("set-cookie")&&r.headers.get("cache-control")?.includes("no-store")&&await r.text()===JSON.stringify(expected));
   console.log("PASS authenticated Worker-to-sandbox transport, guest only, five lanes closed");
  }finally{const failedPhase=phase;try{checkpoint("restore-rehearsal");await restore();}finally{phase=failedPhase;}}
@@ -243,8 +278,11 @@ async function test(){
  assert.equal(recoverPinnedSource(wrapped,hash(base)),base);
  assert.equal(recoverPinnedSource(wrapLegacy(base,hash(token),123456),hash(base)),base);
  assert.equal(recoverPinnedSource(wrapPrior(base,hash(token),123456),hash(base)),base);
+ assert.equal(recoverPinnedSource(wrapManual(base,hash(token),123456),hash(base)),base);
  const withUpstream=fn=>new Function("globalThis",wrap(source,hash(token),Date.now()+5000))({fetch:fn});
  for(const [fn,stage] of [[async()=>{throw Error("private details");},"upstream-fetch"],[async()=>new Response(null,{status:503}),"upstream-status-503"],[async()=>new Response(null,{status:307,headers:{location:"https://invalid.example/"}}),"upstream-redirect"],[async()=>new Response("bad"),"upstream-headers"],[async()=>new Response("x".repeat(1025),{headers:{"cache-control":"no-store"}}),"upstream-size"],[async()=>new Response("wrong",{headers:{"cache-control":"no-store"}}),"upstream-contract"]]){const r=await call(withUpstream(fn),auth);assert.equal(r.status,502);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),stage);assert.equal(await r.text(),"");}
+ for(const stage of ["body","expired","configuration","readiness","guest"]){const r=await call(withUpstream(async()=>new Response(null,{status:403,headers:{"cache-control":"private, no-store","x-bfit-pairing-stage":stage}})),auth);assert.equal(r.status,502);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),"sandbox-"+stage);}
+ for(const headers of [{"cache-control":"private, no-store","x-bfit-pairing-stage":"not-allowlisted"},{"x-bfit-pairing-stage":"body"},{"cache-control":"private, no-store","x-bfit-pairing-stage":"body","set-cookie":"x=y"},{"cache-control":"private, no-store","x-bfit-pairing-stage":"body",location:"https://invalid.example"}]){const r=await call(withUpstream(async()=>new Response(null,{status:403,headers})),auth);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),"upstream-status-403");}
  assert.equal((await call(withUpstream(async()=>{throw Error("unexpected");}))).headers.has("x-bfit-rehearsal-stage"),false);
  assert.throws(()=>recoverPinnedSource(wrapped.replace("redirect:\"manual\"","redirect:\"follow\""),hash(base)));
  assert.throws(()=>recoverPinnedSource(wrapped,hash(base+"other")));
@@ -279,6 +317,7 @@ async function runtimeTest(){
   calls++;
   if(calls===1)return new Response(JSON.stringify(expected),{headers:{"cache-control":"private, no-store","content-type":"application/json"}});
   if(calls===2)return new Response(null,{status:307,headers:{location:"https://redirect-target.invalid/"}});
+  if(calls===3)return new Response(null,{status:403,headers:{"cache-control":"private, no-store","x-bfit-pairing-stage":"readiness"}});
   unexpected++;return new Response(null,{status:403});
  });
  try{
@@ -287,7 +326,8 @@ async function runtimeTest(){
   assert.equal(calls,0);
   const success=await call(mf);assert.equal(success.status,200);assert.deepEqual(await success.json(),expected);assert.equal(calls,1);
   const redirect=await call(mf);assert.equal(redirect.status,502);assert.equal(redirect.headers.get("x-bfit-rehearsal-stage"),"upstream-redirect");assert.equal(await redirect.text(),"");
-  assert.equal(calls,2);assert.equal(unexpected,0);
+  const held=await call(mf);assert.equal(held.status,502);assert.equal(held.headers.get("x-bfit-rehearsal-stage"),"sandbox-readiness");assert.equal(await held.text(),"");
+  assert.equal(calls,3);assert.equal(unexpected,0);
  }finally{await mf.dispose();}
  console.log("PASS workerd December 8 compatibility: old redirect mode reproduces failure without outbound request, manual succeeds, redirects never followed");
 }
