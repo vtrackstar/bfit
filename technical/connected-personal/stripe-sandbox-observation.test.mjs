@@ -44,6 +44,7 @@ import {createConnectedPersonalRuntime} from "./connected-personal-runtime.mjs";
   const good=await bounded.grant(session,feature);
   assert.deepEqual(good.formats,[]);
   assert.equal((await run(bounded.grant,false)).status,403);
+  assert.equal((await run(()=>({...good,synthetic:false}),false)).status,503);
   assert.equal((await run(undefined)).status,403);
   for(const bad of [null,{...good,sessionBinding:"other"},{...good,ownerId:"other"},{...good,feature:"personal-reports"},{...good,validUntilMs:at},{...good,checkedAtMs:at-300000}])
    assert.equal((await run(()=>bad)).status,403);

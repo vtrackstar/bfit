@@ -43,10 +43,10 @@ export function createConnectedPersonalRuntime({enabled=false,origin,catalog,aut
    if(u.search||req.headers.get("content-type")!=="application/json"||typeof readDeviceGrant!=="function")return hold(403);
    // Production device routes remain held until the same-transaction durable
    // membership authority is mounted. Fixture-only grants cannot activate it.
-   if(fixtureMode!==true&&typeof deviceTransactionFence!=="function")return hold();
    const feature=u.pathname.endsWith("initial")?"cloud-backup":"cross-device-sync";
    const grant=structuredClone(await readDeviceGrant(session,feature));
    if(!permitsDevice(grant,session,feature,fixtureMode))return hold(403);
+   if(fixtureMode!==true&&typeof deviceTransactionFence!=="function")return hold();
    // Refresh outside the writer transaction to avoid holding one lane
    // while waiting for another. Never extend this request's original lease.
    let until=grant.validUntilMs;
