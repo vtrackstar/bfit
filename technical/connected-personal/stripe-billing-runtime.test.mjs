@@ -17,9 +17,14 @@ const invoice={object:"invoice",id:invoiceId,livemode:false,customer,currency:"u
 const list=data=>({object:"list",has_more:false,data}),empty=()=>list([]);
 const payments=list([{object:"invoice_payment",id:"inpay_fixture_runtime",livemode:false,invoice:invoiceId,status:"paid",currency:"usd",amount_paid:499,amount_requested:499,payment:{type:"payment_intent",payment_intent:pi}}]);
 let charge={object:"charge",id:ch,livemode:false,customer,payment_intent:pi,currency:"usd",status:"succeeded",paid:true,captured:true,amount:499,amount_captured:499,amount_refunded:0,refunded:false,disputed:false,outcome:{type:"authorized"}};
-let checkout=null,creates=0,lost=false,events=new Map();
+let checkout=null,creates=0,lost=false,events=new Map(),customerCreates=0,customerKey=null,loseCustomer=true;
 const readProviderAccount=async()=>({id:catalog.providerAccountId,livemode:false});
-const client={customers:{retrieve:async()=>({object:"customer",id:customer,livemode:false})},products:{retrieve:async()=>product},prices:{retrieve:async()=>price},checkout:{sessions:{create:async(q,o)=>{
+const client={customers:{create:async(q,o)=>{
+ assert.deepEqual(q,{});assert.match(o.idempotencyKey,/^SYN-customer-/);
+ if(customerKey===null){customerKey=o.idempotencyKey;customerCreates++;}else assert.equal(o.idempotencyKey,customerKey);
+ if(loseCustomer){loseCustomer=false;throw Error("provider response lost");}
+ return {object:"customer",id:customer,livemode:false};
+ },retrieve:async()=>({object:"customer",id:customer,livemode:false})},products:{retrieve:async()=>product},prices:{retrieve:async()=>price},checkout:{sessions:{create:async(q,o)=>{
  creates++;assert.equal(q.customer,customer);assert.equal(o.idempotencyKey,q.client_reference_id);
  checkout={object:"checkout.session",id:checkoutId,customer,client_reference_id:q.client_reference_id,livemode:false,mode:"subscription",currency:"usd",payment_link:null,amount_subtotal:499,amount_total:499,total_details:{amount_discount:0,amount_shipping:0,amount_tax:0},automatic_tax:{enabled:true},status:"open",payment_status:"unpaid",subscription:null,expires_at:now+3600,url:"https://checkout.stripe.com/c/pay/"+checkoutId};return {id:checkoutId};
  },retrieve:async()=>structuredClone(checkout),listLineItems:async()=>list([{object:"item",quantity:1,amount_subtotal:499,amount_total:499,price}])}},subscriptions:{retrieve:async()=>structuredClone(subscription)},invoices:{retrieve:async()=>invoice},invoicePayments:{list:async()=>payments},paymentIntents:{retrieve:async()=>({object:"payment_intent",id:pi,livemode:false,customer,status:"succeeded",currency:"usd",amount:499,amount_received:499,latest_charge:ch})},charges:{retrieve:async()=>charge},refunds:{list:async()=>charge.refunded?list([{object:"refund",charge:ch,livemode:false}]):empty()},disputes:{list:async()=>empty()},radar:{earlyFraudWarnings:{list:async()=>empty()}},billingPortal:{sessions:{create:async()=>({object:"billing_portal.session",customer,livemode:false,url:"https://billing.stripe.com/p/session/test_fixture"})}},events:{retrieve:async id=>events.get(id)},webhooks:{constructEventAsync:async(raw,sig)=>{if(sig!=="fixture-valid")throw Error("signature");return events.get(Buffer.from(raw).toString());}}};
@@ -42,7 +47,10 @@ const call=async(action)=>runtime()(new Request(origin+"/bfit/api/connected-bill
 const report=fixtureMode=>createReportDelivery({enabled:true,fixtureMode,readAuthorizedGrant:({feature})=>billing.grant(session,feature),readOwnedRecords:async()=>({ownerId:session.identity.accountId,sessionBinding:session.claims.session_id,records:{status:"ready",revision:1,attempts:[{id:"fixture",status:"completed",startedAt:"2026-12-05T10:00:00.000Z",completedAt:"2026-12-05T11:00:00.000Z",entries:[]}]}}),readEpoch:()=>1});
 const period={startDay:"2026-12-01",endDay:"2027-01-01"};
 assert.equal((await account()).membership,"free");assert.equal((await account()).checkoutAvailable,true);assert.equal((await report(true).prepare({format:"pdf",period})).status,"unavailable");
-assert.equal((await (await call("checkout")).json()).status,"checkout-ready");assert.equal((await (await call("checkout")).json()).status,"checkout-ready");assert.equal(creates,1);assert.equal(await billing.grant(session,"personal-reports"),null);
+assert.equal(customerCreates,0);assert.equal((await call("portal")).status,409);assert.equal(customerCreates,0);
+assert.equal((await call("checkout")).status,409);assert.equal(customerCreates,1);assert.equal(creates,0);
+billing=createSandboxBillingRuntime(config);
+assert.equal((await (await call("checkout")).json()).status,"checkout-ready");assert.equal((await (await call("checkout")).json()).status,"checkout-ready");assert.equal(creates,1);assert.equal(customerCreates,1);assert.equal(await billing.grant(session,"personal-reports"),null);
 const deliver=async(type,object,suffix)=>{
  const e={object:"event",id:"evt_fixture_runtime_"+suffix,type,created:now,livemode:false,data:{object}};events.set(e.id,e);
  const raw=new TextEncoder().encode(e.id);assert.equal((await billing.webhook({raw,signature:"invalid"})).httpStatus,400);assert.equal((await billing.webhook({raw,signature:"fixture-valid"})).httpStatus,200);return e.id;
@@ -59,10 +67,11 @@ for(const format of ["pdf","xlsx"]){const result=await report(true).prepare({for
 assert.equal((await report(false).prepare({format:"pdf",period})).status,"unavailable");
 subscription={...subscription,cancel_at_period_end:true,cancel_at:end};
 const cancel=await deliver("customer.subscription.updated",subscription,"cancel");
-assert.equal((await billing.processEvent(cancel)).revision,2);assert.equal((await account()).membership,"active-plus");
+let cursor=null,drained=0;do{const batch=await billing.drainEvents({after:cursor,limit:2});assert.equal(batch.status,"drained");drained+=batch.processed;cursor=batch.nextCursor;}while(cursor!==null);
+assert.equal(drained,1);assert.equal((await billing.processEvent(cancel)).revision,2);assert.equal((await account()).membership,"active-plus");
 charge={...charge,refunded:true,amount_refunded:499};
 const refund=await deliver("charge.refunded",charge,"refund");
 assert.equal((await billing.processEvent(refund)).revision,3);assert.equal((await account()).reportsAvailable,false);assert.equal(await billing.grant(session,"historical-import"),null);assert.equal((await report(true).prepare({format:"xlsx",period})).status,"unavailable");
 assert.equal((await billing.processEvent(refund)).revision,3);assert.equal((await billing.processEvent(first)).revision,1);assert.equal((await account()).reportsAvailable,false);
 signed=false;assert.equal((await account()).status,"guest");assert.equal((await call("checkout")).status,401);
-console.log("PASS connected billing runtime: real PostgreSQL free-to-checkout-to-webhook-to-Plus PDF/XLSX, restart and lost commit recovery, paid cancellation term, refund revocation and guest denial");
+console.log("PASS connected billing runtime: durable customer provisioning and lost provider response recovery, free-to-checkout-to-webhook-to-Plus PDF/XLSX, paged event drain, lost commit recovery, paid cancellation term, refund revocation and guest denial");

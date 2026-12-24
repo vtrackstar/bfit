@@ -64,4 +64,15 @@ BEGIN
   EXECUTE 'GRANT EXECUTE ON FUNCTION bfit_billing_fixture.'||f||' TO bfit_subscription_fixture_worker';
  END LOOP;
 END $block$;
+CREATE FUNCTION bfit_billing_fixture.connected_pending_events(p_after text,p_limit integer) RETURNS jsonb LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+ SELECT coalesce(jsonb_agg(event_id ORDER BY event_id),'[]'::jsonb) FROM (
+  SELECT i.event_id FROM bfit_billing_fixture.provider_inbox i
+  LEFT JOIN bfit_billing_fixture.connected_event_receipt r USING(provider_account,event_id)
+  WHERE i.provider_account='acct_fixture' AND r.event_id IS NULL AND (p_after IS NULL OR i.event_id>p_after)
+  ORDER BY i.event_id LIMIT greatest(0,least(coalesce(p_limit,0),32))
+ ) x;
+$fn$;
+ALTER FUNCTION bfit_billing_fixture.connected_pending_events(text,integer) OWNER TO bfit_subscription_fixture_owner;
+REVOKE ALL ON FUNCTION bfit_billing_fixture.connected_pending_events(text,integer) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION bfit_billing_fixture.connected_pending_events(text,integer) TO bfit_subscription_fixture_worker;
 COMMIT;

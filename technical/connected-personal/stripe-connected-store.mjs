@@ -16,6 +16,15 @@ export function createConnectedBillingStore({enabled=false,transaction}={}){
   return value?{...value,durable:true}:null;
  }catch{return hold();}};
  return Object.freeze({
+  reserveCustomer:async s=>{try{
+   const v=await transaction("reader",db=>one(db,"SELECT bfit_billing_fixture.connected_customer_reserve($1::uuid,$2::uuid,$3::uuid,$4,$5) AS value",[...identity(s),"SYN-customer-"+randomUUID()]));
+   return v?{...v,durable:true}:null;
+  }catch{return null;}},
+  recordCustomer:async(s,a,customer)=>{try{
+   const v=await transaction("reader",db=>one(db,"SELECT bfit_billing_fixture.connected_customer_record($1::uuid,$2::uuid,$3::uuid,$4,$5,$6) AS value",[...identity(s),a.attemptId,customer]));
+   if(v!==true)return null;
+   const after=await read(s);return after?.customerId===customer?after:null;
+  }catch{return null;}},
   readBinding:read,readCommittedMembership:async s=>(await read(s))?.membership??null,reserveCheckout:reserve,
   recordCheckout:async(s,a,x)=>{try{
    const v=await transaction("reader",db=>one(db,"SELECT bfit_billing_fixture.connected_checkout_record($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7) AS value",[...identity(s),a.attemptId,x.sessionId,x.expiresAt]));

@@ -8,7 +8,7 @@ const id=(v,p)=>typeof v==="string"&&new RegExp("^"+p+"[A-Za-z0-9_]+$").test(v);
 const send=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json","cache-control":"private, no-store"}});
 const held=(status=409)=>send({status:"review-required",releaseAdmission:false},status);
 const urlOK=(v,host)=>{try{const u=new URL(v);return u.protocol==="https:"&&u.hostname===host&&!u.username&&!u.password&&!u.port;}catch{return false;}};
-export function createConnectedBillingRoute({enabled=false,origin,catalog,client,readProviderAccount,readBinding,reserveCheckout,recordCheckout,clock=()=>Math.floor(Date.now()/1000)}={}){
+export function createConnectedBillingRoute({enabled=false,origin,catalog,client,readProviderAccount,readBinding,reserveCheckout,recordCheckout,provisionCustomer,clock=()=>Math.floor(Date.now()/1000)}={}){
  if(enabled!==true)return async()=>held(503);
  if(typeof window!=="undefined"||!origin?.startsWith("https://")||new URL(origin).origin!==origin||catalog?.environment!=="sandbox"||catalog.productionEnabled!==false||!id(catalog.providerAccountId,"acct_")||![readProviderAccount,readBinding,reserveCheckout,recordCheckout].every(v=>typeof v==="function"))throw Error("private sandbox billing configuration required");
  const context=async()=>{const a=await readProviderAccount();need(a?.id===catalog.providerAccountId&&a.livemode===false);};
@@ -20,7 +20,13 @@ export function createConnectedBillingRoute({enabled=false,origin,catalog,client
    const raw=await req.text();need(raw.length<=200);const body=JSON.parse(raw);
    need(body&&Object.keys(body).length===1&&["checkout","portal"].includes(body.action));
    const owner=s.identity.accountId,subject=s.claims.sub,session=s.claims.session_id;
-   const binding=await readBinding(s);
+   let binding=await readBinding(s);
+   if(body.action==="checkout"&&binding?.verified===true&&binding.ownerId===owner&&binding.subject===subject&&binding.sessionBinding===session&&binding.customerId===null&&binding.subscriptionId===null&&binding.state==="free"&&binding.checkoutAvailable===true&&binding.providerAccountId===catalog.providerAccountId&&binding.validUntil>clock()&&typeof provisionCustomer==="function"){
+    await context();
+    const [product,price]=await Promise.all([client.products.retrieve(catalog.productId),client.prices.retrieve(catalog.priceId)]);
+    need(inspectSandboxPlusCatalog({enabled:true,expected:catalog,product,price}).status==="sandbox-catalog-matched");
+    binding=await provisionCustomer(s);
+   }
    need(binding?.ownerId===owner&&binding.subject===subject&&binding.sessionBinding===session&&binding.providerAccountId===catalog.providerAccountId&&id(binding.customerId,"cus_")&&binding.verified===true&&binding.validUntil>clock());
    await context();
    const customer=await client.customers.retrieve(binding.customerId);need(customer?.object==="customer"&&customer.id===binding.customerId&&customer.livemode===false&&!customer.deleted);

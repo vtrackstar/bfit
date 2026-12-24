@@ -47,9 +47,11 @@ BEGIN
  PERFORM pg_advisory_xact_lock(hashtextextended(a::text,58241029));
  IF NOT bfit_billing_fixture.connected_identity_ok(a,u,s,i) THEN RETURN NULL;END IF;
  SELECT * INTO b FROM bfit_billing_fixture.connected_binding WHERE account_id=a;
- IF b.account_id IS NULL THEN RETURN NULL;END IF;
- SELECT * INTO m FROM bfit_billing_fixture.connected_membership WHERE account_id=a;
  n:=floor(extract(epoch FROM clock_timestamp()))::bigint;
+ IF b.account_id IS NULL THEN
+  RETURN jsonb_build_object('verified',true,'ownerId',a,'subject',u,'sessionBinding',s,'identityRevision',i,'providerAccountId','acct_fixture','customerId',NULL,'subscriptionId',NULL,'priceId','price_fixture_plus','validUntil',n+120,'state','free','checkoutAvailable',true,'portalAvailable',false,'membership',NULL);
+ END IF;
+ SELECT * INTO m FROM bfit_billing_fixture.connected_membership WHERE account_id=a;
  RETURN jsonb_build_object('verified',true,'ownerId',a,'subject',u,'sessionBinding',s,'identityRevision',i,
  'providerAccountId',b.provider_account,'customerId',b.customer_id,'subscriptionId',b.subscription_id,'priceId',b.price_id,'validUntil',n+120,
  'state',CASE WHEN b.subscription_id IS NULL THEN 'free' WHEN m.account_id IS NULL THEN 'pending' ELSE m.state END,
@@ -126,4 +128,49 @@ BEGIN
 END $block$;
 GRANT EXECUTE ON FUNCTION bfit_billing_fixture.connected_billing_read(uuid,uuid,uuid,bigint),bfit_billing_fixture.connected_checkout_reserve(uuid,uuid,uuid,bigint,text,text),bfit_billing_fixture.connected_checkout_record(uuid,uuid,uuid,bigint,text,text,bigint) TO bfit_subscription_fixture_reader;
 GRANT EXECUTE ON FUNCTION bfit_billing_fixture.connected_subscription_bind(uuid,text,text,text),bfit_billing_fixture.connected_membership_commit(uuid,text,text,text,bigint,bigint,bigint,text,boolean,boolean,boolean) TO bfit_subscription_fixture_worker;
+-- Reserve provider customer creation before the external API call.
+CREATE TABLE bfit_billing_fixture.customer_provision(
+ account_id uuid PRIMARY KEY REFERENCES bfit_account.identity(account_id),
+ attempt_id text NOT NULL UNIQUE CHECK(attempt_id ~ '^SYN-customer-[a-f0-9-]{36}$'),
+ reserved_until bigint NOT NULL
+);
+ALTER TABLE bfit_billing_fixture.customer_provision ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bfit_billing_fixture.customer_provision FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON bfit_billing_fixture.customer_provision FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT,INSERT ON bfit_billing_fixture.customer_provision TO bfit_subscription_fixture_owner;
+CREATE POLICY customer_provision_owner ON bfit_billing_fixture.customer_provision TO bfit_subscription_fixture_owner USING(true) WITH CHECK(true);
+CREATE FUNCTION bfit_billing_fixture.connected_customer_reserve(a uuid,u uuid,s uuid,i bigint,p_attempt text) RETURNS jsonb
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+DECLARE t record;n bigint;
+BEGIN
+ PERFORM pg_advisory_xact_lock(hashtextextended(a::text,58241029));
+ IF NOT bfit_billing_fixture.connected_identity_ok(a,u,s,i) OR EXISTS(SELECT 1 FROM bfit_billing_fixture.connected_binding WHERE account_id=a) THEN RETURN NULL;END IF;
+ n:=floor(extract(epoch FROM clock_timestamp()))::bigint;
+ SELECT * INTO t FROM bfit_billing_fixture.customer_provision WHERE account_id=a;
+ IF t.account_id IS NULL THEN
+  IF p_attempt IS NULL OR p_attempt !~ '^SYN-customer-[a-f0-9-]{36}$' THEN RETURN NULL;END IF;
+  INSERT INTO bfit_billing_fixture.customer_provision VALUES(a,p_attempt,n+3600);
+  SELECT * INTO t FROM bfit_billing_fixture.customer_provision WHERE account_id=a;
+ END IF;
+ -- Hold rather than create another customer if the idempotency window is uncertain.
+ IF t.reserved_until<=n THEN RETURN NULL;END IF;
+ RETURN jsonb_build_object('ownerId',a,'attemptId',t.attempt_id,'validUntil',t.reserved_until);
+END $fn$;
+CREATE FUNCTION bfit_billing_fixture.connected_customer_record(a uuid,u uuid,s uuid,i bigint,p_attempt text,p_customer text) RETURNS boolean
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+DECLARE t record;b record;
+BEGIN
+ PERFORM pg_advisory_xact_lock(hashtextextended(a::text,58241029));
+ IF NOT bfit_billing_fixture.connected_identity_ok(a,u,s,i) THEN RETURN false;END IF;
+ SELECT * INTO t FROM bfit_billing_fixture.customer_provision WHERE account_id=a;
+ IF t.account_id IS NULL OR t.attempt_id IS DISTINCT FROM p_attempt OR t.reserved_until<=floor(extract(epoch FROM clock_timestamp()))::bigint OR p_customer IS NULL OR p_customer !~ '^cus_fixture_[A-Za-z0-9_]{1,100}$' THEN RETURN false;END IF;
+ SELECT * INTO b FROM bfit_billing_fixture.connected_binding WHERE account_id=a;
+ IF b.account_id IS NOT NULL THEN RETURN b.customer_id=p_customer;END IF;
+ INSERT INTO bfit_billing_fixture.connected_binding VALUES(a,'acct_fixture',p_customer,NULL,'price_fixture_plus');
+ RETURN true;
+END $fn$;
+ALTER FUNCTION bfit_billing_fixture.connected_customer_reserve(uuid,uuid,uuid,bigint,text) OWNER TO bfit_subscription_fixture_owner;
+ALTER FUNCTION bfit_billing_fixture.connected_customer_record(uuid,uuid,uuid,bigint,text,text) OWNER TO bfit_subscription_fixture_owner;
+REVOKE ALL ON FUNCTION bfit_billing_fixture.connected_customer_reserve(uuid,uuid,uuid,bigint,text),bfit_billing_fixture.connected_customer_record(uuid,uuid,uuid,bigint,text,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION bfit_billing_fixture.connected_customer_reserve(uuid,uuid,uuid,bigint,text),bfit_billing_fixture.connected_customer_record(uuid,uuid,uuid,bigint,text,text) TO bfit_subscription_fixture_reader;
 COMMIT;

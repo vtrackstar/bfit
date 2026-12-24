@@ -12,6 +12,7 @@ export function createConnectedEventStore({transaction}={}){
  if(typeof transaction!=="function")throw Error("transaction required");
  const one=(q,args)=>transaction("worker",async db=>(await db.query(q,args))[0]?.value??null);
  return Object.freeze({
+  pending:(after,limit)=>one("SELECT bfit_billing_fixture.connected_pending_events($1,$2) AS value",[after,limit]),
   read:e=>one("SELECT bfit_billing_fixture.connected_event_read($1) AS value",[e]),
   binding:(kind,v)=>one("SELECT bfit_billing_fixture.connected_event_binding($1,$2) AS value",[kind,v]),
   finish:(q,b,v)=>one("SELECT bfit_billing_fixture.connected_event_finish($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) AS value",[q.eventId,q.fingerprint,b.ownerId,b.customerId,v.subscriptionId,b.checkoutId,b.revision,v.observedAt,v.paidThrough,v.state,v.paid,v.riskHold,v.expired===true])
