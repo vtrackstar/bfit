@@ -9,7 +9,7 @@ const origin="https://receipt-fixture.example.invalid",subject="11111111-1111-41
 let ctx,n=0;const pass=x=>{n++;console.log("PASS "+x);};
 async function launch(){
  ctx=await engine.launchPersistentContext(profile,{headless:true});
- await ctx.route("**/*",route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();if(u.pathname==="/")return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Receipt fixture</title>"});if(u.pathname==="/outbox.mjs")return route.fulfill({contentType:"text/javascript",body:readFileSync(join(root,"scoped-receipt-outbox.mjs"))});return route.abort();});
+ await ctx.route("**/*",route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();if(u.pathname==="/")return route.fulfill({contentType:"text/html",body:"<!doctype html><title>Receipt fixture</title>"});if(u.pathname==="/scoped-local-consent.mjs")return route.fulfill({contentType:"text/javascript",body:readFileSync(join(root,"scoped-local-consent.mjs"))});if(u.pathname==="/outbox.mjs")return route.fulfill({contentType:"text/javascript",body:readFileSync(join(root,"scoped-receipt-outbox.mjs"))});return route.abort();});
 }
 async function page(){
  const p=await ctx.newPage();await p.goto(origin);

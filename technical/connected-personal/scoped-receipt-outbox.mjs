@@ -1,3 +1,4 @@
+import {scopeEpochFields,validIntentEpoch,matchingReceiptEpoch,readCurrentLocalConsent,scopedLocalAction} from "./scoped-local-consent.mjs";
 // Private, default-off receipt-only recovery candidate. Reuses historical
 // outbox DB/store/account slot; incompatible old entries are held, never reset.
 // No raw records, auth tokens, confirmation grants, transport or local apply.
@@ -12,14 +13,14 @@ const flags=()=>({uploadAuthorized:false,localWriteAuthorized:false,releaseAdmis
 const hold=()=>({status:"review-required",...flags()});
 const keys=["account","subject","request","identityRevision","consentRevision","epoch","sourceDigest","nextDigest","domain","baseDigest","baseRevision","historyProofDigest","localDigest","explicit"];
 function normalize(v,subject,account){
- need(exact(v,keys)&&v.subject===subject&&v.account===account&&uid(v.request)&&["identityRevision","consentRevision","epoch","baseRevision"].every(k=>uint(v[k]))&&v.identityRevision>=1&&v.epoch>=1&&v.baseRevision>=1&&v.baseRevision<=63&&["sourceDigest","nextDigest","baseDigest","historyProofDigest","localDigest"].every(k=>hex(v[k]))&&v.nextDigest!==v.baseDigest&&["training","nutrition"].includes(v.domain)&&v.explicit===true);
- return Object.fromEntries(keys.map(k=>[k,v[k]]));
+ need(exact(v,[...keys,...scopeEpochFields(v??{})])&&validIntentEpoch(v)&&v.subject===subject&&v.account===account&&uid(v.request)&&["identityRevision","consentRevision","epoch","baseRevision"].every(k=>uint(v[k]))&&v.identityRevision>=1&&v.epoch>=1&&v.baseRevision>=1&&v.baseRevision<=63&&["sourceDigest","nextDigest","baseDigest","historyProofDigest","localDigest"].every(k=>hex(v[k]))&&v.nextDigest!==v.baseDigest&&["training","nutrition"].includes(v.domain)&&v.explicit===true);
+ return Object.fromEntries([...keys.filter(k=>k!=="explicit"),...scopeEpochFields(v),"explicit"].map(k=>[k,v[k]]));
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function validReceipt(r,i){
- return exact(r,["status","subject","account","domain","request","sourceDigest","baseDigest","revision","digest","uploadAuthorized","releaseAdmission"])&&r.status==="receipt-verified"&&r.subject===i.subject&&r.account===i.account&&r.domain===i.domain&&r.request===i.request&&r.sourceDigest===i.sourceDigest&&r.baseDigest===i.baseDigest&&r.revision===i.baseRevision+1&&r.digest===i.nextDigest&&r.uploadAuthorized===false&&r.releaseAdmission===false;
+ return exact(r,["status","subject","account","domain","request","sourceDigest","baseDigest","revision","digest","uploadAuthorized","releaseAdmission",...scopeEpochFields(i)])&&matchingReceiptEpoch(r,i)&&r.status==="receipt-verified"&&r.subject===i.subject&&r.account===i.account&&r.domain===i.domain&&r.request===i.request&&r.sourceDigest===i.sourceDigest&&r.baseDigest===i.baseDigest&&r.revision===i.baseRevision+1&&r.digest===i.nextDigest&&r.uploadAuthorized===false&&r.releaseAdmission===false;
 }
-export function createScopedReceiptOutbox({enabled=false,subject,account,indexedDBRef=globalThis.indexedDB,readScope,readReceipt,readAttachment,readNutritionAttachment,retirementEnabled=false,nutritionRetirementEnabled=false}={}){
+export function createScopedReceiptOutbox({enabled=false,subject,account,indexedDBRef=globalThis.indexedDB,readScope,readReceipt,readConsent,readAttachment,readNutritionAttachment,retirementEnabled=false,nutritionRetirementEnabled=false}={}){
  if(enabled!==true)return Object.freeze({inspect:async()=>hold(),reserveNew:async()=>hold(),recover:async()=>hold(),retire:async()=>hold(),readPending:async()=>null});
  if(!uid(subject)||!uid(account)||subject===account||!indexedDBRef||![readScope,readReceipt].every(x=>typeof x==="function"))throw Error("private receipt configuration");
  const key=JSON.stringify([subject,account]);
@@ -50,52 +51,54 @@ export function createScopedReceiptOutbox({enabled=false,subject,account,indexed
  }
  const read=()=>transact("readonly",v=>v);
  const verifyIntent=async i=>need(i.sourceDigest===await hash(JSON.stringify(["bfit-scoped-update-source-v1",i.historyProofDigest,i.localDigest])));
+ const current=async(i,s)=>{await verifyIntent(i);need(i.identityRevision===s.identityRevision);return readCurrentLocalConsent(readConsent,s,i);};
+ const unchanged=async(i,s,c)=>{need(same(s,await scope())&&same(c,await current(i,s)));};
  const visible=(v)=>v===null?{status:"empty",...flags()}:{status:v.receipt?"receipt-verified-awaiting-local-apply":"receipt-pending",domain:v.intent.domain,request:v.intent.request,revision:v.intent.baseRevision+1,digest:v.intent.nextDigest,...flags()};
  return Object.freeze({
   // Private consumer only: do not expose this method to a public UI.
   async readPending(){
-   try{const s=await scope(),v=await read();if(v){await verifyIntent(v.intent);need(v.intent.identityRevision===s.identityRevision);}need(same(s,await scope()));return v;}catch{return null;}
+   try{const s=await scope(),v=await read();if(v){const c=await current(v.intent,s);await unchanged(v.intent,s,c);}else need(same(s,await scope()));return v;}catch{return null;}
   },
   async retire({request,explicit=false}={}){
    try{
     need(explicit===true&&uid(request));const s=await scope(),v=await read();
     need(v?.receipt&&v.intent.request===request&&v.intent.identityRevision===s.identityRevision);
     const verify=v.intent.domain==="training"?verifyLocal:v.intent.domain==="nutrition"?verifyNutrition:null;need(verify);
-    await verifyIntent(v.intent);
+    const c=await current(v.intent,s);
     const r=structuredClone(await readReceipt(structuredClone(v.intent)));
-    need(validReceipt(r,v.intent)&&same(r,v.receipt)&&same(s,await scope()));
+    need(validReceipt(r,v.intent)&&same(r,v.receipt));await unchanged(v.intent,s,c);
     const p=await verify(v.intent,s);need(p?.status==="local-checkpoint-verified"&&same(s,await scope()));
-    const again=await verify(v.intent,s);need(same(p,again)&&same(s,await scope()));
+    const again=await verify(v.intent,s);need(same(p,again));await unchanged(v.intent,s,c);
     // Cross-database transaction is NOT atomic. The existing authority marker
     // was committed first and is never deleted. Only the exact pending slot
     // can be retired; a concurrent replacement must survive.
     await transact("readwrite",old=>{need(same(old,v));return null;});
-    need(same(s,await scope()));
+    await unchanged(v.intent,s,c);
     return {status:"receipt-retired",request,checkpoint:{accountId:p.accountId,subject:p.subject,domain:p.domain,revision:p.revision,digest:p.digest},...flags()};
    }catch{return hold();}
   },
   async inspect(){
-   try{const s=await scope(),v=await read();if(v){await verifyIntent(v.intent);need(v.intent.identityRevision===s.identityRevision);}need(same(s,await scope()));return visible(v);}catch{return hold();}
+   try{const s=await scope(),v=await read();if(v){const c=await current(v.intent,s);await unchanged(v.intent,s,c);}else need(same(s,await scope()));return visible(v);}catch{return hold();}
   },
   async reserveNew(intent,explicit=false){
    try{
     need(explicit===true);const i=normalize(structuredClone(intent),subject,account);await verifyIntent(i);
-    const s=await scope();need(s.identityRevision===i.identityRevision);
+    const s=await scope(),c=await current(i,s);await unchanged(i,s,c);
     const v=await transact("readwrite",old=>{need(old===null);return {schema:"bfit-scoped-receipt-v1",intent:i,receipt:null};});
-    need(same(s,await scope()));return {status:"reserved-for-single-attempt",domain:v.intent.domain,request:v.intent.request,...flags()};
+    await unchanged(i,s,c);return {status:"reserved-for-single-attempt",domain:v.intent.domain,request:v.intent.request,...flags()};
    }catch{return hold();}
   },
   async recover(){
    try{
     const s=await scope(),v=await read();need(same(s,await scope()));
     if(v===null)return visible(v);
-    await verifyIntent(v.intent);need(v.intent.identityRevision===s.identityRevision);
+    const c=await current(v.intent,s);
     // Only an independently authenticated receipt-only reader is injected.
     // Neither an ack nor an absent receipt is permission to resend.
     const r=structuredClone(await readReceipt(structuredClone(v.intent)));
-    need(validReceipt(r,v.intent)&&same(s,await scope()));
+    need(validReceipt(r,v.intent));await unchanged(v.intent,s,c);
     const saved=await transact("readwrite",old=>{need(old&&same(old.intent,v.intent));return {...old,receipt:old.receipt??r};});
-    need(same(s,await scope()));return visible(saved);
+    await unchanged(v.intent,s,c);return visible(saved);
    }catch{return hold();}
   }
  });

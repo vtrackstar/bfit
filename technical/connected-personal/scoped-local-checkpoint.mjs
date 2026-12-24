@@ -1,3 +1,4 @@
+import {scopedLocalAction} from "./scoped-local-consent.mjs";
 // Private local checkpoint proof. The existing authority's atomic apply
 // marker is the durable record; no second checkpoint store or record copies.
 import {inspectGuestAuthority} from "../../runtime/guest-record-authority.mjs";
@@ -7,7 +8,7 @@ import {GUEST_AUTHORITY_ROW_KEYS as K} from "../workout-import/guest-authority-s
 import {sha256,canonicalJson} from "../personal-migration/portable-migration.mjs";
 const need=v=>{if(!v)throw Error("checkpoint held");},same=(a,b)=>canonicalJson(a)===canonicalJson(b);
 const keys=new Set([...K.native,...K.routines,...K.personal]);
-const action=i=>JSON.stringify(["bfit-scoped-local-apply-v1",i.account,i.subject,i.request,i.identityRevision,i.consentRevision,i.epoch,i.baseRevision+1,i.nextDigest,i.sourceDigest]);
+const action=i=>scopedLocalAction(i,i.baseRevision+1,i.nextDigest);
 export function createLocalTrainingCheckpointVerifier({indexedDBRef=globalThis.indexedDB,readAttachment}={}){
  if(!indexedDBRef||typeof readAttachment!=="function")throw Error("private checkpoint configuration");
  return async(intent,scope)=>{
@@ -36,7 +37,7 @@ export function createLocalNutritionCheckpointVerifier({indexedDBRef=globalThis.
    const o=await inspectGuestAuthority(indexedDBRef);need(o.status==="ready");
    const s=o.snapshot;assertDurableNutritionAttachment(s,a);
    const row=s.rows.find(([k])=>k==="bfit-fixture-receipt:"+intent.request);need(row);
-   const marker=JSON.parse(row[1]),expected=JSON.stringify(["bfit-scoped-local-nutrition-apply-v1",intent.account,intent.subject,intent.request,intent.identityRevision,intent.consentRevision,intent.epoch,intent.baseRevision+1,intent.nextDigest,intent.sourceDigest]);
+   const marker=JSON.parse(row[1]),expected=scopedLocalAction(intent,intent.baseRevision+1,intent.nextDigest);
    need(marker.id===intent.request&&marker.action===expected&&marker.revision>a.attachmentRevision&&marker.revision<=s.revision);
    const raw=projectAttachedNutrition(s,a.localOwner,intent.subject);need(await sha256(raw)===intent.nextDigest);
    const after=await inspectGuestAuthority(indexedDBRef);need(after.status==="ready"&&same(s,after.snapshot)&&same(a,await readNutritionAttachment()));

@@ -288,6 +288,54 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  const recoveryAfter=await page.evaluate(()=>snapshot());assert.notEqual(recoveryAfter,recoveryBefore);
  assert.equal((await page.evaluate(file=>verifyRecovery("nutrition",file),files.nutrition)).status,"review-required");assert.equal(await page.evaluate(()=>snapshot()),recoveryAfter);pass("second tab authority change invalidates old encrypted recovery checkpoint");
 
+
+ // Epoch-five receipt, actual IndexedDB and local CAS; injected cloud proof.
+ await page.evaluate(async()=>{
+  const {createScopedLocalNutritionApply}=await import("/bfit/app/technical/connected-personal/scoped-local-nutrition-apply.mjs");
+  const {createScopedReceiptOutbox}=await import("/bfit/app/technical/connected-personal/scoped-receipt-outbox.mjs");
+  const {projectAttachedNutrition}=await import("/bfit/app/technical/connected-personal/scoped-local-nutrition-attachment.mjs");
+  const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
+  const {transition,encodeBundle}=await import("/bfit/app/technical/nutrition/nutrition-local-adapter.mjs");
+  const {note}=await import("/bfit/app/technical/nutrition/nutrition-core.mjs");
+  const s=(await a.inspectGuestAuthority(indexedDB)).snapshot,att=await nutritionAttach.inspect(),subject=localScope.subject,account=localScope.accountId;
+  const raw=projectAttachedNutrition(s,att.localOwner,subject),localDigest=await sha256(raw),[key,bytes]=JSON.parse(raw)[0],base=JSON.parse(bytes);
+  const next=transition(base,subject,base.revision,{type:"diary",action:{type:"add",entry:{id:"fixture-nutrition-restored-sync",date:"2026-12-23",meal:"Dinner",item:note("Restored scope dinner")}}},{today:"2026-12-23"});
+  const cloudRaw=JSON.stringify([[key,encodeBundle(next,subject)]]),nextDigest=await sha256(cloudRaw),historyProofDigest=await sha256("restored food history");
+  globalThis.restoredConsent={status:"scope-consent-verified",accountId:account,subject,domain:"nutrition",identityRevision:1,revision:5,epoch:5,enabled:true,lifecycle:"active",releaseAdmission:false};
+  const intent={account,subject,request:"88888888-8888-4888-8888-888888888888",identityRevision:1,consentRevision:0,epoch:1,sourceDigest:await sha256(JSON.stringify(["bfit-scoped-update-source-v1",historyProofDigest,localDigest])),nextDigest,domain:"nutrition",baseDigest:localDigest,baseRevision:3,historyProofDigest,localDigest,scopeEpoch:5,explicit:true};
+  globalThis.restoredIntent=intent;
+  globalThis.restoredReceipt={status:"receipt-verified",subject,account,domain:"nutrition",request:intent.request,sourceDigest:intent.sourceDigest,baseDigest:intent.baseDigest,revision:4,digest:nextDigest,scopeEpoch:5,uploadAuthorized:false,releaseAdmission:false};
+  globalThis.restoredCloud={accountId:account,subject,domain:"nutrition",revision:4,digest:nextDigest,raw:cloudRaw,scopeRevision:5,scopeEpoch:5};
+  const rc={enabled:true,subject,account,indexedDBRef:indexedDB,readScope:async()=>structuredClone(localScope),readConsent:async()=>structuredClone(restoredConsent),readReceipt:async()=>structuredClone(restoredReceipt),readNutritionAttachment:()=>nutritionAttach.inspect(),nutritionRetirementEnabled:true};
+  globalThis.restoredBox=createScopedReceiptOutbox(rc);globalThis.reopenRestoredBox=()=>createScopedReceiptOutbox(rc);globalThis.noConsentBox=createScopedReceiptOutbox({...rc,readConsent:undefined});
+  const cfg={enabled:true,indexedDBRef:indexedDB,readScope:async()=>structuredClone(localScope),readConsent:rc.readConsent,readAttachment:()=>nutritionAttach.inspect(),readPending:()=>restoredBox.readPending(),readCloudRevision:async()=>structuredClone(restoredCloud)};
+  globalThis.restoredApply=createScopedLocalNutritionApply(cfg);globalThis.reopenRestoredApply=()=>createScopedLocalNutritionApply(cfg);
+ });
+ const restoredBefore=await page.evaluate(()=>snapshot());
+ assert.equal((await page.evaluate(()=>noConsentBox.reserveNew(restoredIntent,true))).status,"review-required");
+ assert.equal((await page.evaluate(()=>restoredBox.reserveNew({...restoredIntent,scopeEpoch:3},true))).status,"review-required");
+ assert.equal((await page.evaluate(()=>restoredBox.reserveNew(restoredIntent,true))).status,"reserved-for-single-attempt");
+ await page.evaluate(()=>restoredReceipt.scopeEpoch=3);assert.equal((await page.evaluate(()=>restoredBox.recover())).status,"review-required");
+ await page.evaluate(()=>restoredReceipt.scopeEpoch=5);assert.equal((await page.evaluate(()=>reopenRestoredBox().recover())).status,"receipt-verified-awaiting-local-apply");
+ const restoredPlan=await page.evaluate(()=>restoredApply.prepare());assert.equal(restoredPlan.status,"local-apply-reviewed");
+ await page.evaluate(()=>{restoredConsent.revision=6;restoredConsent.epoch=6;restoredConsent.enabled=false;});
+ assert.equal((await page.evaluate(d=>restoredApply.apply({reviewDigest:d,explicit:true}),restoredPlan.reviewDigest)).status,"review-required");
+ assert.equal((await page.evaluate(()=>restoredBox.recover())).status,"review-required");
+ assert.equal((await page.evaluate(()=>restoredBox.retire({request:restoredIntent.request,explicit:true}))).status,"review-required");
+ assert.equal(await page.evaluate(()=>snapshot()),restoredBefore);pass("restored consent outbox and local apply hold on revoked or stale epoch without discarding pending receipt");
+ // Fixture-only restoration of the prior observation.
+ await page.evaluate(()=>{restoredConsent.revision=5;restoredConsent.epoch=5;restoredConsent.enabled=true;restoredCloud.scopeEpoch=3;});
+ assert.equal((await page.evaluate(()=>restoredApply.prepare())).status,"review-required");
+ await page.evaluate(()=>restoredCloud.scopeEpoch=5);
+ const restoredFresh=await page.evaluate(()=>restoredApply.prepare());assert.equal(restoredFresh.status,"local-apply-reviewed");
+ assert.equal((await page.evaluate(d=>restoredApply.apply({reviewDigest:d,explicit:true}),restoredFresh.reviewDigest)).status,"local-apply-readback-verified");
+ const restored0=JSON.parse(restoredBefore).snapshot,restored1=JSON.parse(await page.evaluate(()=>snapshot())).snapshot,restoredMap=new Map(restored1.rows);
+ assert.equal(restored1.revision,restored0.revision+1);for(const [k,v] of restored0.rows)if(k!=="bfit-nutrition-v1:fixture-guest")assert.equal(restoredMap.get(k),v);
+ assert.equal(JSON.parse(restoredMap.get("bfit-fixture-receipt:88888888-8888-4888-8888-888888888888")).action.endsWith(",5]"),true);
+ assert.equal((await page.evaluate(()=>reopenRestoredApply().prepare())).status,"local-already-applied");
+ const restoredAppliedBytes=await page.evaluate(()=>snapshot());assert.equal((await page.evaluate(()=>reopenRestoredBox().retire({request:restoredIntent.request,explicit:true}))).status,"receipt-retired");
+ assert.equal((await page.evaluate(()=>restoredBox.inspect())).status,"empty");assert.equal(await page.evaluate(()=>snapshot()),restoredAppliedBytes);pass("restored epoch nutrition applies exactly once and retires only after version-bound durable marker and receipt");
+
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}

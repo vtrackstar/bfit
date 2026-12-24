@@ -1,3 +1,4 @@
+import {scopeEpochFields,validIntentEpoch,matchingReceiptEpoch,readCurrentLocalConsent,scopedLocalAction} from "./scoped-local-consent.mjs";
 import {assertDurableTrainingAttachment} from "./scoped-local-attachment.mjs";
 // Private, default-off additive Personal training apply candidate. The host
 // must supply independent authenticated scope, durable attachment, verified
@@ -17,7 +18,7 @@ const raw=s=>JSON.stringify(s.rows.filter(([k])=>training.has(k)).sort(sort));
 const snapDigest=s=>sha256(JSON.stringify([s.schema,s.revision,s.quarantined,s.rows]));
 const keys=["account","subject","request","identityRevision","consentRevision","epoch","sourceDigest","nextDigest","domain","baseDigest","baseRevision","historyProofDigest","localDigest","explicit"];
 const subset=(before,after)=>{const m=new Map(after.map(x=>[x.id,x]));return before.every(x=>m.has(x.id)&&same(x,m.get(x.id)));};
-export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globalThis.indexedDB,readScope,readAttachment,readPending,readCloudRevision}={}){
+export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globalThis.indexedDB,readScope,readAttachment,readPending,readCloudRevision,readConsent}={}){
  if(enabled!==true)return Object.freeze({prepare:async()=>hold(),apply:async()=>hold()});
  if(!indexedDBRef||![readScope,readAttachment,readPending,readCloudRevision].every(v=>typeof v==="function"))throw Error("private local apply configuration");
  async function derive(){
@@ -26,20 +27,22 @@ export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globa
   need(exact(attachment,["status","accountId","subject","identityRevision","backupVerified","releaseAdmission","request","action","attachmentRevision"])&&attachment.status==="local-attachment-verified"&&attachment.accountId===scope.accountId&&attachment.subject===scope.subject&&attachment.identityRevision===scope.identityRevision&&attachment.backupVerified===true&&attachment.releaseAdmission===false);
   need(exact(pending,["schema","intent","receipt"])&&pending.schema==="bfit-scoped-receipt-v1");
   const i=pending.intent,r=pending.receipt;
-  need(exact(i,keys)&&i.account===scope.accountId&&i.subject===scope.subject&&i.identityRevision===scope.identityRevision&&i.domain==="training"&&i.explicit===true&&requestId(i.request)&&Number.isSafeInteger(i.baseRevision)&&i.baseRevision>=1&&i.baseRevision<=63&&Number.isSafeInteger(i.consentRevision)&&i.consentRevision>=0&&Number.isSafeInteger(i.epoch)&&i.epoch>=1&&[i.sourceDigest,i.nextDigest,i.baseDigest,i.historyProofDigest,i.localDigest].every(hex)&&i.nextDigest!==i.baseDigest&&i.sourceDigest===await sha256(JSON.stringify(["bfit-scoped-update-source-v1",i.historyProofDigest,i.localDigest])));
-  need(exact(r,["status","subject","account","domain","request","sourceDigest","baseDigest","revision","digest","uploadAuthorized","releaseAdmission"])&&r.status==="receipt-verified"&&r.subject===i.subject&&r.account===i.account&&r.domain===i.domain&&r.request===i.request&&r.sourceDigest===i.sourceDigest&&r.baseDigest===i.baseDigest&&r.revision===i.baseRevision+1&&r.digest===i.nextDigest&&r.uploadAuthorized===false&&r.releaseAdmission===false);
-  const cloud=structuredClone(await readCloudRevision({accountId:i.account,subject:i.subject,domain:i.domain,revision:r.revision,digest:r.digest}));
+  need(exact(i,[...keys,...scopeEpochFields(i??{})])&&validIntentEpoch(i)&&i.account===scope.accountId&&i.subject===scope.subject&&i.identityRevision===scope.identityRevision&&i.domain==="training"&&i.explicit===true&&requestId(i.request)&&Number.isSafeInteger(i.baseRevision)&&i.baseRevision>=1&&i.baseRevision<=63&&Number.isSafeInteger(i.consentRevision)&&i.consentRevision>=0&&Number.isSafeInteger(i.epoch)&&i.epoch>=1&&[i.sourceDigest,i.nextDigest,i.baseDigest,i.historyProofDigest,i.localDigest].every(hex)&&i.nextDigest!==i.baseDigest&&i.sourceDigest===await sha256(JSON.stringify(["bfit-scoped-update-source-v1",i.historyProofDigest,i.localDigest])));
+  need(exact(r,["status","subject","account","domain","request","sourceDigest","baseDigest","revision","digest","uploadAuthorized","releaseAdmission",...scopeEpochFields(i)])&&matchingReceiptEpoch(r,i)&&r.status==="receipt-verified"&&r.subject===i.subject&&r.account===i.account&&r.domain===i.domain&&r.request===i.request&&r.sourceDigest===i.sourceDigest&&r.baseDigest===i.baseDigest&&r.revision===i.baseRevision+1&&r.digest===i.nextDigest&&r.uploadAuthorized===false&&r.releaseAdmission===false);
+  const consent=await readCurrentLocalConsent(readConsent,scope,i);
+  let cloud=structuredClone(await readCloudRevision({accountId:i.account,subject:i.subject,domain:i.domain,revision:r.revision,digest:r.digest,...(Object.hasOwn(i,"scopeEpoch")?{scopeEpoch:i.scopeEpoch}: {})}));
+  if(Object.hasOwn(i,"scopeEpoch")){need(cloud?.scopeEpoch===i.scopeEpoch&&cloud.scopeRevision===i.scopeEpoch);const {scopeEpoch,scopeRevision,...snapshot}=cloud;cloud=snapshot;}
   need(cloud?.revision===r.revision&&cloud.digest===r.digest);
   const c=await validateScopedSnapshot(cloud,scope,"training");
   const observed=await inspectGuestAuthority(indexedDBRef);need(observed.status==="ready");
   const snapshot=observed.snapshot;assertDurableTrainingAttachment(snapshot,attachment);
   const localRaw=raw(snapshot),localDigest=await sha256(localRaw);
   const local=await validateScopedSnapshot({accountId:i.account,subject:i.subject,domain:"training",revision:i.baseRevision,digest:localDigest,raw:localRaw},scope,"training");
-  const action=JSON.stringify(["bfit-scoped-local-apply-v1",i.account,i.subject,i.request,i.identityRevision,i.consentRevision,i.epoch,r.revision,r.digest,i.sourceDigest]);
+  const action=scopedLocalAction(i,r.revision,r.digest);
   const key="bfit-fixture-receipt:"+i.request,old=new Map(snapshot.rows),prior=old.get(key);
   const side=m=>[...m].filter(([k])=>k!==P&&k!==H).sort(sort);
   need(same(side(local.map),side(c.map)));
-  need(same(scope,await readScope())&&same(attachment,await readAttachment())&&same(pending,await readPending()));
+  need(same(scope,await readScope())&&same(attachment,await readAttachment())&&same(pending,await readPending())&&same(consent,await readCurrentLocalConsent(readConsent,scope,i)));
   const after=await inspectGuestAuthority(indexedDBRef);need(after.status==="ready"&&same(snapshot,after.snapshot));
   if(prior!==undefined){
    const v=JSON.parse(prior);need(v.id===i.request&&v.action===action&&localDigest===r.digest);
@@ -51,7 +54,7 @@ export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globa
   const candidate=validateGuestSnapshot({schema:1,revision:snapshot.revision+1,quarantined:false,rows:[...next]});
   need(await sha256(raw(candidate))===r.digest);
   const reviewDigest=await sha256(["bfit-scoped-local-review-v1",scope,attachment,i,r,await snapDigest(snapshot),await snapDigest(candidate)]);
-  return {snapshot,candidate,scope,attachment,pending,reviewDigest,action,request:i.request,cloudRevision:r.revision,digest:r.digest,counts:{programsAdded:c.programs.length-local.programs.length,attemptsAdded:c.attempts.length-local.attempts.length}};
+  return {snapshot,candidate,scope,attachment,pending,consent,reviewDigest,action,request:i.request,cloudRevision:r.revision,digest:r.digest,counts:{programsAdded:c.programs.length-local.programs.length,attemptsAdded:c.attempts.length-local.attempts.length}};
  }
  return Object.freeze({
   async prepare(){
@@ -59,7 +62,7 @@ export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globa
   },
   async apply({reviewDigest,explicit=false}={}){
    try{
-    need(explicit===true&&hex(reviewDigest));const v=await derive();need(!v.already&&v.reviewDigest===reviewDigest);
+    need(explicit===true&&hex(reviewDigest));const v=await derive();need(!v.already&&v.reviewDigest===reviewDigest);need(same(v.consent,await readCurrentLocalConsent(readConsent,v.scope,v.pending.intent)));
     // Existing authority CAS compares every byte inside its synchronous
     // transaction; no separate guest DB or unchecked partial mutation.
     const result=await mutateGuestAuthority(indexedDBRef,{expectedRevision:v.snapshot.revision,receipt:{id:v.request,action:v.action},decide(s){
@@ -69,7 +72,7 @@ export function createScopedLocalTrainingApply({enabled=false,indexedDBRef=globa
     }});
     need(result.ok===true&&result.revision===v.candidate.revision);
     const after=await inspectGuestAuthority(indexedDBRef);
-    need(after.status==="ready"&&same(after.snapshot,v.candidate)&&same(v.scope,await readScope())&&same(v.attachment,await readAttachment())&&same(v.pending,await readPending()));
+    need(after.status==="ready"&&same(after.snapshot,v.candidate)&&same(v.scope,await readScope())&&same(v.attachment,await readAttachment())&&same(v.pending,await readPending())&&same(v.consent,await readCurrentLocalConsent(readConsent,v.scope,v.pending.intent)));
     return {status:"local-apply-readback-verified",request:v.request,cloudRevision:v.cloudRevision,digest:v.digest,retirementAuthorized:false,...flags()};
    }catch{return hold();}
   }
