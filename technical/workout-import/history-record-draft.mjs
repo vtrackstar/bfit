@@ -17,7 +17,7 @@ export function buildHistoricalDraft(state,{expectedRevision,approvedLines,dateB
   else if(dateRow.date.month!==+date.slice(5,7)||dateRow.date.day!==+date.slice(8,10)||(dateRow.date.year!==null&&dateRow.date.year!==+date.slice(0,4))||(dateRow.date.yearText?.length===2&&dateRow.date.yearText!==date.slice(2,4))||dateRow.date.flags.includes('date-range-review'))reasons.push('date-conflict');
   if(typeof exercise!=='string'||!library.has(exercise)||byLine.get(r.exerciseLine)?.kind!=='exercise-candidate')reasons.push('exercise-mapping-required');
   if(decisionHold(state,r.line)||decisionHold(state,r.dateLine)||decisionHold(state,r.exerciseLine))reasons.push('held-by-reviewer');
-  let o=r.observation,role='unknown',height=null;
+  let o=r.observation,role=r.manualConfirmed?o.manualRole:'unknown',height=r.manualConfirmed?o.height??null:null;
   if(r.kind==='box-notation-candidate'){
    const c=decision(state,'box-notation',r.line);o=c&&c!=='hold'?previewBoxNotation(r,c):null;
    if(o)height=o.height;else reasons.push('box-notation-review');
