@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {historicalSha256} from './history-comparison-fingerprint.mjs';
 import {beginHistoricalImport as begin,previewHistoricalImportAction as preview,confirmHistoricalImportAction as confirm,historicalImportProgress as progress,exportHistoricalCheckpoint as checkpoint,restoreHistoricalCheckpoint as restore,restartHistoricalReview as restart} from './history-import-workflow.mjs';
 const cat={schema_version:'1.1',published_at:'2026-12-22',entries:[{id:'BFIT-00026',name:'Dumbbell Bench Press',aliases:['DB Bench Press'],readiness:'Beginner'}]};
 const raw='1/2/2024\nDB Bench Press\n2 sets of 10 on 50\nUnrecognized note';
@@ -25,6 +27,9 @@ const tests=[
  ['history revision drift rejected',()=>{const s=act(toDraft(),'begin-duplicates',{historyRevision:7});assert.throws(()=>restore(checkpoint(s),cat,{...context,historyRevision:8}))}],
  ['invalid checkpoint event rejected',()=>{const x=JSON.parse(checkpoint(start()));x.events=[{type:'save',args:{}}];assert.throws(()=>restore(JSON.stringify(x),cat,context))}],
  ['restart preserves earlier corrections',()=>{const s=toDraft(),n=restart(s,'mapping');assert.equal(n.stage,'mapping');assert.equal(n.mapping.mappings.length,1);assert.equal(n.draft,null);assert.equal(n.conflicts.decisions[0].choice,'lb')}],
- ['checkpoint does not include existing history',()=>{const s=act(toDraft(),'begin-duplicates',{historyRevision:7});assert.ok(!Object.hasOwn(JSON.parse(checkpoint(s)),'existing'))}]
+ ['checkpoint does not include existing history',()=>{const s=act(toDraft(),'begin-duplicates',{historyRevision:7});assert.ok(!Object.hasOwn(JSON.parse(checkpoint(s)),'existing'))}],
+ ['SHA-256 matches Node for empty, Unicode and multi-block text',()=>{for(const text of ['', 'abc','é\u{1F600}', 'long'.repeat(1000)])assert.equal(historicalSha256(text),createHash('sha256').update(text).digest('hex'))}],
+ ['same revision with changed comparison facts rejected',()=>{const s=act(toDraft(),'begin-duplicates',{historyRevision:7});assert.throws(()=>restore(checkpoint(s),cat,{historyRevision:7,existing:[{id:'changed',date:'2024-01-02',entries:[]}]}))}],
+ ['legacy duplicate checkpoint requires fresh review',()=>{const s=act(toDraft(),'begin-duplicates',{historyRevision:7}),x=JSON.parse(checkpoint(s));delete x.events.at(-1).args.comparisonFingerprint;assert.throws(()=>restore(JSON.stringify(x),cat,context))}]
 ];
 for(const [name,test] of tests){test();console.log('PASS',name)}
