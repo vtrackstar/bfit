@@ -1,0 +1,20 @@
+{
+  "schema": "bfit-personal-plus-sandbox-catalog-v1",
+  "environment": "sandbox",
+  "productionEnabled": false,
+  "checkoutEnabled": false,
+  "entitlementEnabled": false,
+  "releaseAdmission": false,
+  "providerAccountId": "acct_1SpCj7EOxamxct57",
+  "productId": "prod_bfit_personal_plus_sandbox_v1",
+  "priceId": "price_1Uq8ukEOxamxct57KjaSE5tp",
+  "taxCode": "txcd_10103100",
+  "amountCents": 499,
+  "currency": "usd",
+  "interval": "day",
+  "intervalCount": 30,
+  "taxBehavior": "inclusive",
+  "taxClassificationApproval": "sandbox-only",
+  "sandboxTaxRegistrationsVerified": false,
+  "providerCatalogReadbackVerified": true
+}
