@@ -18,12 +18,12 @@ const types={html:"text/html",mjs:"text/javascript",js:"text/javascript",json:"a
 for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
  const browser=await engine.launch({headless:true});try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",acceptDownloads:true});
- let signed=false,revision=0,history,mailRequested=false;
+ let signed=false,revision=0,history,mailRequested=false,enrollmentAvailable=false,registrationRequested=false;
  const identity={status:"verified",ownerId:"synthetic-owner",sessionBinding:"synthetic-session",epoch:1};
  const grant=feature=>signed?{status:"authorized",synthetic:true,ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,feature,entitlementRevision:1,checkedAtMs:1,validUntilMs:100,formats:["pdf","xlsx"]}:null;
  const row=()=>({...identity,lifecycle:"active",trainingConsent:true,quarantined:false,revision,native:[],nativeComparisonComplete:true,nativeComparableCount:0,history,grant:grant("historical-import")});
  const api=composeHistoricalAuthority({enabled:true,fixtureMode:true,catalog,clock:()=>5,session:()=>signed?identity:null,authority:{read:row,transact:async(b,rev,decide)=>{assert.equal(rev,revision);history=decide(row()).value;return {committed:true,revision:++revision};}}});
- const account=createConnectedAccountRoute({enabled:true,origin,resolveIdentity:async()=>signed?{status:"identity-inspected",accountId:identity.ownerId,lifecycle:"active"}:{status:"guest"},resolveMembership:async()=>({verified:true,ownerId:identity.ownerId,state:"active-plus",validUntilMs:Date.now()+60000,reportsAvailable:true})});
+ const account=createConnectedAccountRoute({enabled:true,origin,resolveIdentity:async()=>signed?{status:"identity-inspected",accountId:identity.ownerId,lifecycle:"active"}:{status:"guest"},canEnroll:async()=>enrollmentAvailable,resolveMembership:async()=>({verified:true,ownerId:identity.ownerId,state:"active-plus",validUntilMs:Date.now()+60000,reportsAvailable:true})});
  const readback=()=>({status:"ready",revision,attempts:[{id:"example",status:"completed",startedAt:"2026-12-02T10:00:00.000Z",completedAt:"2026-12-02T11:00:00.000Z",entries:[]}]});
  const historyRoute=createConnectedHistoryRoute({enabled:true,origin,catalog,resolveHistory:async()=>signed?api:null,resolveReport:async()=>createReportDelivery({enabled:true,fixtureMode:true,now:()=>5,readEpoch:()=>1,readAuthorizedGrant:()=>grant("personal-reports"),readOwnedRecords:()=>({ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,records:readback()}),readPerformanceSource:async()=>({ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,observed:demoPerformanceSource(readback()).observed,catalog,importedHistory:await api.records()}),deriveProgress:(...args)=>demoPerformanceSource(readback()).derive(...args)})});
  await context.route("**/*",async route=>{
@@ -35,7 +35,7 @@ for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
    if(path.endsWith("/connected-account"))result=await account(q);
    else if(path.endsWith("/connected-history"))result=await historyRoute(q);
    else if(path.endsWith("/customer-auth/browser"))result=new Response(null,{status:204});
-   else if(path.endsWith("/customer-auth/start")){const body=await q.json();assert.equal(body.kind,"established-sign-in");assert.equal(body.email,"fixture@example.invalid");mailRequested=true;result=new Response(null,{status:202});}
+   else if(path.endsWith("/customer-auth/start")){const body=await q.json();assert.equal(body.email,"fixture@example.invalid");if(body.kind==="first-enrollment"){assert(enrollmentAvailable);registrationRequested=true;}else{assert.equal(body.kind,"established-sign-in");mailRequested=true;}result=new Response(null,{status:202});}
    else if(path.endsWith("/customer-auth/logout")){signed=false;result=new Response(null,{status:204});}
    else result=new Response(null,{status:404});
    return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:Buffer.from(await result.arrayBuffer())});
@@ -54,7 +54,8 @@ for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
  const before=await snap();assert(before);
  const nav=page.locator("nav.navigation");
  await nav.getByRole("button",{name:"More",exact:true}).click();await page.getByRole("link",{name:"Account and Plus",exact:true}).click();
- await page.getByRole("heading",{name:"Sign in",exact:true}).waitFor();await page.getByLabel("Email address").fill("fixture@example.invalid");await page.getByRole("button",{name:"Send sign-in link"}).click();await page.getByText(/If the account is eligible/).waitFor();assert(mailRequested);
+ await page.getByRole("heading",{name:"Sign in",exact:true}).waitFor();await page.getByLabel("Email address").fill("fixture@example.invalid");await page.getByRole("button",{name:"Send sign-in link"}).click();await page.getByText(/If the account is eligible/).waitFor();assert(mailRequested);assert.equal(await page.getByRole("button",{name:"Create free account"}).isVisible(),false);
+ enrollmentAvailable=true;await page.reload();await page.getByRole("button",{name:"Create free account"}).waitFor();await page.getByLabel("Email address").fill("fixture@example.invalid");await page.getByRole("button",{name:"Create free account"}).click();await page.getByText(/If registration is available/).waitFor();assert(registrationRequested);
  // Fixture supplies the already-qualified provider session. No claim that
  // this browser completed actual email callback or hosted authentication.
  signed=true;await page.reload();await page.getByText("Personal Plus active",{exact:true}).waitFor();

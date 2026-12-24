@@ -11,6 +11,8 @@ import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
 import {inspectConnectedIdentity} from "./identity-inspection.mjs";
 import {qualifyEnrollment} from "./real-enrollment.test.mjs";
 import {qualifyRealConnected} from "./real-connected-stack.test.mjs";
+import {createHostedAccountComposition} from "./hosted-account-composition.mjs";
+import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
 import {createConnectedAuthRoutes} from "./connected-auth-routes.mjs";
 const local="http://bfit-real-auth:9999",issuer="https://fictional.supabase.co/auth/v1",mail="http://bfit-real-auth-mail:8025";
 const key="sb_publishable_disposable_fixture_only",callback=local+"/callback";
@@ -193,4 +195,48 @@ try{
   const proof=await verify(pair.access_token);must(proof&&proof.claims.sub===subject&&actualSession(subject,proof.claims.session_id),"independent deletion session not verified");
   return {claims:proof.claims,refreshRejected:async()=>!(await api("/token?grant_type=refresh_token",{refresh_token:pair.refresh_token})).ok,logout:async()=>(await api("/logout?scope=global",{},pair.access_token)).ok};
  }})});
+ // Real first enrollment through the mounted public host after the restricted
+ // trial tests. Only this disposable database gate is opened and restored.
+ const regEmail="fixture-"+randomUUID()+"@example.com",regOrigin="https://fixture.example.invalid";
+ const gateSql=q=>execFileSync("psql",["-U","postgres","-Atq","-v","ON_ERROR_STOP=1","-c",q],{encoding:"utf8",timeout:10000,stdio:["ignore","pipe","pipe"]}).trim();
+ const stateKey=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
+ let regCallback=null,providerRequests=0;
+ const providerTransport=async(url,options)=>{
+  const u=new URL(url);
+  if(u.pathname.endsWith("/otp")){
+   const v=JSON.parse(options.body);must(v.email===regEmail&&v.create_user===true&&v.code_challenge_method==="s256","wrong enrollment provider intent");
+   regCallback=new URL(u.searchParams.get("redirect_to"));providerRequests++;
+   // Disposable GoTrue allows its internal callback only. Preserve the
+   // application state separately, just as the established sign-in fixture.
+   return api("/otp",v);
+  }
+  if(u.pathname.endsWith("/logout"))return api("/logout?scope=local",{},options.headers.authorization.slice(7));
+  return fetcher(url,options);
+ };
+ const config={enabled:true,origin:regOrigin,issuer,publishableKey:key,admissionMode:"public",enrollmentEnabled:true,connectLane:connectRealFixtureLane,key:stateKey,flowKey,fetcher:providerTransport,admit:async()=>gateSql("SELECT enabled FROM bfit_account.customer_release_gate WHERE singleton")==="t",allowStart:async()=>true,allowRenew:async()=>true};
+ const make=()=>createHostedAccountComposition(config).mount({catalog:{},openHistory:async()=>null});
+ let host=make();
+ const call=(path,cookie,body)=>host.fetch(new Request(regOrigin+"/bfit/api/customer-auth/"+path,{method:"POST",headers:{origin:regOrigin,"sec-fetch-site":"same-origin",...(cookie?{cookie}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})}),{});
+ const status=cookie=>host.fetch(new Request(regOrigin+"/bfit/api/connected-account",{headers:cookie?{cookie}:{}}),{});
+ must(!(await (await status()).json()).enrollmentAvailable,"closed gate advertised signup");
+ must((await call("browser")).status===503,"closed gate bootstrap");
+ gateSql("UPDATE bfit_account.customer_release_gate SET enabled=true");
+ try{
+  must((await (await status()).json()).enrollmentAvailable===true,"open gate missing signup");
+  const bootstrap=await call("browser");must(bootstrap.status===204,"registration browser setup");
+  const browserCookie=bootstrap.headers.get("set-cookie").split(";")[0];
+  const start=await call("start",browserCookie,{email:regEmail,explicit:true,kind:"first-enrollment"});must(start.status===202&&providerRequests===1,"registration mail start");
+  const flowCookie=start.headers.get("set-cookie").split(";")[0];
+  const target=await followLocalEmail(await messageAfter(seen,regEmail));regCallback.searchParams.set("code",target.searchParams.get("code"));
+  host=make();
+  const callback=()=>host.fetch(new Request(regCallback,{headers:{cookie:browserCookie+"; "+flowCookie}}),{});
+  const signed=await callback();must(signed.status===303,"registration callback");
+  const customerCookie=signed.headers.getSetCookie().find(c=>c.startsWith("__Host-bfit-customer=")).split(";")[0];
+  const both=browserCookie+"; "+customerCookie;
+  must((await (await status(both)).json()).status==="account-ready","registration account readback");
+  must(gateSql("SELECT count(*) FROM bfit_account.identity i JOIN auth.users u ON u.id=i.auth_subject JOIN bfit_training_candidate.consent c USING(account_id) WHERE u.email='"+regEmail+"' AND i.revision=1 AND NOT c.enabled AND c.revision=0 AND c.epoch=1")==="1","registration consent defaults");
+  must((await callback()).status===409,"registration replay");
+  must((await call("logout",both)).status===204,"registration logout");
+  passed("mounted first-enrollment email PKCE creates one independent account, no sync or payment, rejects replay and signs out");
+ }finally{gateSql("UPDATE bfit_account.customer_release_gate SET enabled=false");}
 }finally{db.close();}

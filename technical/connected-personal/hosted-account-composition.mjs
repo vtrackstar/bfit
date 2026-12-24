@@ -11,6 +11,7 @@ import {createBrowserBoundRenewal} from "./browser-bound-renewal.mjs";
 import {createConnectedAuthRoutes} from "./connected-auth-routes.mjs";
 import {createConnectedRequestSession,createConnectedPersonalRuntime} from "./connected-personal-runtime.mjs";
 import {createHostedPersonalWorker} from "./hosted-personal-worker.mjs";
+import {createHostedProviderEmail} from "./hosted-provider-email.mjs";
 const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const reply=(status,value={status:"review-required"})=>new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"private, no-store","x-content-type-options":"nosniff","vary":"Cookie"}});
 function renewalCookies(req){
@@ -39,7 +40,7 @@ export function createConnectedRenewalRoute({enabled=false,origin,renew,allowRen
 }
 export function createHostedAccountComposition({enabled=false,origin,issuer,publishableKey,trialApprovalDigest,admissionMode="restricted-trial",enrollmentEnabled=false,connectLane,key,flowKey,fetcher=fetch,admit,allowStart,allowRenew,beginProvider,revokeProvider}={}){
  if(enabled!==true)return null;
- if(![admit,allowStart,allowRenew,beginProvider,revokeProvider].every(v=>typeof v==="function"))throw Error("explicit host admission and rate limit ports required");
+ if(![admit,allowStart,allowRenew].every(v=>typeof v==="function"))throw Error("explicit host admission and rate limit ports required");
  if(enrollmentEnabled===true&&admissionMode!=="public")throw Error("enrollment requires public admission");
  const state=createConnectedHostedState({enabled:true,browserFenceEnabled:true,atomicBrowserPublication:true,enrollmentEnabled,origin,key,flowKey,connectLane});
  const {vault,flows,browserFence,confirmations}=state;
@@ -52,12 +53,13 @@ export function createHostedAccountComposition({enabled=false,origin,issuer,publ
  const resolveSession=createConnectedRequestSession({enabled:true,inspectBrowser:inspect,browserFence,vault,verifyProvider});
  const renew=createBrowserBoundRenewal({enabled:true,browserFence,lifecycle,admit});
  const renewRoute=createConnectedRenewalRoute({enabled:true,origin,renew,allowRenew});
- const authRoute=createConnectedAuthRoutes({enabled:true,enrollmentEnabled,origin,browserFence,vault,flows,confirmations,verifyRetired:vault.verifyRetired,verifyFlowAbsent:flows.verifyAbsent,admit,allowStart,signIn:lifecycle.signIn,beginProvider,revokeProvider});
+ const provider=createHostedProviderEmail({issuer,publishableKey,origin,fetcher});
+ const authRoute=createConnectedAuthRoutes({enabled:true,enrollmentEnabled,origin,browserFence,vault,flows,confirmations,verifyRetired:vault.verifyRetired,verifyFlowAbsent:flows.verifyAbsent,admit,allowStart,signIn:lifecycle.signIn,beginProvider:beginProvider??provider.begin,revokeProvider:revokeProvider??provider.revoke});
  const auth=req=>new URL(req.url).pathname==="/bfit/api/customer-auth/renew"?renewRoute(req):authRoute(req);
  // Resolve the browser identity afresh for every routed operation. These
  // ports are server-only; no cookie, claims or secret is serialized here.
  const mount=({catalog,openHistory,openReport,openInitial,openSync,billing=null}={})=>{
-  const connected=createConnectedPersonalRuntime({enabled:true,origin,catalog,auth,resolveSession,openHistory,openReport,openInitial,openSync,resolveMembership:billing?.resolveMembership,openBilling:billing?.openBilling});
+  const connected=createConnectedPersonalRuntime({enabled:true,origin,catalog,auth,resolveSession,openHistory,openReport,openInitial,openSync,resolveMembership:billing?.resolveMembership,openBilling:billing?.openBilling,canEnroll:()=>enrollmentEnabled===true&&admissionMode==="public"?admit():false});
   return createHostedPersonalWorker({origin,connected,billing});
  };
  return Object.freeze({state,inspectSession,verifyProvider,lifecycle,inspectIdentity,inspect,resolveSession,auth,mount});
