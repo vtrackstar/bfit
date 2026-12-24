@@ -25,7 +25,7 @@ export function createConnectedSyncRoute({enabled=false,origin,issuer,trialAppro
  if(typeof readScopeEpoch!=="function"||typeof confirmations?.issue!=="function"||typeof connectLane!=="function")throw Error("sync host configuration");
  const config={enabled:true,issuer,trialApprovalDigest,connectLane};
  const legacyRead=createScopedHistoryReader(config),versionedRead=createScopedHistoryAtConsentReader(config);
- return async(req,s)=>{
+ return async(req,s,lease)=>{
   try{
    const u=new URL(req.url);if(u.origin!==origin||u.pathname!=="/bfit/api/connected-sync"||u.search||req.method!=="POST"||req.headers.get("origin")!==origin||req.headers.get("content-type")!=="application/json")return held(403);
    if(s?.status!=="connected-session"||s.identity.lifecycle!=="active")return held(401);
@@ -57,10 +57,11 @@ export function createConnectedSyncRoute({enabled=false,origin,issuer,trialAppro
    const checkpoint=structuredClone(a.checkpoint),local=structuredClone(a.local);
    need(exact(checkpoint,["accountId","subject","domain","revision","digest"])&&checkpoint.accountId===accountId&&checkpoint.subject===subject&&checkpoint.domain===domain);
    await validateScopedSnapshot(local,scope,domain);
-   const tx=build({...config,readCheckpoint:async()=>checkpoint,readLocal:async()=>local});
+   const tx=build({...config,readCheckpoint:async()=>checkpoint,readLocal:async()=>local,writeAllowed:()=>lease.valid()});
    const plan=await tx.prepare(binding,s.claims,domain,a.request);need(plan.status==="scoped-update-reviewed");
    if(action==="prepare")return send(plan);
    need(a.confirmed===true&&same(plan.intent,a.intent)&&plan.confirmationDigest===await digest(a.intent));
+   need(await lease.refresh());
    const token=await confirmations.issue({sessionRef:s.sessionRef,subject,session:s.claims.session_id,account:accountId,operation:"scoped-update",requestDigest:plan.confirmationDigest},{explicit:true,browserToken:s.browserToken});
    need(typeof token==="string");
    const result=await tx.write({browserToken:s.browserToken,sessionToken:s.sessionToken,browserEpoch:s.browserEpoch,generation:s.generation,confirmationToken:token},s.claims,plan.intent);

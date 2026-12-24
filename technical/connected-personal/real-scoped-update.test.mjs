@@ -163,8 +163,9 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const {origin:syncOrigin,cookie:syncCookie,resolveSession:syncSession,auth:syncAuth}=connectedRequest;
   const syncConfig={enabled:true,origin:syncOrigin,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,readScopeEpoch:async()=>1};
   const syncRoute=createConnectedSyncRoute(syncConfig);
+  let revokeAt=0;
   const runtime=createConnectedPersonalRuntime({enabled:true,origin:syncOrigin,catalog:{},auth:syncAuth,resolveSession:syncSession,openHistory:async()=>null,
-   fixtureMode:true,readDeviceGrant:(s,feature)=>({status:"authorized",feature,synthetic:true,
+   fixtureMode:true,readDeviceGrant:(s,feature)=>revokeAt>0&&--revokeAt===0?null:({status:"authorized",feature,synthetic:true,
     ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,entitlementRevision:1,checkedAtMs:Date.now(),validUntilMs:Date.now()+60000}),
    openSync:syncRoute});
   const syncCall=(action,args,headers={})=>runtime(new Request(syncOrigin+"/bfit/api/connected-sync",{method:"POST",headers:{origin:syncOrigin,"content-type":"application/json",cookie:syncCookie,...headers},body:JSON.stringify({action,args})}));
@@ -220,6 +221,10 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const uncertainFood=createScopedUpdateTransactions({...foodConfig,connectLane:async lane=>{const db=connectRealFixtureLane(lane);return {query:async(q,args)=>{const v=await db.query(q,args);if(lane==="writer"&&q==="COMMIT")throw Error("fixture lost acknowledgement");return v;},close:()=>db.close()};}});
   const foodProposal={domain:"nutrition",request:fp.intent.request,checkpoint:foodCheckpoint,local:foodLocal};
   const foodReviewed=await (await syncCall("prepare",foodProposal)).json();assert.deepEqual(foodReviewed.intent,fp.intent);
+  revokeAt=2;
+  assert.equal((await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).status,409);
+  assert.equal(count(),"3");
+  pass("revocation during sync review blocks a previously confirmed nutrition write");
   const foodCommit=await (await syncCall("commit",{...foodProposal,intent:foodReviewed.intent,confirmed:true})).json();
   assert.equal(foodCommit.status,"commit-acknowledged");
   const foodReceipt=await (await syncCall("receipt",{domain:"nutrition",intent:foodReviewed.intent})).json();assert.equal(foodReceipt.status,"receipt-verified");

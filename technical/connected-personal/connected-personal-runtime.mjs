@@ -39,17 +39,26 @@ export function createConnectedPersonalRuntime({enabled=false,origin,catalog,aut
    if(req.method!=="POST"||req.headers.get("origin")!==origin)return hold(403);
    const action=u.pathname.endsWith("billing")?openBilling:u.pathname.endsWith("initial")?openInitial:openSync;
    if(typeof action!=="function")return hold();
-   if(action===openBilling&&u.pathname.endsWith("billing"))return await action(req,session);
+   if(u.pathname.endsWith("billing"))return await action(req,session);
    if(u.search||req.headers.get("content-type")!=="application/json"||typeof readDeviceGrant!=="function")return hold(403);
    const feature=u.pathname.endsWith("initial")?"cloud-backup":"cross-device-sync";
    const grant=structuredClone(await readDeviceGrant(session,feature));
    if(!permitsDevice(grant,session,feature,fixtureMode))return hold(403);
-   const response=await action(req,session);
+   // Refresh outside the writer transaction to avoid holding one lane
+   // while waiting for another. Never extend this request's original lease.
+   let until=grant.validUntilMs;
+   const valid=()=>Date.now()<until&&permitsDevice(grant,session,feature,fixtureMode);
+   const refresh=async()=>{
+    const current=await readDeviceGrant(session,feature);
+    if(!valid()||!permitsDevice(current,session,feature,fixtureMode)||current.entitlementRevision!==grant.entitlementRevision)return false;
+    until=Math.min(until,current.validUntilMs);
+    return valid();
+   };
+   const response=await action(req,session,Object.freeze({valid,refresh}));
    if(!response.ok)return response;
    // A write may have committed. Withhold stale output and let the existing
    // receipt flow reconcile it after access is verified again.
-   const current=await readDeviceGrant(session,feature);
-   if(!permitsDevice(current,session,feature,fixtureMode)||current.entitlementRevision!==grant.entitlementRevision)return hold(409);
+   if(!await refresh())return hold(409);
    return response;
   }catch{return hold();}
  };

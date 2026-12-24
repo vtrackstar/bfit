@@ -33,6 +33,11 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
  try{
   assert.equal(count(),"0");const old=source;source={...source,revision:8};held(await tx.write(a,claims,t.intent));source=old;assert.equal(count(),"0");pass("changed validated source cannot consume original scoped confirmation");
   held(await tx.write(a,claims,{...t.intent,packetDigest:sha("wrong")}));held(await tx.write(a,claims,{...t.intent,domain:"nutrition"}));assert.equal(count(),"0");pass("rederived packet and selected domain reject substituted intent");
+  let leaseChecks=0;
+  const expired=createScopedInitialTransactions({...config,writeAllowed:()=>++leaseChecks===1});
+  held(await expired.write(a,claims,t.intent));
+  assert.equal(leaseChecks,2);assert.equal(count(),"0");
+  pass("expiry immediately before commit rolls back the initial transfer and its confirmation");
   assert.equal((await tx.write(a,claims,t.intent)).status,"commit-acknowledged");assert.equal((await tx.receipt(claims,t.intent)).status,"receipt-verified");
   const stored=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"));assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-programs-v1")[1]).programs,[program]);assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts,[attempt]);pass("actual validated populated Personal workout stored with exact verified receipt");
   const {origin,cookie,resolveSession,auth}=connectedRequest,initial=createConnectedInitialRoute({enabled:true,origin,issuer,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,validateSelectedSnapshot:validator});

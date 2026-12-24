@@ -23,7 +23,7 @@ export function createConnectedInitialRoute({enabled=false,origin,issuer,trialAp
  if(enabled!==true)return async()=>hold(503);
  if(typeof validateSelectedSnapshot!=="function"||typeof confirmations?.issue!=="function")throw Error("initial transfer host configuration");
  const config={enabled:true,issuer,trialApprovalDigest,connectLane},inventory=createInitialHistoryInventory(config);
- return async(req,s)=>{
+ return async(req,s,lease)=>{
   try{
    const u=new URL(req.url);if(u.origin!==origin||u.pathname!=="/bfit/api/connected-initial"||u.search||req.method!=="POST"||req.headers.get("origin")!==origin||req.headers.get("content-type")!=="application/json")return hold(403);
    if(s?.status!=="connected-session"||s.identity.lifecycle!=="active")return hold(401);
@@ -47,7 +47,7 @@ export function createConnectedInitialRoute({enabled=false,origin,issuer,trialAp
     const intent={account,subject,request,identityRevision:ir,consentRevision:i.consentRevision,epoch:i.epoch,sourceDigest:q.sourceDigest,nextDigest,domain,checkpointDigest:q.checkpointDigest,packetDigest,explicit:true};
     return {intent,raw};
    };
-   const tx=createScopedInitialTransactions({...config,readSelectedProposal});
+   const tx=createScopedInitialTransactions({...config,readSelectedProposal,writeAllowed:()=>lease.valid()});
    if(action==="receipt"){
     need(exact(a,["domain","intent"])&&a.intent?.account===account&&a.intent.subject===subject&&a.intent.identityRevision===ir&&a.intent.domain===domain&&await scopedInitialReviewDigest(a.intent));
     return send(await tx.receipt(s.claims,a.intent));
@@ -57,6 +57,7 @@ export function createConnectedInitialRoute({enabled=false,origin,issuer,trialAp
    const plan=await tx.prepare(domain,a.request);need(plan.status==="scoped-intent-reviewed");
    if(action==="prepare")return send(plan);
    need(a.confirmed===true&&canonicalJson(plan.intent)===canonicalJson(a.intent));
+   need(await lease.refresh());
    const token=await confirmations.issue({sessionRef:s.sessionRef,subject,session:s.claims.session_id,account,operation:"scoped-initial-link",requestDigest:plan.confirmationDigest},{explicit:true,browserToken:s.browserToken});
    need(typeof token==="string");
    return send(await tx.write({browserToken:s.browserToken,sessionToken:s.sessionToken,browserEpoch:s.browserEpoch,generation:s.generation,confirmationToken:token},s.claims,plan.intent));
