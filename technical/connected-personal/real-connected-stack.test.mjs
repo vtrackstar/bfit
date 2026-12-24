@@ -470,6 +470,78 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  }
  }
 
+
+ {
+ // Step 4: actual scoped-table deletion rehearsal, disposable transaction only.
+ // A fixture-only owner is not a deployable worker or execution authorization.
+ assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+ for(const id of [account,subject,otherSubject])assert(/^[a-f0-9-]{36}$/.test(id));
+ assert.notEqual(subject,otherSubject);
+ const role="bfit_fixture_scoped_eraser";
+ const tables=["scoped_event","scoped_initial","scoped_consent"];
+ assert.equal(sql("SELECT count(*) FROM pg_roles WHERE rolname='"+role+"'"),"0");
+ const policyFor=table=>"account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS (SELECT 1 FROM bfit_account.identity i WHERE i.account_id="+table+".account_id AND i.auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle='deletion-review')";
+ const grants=tables.map(t=>"GRANT SELECT(account_id),DELETE ON bfit_training_candidate."+t+" TO "+role+"; CREATE POLICY fixture_erase_read ON bfit_training_candidate."+t+" FOR SELECT TO "+role+" USING ("+policyFor(t)+"); CREATE POLICY fixture_erase_delete ON bfit_training_candidate."+t+" FOR DELETE TO "+role+" USING ("+policyFor(t)+");").join("\n");
+ const ctx=(acct,sub)=>"SELECT set_config('bfit.training_account',"+acct+",true); SELECT set_config('bfit.training_subject',"+sub+",true);";
+ const target="'"+account+"'",sub="'"+subject+"'",other="'"+otherSubject+"'";
+ const deny=`DO $check$ DECLARE n bigint; BEGIN
+ ${tables.map(t=>"DELETE FROM bfit_training_candidate."+t+"; GET DIAGNOSTICS n=ROW_COUNT; IF n<>0 THEN RAISE EXCEPTION 'unbound erasure'; END IF;").join("\n")}
+ END $check$;`;
+ const erase=`DO $check$ DECLARE n bigint; BEGIN
+ ${tables.map(t=>"DELETE FROM bfit_training_candidate."+t+" WHERE account_id="+target+"::uuid; GET DIAGNOSTICS n=ROW_COUNT; IF n<>2 THEN RAISE EXCEPTION 'unexpected erasure count'; END IF;").join("\n")}
+ END $check$;`;
+ const counts=(targetCount,foreignCount)=>`DO $check$ BEGIN
+ ${tables.map(t=>"IF (SELECT count(*) FROM bfit_training_candidate."+t+" WHERE account_id="+target+"::uuid)<>"+targetCount+" OR (SELECT count(*) FROM bfit_training_candidate."+t+" WHERE account_id=(SELECT account_id FROM bfit_account.identity WHERE auth_subject="+other+"::uuid))<>"+foreignCount+" THEN RAISE EXCEPTION 'scoped counts mismatch'; END IF;").join("\n")}
+ IF NOT EXISTS(SELECT 1 FROM bfit_account.identity WHERE account_id=${target}::uuid AND lifecycle='deletion-review') THEN RAISE EXCEPTION 'identity lost'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.bfit_account_sync_training_snapshot WHERE user_id=${other}::uuid) THEN RAISE EXCEPTION 'foreign legacy record lost'; END IF;
+ END $check$;`;
+ const output=sql(`BEGIN;
+ CREATE ROLE ${role} NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE;
+ INSERT INTO bfit_account.identity(auth_subject,lifecycle) VALUES(${other}::uuid,'active') ON CONFLICT(auth_subject) DO NOTHING;
+ UPDATE bfit_account.identity SET lifecycle='active' WHERE auth_subject=${other}::uuid;
+ UPDATE bfit_account.identity SET lifecycle='deletion-review' WHERE account_id=${target}::uuid AND auth_subject=${sub}::uuid;
+ INSERT INTO bfit_training_candidate.scoped_consent(account_id,domain,revision,epoch,enabled)
+ SELECT i.account_id,d,2,2,false FROM bfit_account.identity i CROSS JOIN (VALUES('training'),('nutrition')) domains(d) WHERE i.auth_subject IN (${sub}::uuid,${other}::uuid);
+ INSERT INTO bfit_training_candidate.scoped_initial(account_id,domain,request,source_digest,checkpoint_digest,digest,raw)
+ SELECT account_id,domain,gen_random_uuid(),repeat('a',64),repeat('b',64),repeat('c',64),'[]' FROM bfit_training_candidate.scoped_consent WHERE account_id IN (SELECT account_id FROM bfit_account.identity WHERE auth_subject IN (${sub}::uuid,${other}::uuid));
+ INSERT INTO bfit_training_candidate.scoped_event(account_id,domain,revision,request,source_digest,base_digest,digest,raw)
+ SELECT account_id,domain,2,gen_random_uuid(),repeat('d',64),repeat('c',64),repeat('e',64),'[]' FROM bfit_training_candidate.scoped_initial WHERE account_id IN (SELECT account_id FROM bfit_account.identity WHERE auth_subject IN (${sub}::uuid,${other}::uuid));
+ GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO ${role};
+ GRANT SELECT(account_id,auth_subject,lifecycle) ON bfit_account.identity TO ${role};
+ CREATE POLICY fixture_erase_identity ON bfit_account.identity FOR SELECT TO ${role} USING(account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND lifecycle='deletion-review');
+ ${grants}
+ ${counts(2,2)}
+ SET LOCAL ROLE ${role};
+ ${ctx("''","''")} ${deny}
+ ${ctx(target,other)} ${deny}
+ ${ctx("'"+account+"'",sub)}
+ DO $check$ BEGIN
+  BEGIN DELETE FROM bfit_training_candidate.scoped_consent WHERE account_id=${target}::uuid; RAISE EXCEPTION 'parent-first delete unexpectedly succeeded'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+  BEGIN UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id=${target}::uuid; RAISE EXCEPTION 'identity write unexpectedly permitted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ END $check$;
+ RESET ROLE;
+ ${counts(2,2)}
+ SAVEPOINT erase_attempt;
+ SET LOCAL ROLE ${role};
+ ${ctx(target,sub)} ${erase}
+ RESET ROLE;
+ ${counts(0,2)}
+ ROLLBACK TO SAVEPOINT erase_attempt;
+ ${counts(2,2)}
+ SET LOCAL ROLE ${role};
+ ${ctx(target,sub)} ${erase} ${deny}
+ RESET ROLE;
+ ${counts(0,2)}
+ SELECT 'PASS_SCOPED_ERASE';
+ ROLLBACK;`);
+ assert(output.includes("PASS_SCOPED_ERASE"));
+ assert.equal(sql("SELECT count(*) FROM pg_roles WHERE rolname='"+role+"'"),"0");
+ assert.equal(sql("SELECT lifecycle FROM bfit_account.identity WHERE account_id='"+account+"'::uuid"),"active");
+ assert.equal(sql("SELECT count(*) FROM bfit_training_candidate.scoped_consent WHERE account_id='"+account+"'::uuid"),"0");
+ console.log("PASS actual scoped consent initial and event erasure uses child-first order and restricted account-subject lifecycle isolation");
+ console.log("PASS scoped erasure rehearsal rolls back atomically then repeats without foreign or identity deletion and leaves fixture unchanged");
+ }
+
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
