@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import {createDisposableImportedHistoryAuthority} from "./imported-history-authority.mjs";
+import {composeHistoricalAuthority} from "./unified-candidate.mjs";
+import {beginHistoricalImport,previewHistoricalImportAction,confirmHistoricalImportAction} from "../workout-import/history-import-workflow.mjs";
 import {readFileSync} from "node:fs";
 import {createBoundedLaneConnector} from "./bounded-lane-connector.mjs";
 import {createBoundedHistoryReader} from "./bounded-history-reader.mjs";
@@ -516,6 +519,54 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    // Restore synthetic revoked baseline for remaining existing lifecycle tests.
    sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
   }
+  }
+
+
+  {
+   // Durable account-owned history, actual native snapshot and explicit
+   // fixture entitlement. This is not a provider grant or deployed route.
+   sql(readFileSync(new URL("./imported-history-storage.candidate.sql",import.meta.url),"utf8"));
+   const catalog={schema_version:"1.1",entries:[{id:"BFIT-00001",name:"Squat",aliases:[],readiness:"Beginner"},{id:"BFIT-00026",name:"Dumbbell Bench Press",aliases:["DB Bench Press"],readiness:"Beginner"}]};
+   const historyBinding={status:"verified",ownerId:account,sessionBinding:claims.session_id,epoch:1};
+   const hostConfig={enabled:true,fixtureMode:true,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane,claims,identityRevision:1,scopeEpoch:1,catalog,timeZone:"UTC"};
+   const host=createDisposableImportedHistoryAuthority(hostConfig);
+   const api=composeHistoricalAuthority({enabled:true,fixtureMode:true,authority:host,session:()=>historyBinding,catalog});
+   const rawState=async()=>host.read({ownerId:account,sessionBinding:claims.session_id,epoch:1});
+   const rows=()=>sql("SELECT count(*) FROM bfit_training_candidate.imported_history_batch");
+   try{
+    const before=await rawState();assert(before);assert.equal(before.nativeComparisonComplete,true);assert(before.native.length>=1);assert(before.native.every(s=>s.entries.every(e=>e.exerciseId==="BFIT-00001"&&e.role==="unknown")));assert.equal(before.grant,null);assert.equal(before.history.revision,0);assert.equal(rows(),"0");
+    await assert.rejects(api.comparison());
+    const off=createDisposableImportedHistoryAuthority({...hostConfig,fixtureMode:false});assert.equal(await off.read({ownerId:account,sessionBinding:claims.session_id,epoch:1}),null);
+    const wrong=await host.read({ownerId:"22222222-2222-4222-8222-222222222222",sessionBinding:claims.session_id,epoch:1});assert.equal(wrong,null);
+    const badSession=await host.read({ownerId:account,sessionBinding:randomUUID(),epoch:1});assert.equal(badSession,null);
+    assert.equal(sql("SELECT has_table_privilege('bfit_customer_native_write_gateway','bfit_training_candidate.imported_history_batch','SELECT')"),"f");
+    assert.equal(sql("SELECT has_table_privilege('bfit_training_linker','bfit_training_candidate.imported_history_batch','UPDATE')"),"f");
+    assert.equal(sql("SELECT has_table_privilege('bfit_training_linker','bfit_training_candidate.imported_history_batch','DELETE')"),"f");
+    pass("durable historical candidate reads actual native comparison, denies foreign binding and has no paid grant by default");
+    sql("INSERT INTO bfit_training_candidate.imported_history_fixture_grant(account_id,subject,session_id,identity_revision,scope_epoch,entitlement_revision,valid_until) VALUES('"+account+"','"+claims.sub+"','"+claims.session_id+"',1,1,1,floor(extract(epoch FROM clock_timestamp()))::bigint+600)");
+    const context=await api.comparison();assert(context.existing.length>=1);
+    let state=beginHistoricalImport("12/2/2026\nDB Bench Press\n2 sets of 10 at 50 lb",catalog);
+    const action=(type,args,ctx={})=>{const v=previewHistoricalImportAction(state,{type,args,expectedRevision:state.revision},ctx);state=confirmHistoricalImportAction(state,v,ctx,{confirmed:true});};
+    action("begin-mapping");action("mapping",{groupKey:state.mapping.groups[0].key,exerciseId:"BFIT-00026",scope:"remaining"});
+    action("build-draft",{approvedLines:[3],dateByLine:{1:"2026-12-02"},loadBasisByLine:{3:"per-implement"}});
+    action("begin-duplicates",{historyRevision:context.historyRevision},context);
+    const ticket=await api.preview(state,{batchId:"import-durable-01"});
+    await assert.rejects(api.save(state,ticket,{confirmed:false}));
+    sql("UPDATE bfit_training_candidate.imported_history_fixture_grant SET entitlement_revision=2 WHERE account_id='"+account+"'");
+    await assert.rejects(api.save(state,ticket,{confirmed:true}));assert.equal(rows(),"0");
+    const fresh=await api.preview(state,{batchId:"import-durable-01"});
+    const results=await Promise.allSettled([api.save(state,fresh,{confirmed:true}),api.save(state,fresh,{confirmed:true})]);
+    assert.equal(results.filter(v=>v.value?.status==="saved").length,1);assert.equal(rows(),"1");
+    const reopened=composeHistoricalAuthority({enabled:true,fixtureMode:true,authority:createDisposableImportedHistoryAuthority(hostConfig),session:()=>historyBinding,catalog});
+    const saved=await reopened.records();assert.equal(saved.ledger.revision,1);assert.equal(saved.ledger.batches[0].sessions[0].entries.length,2);assert.deepEqual((await rawState()).native,before.native);
+    await assert.rejects(api.save(state,fresh,{confirmed:true}));
+    sql("DELETE FROM bfit_training_candidate.imported_history_fixture_grant WHERE account_id='"+account+"'");
+    assert.deepEqual((await reopened.records()).ledger,saved.ledger);await assert.rejects(reopened.comparison());assert.equal(rows(),"1");
+    pass("actual owner transaction commits one reviewed historical batch across racing saves, reopens after cancellation and preserves native history");
+   }finally{
+    // Fixture cleanup only; retention and deletion integration still open.
+    sql("DROP FUNCTION bfit_account.customer_imported_history_append(uuid,bigint,bigint,bigint,bigint,text,bigint,text); DROP FUNCTION bfit_account.customer_imported_history_state(uuid,bigint,bigint); DROP TABLE bfit_training_candidate.imported_history_fixture_grant; DROP TABLE bfit_training_candidate.imported_history_batch");
+   }
   }
 
   // Test actual account-level control and shared lock against populated scopes.
