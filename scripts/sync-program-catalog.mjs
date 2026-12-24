@@ -1,5 +1,6 @@
 // Regenerate only marked catalog regions; preserve education, coaching and release gates.
 import {readFileSync,writeFileSync} from 'node:fs';
+import {hubAssessmentPreview} from '../technical/acquisition/assessment-commercial-preview.mjs';
 const root=new URL('../',import.meta.url);
 function renderCatalog(catalog,hub,source){
  const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -180,5 +181,5 @@ const read=p=>readFileSync(new URL(p,root),'utf8');
 const files={hub:'index.html',source:'docs/paid-catalog-preview/index.html',services:'services/index.html'};
 const old={hub:read(files.hub),source:read(files.source),services:read(files.services)};
 const next=renderCatalog(JSON.parse(read('config/bfit-program-catalog.json')),old.hub,old.source);
-if(process.argv[2]==='--write'){for(const k of Object.keys(files))writeFileSync(new URL(files[k],root),next[k]);}else if(process.argv[2]==='--check'){for(const k of Object.keys(files))if(old[k]!==next[k])throw Error('Catalog drift: '+files[k]);}else throw Error('Use --check or --write');
-console.log('Catalog regions consistent; rebuild closed upload with node scripts/build-paid-catalog.mjs --sync-closed');
+if(process.argv[2]==='--assessment-preview'){process.stdout.write(hubAssessmentPreview(next.services));}else if(process.argv[2]==='--write'){for(const k of Object.keys(files))writeFileSync(new URL(files[k],root),next[k]);}else if(process.argv[2]==='--check'){for(const k of Object.keys(files))if(old[k]!==next[k])throw Error('Catalog drift: '+files[k]);}else throw Error('Use --check, --write or --assessment-preview');
+if(process.argv[2]!=='--assessment-preview')console.log('Catalog regions consistent; rebuild closed upload with node scripts/build-paid-catalog.mjs --sync-closed');

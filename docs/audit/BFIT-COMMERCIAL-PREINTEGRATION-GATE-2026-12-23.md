@@ -1,0 +1,12 @@
+# Pre-integration commercial sandbox evidence gate — December 23
+
+Owner requests reaching integration-only state; isolated code must qualify before convergence. Readback 1a1af7d27be11f0f3fc3647978e53b404efed77b: commercial and PostgreSQL workflows passed, four other workflows checked (three passed, site smoke in progress). Stripe discovery still shows only live environment. No mode change or live mutation. Fix clean snapshot watermark so stale contradictory financial evidence cannot override latest clean observation. Add one PostgreSQL regression and five evidence-manifest tests.
+
+## Actual provider qualification (blocked)
+16 mandatory scenarios enumerated in commercial-sandbox-evidence-gate.mjs; assessment adds two separately. Require test-mode Stripe connection, isolated webhook secret and endpoint, authenticated test API retrieval, pinned source commit, verified payment records and independent artifact validation. Do not place credentials or customer data in GitHub. No synthetic CI or self-asserted manifest qualifies provider evidence. The manifest validator checks completeness only; even a structurally complete manifest cannot authorize integration or production. Separate approved assessment price, tax/terms/availability, provider form browser verification and migration, and actual provider acknowledgment delivery/recovery remain outstanding. No production-ready checkout adapter, subscription lifecycle or account binding claimed. Real sandbox must validate the intended implementation, not only mocked fixtures or unrelated Dashboard examples.
+
+## Integration entry and release
+Obtain exact independently qualified Accounts/Sync and UI/Plus heads, including owner requirements before step 5. Verify commercial exact head and real sandbox evidence; list any intentionally disabled assessment or other optional release components. Only then create a new convergence candidate with pinned sources; test combined product end-to-end, including guest offline, import, accounts, paid membership, program benefit, historical orders, UI accessibility, device checks, tax and rollback. Owner reviews actual integrated candidate before activation. No merging now.
+
+## Sandbox access
+Connect a Stripe sandbox/test-mode account to the Stripe app (not the existing live-only connection), or use an approved isolated test runner with test credentials managed privately. Never send secret keys in chat or commit them. No actual provider writes or test charges have been attempted.

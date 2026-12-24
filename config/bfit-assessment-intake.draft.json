@@ -1,0 +1,147 @@
+{
+  "schema": "bfit-assessment-intake-draft-v1",
+  "status": "closed-draft",
+  "collectResponses": false,
+  "bookingEnabled": false,
+  "paymentEnabled": false,
+  "steps": [
+    {
+      "id": "eligibility",
+      "title": "Before we start",
+      "questions": [
+        {
+          "id": "adult_us",
+          "label": "Are you 18 or older and located in the United States?",
+          "type": "single",
+          "choices": [
+            "yes",
+            "no",
+            "unsure"
+          ],
+          "required": true,
+          "decision": "adult US service eligibility; stop before collecting identifying information"
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Is a training conversation appropriate?",
+      "questions": [
+        {
+          "id": "safety_status",
+          "label": "Are you currently experiencing emergency symptoms, pain, unusual symptoms, restrictions from a healthcare professional, or uncertainty about safe exercise?",
+          "type": "single",
+          "choices": [
+            "no_concern",
+            "pain_restriction_or_unsure",
+            "emergency"
+          ],
+          "required": true,
+          "decision": "emergency exit or hold for appropriate qualified guidance; never medical clearance"
+        }
+      ]
+    },
+    {
+      "id": "fit",
+      "title": "What would make this useful?",
+      "questions": [
+        {
+          "id": "goal",
+          "label": "What would you like help figuring out?",
+          "type": "short-text",
+          "maxLength": 500,
+          "required": true,
+          "decision": "scope and agenda; do not request medical details"
+        },
+        {
+          "id": "desired_help",
+          "label": "What kind of help are you looking for?",
+          "type": "single",
+          "choices": [
+            "free_resources",
+            "one_time_assessment",
+            "written_analysis",
+            "ongoing_coaching",
+            "unsure"
+          ],
+          "required": true,
+          "decision": "least intensive appropriate route; candidate services unavailable until qualified"
+        },
+        {
+          "id": "coaching_overlap",
+          "label": "Do you already receive BFIT individual coaching?",
+          "type": "single",
+          "choices": [
+            "yes",
+            "no",
+            "unsure"
+          ],
+          "required": true,
+          "decision": "prevent duplicate billing for existing commitments"
+        }
+      ]
+    },
+    {
+      "id": "private_contact",
+      "title": "If you would like a follow-up",
+      "questions": [
+        {
+          "id": "contact_consent",
+          "label": "May BFIT contact you about this request using the approved private intake process?",
+          "type": "single",
+          "choices": [
+            "yes",
+            "no"
+          ],
+          "required": true,
+          "decision": "permission for contact only; no purchase or upload consent"
+        },
+        {
+          "id": "contact",
+          "label": "Contact details",
+          "type": "private-field",
+          "required": true,
+          "decision": "collect only in qualified private system after preceding gates"
+        }
+      ]
+    },
+    {
+      "id": "accepted_private_intake",
+      "title": "Prepare for your accepted assessment",
+      "questions": [
+        {
+          "id": "context",
+          "label": "Tell your coach about your current training, schedule, goals and equipment.",
+          "type": "private-text",
+          "required": true,
+          "decision": "individual context; no required maximum-effort test"
+        },
+        {
+          "id": "data_inventory",
+          "label": "What existing records would you like the coach to review?",
+          "type": "private-text",
+          "required": false,
+          "decision": "optional records, separate specific access consent; no mandatory wearable or health upload"
+        },
+        {
+          "id": "session_questions",
+          "label": "What questions would you most like answered?",
+          "type": "private-text",
+          "required": true,
+          "decision": "50-minute agenda and written recommendations"
+        },
+        {
+          "id": "handoff_permission",
+          "label": "Would you like to request a separate professional handoff?",
+          "type": "single",
+          "choices": [
+            "no",
+            "request_specific_consent"
+          ],
+          "required": false,
+          "decision": "no automatic transfer; separately verify recipient/purpose/consent"
+        }
+      ]
+    }
+  ]
+}
