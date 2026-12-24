@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createSandboxMembershipObserver,createSandboxMembershipAccess} from "./stripe-membership-observer.mjs";
 import {inspectSandboxPlusCatalog,inspectSandboxSubscription} from "./stripe-sandbox-observation.mjs";
 const now=1800000000,start=now-60,end=start+2592000;
 const expected={productId:"prod_fixture",priceId:"price_fixture",taxCode:"txcd_fixture",customerId:"cus_fixture",subscriptionId:"sub_fixture"};
@@ -15,3 +16,22 @@ held({invoice:{...invoice,amount_paid:0}});held({invoice:{...invoice,post_paymen
 const term=run({subscription:{...subscription,cancel_at_period_end:true,cancel_at:end}});assert.equal(term.state,"cancel-at-end");assert.equal(term.paid,true);
 for(const status of ["canceled","incomplete_expired","past_due","unpaid","trialing","incomplete","paused"]){const v=run({subscription:{...subscription,status}});assert.equal(v.paid,false);assert.equal(v.paidThrough,0);assert.equal(v.releaseAdmission,false);}
 console.log("PASS sandbox Stripe subscription/invoice shape, exact catalog and account mapping, item periods, cancellation, unpaid state and incomplete evidence hold");
+
+const catalog={...expected,environment:"sandbox",productionEnabled:false,providerAccountId:"acct_fixture"};
+const empty=()=>({object:"list",has_more:false,data:[]}),copy=v=>JSON.parse(JSON.stringify(v));
+let current=copy(subscription),charge={object:"charge",id:"ch_fixture",livemode:false,customer:expected.customerId,payment_intent:"pi_fixture",currency:"usd",status:"succeeded",paid:true,captured:true,amount:499,amount_captured:499,amount_refunded:0,refunded:false,disputed:false,outcome:{type:"authorized"}};
+const client={products:{retrieve:async()=>product},prices:{retrieve:async()=>price},subscriptions:{retrieve:async()=>copy(current)},invoices:{retrieve:async()=>invoice},invoicePayments:{list:async()=>({...empty(),data:[{object:"invoice_payment",id:"inpay_fixture",livemode:false,invoice:invoice.id,status:"paid",currency:"usd",amount_paid:499,amount_requested:499,payment:{type:"payment_intent",payment_intent:"pi_fixture"}}]})},paymentIntents:{retrieve:async()=>({object:"payment_intent",id:"pi_fixture",livemode:false,customer:expected.customerId,status:"succeeded",currency:"usd",amount:499,amount_received:499,latest_charge:"ch_fixture"})},charges:{retrieve:async()=>charge},refunds:{list:async()=>empty()},disputes:{list:async()=>empty()},radar:{earlyFraudWarnings:{list:async()=>empty()}}};
+const observe=createSandboxMembershipObserver({enabled:true,catalog,client,clock:()=>now,readProviderAccount:async()=>({id:catalog.providerAccountId,livemode:false})}),binding={verified:true,ownerId:"owner",providerAccountId:catalog.providerAccountId,customerId:expected.customerId,subscriptionId:subscription.id};
+const observed=await observe(binding);assert.equal(observed.status,"sandbox-membership-observed");assert.equal(observed.paid,true);assert.equal(observed.paidThrough,end);
+const session={status:"connected-session",identity:{accountId:"owner",identityRevision:1,lifecycle:"active"},claims:{sub:"subject",session_id:"session"}};
+let committed=null;
+const access=createSandboxMembershipAccess({enabled:true,readCommittedMembership:async()=>committed,clock:()=>now*1000});
+assert.equal(await access.grant(session,"personal-reports"),null);
+const persist=(v,revision)=>({durable:true,synthetic:true,ownerId:v.ownerId,subject:"subject",sessionBinding:"session",identityRevision:1,revision,state:v.state,paid:v.paid,riskHold:v.riskHold,observedAtMs:v.observedAt*1000,paidThroughMs:v.paidThrough*1000});
+committed=persist(observed,1);assert.equal((await access.membership(session)).state,"active-plus");assert.equal((await access.grant(session,"personal-reports")).entitlementRevision,1);assert.equal((await access.grant(session,"historical-import")).synthetic,true);
+assert.equal(await access.grant({...session,claims:{...session.claims,session_id:"other"}},"personal-reports"),null);
+current.cancel_at_period_end=true;current.cancel_at=end;const termObserved=await observe(binding);assert.equal(termObserved.state,"cancel-at-end");committed=persist(termObserved,2);assert.equal((await access.membership(session)).state,"active-plus");
+charge={...charge,refunded:true,amount_refunded:499};const refunded=await observe(binding);assert.equal(refunded.riskHold,true);assert.equal(refunded.paid,false);committed=persist(refunded,3);assert.equal(await access.grant(session,"personal-reports"),null);
+current.status="past_due";const failed=await observe(binding);assert.equal(failed.state,"failed");committed=persist(failed,4);assert.equal(await access.grant(session,"historical-import"),null);
+committed={...persist(observed,5),observedAtMs:now*1000-301000};assert.equal(await access.membership(session),null);
+console.log("PASS composed subscription/cash observation and committed membership access: activation, cancel-at-end, refund, nonpayment, stale and foreign sessions");

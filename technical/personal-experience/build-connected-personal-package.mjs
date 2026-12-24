@@ -17,11 +17,9 @@ const train='external(train,"Quick Timer","./programs.html#quick-timer");return;
 shell=once(shell,train,'external(train,"Quick Timer","./programs.html#quick-timer");external(train,"Import training history","../technical/workout-import/history-connected.html");return;}');
 const more='const resources=card("Backup and records","Download a private copy of your training records.");';
 shell=once(shell,more,more+'external(resources,"Account and Plus","./account.html");');
+// Keep the connected Progress entry visible across local dashboard branches.
+shell=once(shell,'function draw(){screen.dataset.bfitPresentationTab=selected;','function draw(){const result=drawConnectedOriginal();if(selected==="Progress"&&!screen.querySelector("[data-connected-progress-link]")){const a=document.createElement("a");a.dataset.connectedProgressLink="true";a.href="./account.html#reports";a.textContent="Connected progress and reports";screen.append(a);}return result;}function drawConnectedOriginal(){screen.dataset.bfitPresentationTab=selected;');
 files.set("app/shell.mjs",Buffer.from(shell));
-let dashboard=files.get("app/training-dashboard.mjs").toString();
-const progress='refreshProgress.classList.add("bfit-progress-refresh");return;';
-dashboard=once(dashboard,progress,'refreshProgress.classList.add("bfit-progress-refresh");const connectedLink=document.createElement("a");connectedLink.href="./account.html#reports";connectedLink.textContent="Connected progress and reports";host.append(connectedLink);return;');
-files.set("app/training-dashboard.mjs",Buffer.from(dashboard));
 const online=[];
 function add(path,bytes){files.set(path,bytes);online.push(path);}
 for(const n of ["account.html","connected-account.mjs","connected-device-panel.mjs"])add("app/"+n,read(new URL("./"+n,import.meta.url)));
