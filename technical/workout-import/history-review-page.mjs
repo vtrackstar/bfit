@@ -1,10 +1,11 @@
-// Isolated review UI. No account, entitlement, native workout or persistence writes.
+// Isolated review UI. Optional private checkpoint persistence; no account, entitlement or native workout writes.
 import {beginHistoricalImport,previewHistoricalImportAction,confirmHistoricalImportAction,historicalImportProgress,exportHistoricalCheckpoint,restoreHistoricalCheckpoint,restartHistoricalReview} from './history-import-workflow.mjs';
 import {clarificationExamples,previewTypedClarification} from './history-typed-clarification.mjs';
 import {historicalExerciseSuggestions} from './history-exercise-mapping.mjs';
 import {previewBoxNotation} from './history-conflict-review.mjs';
 import {previewDuplicateMerge} from './history-duplicate-review.mjs';
 import {validateHistoricalComparisonSnapshot} from './history-comparison-snapshot.mjs';
+import {readLocalHistoricalReview,saveLocalHistoricalReview,discardLocalHistoricalReview} from './history-local-review-store.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const add=(parent,tag,text,cls)=>{const e=node(tag,text,cls);parent.append(e);return e;};
@@ -19,12 +20,61 @@ const labels={'box-notation':'Box jump notation','load-unit':'Missing weight uni
 let catalog,state,pending=null,groupPage=0,comparison=null;const limit=25;
 let draftEdits={dates:{},basis:{},selected:{}};
 function restoreEdits(s,raw){const out={dates:{},basis:{},selected:{}};if(s.stage!=='mapping'||!raw||typeof raw!=='object')return out;for(const r of s.conflicts.review.rows){const l=r.line;if(r.kind==='date-candidate'&&typeof raw.dates?.[l]==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.dates[l]))out.dates[l]=raw.dates[l];if(['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind)){if(typeof raw.selected?.[l]==='boolean')out.selected[l]=raw.selected[l];if(r.observation?.load&&['combined','per-implement','per-side','machine-display'].includes(raw.basis?.[l]))out.basis[l]=raw.basis[l];}}return out;}
+let localVersion=0,localHasDraft=false,localEnabled=false,localAvailable=false,localBusy=false,localQueue=Promise.resolve();
+const localStatus=t=>{$('local-status').textContent=t};
+function localControls(){
+ $('local-resume').hidden=!(localAvailable&&localHasDraft&&!state);
+ $('local-enable').hidden=!(localAvailable&&state?.status==='REVIEW_REQUIRED'&&state.stage!=='duplicates'&&!localEnabled&&!localHasDraft);
+ $('local-discard').hidden=!(localAvailable&&(localHasDraft||localEnabled));
+ for(const id of ['local-resume','local-enable','local-discard'])$(id).disabled=localBusy;
+}
+async function inspectLocal(){
+ try{const r=await readLocalHistoricalReview();localVersion=r.version;localHasDraft=r.payload!==null;localAvailable=true;localStatus(localHasDraft?'A private review is saved in this browser. Resume it or delete it before saving another.':'No review saved here. Local recovery is optional.');}
+ catch{localAvailable=false;localStatus('Local storage is unavailable. You can still download a review checkpoint.');}
+ localControls();
+}
+function checkpointPayload(){
+ return JSON.stringify({...JSON.parse(exportHistoricalCheckpoint(state)),uiEdits:state.stage==='mapping'?draftEdits:undefined});
+}
+function queueLocalSave(){
+ localControls();
+ if(!localEnabled||state?.status!=='REVIEW_REQUIRED')return localQueue;
+ if(state.stage==='duplicates'){localStatus('Duplicate comparison is not saved locally yet. Your earlier review is retained.');return localQueue;}
+ let data;
+ try{data=checkpointPayload()}catch(e){localStatus('Review could not be prepared for storage: '+e.message);return localQueue;}
+ localStatus('Saving review on this device…');
+ localQueue=localQueue.then(async()=>{
+  if(!localEnabled)return;
+  try{const next=await saveLocalHistoricalReview(data,localVersion);localVersion=next.version;localHasDraft=true;localStatus('Review saved on this device. No workout history has been saved.');}
+  catch(e){localEnabled=false;localAvailable=false;localStatus('Automatic recovery stopped: '+e.message+' Download a review checkpoint to keep your current changes.');}
+  finally{localControls();}
+ });
+ return localQueue;
+}
+$('local-enable').onclick=async()=>{if(!state||localBusy||localHasDraft)return;localBusy=true;localControls();try{localEnabled=true;await queueLocalSave();}finally{localBusy=false;localControls();}};
+$('local-resume').onclick=async()=>{
+ if(localBusy||state)return;localBusy=true;localControls();
+ try{
+  const r=await readLocalHistoricalReview();if(!r.payload)throw Error('Saved review no longer exists');
+  const cp=JSON.parse(r.payload);const restored=restoreHistoricalCheckpoint(r.payload,await getCatalog());
+  state=restored;draftEdits=restoreEdits(restored,cp.uiEdits);localVersion=r.version;localHasDraft=true;localEnabled=true;$('intake').hidden=true;render();localStatus('Saved review resumed. Your notes remain on this device.');
+ }catch(e){localStatus('Could not resume saved review: '+e.message+' The stored copy was not deleted.');}
+ finally{localBusy=false;localControls();}
+};
+$('local-discard').onclick=async()=>{
+ if(localBusy||!window.confirm('Delete the saved review from this browser? Open review changes remain in memory. Downloaded copies are not deleted.'))return;
+ localBusy=true;localControls();localEnabled=false;
+ try{await localQueue;const r=await discardLocalHistoricalReview(localVersion);localVersion=r.version;localHasDraft=false;localStatus('Saved review deleted from this browser. Automatic recovery is off.');}
+ catch(e){localAvailable=false;localStatus('Could not delete saved review: '+e.message+' Reload to check the current saved copy.');}
+ finally{localBusy=false;localControls();}
+};
+void inspectLocal();
 const getCatalog=async()=>{if(!catalog){const r=await fetch('../../exercise-library/catalog.json',{credentials:'same-origin'});if(!r.ok)throw Error('Exercise library unavailable');catalog=await r.json();}return catalog;};
 const read=async(file,max)=>{if(!file||file.size<1||file.size>max)throw Error('Choose a nonempty file within the size limit');return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());};
 async function start(){try{const f=$('history-file').files[0];if(f&&!/\.txt$/i.test(f.name))throw Error('Choose a .txt file');const typed=$('history-text').value; if(f&&typed.trim())throw Error('Choose a file or paste notes, not both');const text=f?await read(f,500000):typed;state=beginHistoricalImport(text,await getCatalog());draftEdits={dates:{},basis:{},selected:{}};if(state.status==='HOLD')throw Error(state.reason??'No reviewable text');$('intake').hidden=true;render();status('Review started. Nothing has been saved to workout history.');}catch(e){status(e.message)}}
 $('start').addEventListener('click',start);
 $('resume').addEventListener('click',async()=>{try{const f=$('resume-file').files[0];const serialized=await read(f,5000000);const cp=JSON.parse(serialized);if(cp.events?.some(e=>e.type==='begin-duplicates'))throw Error('Duplicate-stage checkpoints require the same comparison snapshot. Resume the earlier draft checkpoint and compare again.');state=restoreHistoricalCheckpoint(serialized,await getCatalog());draftEdits=restoreEdits(state,JSON.parse(serialized).uiEdits);$('intake').hidden=true;render();status('Review restored. Check your previous decisions before continuing.')}catch(e){status(e.message)}});
-$('download').addEventListener('click',()=>{try{const data=JSON.stringify({...JSON.parse(exportHistoricalCheckpoint(state)),uiEdits:state.stage==='mapping'?draftEdits:undefined});if(new TextEncoder().encode(data).length>5000000)throw Error('Review file exceeds the checkpoint size limit');const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=node('a');a.href=url;a.download='bfit-history-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Review checkpoint requested. Keep the downloaded file private.')}catch(e){status(e.message)}});
+$('download').addEventListener('click',()=>{try{const data=checkpointPayload();if(new TextEncoder().encode(data).length>5000000)throw Error('Review file exceeds the checkpoint size limit');const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=node('a');a.href=url;a.download='bfit-history-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Review checkpoint requested. Keep the downloaded file private.')}catch(e){status(e.message)}});
 function displayGroup(parent,groups,draw){
  if(!groups.length){add(parent,'p','No groups in this stage.');return;}
  const g=opts(parent,'Choose a group to review',groups.map((x,i)=>[String(i),x.title+' ('+x.members.length+' entries)']));
@@ -85,13 +135,13 @@ function mapping(parent){
  const dateISO=(year,m,d)=>String(year).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
  const setDate=(line,value)=>{dateInputs[line].value=value;draftEdits.dates[line]=dateInputs[line].value;};
  add(dates,'p','Confirm the dates as written, or select yearless entries that share the same year. Review unusual date notation individually.','muted');
- btn(dates,'Confirm all clear four-digit dates',()=>{let n=0;for(const r of fullDates){if(!dateInputs[r.line].value){setDate(r.line,dateISO(r.date.year,r.date.month,r.date.day));n++;}}status(n+' clear dates filled. Existing corrections were kept.');},true);
+ btn(dates,'Confirm all clear four-digit dates',()=>{let n=0;for(const r of fullDates){if(!dateInputs[r.line].value){setDate(r.line,dateISO(r.date.year,r.date.month,r.date.day));n++;}}status(n+' clear dates filled. Existing corrections were kept.');void queueLocalSave();},true);
  const year=field(dates,'Year for selected yearless dates');year.type='number';year.min='1900';year.max='2100';year.placeholder='e.g. 2024';
- btn(dates,'Fill year for selected dates',()=>{const y=Number(year.value);if(!Number.isInteger(y)||y<1900||y>2100)throw Error('Enter a year between 1900 and 2100');let n=0;for(const r of dateRows){if(dateSelections[r.line]?.checked&&!dateInputs[r.line].value){const iso=dateISO(y,r.date.month,r.date.day);const d=new Date(iso);if(!Number.isNaN(+d)&&d.toISOString().slice(0,10)===iso){setDate(r.line,iso);n++;}}}status(n+' selected dates filled. Invalid or previously confirmed dates were left unchanged.');},true);
+ btn(dates,'Fill year for selected dates',()=>{const y=Number(year.value);if(!Number.isInteger(y)||y<1900||y>2100)throw Error('Enter a year between 1900 and 2100');let n=0;for(const r of dateRows){if(dateSelections[r.line]?.checked&&!dateInputs[r.line].value){const iso=dateISO(y,r.date.month,r.date.day);const d=new Date(iso);if(!Number.isNaN(+d)&&d.toISOString().slice(0,10)===iso){setDate(r.line,iso);n++;}}}status(n+' selected dates filled. Invalid or previously confirmed dates were left unchanged.');void queueLocalSave();},true);
  for(const r of dateRows){
   const box=add(dates,'div',undefined,'row');
   if(r.date.flags.includes('year-missing')&&!r.date.flags.includes('invalid-calendar-date'))dateSelections[r.line]=check(box,'Include this date in the selected-year rule');
-  const d=field(box,'Line '+r.line+': '+r.raw);d.type='date';d.value=draftEdits.dates[r.line]??'';d.onchange=()=>{draftEdits.dates[r.line]=d.value};dateInputs[r.line]=d;
+  const d=field(box,'Line '+r.line+': '+r.raw);d.type='date';d.value=draftEdits.dates[r.line]??'';d.onchange=()=>{draftEdits.dates[r.line]=d.value;void queueLocalSave();};dateInputs[r.line]=d;
   if(r.date.flags.length)add(box,'p','Needs review: '+r.date.flags.join(', ').replaceAll('-',' '),'muted');
  }
  const results=add(parent,'details');add(results,'summary','Select results and confirm resistance basis');const rows=state.conflicts.review.rows.filter(r=>['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind));const selections={},basis={};
@@ -102,10 +152,10 @@ function mapping(parent){
  if(loadGroups.size){
   const group=opts(results,'Resistance basis for similar exercise entries',[['','Choose exercise heading'],...[...loadGroups].map(([h,ls])=>[h,h+' ('+ls.length+' results)'])]);
   const bulk=opts(results,'Resistance basis to apply',basisChoices);
-  btn(results,'Fill remaining resistance basis for this exercise',()=>{if(!loadGroups.has(group.value)||!bulk.value)throw Error('Choose an exercise heading and resistance basis');let n=0;for(const l of loadGroups.get(group.value)){if(!basis[l].value){basis[l].value=bulk.value;draftEdits.basis[l]=bulk.value;n++;}}status(n+' resistance bases filled. Individual corrections were kept.');},true);
+  btn(results,'Fill remaining resistance basis for this exercise',()=>{if(!loadGroups.has(group.value)||!bulk.value)throw Error('Choose an exercise heading and resistance basis');let n=0;for(const l of loadGroups.get(group.value)){if(!basis[l].value){basis[l].value=bulk.value;draftEdits.basis[l]=bulk.value;n++;}}status(n+' resistance bases filled. Individual corrections were kept.');void queueLocalSave();},true);
  }
- selectAll.onchange=()=>{for(const [l,c] of Object.entries(selections)){c.checked=selectAll.checked;draftEdits.selected[l]=c.checked}};
- for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked;selectAll.checked=rows.every(r=>draftEdits.selected[r.line]);selectAll.indeterminate=!selectAll.checked&&rows.some(r=>draftEdits.selected[r.line]);};if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value};basis[r.line]=b;}}
+ selectAll.onchange=()=>{for(const [l,c] of Object.entries(selections)){c.checked=selectAll.checked;draftEdits.selected[l]=c.checked}void queueLocalSave();};
+ for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked;selectAll.checked=rows.every(r=>draftEdits.selected[r.line]);selectAll.indeterminate=!selectAll.checked&&rows.some(r=>draftEdits.selected[r.line]);void queueLocalSave();};if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value;void queueLocalSave();};basis[r.line]=b;}}
  btn(parent,'Preview historical workouts',()=>showPreview('build-draft',{approvedLines:Object.keys(selections).filter(l=>selections[l].checked).map(Number),dateByLine:Object.fromEntries(Object.entries(dateInputs).filter(([,e])=>e.value).map(([l,e])=>[l,e.value])),loadBasisByLine:Object.fromEntries(Object.entries(basis).filter(([,e])=>e.value).map(([l,e])=>[l,e.value]))}));
  btn(parent,'Return to notation review',()=>{if(window.confirm('Returning discards later exercise mappings. Continue?')){state=restartHistoricalReview(state,'conflicts');draftEdits={dates:{},basis:{},selected:{}};groupPage=0;render();}},true);
 }
@@ -155,5 +205,5 @@ function render(){
  $('progress').textContent=(steps[state.stage]??'Review')+' · '+p.candidateRows+' candidate results · '+p.conflictDecisions+' notation decisions · '+p.mappedHeadings+' mapped headings';
  const main=$('review');main.replaceChildren();
  if(state.stage==='conflicts')conflicts(main);else if(state.stage==='mapping')mapping(main);else if(state.stage==='draft')draft(main);else if(state.stage==='duplicates')duplicatePage(main);
- const raw=add(main,'details');add(raw,'summary','Unclassified source lines ('+p.unclassifiedLines.length+')');const query=field(raw,'Search unclassified source text');query.placeholder='Search notes or line number';const list=add(raw,'div');const nav=add(raw,'div',undefined,'actions');let page=0;const prev=btn(nav,'Previous',()=>{page--;drawRaw()},true),next=btn(nav,'Next',()=>{page++;drawRaw()},true);function drawRaw(){const q=query.value.trim().toLowerCase();const hits=p.unclassifiedLines.filter(l=>!q||String(l)===q||state.conflicts.review.rows[l-1].raw.toLowerCase().includes(q));page=Math.max(0,Math.min(page,Math.ceil(hits.length/limit)-1));list.replaceChildren();add(list,'p',hits.length?('Showing '+(page*limit+1)+'–'+Math.min((page+1)*limit,hits.length)+' of '+hits.length):'No matching lines.','muted');for(const l of hits.slice(page*limit,(page+1)*limit))add(list,'div','Line '+l+': '+state.conflicts.review.rows[l-1].raw,'source');prev.disabled=page===0;next.disabled=(page+1)*limit>=hits.length;}query.oninput=()=>{page=0;drawRaw()};drawRaw();
+ const raw=add(main,'details');add(raw,'summary','Unclassified source lines ('+p.unclassifiedLines.length+')');const query=field(raw,'Search unclassified source text');query.placeholder='Search notes or line number';const list=add(raw,'div');const nav=add(raw,'div',undefined,'actions');let page=0;const prev=btn(nav,'Previous',()=>{page--;drawRaw()},true),next=btn(nav,'Next',()=>{page++;drawRaw()},true);function drawRaw(){const q=query.value.trim().toLowerCase();const hits=p.unclassifiedLines.filter(l=>!q||String(l)===q||state.conflicts.review.rows[l-1].raw.toLowerCase().includes(q));page=Math.max(0,Math.min(page,Math.ceil(hits.length/limit)-1));list.replaceChildren();add(list,'p',hits.length?('Showing '+(page*limit+1)+'–'+Math.min((page+1)*limit,hits.length)+' of '+hits.length):'No matching lines.','muted');for(const l of hits.slice(page*limit,(page+1)*limit))add(list,'div','Line '+l+': '+state.conflicts.review.rows[l-1].raw,'source');prev.disabled=page===0;next.disabled=(page+1)*limit>=hits.length;}query.oninput=()=>{page=0;drawRaw()};drawRaw();void queueLocalSave();
 }
