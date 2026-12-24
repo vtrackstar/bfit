@@ -4,6 +4,10 @@
 // exact Edge source immediately after the protected run.
 const sandbox="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-personal";
 const origin="https://bfit-host-rehearsal.trainwithbfit.workers.dev";
+// The Edge gateway may present the internal function root rather than the
+// external URL. This handler is installed only in this named function. Never
+// trust forwarded authority; the exact root and cryptographic proof are required.
+function validPath(value){try{const u=new URL(value);return !u.search&&!u.hash&&!u.username&&!u.password&&(u.protocol==="https:"||u.protocol==="http:")&&(u.pathname==="/bfit-connected-personal"||u.pathname==="/functions/v1/bfit-connected-personal");}catch{return false;}}
 const hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const equal=(a,b)=>{if(!hex(a)||!hex(b))return false;let d=0;for(let i=0;i<64;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 const headers={"cache-control":"private, no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff"};
@@ -15,7 +19,7 @@ export function createTemporaryRelayPairing({fingerprint,expires,receiver,readSe
   const pair=req.headers.has("x-bfit-pair"),check=req.headers.has("x-bfit-sandbox-check");
   if(!pair&&!check)return null; // permanent shared-secret receiver remains authoritative
   try{
-   if(clock()>=expires||used||req.url!==sandbox||req.body!==null||req.headers.has("cookie")||req.headers.has("x-bfit-proxy-secret")||req.headers.has("x-bfit-request-path")||req.headers.has("x-bfit-request-origin")||pair===check)return deny();
+   if(clock()>=expires||used||!validPath(req.url)||req.body!==null||req.headers.has("cookie")||req.headers.has("x-bfit-proxy-secret")||req.headers.has("x-bfit-request-path")||req.headers.has("x-bfit-request-origin")||pair===check)return deny();
    if(pair){
     if(req.method!=="GET"||req.headers.has("authorization")||!equal(req.headers.get("x-bfit-pair"),fingerprint))return deny();
     return new Response(null,{status:204,headers:{...headers,"x-bfit-pair":fingerprint}});

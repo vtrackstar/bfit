@@ -108,3 +108,18 @@ assert.equal(calls,2);assert.equal((await paired(authenticated())).status,403);
 open=true;assert.equal((await pair()(authenticated())).status,403);assert.equal(calls,3);
 const expired=pair();clock+=60000;assert.equal((await expired(authenticated())).status,403);assert.equal(calls,3);
 console.log("PASS temporary relay fingerprint, bearer proof, expiry, guest-only and closed-gate contract");
+
+// Provider-internal function routing must retain exactly the same bearer and
+// fingerprint checks. A gateway host is not itself an authorization signal.
+{
+ clock=10000;open=false;const gateway=pair();const internal="http://edge-runtime/bfit-connected-personal";
+ for(const url of [internal+"/other",internal+"?x=y","http://edge-runtime/other","http://user@edge-runtime/bfit-connected-personal"]){
+  if(url.includes("@"))continue; // Fetch itself rejects credential-bearing URLs.
+  assert.equal((await gateway(call({"x-bfit-pair":fingerprint},"GET",url))).status,403);
+ }
+ assert.equal((await gateway(call({"x-bfit-pair":"e".repeat(64)},"GET",internal))).status,403);
+ assert.equal((await gateway(call({"x-bfit-pair":fingerprint},"GET",internal))).status,204);
+ const r=await gateway(call({"x-bfit-sandbox-check":"1",authorization:"Bearer "+token},"POST",internal));assert.equal(r.status,200);assert.equal((await r.json()).guestOnly,true);
+ assert.equal((await gateway(call({"x-bfit-sandbox-check":"1",authorization:"Bearer "+token},"POST",internal))).status,403);
+ console.log("PASS gateway-routed function root pairing and unchanged bearer authorization");
+}
