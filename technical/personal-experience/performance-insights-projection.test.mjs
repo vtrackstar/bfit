@@ -30,3 +30,9 @@ const athletics=run({...report,tables:report.tables.map(t=>t.name==="Athletic re
 ]}:t)});
 assert.deepEqual(athletics.athletics.rows.map(r=>[r.kind,r.best,r.unit]),[["Sprint",4.2,"s"],["Jump",50,"cm"]]);
 console.log("PASS previous muscle roles, resistance volume and separate athletic protocol groups");
+
+const linkedReport={...report,muscleContributions:{status:"ready",rows:[{role:"Primary",muscle:"Quadriceps",reference:"BFIT-00001",exercise:"Goblet Squat",sets:3,pattern:"Squat"},{role:"Secondary",muscle:"Glutes",reference:"BFIT-00001",exercise:"Goblet Squat",sets:3,pattern:"Squat"}]}};
+assert.equal(run(linkedReport).contributions.rows.length,2);
+assert.equal(run({...linkedReport,muscleContributions:{status:"ready",rows:[linkedReport.muscleContributions.rows[0],linkedReport.muscleContributions.rows[0]]}}).contributions.status,"unavailable");
+assert.equal(run({...linkedReport,muscleContributions:null}).contributions.status,"unavailable");
+console.log("PASS source-linked contribution validation, no duplicate or inferred counts");
