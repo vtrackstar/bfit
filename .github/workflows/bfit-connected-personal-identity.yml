@@ -1,0 +1,112 @@
+name: Connected Personal isolated identity
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'technical/connected-personal/**'
+      - '.github/workflows/bfit-connected-personal-identity.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bfit_fixture
+          POSTGRES_PASSWORD: disposable_fixture_only
+          POSTGRES_DB: bfit_connected_identity_fixture
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U bfit_fixture -d bfit_connected_identity_fixture" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact head and provider and encrypted vault identity regression
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          node technical/connected-personal/guest-migration-preview.test.mjs
+          node technical/connected-personal/initial-personal-reconciliation.test.mjs
+          node technical/connected-personal/browser-bound-mixed-receipt.test.mjs
+          node technical/connected-personal/scoped-initial-migration.test.mjs
+          node technical/connected-personal/scoped-conflict-review.test.mjs
+          node technical/connected-personal/scoped-history-review.test.mjs
+          node technical/connected-personal/scoped-delta-storage.test.mjs
+          node technical/connected-personal/scoped-storage-scale.test.mjs
+          node technical/connected-personal/bounded-history-reader.test.mjs
+          node technical/connected-personal/bounded-lane-connector.test.mjs
+          node technical/connected-personal/hosted-connection-budget.test.mjs
+          node technical/connected-personal/deletion-execution-review.test.mjs
+          node technical/connected-personal/partial-deletion-inventory.test.mjs
+          node technical/connected-personal/scoped-reconsent-review.test.mjs
+          node technical/connected-personal/identity-inspection.test.mjs
+          node --experimental-sqlite technical/connected-personal/vault-identity-inspection.test.mjs
+          node --experimental-sqlite technical/connected-personal/session-lifecycle.test.mjs
+          node technical/connected-personal/control-lane-identity.test.mjs
+          node --experimental-sqlite technical/connected-personal/connected-auth-routes.test.mjs
+      - name: Disposable PostgreSQL 17 role and restricted gate regression
+        env:
+          PGPASSWORD: disposable_fixture_only
+        run: |
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/identity-inspection.fixture.sql
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/control-lane-identity.fixture.sql
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/connected-hosted-state.fixture.sql
+          BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/connected-hosted-state.test.mjs
+          psql -h 127.0.0.1 -U bfit_fixture -d bfit_connected_identity_fixture -v ON_ERROR_STOP=1 -f technical/connected-personal/browser-fence.candidate.sql
+          BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/browser-fence.test.mjs
+          BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/atomic-browser-publication.test.mjs
+          BFIT_DISPOSABLE_STATE_FIXTURE=1 node technical/connected-personal/browser-bound-renewal.test.mjs
+  real-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Disposable real Auth and local email regression (no hosted secrets)
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          bash technical/connected-personal/run-real-auth-fixture.sh
+
+  guest-migration-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bfit-current-guest-source-readback
+          repository: vtrackstar/bfit
+          run-id: 51123887474
+          github-token: ${{ github.token }}
+          path: historical-importer-source
+      - name: Verify historical dependency capture, exact head and pinned test runner
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          python3 technical/workout-import/capture-current-guest-source.py --historical-archive historical-importer-source/bfit-current-guest-source.zip
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Real IndexedDB local migration checkpoint, two tabs and profiles
+        run: |
+          node technical/connected-personal/browser-guest-migration.playwright.mjs
+          BFIT_MIGRATION_BROWSER=webkit node technical/connected-personal/browser-guest-migration.playwright.mjs
+          node technical/connected-personal/scoped-receipt-outbox.playwright.mjs
+          BFIT_MIGRATION_BROWSER=webkit node technical/connected-personal/scoped-receipt-outbox.playwright.mjs

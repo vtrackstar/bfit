@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {reviewHostedConnectionBudget} from "./hosted-connection-budget.mjs";
+const binding={environmentDigest:"a".repeat(64),evidenceDigest:"b".repeat(64)};
+const d={status:"database-capacity-observed",...binding,maxConnections:60,superuserReserved:3,otherReserved:0,observedClientBackends:5};
+const p={status:"pool-capacity-verified",...binding,mode:"transaction",clientLimit:100,otherClientPeak:20,laneBackendLimits:{state:1,control:1,history:2,writer:1,receipt:1}};
+const w={status:"workload-peak-verified",...binding,nonBfitBackendPeak:20,operationalReserve:10,observationHours:168};
+const r={status:"runtime-budget-verified",...binding,maxInstances:4,globalClientLimit:12,perInstanceLimit:4,laneClientLimits:{state:2,control:2,history:4,writer:2,receipt:2},reservedControl:2};
+const t={status:"transport-capacity-verified",...binding,mode:"transaction",transactionIsolationVerified:true,leaseDisposalVerified:true,distributedAdmissionVerified:true};
+const run=(x={})=>reviewHostedConnectionBudget({enabled:true,readDatabase:async()=>d,readPool:async()=>p,readWorkload:async()=>w,readRuntime:async()=>r,readTransport:async()=>t,...x});
+let n=0;const test=async(name,fn)=>{await fn();n++;console.log("PASS "+name);},held=v=>assert.equal(v.status,"review-required");
+await test("hosted budget defaults off",async()=>held(await run({enabled:false,readDatabase:()=>{throw Error("read");}})));
+await test("complete synthetic budget is reviewed but cannot authorize deployment",async()=>{const v=await run();assert.equal(v.status,"hosted-capacity-reviewed");assert.equal(v.backendBudget,27);assert.equal(v.allocatedBackends,6);assert.equal(v.remainingBackendBudget,21);assert.equal(v.availableClients,80);assert.equal(v.releaseAdmission,false);assert.equal(v.hostedConfigurationAuthorized,false);});
+await test("database snapshot alone cannot establish pool or peak capacity",async()=>{held(await run({readPool:async()=>null}));held(await run({readWorkload:async()=>({...w,observationHours:1})}));});
+await test("aggregate role pool allocation and pool client exhaustion held",async()=>{held(await run({readWorkload:async()=>({...w,nonBfitBackendPeak:45})}));held(await run({readPool:async()=>({...p,otherClientPeak:95})}));});
+await test("transport mode mismatch or missing distributed or cleanup evidence held",async()=>{for(const v of [{mode:"session"},{transactionIsolationVerified:false},{leaseDisposalVerified:false},{distributedAdmissionVerified:false}])held(await run({readTransport:async()=>({...t,...v})}));});
+await test("foreign environment and changing runtime budget held",async()=>{held(await run({readPool:async()=>({...p,environmentDigest:"c".repeat(64)})}));let n=0;held(await run({readRuntime:async()=>++n===1?r:{...r,globalClientLimit:13}}));});
+await test("unbounded instances or missing reserved control capacity held",async()=>{held(await run({readRuntime:async()=>({...r,perInstanceLimit:2})}));held(await run({readRuntime:async()=>({...r,reservedControl:5})}));});
+console.log("PASS "+n+" hosted capacity review contracts; all provider/runtime inputs synthetic");
