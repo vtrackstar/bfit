@@ -1,0 +1,142 @@
+// Dedicated to the protected rehearsal workflow. No live application target.
+import {createHash,randomBytes} from "node:crypto";
+import {readFileSync,writeFileSync} from "node:fs";
+import {setTimeout as wait} from "node:timers/promises";
+import assert from "node:assert/strict";
+const host="https://bfit-host-rehearsal.trainwithbfit.workers.dev";
+const sandbox="https://plymigufepnnlzgybpuh.supabase.co/functions/v1/bfit-connected-personal";
+const path="/bfit/api/private-rehearsal";
+const endpoint="https://api.cloudflare.com/client/v4/accounts/02a8df9eec3319ed55c6da346580efcf/workers/scripts/bfit-host-rehearsal";
+const previous="a9714b9e-4f61-413c-92d8-9755cb4f0324";
+const original="35c61d4d986f99321f53f48e7234ab74d9686d3b2591e93ad976675c594b0759";
+const hash=v=>createHash("sha256").update(v).digest("hex");
+const expected={status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false,guestOnly:true};
+const demand=v=>{if(!v)throw Error("held")};
+const valid=v=>/^[0-9a-f]{64}$/.test(v);
+function wrap(source,digest,expires){
+ demand(valid(digest)&&Number.isSafeInteger(expires));
+ const anchor="var worker_default = { async fetch(request, env) {";
+ demand(source.split(anchor).length===2);
+ return source.replace(anchor,()=>anchor+`
+  if(request.url===${JSON.stringify(host+path)}){
+   const deny=()=>new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+   const auth=request.headers.get("authorization")||"";
+   if(Date.now()>=${expires}||request.method!=="POST"||request.headers.has("cookie")||!/^Bearer [a-f0-9]{64}$/.test(auth))return deny();
+   const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(auth.slice(7))));
+   if(Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")!=="${digest}")return deny();
+   const r=await fetch("${sandbox}",{method:"POST",redirect:"error",headers:{authorization:auth,"x-bfit-sandbox-check":"1"}});
+   if(r.status!==200||!r.headers.get("cache-control")?.includes("no-store")||r.headers.has("set-cookie"))return deny();
+   const text=await r.text();
+   if(text!==${JSON.stringify(JSON.stringify(expected))})return deny();
+   return new Response(text,{headers:{"content-type":"application/json","cache-control":"private, no-store"}});
+  }
+`);
+}
+async function cf(suffix,method="GET",body){
+ const headers={Authorization:"Bearer "+process.env.CF_TOKEN};
+ if(typeof body==="string")headers["Content-Type"]="application/json";
+ const r=await fetch(endpoint+suffix,{method,body,headers,redirect:"error",signal:AbortSignal.timeout(20000)});
+ demand(r.ok);
+ if(!suffix&&method==="GET"){
+  const parts=await r.formData();
+  demand(parts.getAll("worker.js").length===1);
+  const item=parts.get("worker.js");
+  return typeof item==="string"?item:await item.text();
+ }
+ const obj=await r.json();demand(obj.success);return obj.result;
+}
+async function current(){
+ const list=(await cf("/deployments")).deployments[0].versions;
+ demand(list.length===1&&list[0].percentage===100);
+ return list[0].version_id;
+}
+async function baseline(){
+ demand(await current()===previous);
+ const settings=await cf("/settings"),domain=await cf("/subdomain");
+ demand(domain.enabled===true&&domain.previews_enabled===false);
+ demand(settings.bindings.length===1&&settings.bindings[0].type==="assets"&&settings.bindings[0].name==="ASSETS");
+ const source=await cf("");demand(hash(source)===original);
+ return source;
+}
+async function restore(read=cf,active=current,verify=baseline,markerFile="attempt"){
+ if(await active()!==previous){
+  const marker=readFileSync(markerFile,"utf8");
+  demand(valid(marker)&&hash(await read(""))===marker);
+  await read("/deployments","POST",JSON.stringify({strategy:"percentage",versions:[{version_id:previous,percentage:100}]}));
+ }
+ await verify();
+ if(read===cf)console.log("Verified original rehearsal version, code and assets binding");
+}
+async function publish(){
+ const token=readFileSync("credential","utf8"),digest=hash(token);
+ demand(valid(token)&&digest===readFileSync("fingerprint","utf8"));
+ // Wait for explicit sandbox pairing before any Cloudflare mutation.
+ const until=Date.now()+420000;
+ for(;;){
+  demand(Date.now()<until);
+  const r=await fetch(sandbox,{method:"GET",headers:{"x-bfit-pair":digest},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});
+  if(r.status===204&&r.headers.get("x-bfit-pair")===digest)break;
+  demand(r.status===403);await wait(15000);
+ }
+ const source=wrap(await baseline(),digest,Date.now()+120000);
+ const body=new FormData();
+ body.set("metadata",JSON.stringify({main_module:"worker.js",compatibility_date:"2026-12-08",keep_assets:true,bindings:[{name:"ASSETS",type:"assets"}]}));
+ body.set("worker.js",new Blob([source],{type:"application/javascript+module"}),"worker.js");
+ writeFileSync("attempt",hash(source),{flag:"wx"});
+ try{
+  demand(await current()===previous);
+  await cf("","PUT",body);
+  demand(hash(await cf(""))===hash(source));
+  await wait(7000);
+  const request=(url,headers={})=>fetch(host+url,{method:"POST",headers,redirect:"error",signal:AbortSignal.timeout(45000)});
+  demand((await request(path)).status===403);
+  demand((await request("/bfit/api/connected-account")).status===503);
+  const r=await request(path,{authorization:"Bearer "+token});
+  demand(r.status===200&&!r.headers.has("set-cookie")&&r.headers.get("cache-control")?.includes("no-store")&&await r.text()===JSON.stringify(expected));
+  console.log("PASS authenticated Worker-to-sandbox transport, guest only, five lanes closed");
+ }finally{await restore()}
+}
+async function test(){
+ const token=randomBytes(32).toString("hex");
+ const source="var worker_default = { async fetch(request, env) {return new Response(null,{status:503})} };return worker_default;";
+ let calls=0;
+ const build=time=>new Function("fetch",wrap(source,hash(token),time))(async(url,opts)=>{
+  calls++;assert.equal(url,sandbox);assert.equal(opts.redirect,"error");assert.equal(opts.headers.authorization,"Bearer "+token);
+  return new Response(JSON.stringify(expected),{headers:{"cache-control":"private, no-store"}});
+ });
+ const worker=build(Date.now()+5000),auth={authorization:"Bearer "+token};
+ const call=(w,headers={},url=host+path)=>w.fetch(new Request(url,{method:"POST",headers}));
+ assert.equal((await call(worker)).status,403);
+ assert.equal((await call(worker,{...auth,cookie:"x=1"})).status,403);
+ assert.equal((await call(worker,auth,host+"/bfit/api/connected-account")).status,503);
+ assert.equal((await call(build(0),auth)).status,403);
+ assert.equal(calls,0);assert.equal((await call(worker,auth)).status,200);assert.equal(calls,1);
+ const marker="test-rollback";
+ writeFileSync(marker,hash(source),{flag:"wx"});
+ let rolled=false;
+ const fake=async(suffix,method,body)=>{
+  if(!suffix)return source;
+  assert.equal(method,"POST");assert.equal(suffix,"/deployments");
+  assert.deepEqual(JSON.parse(body).versions,[{version_id:previous,percentage:100}]);
+  rolled=true;
+ };
+ await assert.rejects(restore(async()=>source+"other",async()=>"changed",()=>{},marker));
+ assert.equal(rolled,false);
+ await restore(fake,async()=>"temporary",()=>assert(rolled),marker);
+ const {unlinkSync}=await import("node:fs");
+ unlinkSync(marker);
+ console.log("PASS private route, fallback, expiry, cookie rejection and fixed response");
+}
+const mode=process.argv[2];
+if(mode==="test")await test();
+else try{
+ demand(process.env.GITHUB_REPOSITORY==="vtrackstar/bfit"&&process.env.GITHUB_REF==="refs/heads/main"&&process.env.GITHUB_ACTOR==="vtrackstar"&&process.env.GITHUB_EVENT_NAME==="workflow_dispatch");
+ if(mode==="prepare"){
+  const token=randomBytes(32).toString("hex");
+  writeFileSync("credential",token,{mode:0o600,flag:"wx"});
+  writeFileSync("fingerprint",hash(token),{flag:"wx"});
+ }else{
+  demand(process.env.CF_TOKEN);
+  if(mode==="run")await publish();else if(mode==="restore")await restore();else throw Error();
+ }
+}catch{console.error("Rehearsal held. Verify the pinned rehearsal version before retrying.");process.exitCode=1}

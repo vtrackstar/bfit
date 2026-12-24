@@ -1,0 +1,61 @@
+name: BFIT private relay check
+on:
+  pull_request:
+    paths:
+      - .github/workflows/bfit-private-relay-check.yml
+      - .github/relay/check.mjs
+  workflow_dispatch:
+    inputs:
+      confirm:
+        type: boolean
+        description: Run the temporary read-only check on bfit-host-rehearsal and restore it
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: bfit-connected-hosted-rehearsal
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node .github/relay/check.mjs test
+  rehearsal:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'vtrackstar/bfit' && github.ref == 'refs/heads/main' && github.actor == 'vtrackstar' && github.triggering_actor == 'vtrackstar' && github.run_attempt == 1 && inputs.confirm
+    needs: contract
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Generate a new rehearsal-only credential
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node .github/relay/check.mjs prepare
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bfit-sandbox-pairing-fingerprint
+          path: fingerprint
+          if-no-files-found: error
+          retention-days: 1
+      - name: Wait for private pairing and verify the rehearsal relay
+        timeout-minutes: 10
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node .github/relay/check.mjs run
+      - name: Ensure rehearsal restoration even after interruption
+        if: always()
+        timeout-minutes: 2
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          rm -f credential
+          if test -f attempt; then node .github/relay/check.mjs restore; fi
