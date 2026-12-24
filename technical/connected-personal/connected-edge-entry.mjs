@@ -27,7 +27,8 @@ async function initialize(){
    if(r?.restricted!==true||members.length!==1||members[0].role!==role)throw Error("restricted connection held");
    await db.query("SET LOCAL ROLE "+role);
    const [v]=await db.query("SELECT current_user::text AS role");if(v?.role!==role)throw Error("restricted role held");
-   const open=gate?(await db.query("SELECT bfit_account.customer_public_release_enabled() AS enabled"))[0]?.enabled===true:false;
+   let open=false;
+   if(gate){const rows=await db.query("SELECT bfit_account.customer_public_release_enabled() AS enabled");if(rows.length!==1||typeof rows[0]?.enabled!=="boolean")throw Error("gate observation held");open=rows[0].enabled;}
    await db.query("ROLLBACK");return open;
   }finally{await db.close();}
  }
@@ -53,7 +54,7 @@ async function initialize(){
    cache.set(origin,req=>new URL(req.url).pathname==="/bfit/api/connected-account"?account(req):core.auth(req));
   }return cache.get(origin);
  };
- const readiness=async()=>{try{for(const lane of Object.keys(lanes))await inspectLane(lane);return reply(200,{status:"hosted-connections-verified",lanes:5,publicAdmission:await admit(),billingMounted:false,syncMounted:false});}catch{return reply(503);}};
+ const readiness=async()=>{try{let publicAdmission;for(const lane of Object.keys(lanes)){const observed=await inspectLane(lane,lane==="control");if(lane==="control")publicAdmission=observed;}if(publicAdmission!==false)return reply(503);return reply(200,{status:"hosted-connections-verified",lanes:5,publicAdmission,billingMounted:false,syncMounted:false});}catch{return reply(503);}};
  return createConnectedEdgeReceiver({secret,resolveRuntime,readiness});
 }
 Deno.serve(async req=>{

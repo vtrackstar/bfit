@@ -1,7 +1,7 @@
 name: Connected Personal isolated identity
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/personal-connected-2026-12-23]
     paths:
       - 'technical/connected-personal/**'
       - '.github/workflows/bfit-connected-personal-identity.yml'
@@ -42,6 +42,8 @@ jobs:
           node technical/connected-personal/stripe-sandbox-checkout.test.mjs
           node technical/connected-personal/connected-billing-route.test.mjs
           node technical/connected-personal/connected-cloudflare-relay.test.mjs
+          node technical/connected-personal/connected-private-readiness.test.mjs
+          node --check technical/connected-personal/connected-edge-entry.mjs
           node technical/connected-personal/stripe-cash-observer.test.mjs
           node technical/connected-personal/scoped-history-review.test.mjs
           node technical/connected-personal/scoped-delta-storage.test.mjs
