@@ -72,10 +72,19 @@ export function historicalContinuationAvailability(ledger,sourceText){
  for(const b of batches){for(const o of b.omissions)if(['held','unselected','unclassified'].includes(o.kind))available.add(o.line);for(const s of b.sessions)for(const e of s.entries)accepted.add(e.sourceLine);}
  return {root:batches[0]?.id??null,acceptedLines:[...accepted].sort((a,b)=>a-b),availableLines:[...available].filter(l=>!accepted.has(l)).sort((a,b)=>a-b)};
 }
-function prepare(ledger,checkpoint,catalog,{batchId,continuation=false}={}){
+// A trusted transaction may add normalized native observations. It may
+// never remove or replace existing ledger evidence or append native rows.
+export function authorityComparison(ledger,native){
+ const prior=historicalLedgerComparison(ledger);
+ if(native===undefined)return prior;
+ if(!Array.isArray(native)||native.some(s=>!s?.id?.startsWith("native-")))throw Error("Native comparison unavailable");
+ const valid=validateHistoricalComparisonSnapshot({schema:1,historyRevision:prior.historyRevision,existing:[...prior.existing,...native]});
+ return {historyRevision:valid.historyRevision,existing:valid.existing};
+}
+function prepare(ledger,checkpoint,catalog,{batchId,continuation=false}={},native){
  validateHistoricalLedger(ledger);
  if(typeof batchId!=='string'||!/^import-[a-zA-Z0-9-]{8,100}$/.test(batchId)||ledger.batches.some(b=>b.id===batchId))throw Error('Invalid or repeated batch identity');
- const context=historicalLedgerComparison(ledger);
+ const context=authorityComparison(ledger,native);
  const s=restoreHistoricalCheckpoint(checkpoint,catalog,context);
  if(s.stage!=='duplicates'||!s.duplicates)throw Error('Complete duplicate review first');
  const availability=historicalContinuationAvailability(ledger,s.sourceText);
@@ -106,14 +115,14 @@ function prepare(ledger,checkpoint,catalog,{batchId,continuation=false}={}){
  validateHistoricalLedger(next);
  return {next,batch,summary};
 }
-export function previewHistoricalLedgerAppend(ledger,checkpoint,catalog,options){
- const {batch,summary}=prepare(ledger,checkpoint,catalog,options);
+export function previewHistoricalLedgerAppend(ledger,checkpoint,catalog,options,native){
+ const {batch,summary}=prepare(ledger,checkpoint,catalog,options,native);
  return {status:'CONFIRM_REQUIRED',expectedRevision:ledger.revision,batchId:batch.id,continuation:batch.continuationOf!==undefined,checkpoint,sessionCount:batch.sessions.length,resultCount:batch.sessions.reduce((n,s)=>n+s.entries.length,0),sessions:copy(batch.sessions),omissions:copy(batch.omissions),duplicateSummary:summary,requiresPartialAcknowledgment:batch.omissions.length>0,productionAuthorized:false};
 }
-export function confirmHistoricalLedgerAppend(ledger,preview,catalog,{confirmed=false,acknowledgePartial=false}={}){
+export function confirmHistoricalLedgerAppend(ledger,preview,catalog,{confirmed=false,acknowledgePartial=false}={},native){
  if(confirmed!==true||preview?.status!=='CONFIRM_REQUIRED'||preview.expectedRevision!==ledger.revision)throw Error('Explicit current import confirmation required');
- const fresh=previewHistoricalLedgerAppend(ledger,preview.checkpoint,catalog,{batchId:preview.batchId,continuation:preview.continuation===true});
+ const fresh=previewHistoricalLedgerAppend(ledger,preview.checkpoint,catalog,{batchId:preview.batchId,continuation:preview.continuation===true},native);
  if(!same(fresh,preview))throw Error('Historical save preview changed');
  if(fresh.requiresPartialAcknowledgment&&acknowledgePartial!==true)throw Error('Acknowledge excluded and unresolved source lines first');
- return prepare(ledger,preview.checkpoint,catalog,{batchId:preview.batchId,continuation:preview.continuation===true}).next;
+ return prepare(ledger,preview.checkpoint,catalog,{batchId:preview.batchId,continuation:preview.continuation===true},native).next;
 }

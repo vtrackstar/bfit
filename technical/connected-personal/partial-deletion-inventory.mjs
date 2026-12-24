@@ -18,6 +18,6 @@ export async function reviewPartialDeletionInventory({enabled=false,readCheckpoi
   need(i.provider.authSessions===0&&i.provider.browserBindings===0&&i.provider.confirmations===0);
   need(canonicalJson([c,i])===canonicalJson(await read()));
   const digest=await sha256(["bfit-partial-deletion-inventory-v1",c,i]);
-  return {status:"partial-inventory-reviewed",jobId:c.jobId,identityRevision:c.identityRevision,evidenceDigest:digest,observed:{legacy:i.legacy,scoped:i.scoped,provider:i.provider},unverified:["providerAudit","providerStorage","billing","backups","localDevice","unboundFlows","retentionDispositions"],providerInventoryComplete:false,deletionAuthorized:false,releaseAdmission:false};
+  return {status:"partial-inventory-reviewed",jobId:c.jobId,identityRevision:c.identityRevision,evidenceDigest:digest,observed:{legacy:i.legacy,scoped:i.scoped,provider:i.provider},unverified:["importedHistory","importedSources","providerAudit","providerStorage","billing","backups","localDevice","unboundFlows","retentionDispositions"],providerInventoryComplete:false,deletionAuthorized:false,releaseAdmission:false};
  }catch{return holds();}
 }

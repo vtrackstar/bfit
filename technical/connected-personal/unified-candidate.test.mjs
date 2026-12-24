@@ -19,6 +19,7 @@ export async function exerciseComposition(base,args){
  apply("begin-mapping");
  apply("mapping",{groupKey:state.mapping.groups[0].key,exerciseId:"BFIT-00026",scope:"remaining"});
  apply("build-draft",{approvedLines:[3],dateByLine:{1:"2026-12-02"},loadBasisByLine:{3:"per-implement"}});
+ const draft=state;
  const empty=emptyHistoricalLedger();
  state=confirmLedgerBackedDuplicateReview(state,previewLedgerBackedDuplicateReview(state,empty),empty,{confirmed:true});
  let now=10;
@@ -46,8 +47,23 @@ export async function exerciseComposition(base,args){
  }};
  const ports={authority,session:()=>identity,catalog,clock};
  await assert.rejects(composeHistoricalAuthority(ports).records());
- const api=composeHistoricalAuthority({...ports,enabled:true});
+ await assert.rejects(composeHistoricalAuthority({...ports,enabled:true}).comparison());
+ const api=composeHistoricalAuthority({...ports,enabled:true,fixtureMode:true});
  row.nativeComparableCount=1;await assert.rejects(api.preview(state,{batchId:"hold"}));row.nativeComparableCount=0;
+ row.native=[{id:"native-1",date:"2026-12-02",entries:[{exerciseId:"BFIT-00026",reps:10,role:"unknown",sideBasis:null,sideReps:null,repSegments:null,load:{amount:50,unit:"lb",basis:"per-implement"},height:null}]}];
+ row.nativeComparableCount=1;
+ const ctx=await api.comparison();
+ const duplicate=previewHistoricalImportAction(draft,{type:"begin-duplicates",args:{historyRevision:0},expectedRevision:draft.revision},ctx);
+ const compared=confirmHistoricalImportAction(draft,duplicate,ctx,{confirmed:true});
+ assert.equal(compared.duplicates.groups.length,1);
+ await assert.rejects(api.preview(state,{batchId:"import-native-01"}));
+ const choice=previewHistoricalImportAction(compared,{type:"duplicate",args:{sourceDateLine:1,choice:"keep-both",scope:"one"},expectedRevision:compared.revision},ctx);
+ const both=confirmHistoricalImportAction(compared,choice,ctx,{confirmed:true});
+ const nativeTicket=await api.preview(both,{batchId:"import-native-01"});
+ row.native[0].entries[0].reps=9;
+ await assert.rejects(api.save(both,nativeTicket,{confirmed:true}));
+ await assert.rejects(api.preview(both,{batchId:"import-native-01"}));
+ row.native=[];row.nativeComparableCount=0;
  const ticket=await api.preview(state,{batchId:"import-unified-01"});
  const save=()=>api.save(state,ticket,{confirmed:true});
  await assert.rejects(api.save(state,ticket,{confirmed:false}));
@@ -70,10 +86,11 @@ export async function exerciseComposition(base,args){
   writeFileSync("artifacts/plus-report-candidate/imported."+(render===renderComprehensivePdf?"pdf":"xlsx"),bytes);
   assert(content.includes("Imported history summary"));assert(!content.includes("2 sets of 10 at 50 lb"));
  }
- const opts={enabled:true,now:clock,readEpoch:()=>1,readAuthorizedGrant:()=>billing.grant("a","s","personal-reports"),
+ const opts={enabled:true,fixtureMode:true,now:clock,readEpoch:()=>1,readAuthorizedGrant:()=>billing.grant("a","s","personal-reports"),
   readOwnedRecords:()=>({ownerId:"a",sessionBinding:"s",records:{status:"ready",revision:8}}),
   readPerformanceSource:()=>source,deriveProgress:args.derive};
  const request={format:"pdf",scope:"comprehensive",endDay:args.endDay};
+ assert.equal((await createReportDelivery({...opts,fixtureMode:false}).prepare(request)).status,"unavailable");
  assert.equal((await createReportDelivery(opts).prepare(request)).status,"prepared");
  let reads=0;
  const stale=createReportDelivery({...opts,readPerformanceSource:()=>++reads===1?source:{...source,importedHistory:{...family,ledger:empty}}});
@@ -84,6 +101,22 @@ export async function exerciseComposition(base,args){
  await event(5,"cancelled");await assert.rejects(event(2,"renewed",{id:"older"}));
  assert.deepEqual((await api.records()).ledger,family.ledger);
  await assert.rejects(api.preview(state,{batchId:"second"}));
+ // Even after cancellation the owner may export and verify existing records.
+ const oldLocation=globalThis.location;
+ try{
+  globalThis.location={origin:"https://synthetic.example"};
+  const passphrase="Synthetic closed beta export only";
+  await assert.rejects(api.backup({passphrase}));
+  const created=await api.backup({explicit:true,passphrase});
+  const fileText=JSON.stringify(created.envelope);
+  assert(!fileText.includes("DB Bench Press"));
+  const verify=()=>api.backup({explicit:true,passphrase,fileText});
+  assert.equal((await verify()).status,"backup-verified");
+  await assert.rejects(api.backup({explicit:true,passphrase:"Another invalid test password",fileText}));
+  identity.ownerId=row.ownerId="other";await assert.rejects(verify());
+  identity.ownerId=row.ownerId="a";row.revision++;await assert.rejects(verify());
+  console.log("PASS historical encrypted export after cancellation, wrong passphrase, owner and revision rejection");
+ }finally{if(oldLocation===undefined)delete globalThis.location;else globalThis.location=oldLocation;}
  row.lifecycle="deleted";await assert.rejects(api.records());
  console.log("PASS unified review: atomic host contract, replay, isolation, consent race, billing transitions, imported PDF/XLSX, stale report denial");
 }

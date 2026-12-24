@@ -9,7 +9,7 @@ const flags=()=>({deletionAuthorized:false,releaseAdmission:false}),hold=()=>({s
 const sessionKeys=["activeCredentials","authSessions","refreshableTokens","browserBindings","confirmations"];
 // Every category requires a disposition, not a blanket claim of deletion.
 // Actual provider/financial retention authority must supply independent proof.
-export const DELETION_CATEGORIES=Object.freeze(["training","nutrition","legacySnapshots","syncReceipts","accountIdentity","providerIdentity","providerAudit","providerStorage","billing","backups","localDevice","unboundFlows"]);
+export const DELETION_CATEGORIES=Object.freeze(["training","nutrition","importedHistory","importedSources","legacySnapshots","syncReceipts","accountIdentity","providerIdentity","providerAudit","providerStorage","billing","backups","localDevice","unboundFlows"]);
 export async function prepareDeletionExecutionReview({enabled=false,readCheckpoint,readInventory,readRetention,readGate}={}){
  if(enabled!==true)return hold();
  try{

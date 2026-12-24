@@ -44,3 +44,18 @@ await test("two callers cannot use the same durable provider attempt",async()=>{
 await test("lost provider acknowledgement requires reconciliation and never retries",async()=>{let calls=0;const a=makeProvider({admin:{getUserById:async id=>({data:{user:{id}},error:null}),deleteUser:async()=>{calls++;throw Error("lost acknowledgement");}}});assert.equal((await a.run(request)).status,"provider-erasure-review-required");held(await a.run(request));assert.equal(calls,1);});
 await test("provider success alone is insufficient without independent absence evidence",async()=>{let reads=0;const a=makeProvider({readProviderCounts:async(subject,jobId)=>({subject,jobId,users:++reads===1?1:0,identities:1,sessions:0,refreshTokens:0})});assert.equal((await a.run(request)).status,"provider-erasure-review-required");assert.equal(a.stats().invocations,1);let gets=0;const b=makeProvider({admin:{getUserById:async id=>++gets===1?{data:{user:{id}},error:null}:{data:{user:null},error:{status:404,code:"unexpected"}},deleteUser:async id=>({data:{user:{id}},error:null})}});assert.equal((await b.run(request)).status,"provider-erasure-review-required");});
 console.log("PASS "+n+" deletion, retention and provider admin contract cases; injected provider and durable claim only");
+for(const k of ["importedHistory","importedSources"]){
+ await test("require explicit inventory, retention and identity dependency review for "+k,async()=>{
+  const categories={...i.categories};delete categories[k];
+  held(await run({readInventory:async()=>({...i,categories})}));
+  const rules={...policy.rules};delete rules[k];
+  held(await schedule({readPolicy:async()=>({...policy,rules})}));
+  const linked=await schedule({
+   readInventory:async()=>({...inventory,categories:{...inventory.categories,[k]:{...inventory.categories[k],linkage:"account"}}}),
+   readPolicy:async()=>({...policy,rules:{...policy.rules,[k]:rule("retain")}})
+  });
+  assert.equal(linked.status,"retention-review-incomplete");
+  assert.deepEqual(linked.dependencyHolds,[{category:k,blocks:"accountIdentity"}]);
+  assert.equal(linked.deletionAuthorized,false);
+ });
+}

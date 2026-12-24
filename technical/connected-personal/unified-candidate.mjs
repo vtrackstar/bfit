@@ -1,13 +1,16 @@
 // Disabled server composition. Host ports are trusted dependencies, never request fields.
 // The authority must serialize with consent and membership changes, hold the
 // owner lock through commit and abort if decide throws. No fallback database.
-import {emptyHistoricalLedger,validateHistoricalLedger} from "../workout-import/history-ledger-candidate.mjs";
-import {previewIntegratedHistoricalSave,confirmIntegratedHistoricalSave,buildIntegratedHistoricalViews} from "../workout-import/history-integration-candidate.mjs";
+import {createPortableMigrationBundle,canonicalJson} from "../personal-migration/portable-migration.mjs";
+import {encryptPortableMigrationBundle,decryptPortableMigrationBundle} from "../personal-migration/encrypted-portable-migration.mjs";
+import {authorityComparison,previewHistoricalLedgerAppend,confirmHistoricalLedgerAppend,emptyHistoricalLedger,validateHistoricalLedger} from "../workout-import/history-ledger-candidate.mjs";
+import {exportHistoricalCheckpoint} from "../workout-import/history-import-workflow.mjs";
+import {buildIntegratedHistoricalViews} from "../workout-import/history-integration-candidate.mjs";
 const requireCurrent=ok=>{if(!ok)throw Error("Review current account, permission and records");};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const uint=n=>Number.isSafeInteger(n)&&n>=0&&n<Number.MAX_SAFE_INTEGER;
-const digest=async x=>Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(x)))).toString("hex");
-export function composeHistoricalAuthority({enabled=false,authority,session,catalog,clock=Date.now}={}){
+const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(x)))),v=>v.toString(16).padStart(2,"0")).join("");
+export function composeHistoricalAuthority({enabled=false,fixtureMode=false,authority,session,catalog,clock=Date.now}={}){
  const binding=async()=>{
   requireCurrent(enabled===true);
   const b=structuredClone(await session());
@@ -18,9 +21,9 @@ export function composeHistoricalAuthority({enabled=false,authority,session,cata
   requireCurrent(row?.ownerId===b.ownerId&&row.sessionBinding===b.sessionBinding&&row.epoch===b.epoch&&
    row.lifecycle==="active"&&row.quarantined===false&&uint(row.revision));
   if(paid){
-   requireCurrent(row.nativeComparisonComplete===true&&row.nativeComparableCount===0);
+   requireCurrent(row.nativeComparisonComplete===true&&Array.isArray(row.native)&&row.nativeComparableCount===row.native.length);
    const g=row.grant,now=clock();
-   requireCurrent(g?.status==="authorized"&&g.feature==="historical-import"&&g.ownerId===b.ownerId&&
+   requireCurrent((g?.synthetic!==true||fixtureMode===true)&&g?.status==="authorized"&&g.feature==="historical-import"&&g.ownerId===b.ownerId&&
     g.sessionBinding===b.sessionBinding&&uint(g.entitlementRevision)&&uint(now)&&uint(g.checkedAtMs)&&
     uint(g.validUntilMs)&&g.checkedAtMs<=now&&now<g.validUntilMs&&row.trainingConsent===true);
   }
@@ -35,18 +38,19 @@ export function composeHistoricalAuthority({enabled=false,authority,session,cata
   state=structuredClone(state);options=structuredClone(options);
   const b=await binding(),{row,ledger}=await read(b,true);
   requireCurrent(same(state.catalog,catalog));
-  const review=previewIntegratedHistoricalSave(state,ledger,options);
-  return {review,proof:await digest([b,row.revision,row.grant.entitlementRevision,ledger,review]),releaseAdmission:false};
+  const review=previewHistoricalLedgerAppend(ledger,exportHistoricalCheckpoint(state),catalog,options,row.native);
+  return {review,proof:await digest([b,row.revision,row.grant.entitlementRevision,ledger,row.native,review]),releaseAdmission:false};
  }
  async function save(state,ticket,confirmation){
   state=structuredClone(state);ticket=structuredClone(ticket);confirmation=structuredClone(confirmation);
   const b=await binding(),{row,ledger}=await read(b,true);
-  requireCurrent(same(state.catalog,catalog)&&ticket.proof===await digest([b,row.revision,row.grant.entitlementRevision,ledger,ticket.review]));
-  const next=confirmIntegratedHistoricalSave(state,ledger,ticket.review,confirmation);
+  requireCurrent(same(state.catalog,catalog)&&ticket.proof===await digest([b,row.revision,row.grant.entitlementRevision,ledger,row.native,ticket.review]));
+  requireCurrent(same(exportHistoricalCheckpoint(state),ticket.review.checkpoint));
+  const next=confirmHistoricalLedgerAppend(ledger,ticket.review,catalog,confirmation,row.native);
   requireCurrent(same(b,await binding()));
   const result=await authority.transact(b,row.revision,current=>{
    requireCurrent(current.revision===row.revision&&same(inspect(current,b,true),ledger)&&
-    current.grant.entitlementRevision===row.grant.entitlementRevision);
+    same(current.native,row.native)&&current.grant.entitlementRevision===row.grant.entitlementRevision);
    return {family:"imported-history-v1",value:structuredClone(next)};
   });
   if(result?.committed!==true||result.revision!==row.revision+1)return {status:"review-required"};
@@ -58,7 +62,38 @@ export function composeHistoricalAuthority({enabled=false,authority,session,cata
   const b=await binding(),{row,ledger}=await read(b,false);
   return {...b,authorityRevision:row.revision,ledger};
  }
- return Object.freeze({preview,save,records,progress:async period=>{
+ // Device-side only. Keep the session token and source text out of metadata.
+ // Recognition of an exact backup never grants restore, consent or upload.
+ async function backup({explicit=false,passphrase,fileText}={}){
+  requireCurrent(explicit===true);
+  const before=await records();
+  const origin=globalThis.location?.origin;
+  requireCurrent(typeof origin==="string"&&origin.startsWith("https://"));
+  const collection="bfit.recovery.imported-history.v1",id="reviewed-history";
+  const payload={ownerId:before.ownerId,ledger:before.ledger};
+  const revision=before.authorityRevision;
+  const verify=fileText!==undefined;
+  let envelope;
+  if(verify){
+   requireCurrent(typeof fileText==="string"&&fileText.length<=40000000);
+   envelope=JSON.parse(fileText);
+  }else{
+   const bundle=await createPortableMigrationBundle({sourceOrigin:origin,sourceRevision:revision,
+    records:[{collection,id,schemaVersion:1,updatedAt:new Date().toISOString(),payload}]});
+   envelope=await encryptPortableMigrationBundle(bundle,passphrase);
+   requireCurrent(JSON.stringify(envelope).length<=40000000);
+  }
+  const check=await decryptPortableMigrationBundle(envelope,passphrase),item=check.records[0];
+  requireCurrent(check.source.origin===origin&&check.source.sourceRevision===revision&&check.records.length===1&&
+   item.collection===collection&&item.id===id&&item.schemaVersion===1&&canonicalJson(item.payload)===canonicalJson(payload));
+  requireCurrent(same(before,await records()));
+  return {status:verify?"backup-verified":"backup-created",...(verify?{}:{envelope}),
+   restoreAuthorized:false,uploadAuthorized:false,releaseAdmission:false};
+ }
+ return Object.freeze({preview,save,records,backup,comparison:async()=>{
+  const b=await binding(),{row,ledger}=await read(b,true);
+  return authorityComparison(ledger,row.native);
+ },progress:async period=>{
   const p=buildIntegratedHistoricalViews((await records()).ledger,catalog,period).progress;
   return {source:p.source,results:p.results,sessions:p.sessions,recordedDays:p.recordedDays};
  }});
