@@ -7,6 +7,7 @@ import {GUEST_AUTHORITY_ROW_KEYS as K} from "../workout-import/guest-authority-s
 import {canonicalJson,sha256} from "../personal-migration/portable-migration.mjs";
 import {projectAttachedNutrition} from "./scoped-local-nutrition-attachment.mjs";
 import {createScopedReceiptOutbox} from "./scoped-receipt-outbox.mjs";
+import {createDurableDeviceCheckpointReader} from "./durable-device-checkpoint.mjs";
 import {createScopedLocalTrainingApply} from "./scoped-local-training-apply.mjs";
 import {createScopedLocalNutritionApply} from "./scoped-local-nutrition-apply.mjs";
 const need=v=>{if(!v)throw Error("sync review required");};
@@ -20,7 +21,9 @@ export async function callConnectedSync(action,args){
 export function createConnectedDeviceSync({enabled=false,indexedDBRef=globalThis.indexedDB,scope,readTrainingAttachment,readNutritionAttachment,readCheckpoint,call=callConnectedSync}={}){
  if(enabled!==true)return Object.freeze({prepare:async()=>hold(),commit:async()=>hold(),recover:async()=>hold(),apply:async()=>hold(),inspect:async()=>hold()});
  scope=structuredClone(scope);
- if(scope?.status!=="scope-verified"||!indexedDBRef||![readTrainingAttachment,readNutritionAttachment,readCheckpoint,call].every(v=>typeof v==="function"))throw Error("verified attached device required");
+ if(scope?.status!=="scope-verified"||!indexedDBRef||![readTrainingAttachment,readNutritionAttachment,call].every(v=>typeof v==="function"))throw Error("verified attached device required");
+ if(readCheckpoint===undefined)readCheckpoint=createDurableDeviceCheckpointReader({enabled:true,indexedDBRef,scope,readTrainingAttachment,readNutritionAttachment});
+ if(typeof readCheckpoint!=="function")throw Error("checkpoint reader required");
  const head=async domain=>{
   const v=await call("head",{domain});need(v?.status==="sync-head-ready"&&same(v.scope,scope)&&Number.isSafeInteger(v.scopeEpoch)&&v.scopeEpoch>=1&&v.scopeEpoch%2===1);return v;
  };

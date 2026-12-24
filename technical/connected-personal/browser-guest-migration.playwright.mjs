@@ -414,7 +414,10 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
    if(action==="cloud"&&committed)return {accountId:scope.accountId,subject:scope.subject,domain:"training",revision:5,digest:nextDigest,raw:merged,scopeRevision:3,scopeEpoch:3};
    throw Error("fixture held");
   };
-  const cfg={enabled:true,indexedDBRef:indexedDB,scope,readTrainingAttachment:()=>attachBox.inspect(),readNutritionAttachment:()=>nutritionAttach.inspect(),readCheckpoint:async()=>checkpoint,call};
+  const cfg={enabled:true,indexedDBRef:indexedDB,scope,readTrainingAttachment:()=>attachBox.inspect(),readNutritionAttachment:()=>nutritionAttach.inspect(),call};
+  const {createDurableDeviceCheckpointReader}=await import("/bfit/app/technical/connected-personal/durable-device-checkpoint.mjs");
+  globalThis.reopenDeviceCheckpoint=()=>createDurableDeviceCheckpointReader(cfg);
+  const observed=await reopenDeviceCheckpoint()("training");if(JSON.stringify(observed)!==JSON.stringify(checkpoint))throw Error("reopened training checkpoint differs");
   globalThis.deviceSync=createConnectedDeviceSync(cfg);globalThis.reopenDeviceSync=()=>createConnectedDeviceSync(cfg);
  });
  const deviceBefore=await page.evaluate(()=>snapshot()),devicePlan=await page.evaluate(()=>deviceSync.prepare("training"));assert.equal(devicePlan.status,"device-sync-reviewed");
@@ -427,6 +430,13 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  const db0=JSON.parse(deviceBefore).snapshot,db1=JSON.parse(await page.evaluate(()=>snapshot())).snapshot,dbmap=new Map(db1.rows);assert.equal(db1.revision,db0.revision+1);
  for(const [k,v] of db0.rows)if(k!=="bfit-personal-session-history-v1")assert.equal(dbmap.get(k),v);
  pass("connected device controller recovers lost response after reopen, applies and retires once with real IndexedDB");
+ const completedCheckpoint=await page.evaluate(()=>reopenDeviceCheckpoint()("training"));
+ assert.equal(completedCheckpoint.revision,5);assert.equal(completedCheckpoint.digest,await page.evaluate(async()=>{const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");const {GUEST_AUTHORITY_ROW_KEYS:K}=await import("/bfit/app/technical/workout-import/guest-authority-snapshot-validator.mjs");const s=(await a.inspectGuestAuthority(indexedDB)).snapshot;return sha256(JSON.stringify(s.rows.filter(([k])=>new Set([...K.native,...K.routines,...K.personal]).has(k)).sort(([x],[y])=>x<y?-1:x>y?1:0)));}));
+ const foodCheckpointAfter=await page.evaluate(()=>reopenDeviceCheckpoint()("nutrition"));assert.equal(foodCheckpointAfter.revision,4);assert.equal(foodCheckpointAfter.digest,await page.evaluate(()=>restoredIntent.nextDigest));
+ await page.evaluate(async()=>{const s=(await a.inspectGuestAuthority(indexedDB)).snapshot;const result=await a.mutateGuestAuthority(indexedDB,{expectedRevision:s.revision,decide(storage){const key="bfit-personal-session-history-v1",h=JSON.parse(storage.getItem(key));h.attempts.push({...h.attempts[0],id:"attempt_after_sync_05"});storage.setItem(key,JSON.stringify(h));return {ok:true};}});if(!result.ok)throw Error("fixture edit failed");});
+ const edited=await page.evaluate(()=>snapshot());assert.deepEqual(await page.evaluate(()=>reopenDeviceCheckpoint()("training")),completedCheckpoint);assert.deepEqual(await page.evaluate(()=>reopenDeviceCheckpoint()("nutrition")),foodCheckpointAfter);assert.equal(await page.evaluate(()=>snapshot()),edited);
+ pass("reopened device derives separate durable training and nutrition checkpoints after retirement and subsequent local edits");
+
 
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
