@@ -7,7 +7,7 @@ import {previewDuplicateMerge} from './history-duplicate-review.mjs';
 import {validateHistoricalComparisonSnapshot} from './history-comparison-snapshot.mjs';
 import {readLocalHistoricalReview,saveLocalHistoricalReview,discardLocalHistoricalReview} from './history-local-review-store.mjs';
 import {readRehearsalHistoricalLedger,appendRehearsalHistoricalLedger} from './history-ledger-rehearsal-store.mjs';
-import {historicalLedgerComparison} from './history-ledger-candidate.mjs';
+import {historicalLedgerComparison,historicalContinuationAvailability} from './history-ledger-candidate.mjs';
 import {previewIntegratedHistoricalSave,buildIntegratedHistoricalViews} from './history-integration-candidate.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -179,6 +179,17 @@ function mapping(parent){
  }
  selectAll.onchange=()=>{for(const [l,c] of Object.entries(selections)){c.checked=selectAll.checked;draftEdits.selected[l]=c.checked}void queueLocalSave();};
  for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked;selectAll.checked=rows.every(r=>draftEdits.selected[r.line]);selectAll.indeterminate=!selectAll.checked&&rows.some(r=>draftEdits.selected[r.line]);void queueLocalSave();};if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value;void queueLocalSave();};basis[r.line]=b;}}
+ if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+  const resume=add(results,'button','Select only previously unresolved results (rehearsal)');resume.type='button';resume.className='secondary';
+  resume.onclick=async()=>{resume.disabled=true;try{
+   const ledger=await readRehearsalHistoricalLedger(),availability=historicalContinuationAvailability(ledger,state.sourceText);
+   if(!availability.root)throw Error('No earlier rehearsal import of this exact source');
+   const allowed=new Set(availability.availableLines);
+   for(const [l,cb] of Object.entries(selections)){cb.checked=allowed.has(+l);draftEdits.selected[l]=cb.checked;}
+   selectAll.checked=rows.length>0&&rows.every(r=>draftEdits.selected[r.line]);selectAll.indeterminate=!selectAll.checked&&rows.some(r=>draftEdits.selected[r.line]);
+   status(Object.values(selections).filter(cb=>cb.checked).length+' previously unresolved candidate lines selected. '+availability.acceptedLines.length+' already imported source lines excluded. Confirm dates, exercises and resistance before proceeding.');void queueLocalSave();
+  }catch(e){status(e.message)}finally{resume.disabled=false}};
+ }
  btn(parent,'Preview historical workouts',()=>showPreview('build-draft',{approvedLines:Object.keys(selections).filter(l=>selections[l].checked).map(Number),dateByLine:Object.fromEntries(Object.entries(dateInputs).filter(([,e])=>e.value).map(([l,e])=>[l,e.value])),loadBasisByLine:Object.fromEntries(Object.entries(basis).filter(([,e])=>e.value).map(([l,e])=>[l,e.value]))}));
  btn(parent,'Return to notation review',()=>{if(window.confirm('Returning discards later exercise mappings. Continue?')){state=restartHistoricalReview(state,'conflicts');draftEdits={dates:{},basis:{},selected:{}};groupPage=0;render();}},true);
 }
@@ -227,16 +238,16 @@ function duplicatePage(parent){
  });
  if(d.incomingPairs.length){const x=add(parent,'details');add(x,'summary','Repeated workouts inside this import');for(const a of d.incomingPairs)add(x,'div','Source date lines '+a.sourceDateLine+' and '+a.otherSourceDateLine+' have identical recorded results. Both are held for later review.','row');}
  add(parent,'p','No production workout records have been saved. Merging and production import remain disabled.','muted');
- if(rehearsalLedger)btn(parent,'Review final rehearsal import',()=>showRehearsalSave(parent));
+ if(rehearsalLedger){const a=historicalContinuationAvailability(rehearsalLedger,state.sourceText);if(a.root){add(parent,'p',a.acceptedLines.length+' already imported source lines · '+a.availableLines.length+' potentially recoverable source lines. Only previously unresolved lines can be appended.');if(a.availableLines.length)btn(parent,'Review continuation of earlier rehearsal import',()=>showRehearsalSave(parent,true));}else btn(parent,'Review final rehearsal import',()=>showRehearsalSave(parent));}
  btn(parent,'Return to historical draft',()=>{state=restartHistoricalReview(state,'draft',comparisonContext());comparison=null;rehearsalLedger=null;groupPage=0;render()},true);
 }
-function showRehearsalSave(parent){
+function showRehearsalSave(parent,continuation=false){
  if(!rehearsalLedger||rehearsalBusy||!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error('Rehearsal only');
  const currentState=state,ledger=rehearsalLedger;
- const preview=previewIntegratedHistoricalSave(currentState,ledger,{batchId:'import-'+crypto.randomUUID()});
+ const preview=previewIntegratedHistoricalSave(currentState,ledger,{batchId:'import-'+crypto.randomUUID(),continuation});
  const plan=preview.plan,p=$('confirmation');p.replaceChildren();p.hidden=false;pending=null;
  const h=add(p,'h2','Confirm rehearsal import');h.id='confirmation-title';h.tabIndex=-1;
- add(p,'p',plan.sessionCount+' reviewed workouts · '+plan.resultCount+' results · '+plan.omissions.length+' omitted source lines.');
+ add(p,'p',plan.sessionCount+(continuation?' source sessions affected · ':' reviewed workouts · ')+plan.resultCount+' results · '+plan.omissions.length+' omitted source lines.');if(continuation)add(p,'p','Previously accepted results remain unchanged; added results extend their original source sessions.');
  add(p,'p','This is an isolated local development save, not a production import.');
  const summary=add(p,'details');add(summary,'summary','Inspect workouts and omitted lines');for(const s of plan.sessions){add(summary,'h3',s.date+' · '+s.entries.length+' results');for(const e of s.entries)add(summary,'div',describeEntry(e),'row');}for(const o of plan.omissions)add(summary,'div','Source line '+o.line+' · '+o.kind,'row');
  const ack=plan.requiresPartialAcknowledgment?check(p,'I acknowledge that unresolved or excluded source lines will not be included in the imported results'):null;
@@ -251,7 +262,7 @@ function showRehearsalSave(parent){
   try{committed=await appendRehearsalHistoricalLedger(plan,currentState.catalog,{confirmed:true,acknowledgePartial:ack?.checked===true},{rehearsal:true});}
   catch(e){status('Rehearsal save failed: '+e.message);parent.inert=false;rehearsalBusy=false;save.disabled=!!ack&&!ack.checked;cancel.disabled=false;return;}
   rehearsalLedger=committed;comparison=historicalLedgerComparison(committed);rehearsalSaved=true;$('checkpoint').hidden=true;localEnabled=false;await localQueue;if(localHasDraft){localStatus('Rehearsal saved. An earlier review checkpoint remains; delete it when no longer needed.');}localControls();p.replaceChildren();
-  add(p,'h2','Rehearsal import saved');add(p,'p',plan.sessionCount+' workouts and '+plan.resultCount+' results committed to the isolated database.');
+  add(p,'h2','Rehearsal import saved');add(p,'p',plan.sessionCount+(continuation?' source sessions affected and ':' workouts and ')+plan.resultCount+' results committed to the isolated database.');
   add(p,'p','No live BFIT or account records were changed.');
   try{
    const dates=committed.batches.flatMap(b=>b.sessions.map(s=>s.date)).sort();
