@@ -20,6 +20,11 @@ const tests=[
  ['tampered preview rejected',()=>{const s=create(src),p=make(s,'box-notation',box);p.affected[0].proposed.reps=999;assert.throws(()=>confirm(s,p,{confirmed:true}))}],
  ['unsupported date retained',()=>{const s=create('5/4\nPull-ups');assert.equal(make(s,'missing-year','The dates in this section are from 2024').status,'MANUAL_REVIEW')}],
  ['length bound',()=>assert.throws(()=>make(create(src),'box-notation','x'.repeat(501)))],
- ['no save authority',()=>{const s=create(src),n=confirm(s,make(s,'box-notation',box),{confirmed:true});assert.equal(n.saveAuthorized,false);assert.equal(n.sourceText,src)}]
+ ['no save authority',()=>{const s=create(src),n=confirm(s,make(s,'box-notation',box),{confirmed:true});assert.equal(n.saveAuthorized,false);assert.equal(n.sourceText,src)}],
+ ['real-style height heading and trailing note',()=>{const s=create('Jump box\nHeight for each set\n1:24\n2:24\n3:30 difficult work on getting this like 24 inches');const p=make(s,'box-notation','1 rep at 24 inches');assert.equal(p.affected.length,3);assert.equal(p.affected[2].proposed.reps,3);assert.equal(s.review.rows[4].trailingNote,'difficult work on getting this like 24 inches')}],
+ ['concrete numbers must match source',()=>assert.equal(make(create(src),'box-notation','1 rep at 36 inches').status,'MANUAL_REVIEW')],
+ ['concrete example cannot change mismatching single row',()=>assert.equal(make(create(src),'box-notation','one rep at 24 inches',{scope:'one',line:3}).status,'MANUAL_REVIEW')],
+ ['concrete example matches selected scope',()=>assert.equal(make(create(src),'box-notation','one rep at 24 inches',{scope:'selected',lines:[2,3]}).affected.length,2)],
+ ['ambiguous box set number not silently reps',()=>{const s=create('Box jumps\nSet 1:24');assert.equal(s.review.rows[1].kind,'unclassified')}]
 ];
 for(const [name,test] of tests){test();console.log('PASS',name)}
