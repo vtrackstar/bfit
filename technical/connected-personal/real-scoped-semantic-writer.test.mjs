@@ -67,7 +67,7 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   assert.equal((await call("commit",{...args,intent:prepared.intent,confirmed:false})).status,409);
   assert.equal((await call("prepare",{...args,proposal:{...proposal,rows:source.rows}})).status,409);
   const denied=await (await call("commit",{...args,intent:prepared.intent,confirmed:true})).json();
-  assert.equal(denied.status,"review-required");assert.equal(fenceCalls,2);assert.equal(count(),"1");
+  assert.equal(denied.status,"review-required");assert.equal(fenceCalls,2,billing.lastFailure??"writer did not reach second membership check");assert.equal(count(),"1");
   pass("connected initial transfer rolls back selected rows when the same-transaction fence denies precommit");
   const committed=await (await call("commit",{...args,intent:prepared.intent,confirmed:true})).json();
   assert.equal(fenceCalls,4);assert.equal(committed.status,"commit-acknowledged");
@@ -77,7 +77,6 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   assert.deepEqual(validateNutritionRow(key,raw).nutrition.diary,food.nutrition.diary);assert.equal(key,"bfit-nutrition-v1:"+claims.sub);assert.equal(count(),"2");pass("validated nutrition survives uncertain commit and receipt-only recovery");
   held(await tx.write(b,claims,n.intent));assert.equal(count(),"2");assert.equal(JSON.stringify(source),before);pass("duplicate write denied and original local records remain unchanged");
   await qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest,billing});
-  await billing.checkRefund();
  }finally{try{sql("DELETE FROM bfit_training_candidate.scoped_initial; DELETE FROM bfit_training_candidate.scoped_consent");}finally{billing.close();}}
  console.log("PASS "+checks+" real scoped semantic writer adapter cases; actual Personal/nutrition validators, injected checkpoint/scope/inventory and native/safety reviewers");
 }

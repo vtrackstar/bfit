@@ -247,6 +247,7 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   assert.equal(foodCommit.status,"commit-acknowledged");
   const foodReceipt=await (await syncCall("receipt",{domain:"nutrition",intent:foodReviewed.intent})).json();assert.equal(foodReceipt.status,"receipt-verified");
   pass("authenticated nutrition sync reviews and commits actual diary append through connected runtime");
+  await billing.checkRefund();
   assert.equal((await foodTx.receipt(claims,fp.intent)).status,"receipt-verified");
   const storedFood=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE domain='nutrition' AND revision=2"));
   assert.deepEqual(validateNutritionRow(foodKey,storedFood[0][1]),expectedFood);

@@ -29,17 +29,37 @@ export function installSameTransactionBilling({sql,account,claims}){
  const commit=(base,paid,risk=false)=>"SELECT bfit_billing_fixture.connected_membership_commit("+a+",'"+customer+"','"+subscription+"','"+price+"',"+base+",floor(extract(epoch FROM clock_timestamp()))::bigint,"+(paid?"floor(extract(epoch FROM clock_timestamp()))::bigint+2592000":"0")+",'"+(paid||risk?"active":"cancelled")+"',"+paid+","+risk+",false)";
  const advance=(paid,risk=false)=>{const next=revision+1;assert.equal(sql("BEGIN; SET LOCAL ROLE bfit_subscription_fixture_worker; "+commit(revision,paid,risk)+"; COMMIT"),String(next));revision=next;return revision;};
  advance(true);
+ // Check each existing authority independently, then exercise the exact
+ // function under the native writer role. Output only fixed assertion labels
+ // and booleans, never auth claims, identifiers or database error contents.
+ const u=uuid(claims.sub),sid=uuid(claims.session_id);
+ const identityCall="bfit_account.connected_identity_inspection("+u+","+sid+")";
+ const identityOk="bfit_billing_fixture.connected_identity_ok("+a+","+u+","+sid+",1)";
+ const preflight=(role,expression,label)=>{
+  let result;
+  try{result=sql("BEGIN; SET LOCAL ROLE "+role+"; SELECT ("+expression+") IS TRUE; ROLLBACK");}
+  catch{throw Error("same-transaction billing preflight SQL failed: "+label);}
+  assert.equal(result,"t","same-transaction billing preflight: "+label);
+ };
+ preflight("bfit_identity_fixture_owner",identityCall+"->>'accountId'="+a+"::text AND "+identityCall+"->>'identityRevision'='1' AND "+identityCall+"->>'lifecycle'='active'","restricted identity owner");
+ preflight("bfit_subscription_fixture_owner",identityOk,"billing identity adapter");
+ preflight("bfit_customer_native_write_gateway","bfit_billing_fixture.device_membership_fence("+a+","+u+","+sid+",1,1,'cloud-backup',floor(extract(epoch FROM clock_timestamp())*1000)::bigint+10000)","native writer positive membership");
+ console.log("PASS same-database identity and membership preflight using actual restricted roles");
+ let lastFailure=null;
  const fence=async(one,g)=>{
   assert.equal(g.ownerId,account);assert.equal(g.subject,claims.sub);assert.equal(g.sessionBinding,claims.session_id);
   assert.equal((await one("SELECT current_user::text AS role")).role,"bfit_customer_native_write_gateway");
-  const row=await one(fenceSql,[g.ownerId,g.subject,g.sessionBinding,g.identityRevision,g.entitlementRevision,g.feature,g.validUntilMs]);
-  return row?.allowed===true;
+  let row;
+  try{row=await one(fenceSql,[g.ownerId,g.subject,g.sessionBinding,g.identityRevision,g.entitlementRevision,g.feature,g.validUntilMs]);}
+  catch(e){lastFailure="membership SQL failed";throw e;}
+  if(row?.allowed!==true){lastFailure="membership denied";return false;}
+  lastFailure=null;return true;
  };
  const proveContention=async()=>{
   if(contentionProved)return;
   // The caller's successful fence must still hold the account lock. A
   // separate restricted billing transaction attempts an actual refund CAS.
-  await assert.rejects(execute("psql",["-X","-U","postgres","-Atq","-v","ON_ERROR_STOP=1","-c","BEGIN; SET LOCAL ROLE bfit_subscription_fixture_worker; SET LOCAL lock_timeout='200ms'; "+commit(revision,false,true)+"; COMMIT"],{timeout:5000}),e=>/lock timeout/i.test(String(e.stderr??e.message)));
+  try{await assert.rejects(execute("psql",["-X","-U","postgres","-Atq","-v","ON_ERROR_STOP=1","-c","BEGIN; SET LOCAL ROLE bfit_subscription_fixture_worker; SET LOCAL lock_timeout='200ms'; "+commit(revision,false,true)+"; COMMIT"],{timeout:5000}),e=>/lock timeout/i.test(String(e.stderr??e.message)));}catch(e){lastFailure="refund lock contention assertion failed";throw e;}
   contentionProved=true;
   console.log("PASS real billing refund CAS blocked by the actual scoped writer transaction lock");
  };
@@ -54,5 +74,5 @@ export function installSameTransactionBilling({sql,account,claims}){
   assert.equal(await inspect(previous),false);assert.equal(await inspect(revision),false);
   console.log("PASS actual refund invalidates stale and current device fences in the restricted native writer");
  }
- return {get revision(){return revision;},advance,fence,proveContention,checkRefund,close(){sql("DROP SCHEMA bfit_billing_fixture CASCADE; DROP FUNCTION bfit_account.connected_identity_inspection(uuid,uuid); DROP POLICY fixture_owner_identity_read ON bfit_account.identity; DROP POLICY fixture_owner_gate_read ON bfit_account.customer_release_gate; DROP POLICY fixture_owner_qa_read ON bfit_account.qa_native_subject; DROP OWNED BY bfit_identity_fixture_owner; DROP ROLE bfit_identity_fixture_owner");}};
+ return {get revision(){return revision;},get lastFailure(){return lastFailure;},advance,fence,proveContention,checkRefund,close(){sql("DROP SCHEMA bfit_billing_fixture CASCADE; DROP FUNCTION bfit_account.connected_identity_inspection(uuid,uuid); DROP POLICY fixture_owner_identity_read ON bfit_account.identity; DROP POLICY fixture_owner_gate_read ON bfit_account.customer_release_gate; DROP POLICY fixture_owner_qa_read ON bfit_account.qa_native_subject; DROP OWNED BY bfit_identity_fixture_owner; DROP ROLE bfit_identity_fixture_owner");}};
 }
