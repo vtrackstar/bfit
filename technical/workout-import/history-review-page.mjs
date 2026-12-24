@@ -118,7 +118,7 @@ function showPreview(type,args,extra=null){
    if(group.type==='box-notation'&&d.choice!=='hold'){const v=previewBoxNotation(row,d.choice);meaning=v.reps===null?'Set '+v.ordinal+' at '+v.height.value+' inches; reps unknown':v.reps+' reps at '+v.height.value+' inches';}
    add(p,'div',row.raw+' → '+meaning,'row');
   }
- }else if(type==='mapping'){add(p,'p',affected.length+' headings will be mapped.');for(const d of affected.slice(0,limit))add(p,'div',d.original+' → '+d.canonicalName,'row');}
+ }else if(type==='manual-correction'){const r=affected.corrected;add(p,'p','Original line '+r.line+': '+affected.original,'source');add(p,'p','New classification: '+r.kind.replaceAll('-',' '));if(r.label)add(p,'p','Exercise label: '+r.label);if(r.observation){const o=r.observation;add(p,'p',o.count+' sets · '+(o.reps===null?'Reps not recorded':o.reps+' reps')+' · '+o.manualRole+(o.load?' · '+o.load.amount+' '+o.load.unit+' ('+o.load.basis+')':'')+(o.height?' · '+o.height.value+' '+o.height.unit+' height':''));add(p,'p','Date line '+r.dateLine+' · exercise heading line '+r.exerciseLine);}add(p,'p','The original source text remains unchanged.');}else if(type==='mapping'){add(p,'p',affected.length+' headings will be mapped.');for(const d of affected.slice(0,limit))add(p,'div',d.original+' → '+d.canonicalName,'row');}
  else if(type==='build-draft'){add(p,'p',affected.sessions.length+' session drafts · '+affected.held.length+' held rows · '+affected.unselectedLines.length+' unselected rows. Nothing is saved.');}
  else if(type==='begin-duplicates'){add(p,'p',affected.groups.length+' possible matches against the selected comparison file · '+affected.incomingPairs.length+' repeated incoming pairs. This is not a live history check.');}
  else if(type==='duplicate'){add(p,'p',affected.length+' workout decisions will change. No existing workouts are edited.');for(const d of affected)add(p,'div','Source date line '+d.sourceDateLine+' → '+(duplicateLabels[d.choice]??d.choice),'row');}
@@ -128,6 +128,46 @@ function showPreview(type,args,extra=null){
  btn(actions,'Apply and continue',()=>{state=confirmHistoricalImportAction(state,pending,comparisonContext(), {confirmed:true});pending=null;render();status('Review updated. No workout records saved.')});
  btn(actions,'Cancel',()=>{pending=null;p.hidden=true;status('No changes applied.')},true);
  h.focus();p.scrollIntoView({block:'nearest'});
+}
+function manualReview(parent){
+ const panel=add(parent,'details');add(panel,'summary','Correct an unclassified line manually');
+ add(panel,'p','Use the source-line search below to find the line number. Only enter results you can confirm. Do not guess missing values.');
+ const line=field(panel,'Source line number');line.type='number';line.min='1';line.max=String(state.conflicts.review.rows.length);
+ const form=add(panel,'div');
+ btn(panel,'Load source line for correction',()=>{
+  form.replaceChildren();
+  const r=state.conflicts.review.rows[Number(line.value)-1];if(!r||!(r.kind==='unclassified'||r.manualOriginal?.kind==='unclassified'))throw Error('Choose an unclassified or manually corrected line');
+  add(form,'p','Line '+r.line+': '+r.raw,'source');
+  const kind=opts(form,'Classify this line',[['note','Note only'],['exercise','Exercise heading'],['result','Recorded result'],...(r.manualOriginal?[['restore','Restore original classification']]:[])]);
+  const extra=add(form,'div');
+  const dates=state.conflicts.review.rows.filter(x=>x.kind==='date-candidate'&&x.line<r.line);
+  const date=dates.at(-1);
+  function fields(){
+   extra.replaceChildren();
+   if(kind.value==='note'||kind.value==='restore'){btn(extra,'Preview manual correction',()=>showPreview('manual-correction',{line:r.line,kind:kind.value}));return;}
+   if(!date){add(extra,'p','No preceding date heading. Leave this line unclassified until a valid date can be confirmed.');return;}
+   add(extra,'p','Source date heading: line '+date.line+' · '+date.raw,'source');
+   if(kind.value==='exercise'){
+    const label=field(extra,'Exercise name as performed');label.value=r.manualConfirmed&&r.label?r.label:'';
+    btn(extra,'Preview manual correction',()=>showPreview('manual-correction',{line:r.line,kind:'exercise',dateLine:date.line,label:label.value}));return;
+   }
+   const headings=state.conflicts.review.rows.filter(x=>x.kind==='exercise-candidate'&&x.dateLine===date.line&&x.line<r.line);
+   const heading=opts(extra,'Exercise heading',[['','Choose the actual exercise'],...headings.map(x=>[String(x.line),'Line '+x.line+': '+x.raw])]);
+   const sets=field(extra,'Number of identical sets');sets.type='number';sets.min='1';sets.max='100';sets.value='1';
+   const reps=field(extra,'Repetitions per set (blank if not recorded)');reps.type='number';reps.min='1';reps.max='1000';
+   const side=opts(extra,'Repetition convention',[['','Total / unspecified'],['per-leg','Per leg'],['per-arm','Per arm'],['per-side','Per side']]);
+   const role=opts(extra,'Set role',[['unknown','Not recorded'],['working','Working'],['warmup','Warm-up']]);
+   const load=field(extra,'Recorded resistance (optional)');load.type='number';load.min='0';load.step='any';
+   const unit=opts(extra,'Resistance unit',[['','Choose unit'],['lb','Pounds'],['kg','Kilograms']]);
+   const basis=opts(extra,'Resistance basis',[['','Choose convention'],['combined','Total combined'],['per-implement','Per dumbbell / implement'],['per-side','Per side'],['machine-display','Machine display']]);
+   const height=field(extra,'Recorded height (optional)');height.type='number';height.min='0';height.step='any';
+   const heightUnit=opts(extra,'Height unit',[['','Choose unit'],['in','Inches'],['cm','Centimeters'],['m','Meters']]);
+   btn(extra,'Preview manual correction',()=>showPreview('manual-correction',{line:r.line,kind:'result',dateLine:date.line,exerciseLine:Number(heading.value),count:Number(sets.value),reps:reps.value===''?null:Number(reps.value),sideBasis:side.value||null,role:role.value,load:load.value===''?null:{amount:Number(load.value),unit:unit.value,basis:basis.value},height:height.value===''?null:{value:Number(height.value),unit:heightUnit.value}}));
+  }
+  kind.onchange=fields;fields();
+ });
+ const corrected=state.conflicts.review.rows.filter(r=>r.manualConfirmed);
+ if(corrected.length){const history=add(panel,'details');add(history,'summary','Manually corrected lines ('+corrected.length+')');for(const r of corrected)add(history,'p','Line '+r.line+' · '+r.kind.replaceAll('-',' ')+' · '+r.raw,'source');}
 }
 function conflicts(parent){
  const groups=state.conflicts.groups.filter(g=>!['exercise-label','missing-year'].includes(g.type)).map(g=>({...g,title:(labels[g.type]??g.type)+' · '+(g.scope??'')}));
@@ -141,6 +181,7 @@ function conflicts(parent){
   for(const e of clarificationExamples(g.type))btn(examples,e.text,()=>{typed.value=e.text;typed.focus()},true);
   btn(p,'Preview my explanation',()=>{const a={groupKey:g.key,text:typed.value,...scope()};const v=previewTypedClarification(state.conflicts,a);if(v.status==='MANUAL_REVIEW'){status('BFIT could not interpret that explanation. Your text is still here; choose a meaning above or revise it.');return;}showPreview('clarification',a)},true);
  });
+ manualReview(parent);
  btn(parent,'Continue to exercises',()=>showPreview('begin-mapping',{}));
 }
 function mapping(parent){
@@ -171,14 +212,14 @@ function mapping(parent){
  const selectAll=check(results,'Select all candidate results (held items remain excluded)',rows.length>0&&rows.every(r=>draftEdits.selected[r.line]));
  const basisChoices=[['','Not confirmed'],['combined','Total combined load'],['per-implement','Per dumbbell / implement'],['per-side','Per side'],['machine-display','Machine display']];
  const loadGroups=new Map();
- for(const r of rows.filter(r=>r.observation?.load)){const heading=state.conflicts.review.rows[r.exerciseLine-1]?.raw??'Unknown exercise';if(!loadGroups.has(heading))loadGroups.set(heading,[]);loadGroups.get(heading).push(r.line);}
+ for(const r of rows.filter(r=>r.observation?.load&&!r.observation.load.basis)){const heading=state.conflicts.review.rows[r.exerciseLine-1]?.raw??'Unknown exercise';if(!loadGroups.has(heading))loadGroups.set(heading,[]);loadGroups.get(heading).push(r.line);}
  if(loadGroups.size){
   const group=opts(results,'Resistance basis for similar exercise entries',[['','Choose exercise heading'],...[...loadGroups].map(([h,ls])=>[h,h+' ('+ls.length+' results)'])]);
   const bulk=opts(results,'Resistance basis to apply',basisChoices);
   btn(results,'Fill remaining resistance basis for this exercise',()=>{if(!loadGroups.has(group.value)||!bulk.value)throw Error('Choose an exercise heading and resistance basis');let n=0;for(const l of loadGroups.get(group.value)){if(!basis[l].value){basis[l].value=bulk.value;draftEdits.basis[l]=bulk.value;n++;}}status(n+' resistance bases filled. Individual corrections were kept.');void queueLocalSave();},true);
  }
  selectAll.onchange=()=>{for(const [l,c] of Object.entries(selections)){c.checked=selectAll.checked;draftEdits.selected[l]=c.checked}void queueLocalSave();};
- for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked;selectAll.checked=rows.every(r=>draftEdits.selected[r.line]);selectAll.indeterminate=!selectAll.checked&&rows.some(r=>draftEdits.selected[r.line]);void queueLocalSave();};if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value;void queueLocalSave();};basis[r.line]=b;}}
+ for(const r of rows){const box=add(results,'div',undefined,'row');const cb=check(box,'Line '+r.line+': '+r.raw,!!draftEdits.selected[r.line]);selections[r.line]=cb;cb.onchange=()=>{draftEdits.selected[r.line]=cb.checked;selectAll.checked=rows.every(r=>draftEdits.selected[r.line]);selectAll.indeterminate=!selectAll.checked&&rows.some(r=>draftEdits.selected[r.line]);void queueLocalSave();};if(r.observation?.load?.basis)add(box,'p','Confirmed resistance basis: '+r.observation.load.basis,'muted');else if(r.observation?.load){const b=opts(box,'Resistance basis',basisChoices);b.value=draftEdits.basis[r.line]??'';b.onchange=()=>{draftEdits.basis[r.line]=b.value;void queueLocalSave();};basis[r.line]=b;}}
  if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
   const resume=add(results,'button','Select only previously unresolved results (rehearsal)');resume.type='button';resume.className='secondary';
   resume.onclick=async()=>{resume.disabled=true;try{
