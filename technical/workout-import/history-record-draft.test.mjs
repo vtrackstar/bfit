@@ -18,6 +18,7 @@ const tests=[
  ['different day same weights not duplicate',()=>{const d=build(create(src),cfg);assert.equal(duplicates(d,[{id:'old',date:'2024-01-09',entries:d.sessions[0].entries}]).length,0)}],
  ['same day partial overlap',()=>{const d=build(create(src),cfg);assert.equal(duplicates(d,[{id:'old',date:d.sessions[0].date,entries:[d.sessions[0].entries[0]]}])[0].kind,'same-date-overlap')}],
  ['duplicates do not mutate draft',()=>{const d=build(create(src),cfg),before=JSON.stringify(d);duplicates(d,[{id:'old',date:d.sessions[0].date,entries:d.sessions[0].entries}]);assert.equal(JSON.stringify(d),before)}],
- ['held group excludes approved row',()=>{let s=create(src);const g=s.groups.find(x=>x.type==='exercise-label');s=apply(s,{expectedRevision:0,groupKey:g.key,choice:'hold',scope:'remaining'});assert.equal(build(s,{...cfg,expectedRevision:1}).held.length,2)}]
+ ['held group excludes approved row',()=>{let s=create(src);const g=s.groups.find(x=>x.type==='exercise-label');s=apply(s,{expectedRevision:0,groupKey:g.key,choice:'hold',scope:'remaining'});assert.equal(build(s,{...cfg,expectedRevision:1}).held.length,2)}],
+ ['ordinal labels normalized without inventing last set number',()=>{const raw='1/2/2024\nDB bench press\nFirst set: 8\n3rd set: 7\nLast set: 6';const d=build(create(raw),{expectedRevision:0,approvedLines:[3,4,5],dateByLine:{1:'2024-01-02'},exerciseByLine:{2:'db-bench'},libraryIds:['db-bench']});assert.deepEqual(d.sessions[0].entries.map(e=>e.ordinal),[1,3,null])}]
 ];
 for(const [name,test] of tests){test();console.log('PASS',name)}
