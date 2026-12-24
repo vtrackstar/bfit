@@ -563,9 +563,31 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
     sql("DELETE FROM bfit_training_candidate.imported_history_fixture_grant WHERE account_id='"+account+"'");
     assert.deepEqual((await reopened.records()).ledger,saved.ledger);await assert.rejects(reopened.comparison());assert.equal(rows(),"1");
     pass("actual owner transaction commits one reviewed historical batch across racing saves, reopens after cancellation and preserves native history");
+
+    sql(readFileSync(new URL("./imported-history-deletion-inventory.candidate.sql",import.meta.url),"utf8"));
+    sql("INSERT INTO bfit_training_candidate.imported_history_fixture_grant(account_id,subject,session_id,identity_revision,scope_epoch,entitlement_revision,valid_until) VALUES('"+account+"','"+claims.sub+"','"+claims.session_id+"',1,1,3,floor(extract(epoch FROM clock_timestamp()))::bigint+600)");
+    const priorGrants=sql("SELECT jsonb_object_agg(domain,jsonb_build_array(enabled,revision,epoch)) FROM bfit_training_candidate.scoped_consent WHERE account_id='"+account+"'");
+    const deleteToken=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"request-deletion",requestDigest:sha(JSON.stringify(["bfit-control-review-v1",account,"request-deletion",1,0,1,true]))},{explicit:true,browserToken:input.browserToken});assert(deleteToken);
+    const request=await run("control","SELECT bfit_account.customer_confirmed_deletion_review($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,true) AS result",[sha(input.browserToken),ref,snap.epoch,snap.binding.generation,account,1,0,1,sha(deleteToken)]);
+    assert.equal(request.status,"deletion-review-requested");
+    const job=request.jobId;assert.match(job,/^[a-f0-9-]{36}$/);
+    const inventory=(id=job,approval=trialApprovalDigest)=>JSON.parse(sql("SET SESSION AUTHORIZATION bfit_deletion_review_worker; SELECT bfit_account.inspect_imported_history_deletion('"+id+"'::uuid,'"+approval+"')"));
+    try{
+     held(inventory(randomUUID()));held(inventory(job,"b".repeat(64)));
+     const observed=inventory();assert.equal(observed.status,"imported-history-deletion-inventory-reviewed");assert.equal(observed.jobId,job);assert.equal(observed.identityRevision,2);assert.deepEqual(observed.counts,{importedHistoryBatches:1,importedHistoryFixtureGrants:1});assert.equal(observed.deletionAuthorized,false);assert.equal(observed.providerInventoryComplete,false);assert(!JSON.stringify(observed).includes("Bench Press"));
+     assert.equal(sql("SELECT has_column_privilege('bfit_scoped_deletion_inventory_owner','bfit_training_candidate.imported_history_batch','raw','SELECT')"),"f");
+     assert.equal(sql("SELECT has_table_privilege('bfit_scoped_deletion_inventory_owner','bfit_training_candidate.imported_history_batch','DELETE')"),"f");
+     assert.equal(await rawState(),null);assert.equal(rows(),"1");
+     pass("durable deletion review inventories actual imported history and fixture grant without payload access or erasure");
+    }finally{
+     // Restore only disposable fixture state; this is not an undo endpoint.
+     sql("DELETE FROM bfit_account.deletion_review_job WHERE job_id='"+job+"'; UPDATE bfit_account.identity SET lifecycle='active',revision=1 WHERE account_id='"+account+"'; UPDATE bfit_training_candidate.consent SET enabled=false,revision=0,epoch=1 WHERE account_id='"+account+"'");
+     for(const [domain,[enabled,revision,epoch]] of Object.entries(JSON.parse(priorGrants)))sql("UPDATE bfit_training_candidate.scoped_consent SET enabled="+enabled+",revision="+revision+",epoch="+epoch+" WHERE account_id='"+account+"' AND domain='"+domain+"'");
+    }
+
    }finally{
     // Fixture cleanup only; retention and deletion integration still open.
-    sql("DROP FUNCTION bfit_account.customer_imported_history_append(uuid,bigint,bigint,bigint,bigint,text,bigint,text); DROP FUNCTION bfit_account.customer_imported_history_state(uuid,bigint,bigint); DROP TABLE bfit_training_candidate.imported_history_fixture_grant; DROP TABLE bfit_training_candidate.imported_history_batch");
+    sql("DROP FUNCTION IF EXISTS bfit_account.inspect_imported_history_deletion(uuid,text); DROP FUNCTION bfit_account.customer_imported_history_append(uuid,bigint,bigint,bigint,bigint,text,bigint,text); DROP FUNCTION bfit_account.customer_imported_history_state(uuid,bigint,bigint); DROP TABLE bfit_training_candidate.imported_history_fixture_grant; DROP TABLE bfit_training_candidate.imported_history_batch");
    }
   }
 
