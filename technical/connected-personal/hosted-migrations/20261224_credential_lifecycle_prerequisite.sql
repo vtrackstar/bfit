@@ -29,15 +29,19 @@ $fn$;
 CREATE TRIGGER bfit_credential_lifecycle BEFORE INSERT OR UPDATE ON bfit_customer_state.credential FOR EACH ROW EXECUTE FUNCTION bfit_customer_state.guard_credential_lifecycle();
 ALTER TABLE bfit_customer_state.credential ENABLE ALWAYS TRIGGER bfit_credential_lifecycle;
 -- The new role is nonlogin and has only three identity-column grants.
--- Restore the creator membership to ADMIN-only after the owner transfer.
-GRANT bfit_credential_lifecycle_owner TO postgres WITH ADMIN TRUE, INHERIT FALSE, SET TRUE GRANTED BY postgres;
+-- Preserve the automatic creator ADMIN-only membership; revoke the separate temporary SET grant.
+DO $membership$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_auth_members WHERE roleid='bfit_credential_lifecycle_owner'::regrole AND member='postgres'::regrole AND grantor<>'postgres'::regrole AND admin_option AND NOT inherit_option AND NOT set_option) OR (SELECT count(*) FROM pg_auth_members WHERE roleid='bfit_credential_lifecycle_owner'::regrole AND member='postgres'::regrole)<>1 THEN RAISE EXCEPTION 'unexpected new role membership'; END IF;
+END $membership$;
+GRANT bfit_credential_lifecycle_owner TO postgres WITH ADMIN FALSE, INHERIT FALSE, SET TRUE GRANTED BY postgres;
 GRANT CREATE ON SCHEMA bfit_customer_state TO bfit_credential_lifecycle_owner;
 ALTER FUNCTION bfit_customer_state.guard_credential_lifecycle() OWNER TO bfit_credential_lifecycle_owner;
 REVOKE ALL ON FUNCTION bfit_customer_state.guard_credential_lifecycle() FROM PUBLIC,anon,authenticated,service_role;
 REVOKE CREATE ON SCHEMA bfit_customer_state FROM bfit_credential_lifecycle_owner;
-GRANT bfit_credential_lifecycle_owner TO postgres WITH ADMIN TRUE, INHERIT FALSE, SET FALSE GRANTED BY postgres;
+REVOKE bfit_credential_lifecycle_owner FROM postgres GRANTED BY postgres RESTRICT;
 DO $verify$
 BEGIN
- IF pg_has_role(current_user,'bfit_credential_lifecycle_owner','SET') OR pg_has_role(current_user,'bfit_credential_lifecycle_owner','USAGE') OR has_schema_privilege('bfit_credential_lifecycle_owner','bfit_customer_state','CREATE') OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid='bfit_customer_state.guard_credential_lifecycle()'::regprocedure AND proowner='bfit_credential_lifecycle_owner'::regrole AND prosecdef) OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='bfit_customer_state.credential'::regclass AND tgname='bfit_credential_lifecycle' AND tgenabled='A') OR EXISTS(SELECT 1 FROM pg_roles WHERE rolname='bfit_credential_lifecycle_owner' AND (rolcanlogin OR rolinherit OR rolbypassrls OR rolsuper OR rolcreaterole)) THEN RAISE EXCEPTION 'lifecycle role verification failed'; END IF;
+ IF (SELECT count(*) FROM pg_auth_members WHERE roleid='bfit_credential_lifecycle_owner'::regrole AND member='postgres'::regrole AND grantor<>'postgres'::regrole AND admin_option AND NOT inherit_option AND NOT set_option)<>1 OR pg_has_role(current_user,'bfit_credential_lifecycle_owner','SET') OR pg_has_role(current_user,'bfit_credential_lifecycle_owner','USAGE') OR has_schema_privilege('bfit_credential_lifecycle_owner','bfit_customer_state','CREATE') OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid='bfit_customer_state.guard_credential_lifecycle()'::regprocedure AND proowner='bfit_credential_lifecycle_owner'::regrole AND prosecdef) OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='bfit_customer_state.credential'::regclass AND tgname='bfit_credential_lifecycle' AND tgenabled='A') OR EXISTS(SELECT 1 FROM pg_roles WHERE rolname='bfit_credential_lifecycle_owner' AND (rolcanlogin OR rolinherit OR rolbypassrls OR rolsuper OR rolcreaterole)) THEN RAISE EXCEPTION 'lifecycle role verification failed'; END IF;
 END $verify$;
 COMMIT;
