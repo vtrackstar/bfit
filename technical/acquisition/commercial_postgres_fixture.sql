@@ -78,7 +78,10 @@ BEGIN
  IF oid IS NULL OR oid !~ '^SYN-[A-Za-z0-9_-]{1,100}$' OR at_time IS NULL OR at_time<0 THEN RETURN 'hold-invalid'; END IF;
  SELECT * INTO q FROM commercial_fixture.reservations WHERE order_id=oid FOR UPDATE;
  IF NOT FOUND THEN RETURN 'hold-missing'; END IF;
- IF q.state='open' AND at_time<q.expires_at THEN RETURN 'reuse-bound-session'; END IF;
+ IF q.state='open' AND at_time<q.expires_at THEN
+  IF EXISTS(SELECT 1 FROM commercial_fixture.orders WHERE order_id=oid AND state='accepted') THEN RETURN 'reuse-bound-session'; END IF;
+  RETURN 'reconcile-existing-attempt';
+ END IF;
  IF q.state IN ('creating','review','open') THEN RETURN 'reconcile-existing-attempt'; END IF;
  IF q.state<>'accepted' OR at_time>=q.expires_at THEN RETURN 'hold-expired'; END IF;
  UPDATE commercial_fixture.reservations SET state='creating' WHERE order_id=oid;
@@ -93,7 +96,7 @@ BEGIN
  IF NOT FOUND OR idem IS DISTINCT FROM q.idempotency_key THEN RETURN 'hold-binding'; END IF;
  IF q.session_id IS NOT NULL THEN
   IF q.session_id IS DISTINCT FROM sid THEN RETURN 'hold-session-conflict'; END IF;
-  RETURN CASE WHEN q.state='open' AND at_time<q.expires_at THEN 'reuse-bound-session' ELSE 'reconcile-existing-attempt' END;
+  RETURN CASE WHEN q.state='open' AND at_time<q.expires_at AND EXISTS(SELECT 1 FROM commercial_fixture.orders WHERE order_id=oid AND state='accepted') THEN 'reuse-bound-session' ELSE 'reconcile-existing-attempt' END;
  END IF;
  IF q.state<>'creating' THEN RETURN 'hold-state'; END IF;
  IF provider_expires>q.expires_at OR provider_expires<=at_time OR at_time>=q.expires_at THEN
@@ -101,7 +104,7 @@ BEGIN
   RETURN 'hold-expiration-review';
  END IF;
  INSERT INTO commercial_fixture.orders VALUES(q.order_id,sid,q.account_id,q.customer_id,q.price_id,q.offer_id,q.version,q.amount,q.route,'accepted');
- UPDATE commercial_fixture.reservations SET session_id=sid,state='open' WHERE order_id=oid;
+ UPDATE commercial_fixture.reservations SET session_id=sid,state='open',expires_at=provider_expires WHERE order_id=oid;
  RETURN 'bound';
 EXCEPTION WHEN unique_violation THEN RETURN 'hold-session-conflict';
 END $$;

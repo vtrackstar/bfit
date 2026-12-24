@@ -169,4 +169,13 @@ class PostgresOutbox(unittest.TestCase):
             with self.assertRaises(psycopg.errors.InsufficientPrivilege): db.execute("SELECT commercial_fixture.reserve_checkout('SYN-new',100)")
             with self.assertRaises(psycopg.errors.InsufficientPrivilege): db.execute("SELECT commercial_fixture.begin_delivery('SYN-order')")
 
+    def test_earlier_provider_expiry_and_paid_session_not_reused(self):
+        self.seed_reservation()
+        self.operation('reserve_checkout','SYN-new',100)
+        self.assertEqual(self.operation('bind_checkout','SYN-new','SYN-newsession','SYN-idem',True,800,101),'bound')
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',800),'reconcile-existing-attempt')
+        self.assertEqual(self.worker(self.new_event()),'claimed')
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',200),'reconcile-existing-attempt')
+        self.assertEqual(self.operation('bind_checkout','SYN-new','SYN-newsession','SYN-idem',True,800,200),'reconcile-existing-attempt')
+
 if __name__=='__main__': unittest.main(verbosity=2)
