@@ -5,7 +5,8 @@ export function validateLocalReviewPayload(payload){
  if(typeof payload!=='string'||new TextEncoder().encode(payload).length>maxBytes)throw Error('Review checkpoint exceeds local storage limit');
  const x=JSON.parse(payload);
  if(x?.schema!==1||typeof x.sourceText!=='string'||typeof x.catalogStamp!=='string'||!Array.isArray(x.events)||x.events.length>10000)throw Error('Invalid review checkpoint');
- if(x.events.some(e=>e?.type==='begin-duplicates'||e?.type==='duplicate'))throw Error('Duplicate comparison cannot be saved locally yet');
+ const duplicate=x.events.find(e=>e?.type==='begin-duplicates');
+ if(duplicate&&(!['snapshot','rehearsal'].includes(x.comparisonMode)||!(/^[a-f0-9]{64}$/).test(duplicate.args?.comparisonFingerprint??'')))throw Error('Duplicate checkpoint requires a bound comparison context');
  return payload;
 }
 function open(factory){
