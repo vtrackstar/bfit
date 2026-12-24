@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/bfit-personal-combined-review.yml'
       - 'technical/post-release/build-personal-refinement-review.mjs'
+      - 'technical/post-release/materialize-v22-reference.py'
+      - 'technical/post-release/verified-reference-v22.json'
       - 'technical/post-release/verify-personal-record-compatibility.mjs'
       - 'technical/post-release/personal-cross-package-browser.playwright.mjs'
       - 'technical/post-release/personal-cross-package-offline.playwright.mjs'
@@ -12,6 +14,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   review:
     runs-on: ubuntu-24.04
@@ -31,10 +34,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Capture exact reviewed current guest parent
-        run: python technical/post-release/verify_current_guest.py
+      - name: Authenticate historical v22 reference and verify live guest separately
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python technical/post-release/verify_current_guest.py
+          mkdir retained-evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745 > retained-evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745/jobs > retained-evidence/jobs.json
+          for id in 17636037339 17636281818 17636127456; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" > "retained-evidence/$id.json"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id/zip" > "retained-evidence/$id.zip"
+          done
+          python -I technical/post-release/verify-personal-retained-review.py retained-evidence
+          python -I technical/post-release/materialize-v22-reference.py retained-evidence historical-v22
+
       - name: Build private combined review candidate and reference
-        run: node technical/post-release/build-personal-refinement-review.mjs local-beta-host/assets/bfit/app artifacts/personal-combined-review
+        run: node technical/post-release/build-personal-refinement-review.mjs historical-v22 artifacts/personal-combined-review
       - name: Check synthetic record compatibility with verified v22 reference
         run: node technical/post-release/verify-personal-record-compatibility.mjs artifacts/personal-combined-review
       - name: Install locked QA dependencies
