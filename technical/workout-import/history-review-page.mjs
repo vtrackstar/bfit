@@ -27,7 +27,7 @@ let localVersion=0,localHasDraft=false,localEnabled=false,localAvailable=false,l
 const localStatus=t=>{$('local-status').textContent=t};
 function localControls(){
  $('local-resume').hidden=!(localAvailable&&localHasDraft&&!state);
- $('local-enable').hidden=!(localAvailable&&state?.status==='REVIEW_REQUIRED'&&state.stage!=='duplicates'&&!localEnabled&&!localHasDraft);
+ $('local-enable').hidden=!(localAvailable&&state?.status==='REVIEW_REQUIRED'&&!localEnabled&&!localHasDraft);
  $('local-discard').hidden=!(localAvailable&&(localHasDraft||localEnabled));
  for(const id of ['local-resume','local-enable','local-discard'])$(id).disabled=localBusy;
 }
@@ -37,12 +37,11 @@ async function inspectLocal(){
  localControls();
 }
 function checkpointPayload(){
- return JSON.stringify({...JSON.parse(exportHistoricalCheckpoint(state)),uiEdits:state.stage==='mapping'?draftEdits:undefined});
+ return JSON.stringify({...JSON.parse(exportHistoricalCheckpoint(state)),uiEdits:state.stage==='mapping'?draftEdits:undefined,comparisonMode:state.stage==='duplicates'?(rehearsalLedger?'rehearsal':'snapshot'):undefined});
 }
 function queueLocalSave(){
  localControls();
  if(!localEnabled||state?.status!=='REVIEW_REQUIRED')return localQueue;
- if(state.stage==='duplicates'){localStatus('Duplicate comparison is not saved locally yet. Your earlier review is retained.');return localQueue;}
  let data;
  try{data=checkpointPayload()}catch(e){localStatus('Review could not be prepared for storage: '+e.message);return localQueue;}
  localStatus('Saving review on this device…');
@@ -59,8 +58,8 @@ $('local-resume').onclick=async()=>{
  if(localBusy||state)return;localBusy=true;localControls();
  try{
   const r=await readLocalHistoricalReview();if(!r.payload)throw Error('Saved review no longer exists');
-  const cp=JSON.parse(r.payload);const restored=restoreHistoricalCheckpoint(r.payload,await getCatalog());
-  state=restored;draftEdits=restoreEdits(restored,cp.uiEdits);localVersion=r.version;localHasDraft=true;localEnabled=true;$('intake').hidden=true;render();localStatus('Saved review resumed. Your notes remain on this device.');
+  const restored=await restoreReviewPayload(r.payload);
+  state=restored.state;comparison=restored.comparison;rehearsalLedger=restored.ledger;draftEdits=restored.edits;localVersion=r.version;localHasDraft=true;localEnabled=true;$('intake').hidden=true;render();localStatus('Saved review resumed. Your notes remain on this device.');
  }catch(e){localStatus('Could not resume saved review: '+e.message+' The stored copy was not deleted.');}
  finally{localBusy=false;localControls();}
 };
@@ -74,9 +73,30 @@ $('local-discard').onclick=async()=>{
 void inspectLocal();
 const getCatalog=async()=>{if(!catalog){const r=await fetch('../../exercise-library/catalog.json',{credentials:'same-origin'});if(!r.ok)throw Error('Exercise library unavailable');catalog=await r.json();}return catalog;};
 const read=async(file,max)=>{if(!file||file.size<1||file.size>max)throw Error('Choose a nonempty file within the size limit');return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());};
+async function restoreReviewPayload(serialized){
+ const cp=JSON.parse(serialized),cat=await getCatalog();
+ const at=cp.events?.findIndex(e=>e.type==='begin-duplicates')??-1;
+ let restored,context=null,ledger=null;
+ if(at>=0&&$('restart-duplicates').checked){
+  // User explicitly requested discarding duplicate decisions, not earlier review.
+  restored=restoreHistoricalCheckpoint(JSON.stringify({...cp,events:cp.events.slice(0,at)}),cat);
+ }else if(at>=0){
+  if(cp.comparisonMode==='rehearsal'){
+   if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error('Local rehearsal recovery is unavailable here');
+   ledger=await readRehearsalHistoricalLedger();context=historicalLedgerComparison(ledger);
+  }else if(cp.comparisonMode==='snapshot'){
+   const file=$('resume-comparison').files[0];
+   if(!file)throw Error('Select the original comparison snapshot in resume options, or explicitly restart duplicate review');
+   context=validateHistoricalComparisonSnapshot(JSON.parse(await read(file,5000000)));
+  }else throw Error('Older duplicate checkpoint: explicitly restart duplicate review');
+  restored=restoreHistoricalCheckpoint(serialized,cat,context);
+ }else restored=restoreHistoricalCheckpoint(serialized,cat);
+ return {state:restored,comparison:context,ledger,edits:restoreEdits(restored,cp.uiEdits)};
+}
+
 async function start(){try{const f=$('history-file').files[0];if(f&&!/\.txt$/i.test(f.name))throw Error('Choose a .txt file');const typed=$('history-text').value; if(f&&typed.trim())throw Error('Choose a file or paste notes, not both');const text=f?await read(f,500000):typed;state=beginHistoricalImport(text,await getCatalog());draftEdits={dates:{},basis:{},selected:{}};if(state.status==='HOLD')throw Error(state.reason??'No reviewable text');$('intake').hidden=true;render();status('Review started. Nothing has been saved to workout history.');}catch(e){status(e.message)}}
 $('start').addEventListener('click',start);
-$('resume').addEventListener('click',async()=>{try{const f=$('resume-file').files[0];const serialized=await read(f,5000000);const cp=JSON.parse(serialized);if(cp.events?.some(e=>e.type==='begin-duplicates'))throw Error('Duplicate-stage checkpoints require the same comparison snapshot. Resume the earlier draft checkpoint and compare again.');state=restoreHistoricalCheckpoint(serialized,await getCatalog());draftEdits=restoreEdits(state,JSON.parse(serialized).uiEdits);$('intake').hidden=true;render();status('Review restored. Check your previous decisions before continuing.')}catch(e){status(e.message)}});
+$('resume').addEventListener('click',async()=>{try{const f=$('resume-file').files[0];const serialized=await read(f,5000000);const restored=await restoreReviewPayload(serialized);state=restored.state;comparison=restored.comparison;rehearsalLedger=restored.ledger;draftEdits=restored.edits;$('intake').hidden=true;render();status('Review restored. Check your previous decisions before continuing.')}catch(e){status(e.message)}});
 $('download').addEventListener('click',()=>{try{const data=checkpointPayload();if(new TextEncoder().encode(data).length>5000000)throw Error('Review file exceeds the checkpoint size limit');const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=node('a');a.href=url;a.download='bfit-history-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Review checkpoint requested. Keep the downloaded file private.')}catch(e){status(e.message)}});
 function displayGroup(parent,groups,draw){
  if(!groups.length){add(parent,'p','No groups in this stage.');return;}
@@ -230,7 +250,7 @@ function showRehearsalSave(parent){
   let committed;
   try{committed=await appendRehearsalHistoricalLedger(plan,currentState.catalog,{confirmed:true,acknowledgePartial:ack?.checked===true},{rehearsal:true});}
   catch(e){status('Rehearsal save failed: '+e.message);parent.inert=false;rehearsalBusy=false;save.disabled=!!ack&&!ack.checked;cancel.disabled=false;return;}
-  rehearsalLedger=committed;comparison=historicalLedgerComparison(committed);p.replaceChildren();
+  rehearsalLedger=committed;comparison=historicalLedgerComparison(committed);localEnabled=false;await localQueue;if(localHasDraft){localStatus('Rehearsal saved. An earlier review checkpoint remains; delete it when no longer needed.');}localControls();p.replaceChildren();
   add(p,'h2','Rehearsal import saved');add(p,'p',plan.sessionCount+' workouts and '+plan.resultCount+' results committed to the isolated database.');
   add(p,'p','No live BFIT or account records were changed.');
   try{
@@ -245,7 +265,7 @@ function showRehearsalSave(parent){
  h.focus();p.scrollIntoView({block:'nearest'});
 }
 function render(){
- $('progress').hidden=false;$('review').hidden=false;$('checkpoint').hidden=state.stage==='duplicates';$('confirmation').hidden=true;pending=null;
+ $('progress').hidden=false;$('review').hidden=false;$('checkpoint').hidden=false;$('confirmation').hidden=true;pending=null;
  const p=historicalImportProgress(state),steps={conflicts:'1 of 3 · Notation',mapping:'2 of 3 · Exercises and results',draft:'3 of 3 · Review draft',duplicates:'Optional · Duplicate comparison'};
  $('progress').textContent=(steps[state.stage]??'Review')+' · '+p.candidateRows+' candidate results · '+p.conflictDecisions+' notation decisions · '+p.mappedHeadings+' mapped headings';
  const main=$('review');main.replaceChildren();
