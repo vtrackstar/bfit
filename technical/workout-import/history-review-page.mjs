@@ -121,6 +121,7 @@ function showPreview(type,args,extra=null){
  }else if(type==='manual-correction'){const r=affected.corrected;add(p,'p','Original line '+r.line+': '+affected.original,'source');add(p,'p','New classification: '+r.kind.replaceAll('-',' '));if(r.label)add(p,'p','Exercise label: '+r.label);if(r.observation){const o=r.observation;add(p,'p',o.count+' sets · '+(o.reps===null?'Reps not recorded':o.reps+' reps')+' · '+o.manualRole+(o.load?' · '+o.load.amount+' '+o.load.unit+' ('+o.load.basis+')':'')+(o.height?' · '+o.height.value+' '+o.height.unit+' height':''));add(p,'p','Date line '+r.dateLine+' · exercise heading line '+r.exerciseLine);}add(p,'p','The original source text remains unchanged.');}else if(type==='mapping'){add(p,'p',affected.length+' headings will be mapped.');for(const d of affected.slice(0,limit))add(p,'div',d.original+' → '+d.canonicalName,'row');}
  else if(type==='build-draft'){add(p,'p',affected.sessions.length+' session drafts · '+affected.held.length+' held rows · '+affected.unselectedLines.length+' unselected rows. Nothing is saved.');}
  else if(type==='begin-duplicates'){add(p,'p',affected.groups.length+' possible matches against the selected comparison file · '+affected.incomingPairs.length+' repeated incoming pairs. This is not a live history check.');}
+ else if(type==='incoming-duplicate'){add(p,'p','Repeated incoming workouts: '+affected.kept.length+' retained, '+affected.excluded.length+' excluded, '+affected.held.length+' held. Existing history conflicts still require review.');for(const [label,lines] of [['Retain',affected.kept],['Exclude',affected.excluded],['Hold',affected.held]])for(const line of lines)add(p,'div',label+' source date line '+line,'row');}
  else if(type==='duplicate'){add(p,'p',affected.length+' workout decisions will change. No existing workouts are edited.');for(const d of affected)add(p,'div','Source date line '+d.sourceDateLine+' → '+(duplicateLabels[d.choice]??d.choice),'row');}
  else add(p,'p','Continue to the next review stage.');
  if(Array.isArray(affected)&&affected.length>limit&&type!=='duplicate'){const all=add(p,'details');add(all,'summary','Inspect all '+affected.length+' affected entries');for(const d of affected){const row=state.conflicts.review.rows[d.line-1];add(all,'div','Line '+d.line+': '+(row?.raw??d.original??'')+' → '+(d.canonicalName??labels[d.choice]??d.choice),'row');}}
@@ -262,7 +263,7 @@ function describeEntry(e){
 function duplicatePage(parent){
  const d=state.duplicates,p=historicalImportProgress(state).duplicateSummary;
  add(parent,'h2','Review possible duplicate workouts');add(parent,'p',rehearsalLedger?'Development rehearsal database only — no live BFIT records are connected.':'Comparison snapshot only — no live workout records are connected.');
- add(parent,'p',p.ready.length+' ready for later review · '+p.excluded.length+' keep existing · '+p.held.length+' undecided · '+p.mergeReview.length+' merge review · '+p.incomingReview.length+' repeated incoming sessions.');
+ add(parent,'p',p.ready.length+' ready for later review · '+p.excluded.length+' keep existing · '+p.held.length+' undecided · '+p.mergeReview.length+' merge review · '+p.incomingReview.length+' repeated incoming sessions held · '+p.incomingExcluded.length+' incoming duplicates excluded.');
  const groups=d.groups.map(g=>({...g,title:d.draft.sessions.find(s=>s.sourceDateLine===g.sourceDateLine).date+' · '+g.kind.replaceAll('-',' '),members:g.matches}));
  displayGroup(parent,groups,(box,g)=>{
   const source=d.draft.sessions.find(s=>s.sourceDateLine===g.sourceDateLine);
@@ -277,7 +278,15 @@ function duplicatePage(parent){
   btn(box,'Preview duplicate decision',()=>showPreview('duplicate',{sourceDateLine:g.sourceDateLine,choice:choice.value,scope:bulk.checked?'remaining-similar':'one'}));
   if(g.matches.length===1)btn(box,'Compare unmatched sets',()=>{const m=previewDuplicateMerge(d,g.sourceDateLine,g.matches[0].existingId);const panel=add(box,'section',undefined,'source');add(panel,'h3','Differences only — merge not enabled');add(panel,'p',m.matches.length+' matched sets');for(const x of m.incomingOnly)add(panel,'div','Incoming only: '+describeEntry(x.entry),'row');for(const x of m.existingOnly)add(panel,'div','Existing only: '+describeEntry(x.entry),'row');},true);
  });
- if(d.incomingPairs.length){const x=add(parent,'details');add(x,'summary','Repeated workouts inside this import');for(const a of d.incomingPairs)add(x,'div','Source date lines '+a.sourceDateLine+' and '+a.otherSourceDateLine+' have identical recorded results. Both are held for later review.','row');}
+ if(d.incomingGroups.length){const x=add(parent,'details');add(x,'summary','Repeated workouts inside this import');add(x,'p','These workouts have identical recorded facts on the same date. Retain all if they were separate sessions, or explicitly choose one. Existing-history conflicts remain separate.');
+ for(const g of d.incomingGroups){
+  const box=add(x,'section',undefined,'row');add(box,'h3',g.date+' · '+g.sourceDateLines.length+' matching source sessions');
+  const current=d.incomingDecisions.find(z=>z.groupId===g.groupId);
+  const choice=opts(box,'Incoming duplicate action for line '+g.groupId,[['hold','Decide later'],['keep-all','Keep all source sessions'],['keep-one','Keep one source session']]);choice.value=current?.choice??'hold';
+  const keep=opts(box,'Source session to retain',[...g.sourceDateLines.map(l=>[String(l),'Source date line '+l])]);if(current?.choice==='keep-one')keep.value=String(current.kept[0]);keep.disabled=choice.value!=='keep-one';choice.onchange=()=>{keep.disabled=choice.value!=='keep-one'};
+  btn(box,'Preview repeated-session decision',()=>showPreview('incoming-duplicate',{groupId:g.groupId,choice:choice.value,...(choice.value==='keep-one'?{keepLine:Number(keep.value)}:{})}));
+ }
+}
  add(parent,'p','No production workout records have been saved. Merging and production import remain disabled.','muted');
  if(rehearsalLedger){const a=historicalContinuationAvailability(rehearsalLedger,state.sourceText);if(a.root){add(parent,'p',a.acceptedLines.length+' already imported source lines · '+a.availableLines.length+' potentially recoverable source lines. Only previously unresolved lines can be appended.');if(a.availableLines.length)btn(parent,'Review continuation of earlier rehearsal import',()=>showRehearsalSave(parent,true));}else btn(parent,'Review final rehearsal import',()=>showRehearsalSave(parent));}
  btn(parent,'Return to historical draft',()=>{state=restartHistoricalReview(state,'draft',comparisonContext());comparison=null;rehearsalLedger=null;groupPage=0;render()},true);
