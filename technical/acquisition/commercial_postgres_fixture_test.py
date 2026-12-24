@@ -26,7 +26,7 @@ class PostgresOutbox(unittest.TestCase):
     def setUp(self):
         self.db=connect()
         self.addCleanup(self.db.close)
-        self.db.execute('TRUNCATE commercial_fixture.events,commercial_fixture.outbox,commercial_fixture.orders')
+        self.db.execute('TRUNCATE commercial_fixture.events,commercial_fixture.outbox,commercial_fixture.orders,commercial_fixture.reservations')
         self.db.execute("INSERT INTO commercial_fixture.orders VALUES ('SYN-order','SYN-session','SYN-account','SYN-customer','SYN-price','foundation','v1',5399,'general','accepted')")
         self.e=dict(event_id='SYN-event',order_id='SYN-order',session_id='SYN-session',account_id='SYN-account',customer_id='SYN-customer',price_id='SYN-price',offer_id='foundation',version='v1',amount=5399,verified=True,status='complete',payment_status='paid',mode='payment',currency='usd',quantity=1,payment_link=None)
     def count(self,table):
@@ -92,5 +92,81 @@ class PostgresOutbox(unittest.TestCase):
         self.assertEqual(self.count('outbox'),0)
     def test_real_identifier_rejected(self):
         self.assertEqual(self.worker(dict(self.e,event_id='evt_live')),'hold-invalid')
+
+
+    def operation(self,name,*args):
+        # fixed names from test source, not request input
+        assert name in ('reserve_checkout','bind_checkout','expire_checkout','begin_delivery','finish_delivery')
+        with connect() as db:
+            db.execute('SET ROLE commercial_fixture_worker')
+            return db.execute('SELECT commercial_fixture.'+name+'('+','.join(['%s']*len(args))+')',args).fetchone()[0]
+    def seed_reservation(self):
+        self.db.execute("INSERT INTO commercial_fixture.reservations VALUES ('SYN-new','SYN-account','SYN-customer','SYN-price','foundation','v1',5399,'general',1000,'SYN-idem',NULL,'accepted')")
+    def bind_new(self):
+        self.seed_reservation()
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',100),'reserved-once')
+        self.assertEqual(self.operation('bind_checkout','SYN-new','SYN-newsession','SYN-idem',True,1000,101),'bound')
+    def new_event(self):
+        return dict(self.e,event_id='SYN-new-event',order_id='SYN-new',session_id='SYN-newsession')
+    def test_concurrent_checkout_reservation(self):
+        self.seed_reservation()
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results=list(pool.map(lambda _:self.operation('reserve_checkout','SYN-new',100),range(16)))
+        self.assertEqual(results.count('reserved-once'),1)
+        self.assertEqual(results.count('reconcile-existing-attempt'),15)
+    def test_bound_checkout_is_immutable(self):
+        self.bind_new()
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',102),'reuse-bound-session')
+        self.assertEqual(self.operation('bind_checkout','SYN-new','SYN-other','SYN-idem',True,1000,102),'hold-session-conflict')
+        self.assertEqual(self.operation('bind_checkout','SYN-new','SYN-newsession','SYN-wrong',True,1000,102),'hold-binding')
+        self.assertEqual(self.count('orders'),2)
+        self.assertEqual(self.worker(self.new_event()),'claimed')
+    def test_unknown_attempt_cannot_be_recreated_after_expiry(self):
+        self.seed_reservation()
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',100),'reserved-once')
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',1001),'reconcile-existing-attempt')
+        self.assertEqual(self.operation('expire_checkout','SYN-new','SYN-unknown',True,'expired-unpaid-terminal',1001),'hold-reconcile')
+    def test_late_or_overlong_provider_session_held(self):
+        self.seed_reservation()
+        self.operation('reserve_checkout','SYN-new',100)
+        self.assertEqual(self.operation('bind_checkout','SYN-new','SYN-newsession','SYN-idem',True,1100,101),'hold-expiration-review')
+        self.assertEqual(self.count('orders'),1)
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',102),'reconcile-existing-attempt')
+        self.assertEqual(self.worker(self.new_event()),'hold-order-mismatch')
+    def test_expiry_requires_verified_terminal_provider_state(self):
+        self.bind_new()
+        for verified,status in [(False,'expired-unpaid-terminal'),(True,'open'),(True,'processing')]:
+            self.assertEqual(self.operation('expire_checkout','SYN-new','SYN-newsession',verified,status,1001),'hold-reconcile')
+        self.assertEqual(self.operation('expire_checkout','SYN-new','SYN-newsession',True,'expired-unpaid-terminal',999),'hold-reconcile')
+        self.assertEqual(self.operation('expire_checkout','SYN-new','SYN-newsession',True,'expired-unpaid-terminal',1001),'expired-confirmed')
+        self.assertEqual(self.worker(self.new_event()),'hold-order-state')
+    def test_paid_order_not_canceled(self):
+        self.bind_new()
+        self.assertEqual(self.worker(self.new_event()),'claimed')
+        self.assertEqual(self.operation('expire_checkout','SYN-new','SYN-newsession',True,'expired-unpaid-terminal',1001),'hold-paid')
+    def test_unstarted_expired_order_never_reserves(self):
+        self.seed_reservation()
+        self.assertEqual(self.operation('reserve_checkout','SYN-new',1000),'hold-expired')
+    def test_delivery_concurrency_and_confirmed_result(self):
+        self.worker(self.e)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results=list(pool.map(lambda _:self.operation('begin_delivery','SYN-order'),range(12)))
+        self.assertEqual(results.count('claimed-delivery'),1)
+        self.assertEqual(self.operation('finish_delivery','SYN-order','confirmed-delivered',False),'hold-unverified')
+        self.assertEqual(self.operation('finish_delivery','SYN-order','confirmed-delivered',True),'recorded')
+        self.assertEqual(self.operation('begin_delivery','SYN-order'),'hold-existing-delivery')
+    def test_unknown_delivery_never_automatically_retries(self):
+        self.worker(self.e)
+        self.operation('begin_delivery','SYN-order')
+        self.assertEqual(self.operation('finish_delivery','SYN-order','unknown',False),'recorded')
+        self.assertEqual(self.operation('begin_delivery','SYN-order'),'hold-existing-delivery')
+        self.assertEqual(self.operation('finish_delivery','SYN-order','confirmed-delivered',True),'hold-existing-delivery')
+        self.assertEqual(self.db.execute('SELECT state FROM commercial_fixture.outbox').fetchone()[0],'review')
+    def test_browser_cannot_reserve_or_claim_delivery(self):
+        self.seed_reservation()
+        with connect() as db:
+            db.execute('SET ROLE commercial_fixture_browser')
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege): db.execute("SELECT commercial_fixture.reserve_checkout('SYN-new',100)")
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege): db.execute("SELECT commercial_fixture.begin_delivery('SYN-order')")
 
 if __name__=='__main__': unittest.main(verbosity=2)

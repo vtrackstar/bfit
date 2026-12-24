@@ -14,7 +14,7 @@ CREATE TABLE commercial_fixture.events (
 );
 CREATE TABLE commercial_fixture.outbox (
  order_id text PRIMARY KEY REFERENCES commercial_fixture.orders(order_id),
- route text NOT NULL, state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','review','delivered'))
+ route text NOT NULL, state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','sending','review','delivered'))
 );
 REVOKE ALL ON ALL TABLES IN SCHEMA commercial_fixture FROM PUBLIC;
 CREATE ROLE commercial_fixture_worker NOLOGIN;
@@ -60,3 +60,82 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION commercial_fixture.claim(jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION commercial_fixture.claim(jsonb) TO commercial_fixture_worker;
+
+-- Reservation records are trusted preaccepted synthetic orders. No provider call is made.
+CREATE TABLE commercial_fixture.reservations (
+ order_id text PRIMARY KEY CHECK(order_id ~ '^SYN-[A-Za-z0-9_-]+$'),
+ account_id text NOT NULL, customer_id text NOT NULL, price_id text NOT NULL,
+ offer_id text NOT NULL, version text NOT NULL, amount integer NOT NULL CHECK(amount>0),
+ route text NOT NULL CHECK(route IN ('general','physical','athletic','sports','mobility','conditioning','weekend','glutes','assessment-private')),
+ expires_at bigint NOT NULL, idempotency_key text NOT NULL UNIQUE,
+ session_id text UNIQUE, state text NOT NULL CHECK(state IN ('accepted','creating','open','review','expired'))
+);
+REVOKE ALL ON commercial_fixture.reservations FROM PUBLIC;
+CREATE FUNCTION commercial_fixture.reserve_checkout(oid text, at_time bigint) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE q commercial_fixture.reservations%ROWTYPE;
+BEGIN
+ IF oid IS NULL OR oid !~ '^SYN-[A-Za-z0-9_-]{1,100}$' OR at_time IS NULL OR at_time<0 THEN RETURN 'hold-invalid'; END IF;
+ SELECT * INTO q FROM commercial_fixture.reservations WHERE order_id=oid FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'hold-missing'; END IF;
+ IF q.state='open' AND at_time<q.expires_at THEN RETURN 'reuse-bound-session'; END IF;
+ IF q.state IN ('creating','review','open') THEN RETURN 'reconcile-existing-attempt'; END IF;
+ IF q.state<>'accepted' OR at_time>=q.expires_at THEN RETURN 'hold-expired'; END IF;
+ UPDATE commercial_fixture.reservations SET state='creating' WHERE order_id=oid;
+ RETURN 'reserved-once';
+END $$;
+CREATE FUNCTION commercial_fixture.bind_checkout(oid text, sid text, idem text, verified boolean, provider_expires bigint, at_time bigint) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE q commercial_fixture.reservations%ROWTYPE;
+BEGIN
+ IF oid IS NULL OR sid IS NULL OR oid !~ '^SYN-[A-Za-z0-9_-]{1,100}$' OR sid !~ '^SYN-[A-Za-z0-9_-]{1,100}$' OR verified IS DISTINCT FROM true OR provider_expires IS NULL OR at_time IS NULL OR at_time<0 THEN RETURN 'hold-invalid'; END IF;
+ SELECT * INTO q FROM commercial_fixture.reservations WHERE order_id=oid FOR UPDATE;
+ IF NOT FOUND OR idem IS DISTINCT FROM q.idempotency_key THEN RETURN 'hold-binding'; END IF;
+ IF q.session_id IS NOT NULL THEN
+  IF q.session_id IS DISTINCT FROM sid THEN RETURN 'hold-session-conflict'; END IF;
+  RETURN CASE WHEN q.state='open' AND at_time<q.expires_at THEN 'reuse-bound-session' ELSE 'reconcile-existing-attempt' END;
+ END IF;
+ IF q.state<>'creating' THEN RETURN 'hold-state'; END IF;
+ IF provider_expires>q.expires_at OR provider_expires<=at_time OR at_time>=q.expires_at THEN
+  UPDATE commercial_fixture.reservations SET session_id=sid,state='review' WHERE order_id=oid;
+  RETURN 'hold-expiration-review';
+ END IF;
+ INSERT INTO commercial_fixture.orders VALUES(q.order_id,sid,q.account_id,q.customer_id,q.price_id,q.offer_id,q.version,q.amount,q.route,'accepted');
+ UPDATE commercial_fixture.reservations SET session_id=sid,state='open' WHERE order_id=oid;
+ RETURN 'bound';
+EXCEPTION WHEN unique_violation THEN RETURN 'hold-session-conflict';
+END $$;
+CREATE FUNCTION commercial_fixture.expire_checkout(oid text, sid text, provider_verified boolean, provider_state text, at_time bigint) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE q commercial_fixture.reservations%ROWTYPE; paid_state text;
+BEGIN
+ SELECT * INTO q FROM commercial_fixture.reservations WHERE order_id=oid FOR UPDATE;
+ IF NOT FOUND OR q.session_id IS NULL OR sid IS DISTINCT FROM q.session_id OR provider_verified IS DISTINCT FROM true OR provider_state IS DISTINCT FROM 'expired-unpaid-terminal' OR at_time IS NULL OR at_time<q.expires_at OR q.state NOT IN ('open','review') THEN RETURN 'hold-reconcile'; END IF;
+ SELECT state INTO paid_state FROM commercial_fixture.orders WHERE order_id=oid FOR UPDATE;
+ IF paid_state='paid' THEN RETURN 'hold-paid'; END IF;
+ UPDATE commercial_fixture.orders SET state='canceled' WHERE order_id=oid AND state='accepted';
+ UPDATE commercial_fixture.reservations SET state='expired' WHERE order_id=oid;
+ RETURN 'expired-confirmed';
+END $$;
+-- Delivery worker claims once. Unknown outcome is review, never automatic resend.
+CREATE FUNCTION commercial_fixture.begin_delivery(oid text) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+BEGIN
+ UPDATE commercial_fixture.outbox SET state='sending' WHERE order_id=oid AND state='pending';
+ IF FOUND THEN RETURN 'claimed-delivery'; END IF;
+ RETURN 'hold-existing-delivery';
+END $$;
+CREATE FUNCTION commercial_fixture.finish_delivery(oid text, outcome text, verified boolean) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+BEGIN
+ IF outcome='confirmed-delivered' AND verified IS TRUE THEN
+  UPDATE commercial_fixture.outbox SET state='delivered' WHERE order_id=oid AND state='sending';
+ ELSIF outcome='unknown' THEN
+  UPDATE commercial_fixture.outbox SET state='review' WHERE order_id=oid AND state='sending';
+ ELSE RETURN 'hold-unverified';
+ END IF;
+ IF FOUND THEN RETURN 'recorded'; END IF;
+ RETURN 'hold-existing-delivery';
+END $$;
+REVOKE ALL ON FUNCTION commercial_fixture.reserve_checkout(text,bigint), commercial_fixture.bind_checkout(text,text,text,boolean,bigint,bigint), commercial_fixture.expire_checkout(text,text,boolean,text,bigint), commercial_fixture.begin_delivery(text), commercial_fixture.finish_delivery(text,text,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION commercial_fixture.reserve_checkout(text,bigint), commercial_fixture.bind_checkout(text,text,text,boolean,bigint,bigint), commercial_fixture.expire_checkout(text,text,boolean,text,bigint), commercial_fixture.begin_delivery(text), commercial_fixture.finish_delivery(text,text,boolean) TO commercial_fixture_worker;
