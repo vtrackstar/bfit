@@ -49,10 +49,25 @@ export async function projectVerifiedNativeComparison({enabled=false,scope,snaps
      // Retain exact recorded values. A prescribed load alone is not a
      // recorded load basis; unsupported quantities remain visibly held.
      if(e.measure!=="reps"||!["strength","jump","plyometric"].includes(item.kind)||item.prescription?.sideBasis!=null&&item.prescription.sideBasis!=="total"){omit("typed-measure-review-required");continue;}
-     if(item.prescribedLoad!=null||item.prescribedLoadRange!=null||item.prescribedLoadUnit!=null||e.actual?.load!=null){omit("typed-load-basis-review-required");continue;}
-     const hasHeight=Object.hasOwn(e.actual??{},"height"),allowed=hasHeight?["value","unit","height"]:["value","unit"];
+     const loadExpected=item.prescribedLoad!=null||item.prescribedLoadRange!=null||item.prescribedLoadUnit!=null||item.loadBasis!=null;
+     const hasLoad=Object.hasOwn(e.actual??{},"load"),hasHeight=Object.hasOwn(e.actual??{},"height");
+     let load=null;
+     if(loadExpected||hasLoad){
+      // The engine records the actual quantity against the reviewed work
+      // item's resistance unit. Only use an explicit, unambiguous basis;
+      // never substitute target load, assume total, or double dumbbell load.
+      const unit=item.prescribedLoad?.unit??item.prescribedLoadUnit??null;
+      const actual=e.actual?.load,range=item.prescribedLoadRange;
+      if(!loadExpected||!hasLoad||!["lb","kg"].includes(unit)||!["combined","per-implement"].includes(item.loadBasis)||item.prescription?.sideBasis!=="total"||
+       !exact(actual,["value","unit"])||actual.unit!==unit||!Number.isFinite(actual.value)||actual.value<0||actual.value>10000||
+       (item.sourceSetDetail?.sideBasis!=null&&item.sourceSetDetail.sideBasis!=="total")||
+       (range!=null&&(!Array.isArray(range)||range.length!==2||!range.every(Number.isFinite)||actual.value<range[0]||actual.value>range[1]))){omit("typed-load-basis-review-required");continue;}
+      load={amount:actual.value,unit,basis:item.loadBasis};
+     }
+     const allowed=["value","unit",...(hasHeight?["height"]:[]),...(hasLoad?["load"]:[])];
      if(!exact(e.actual,allowed)||!Number.isSafeInteger(e.actual.value)||e.actual.value<1||e.actual.value>10000||![null,"reps"].includes(e.actual.unit)||hasHeight&&!quantity(e.actual.height,["in","cm","m"])||item.prescription?.height!=null&&!hasHeight){omit("typed-actual-review-required");continue;}
-     append(a,e.recordedAt,item.movementName,{reps:e.actual.value,height:hasHeight?{value:e.actual.height.value,unit:e.actual.height.unit}:null,role:["working","warmup"].includes(item.role)?item.role:"unknown"});
+     if(hasHeight&&item.prescription?.height?.unit!==e.actual.height.unit){omit("typed-height-unit-review-required");continue;}
+     append(a,e.recordedAt,item.movementName,{reps:e.actual.value,load,height:hasHeight?{value:e.actual.height.value,unit:e.actual.height.unit}:null,role:["working","warmup"].includes(item.role)?item.role:"unknown"});
     }
     continue;
    }
