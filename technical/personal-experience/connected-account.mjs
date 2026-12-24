@@ -10,6 +10,11 @@ async function refresh(){
  $("login").hidden=true;$("identity").hidden=true;$("download-controls").hidden=true;$("checkout").hidden=true;$("portal").hidden=true;
  $("membership-state").textContent="Membership unavailable.";$("history-summary").textContent="Sign in to view your imported history.";
  try{
+  if(document.visibilityState==="visible"&&navigator.onLine!==false){
+   // The server owns the browser/session cookie binding. A guest has no
+   // session to renew; an older host may not mount this route yet.
+   try{await call("customer-auth/renew");}catch{}
+  }
   const v=await json(await fetch("/bfit/api/connected-account",{credentials:"same-origin",cache:"no-store"}));
   if(v.status==="guest"){$("login").hidden=false;notice("You're using BFIT as a guest.");$("membership-state").textContent="Sign in to check connected membership.";return;}
   if(v.status!=="account-ready")throw Error("Account unavailable");

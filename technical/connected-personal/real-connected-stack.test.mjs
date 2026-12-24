@@ -1,7 +1,7 @@
 // Disposable real Auth + actual restricted state and control connections.
 // No synthetic BFIT account, no browser-facing route, no live driver or secrets.
 import assert from "node:assert/strict";
-import {createConnectedRequestSession} from "./connected-personal-runtime.mjs";
+import {createHostedAccountComposition} from "./hosted-account-composition.mjs";
 import {qualifyPartitionedLoginLimits} from "./fixtures/partitioned-login-limits.mjs";
 import {reviewPartialDeletionInventory} from "./partial-deletion-inventory.mjs";
 import {qualifyScopedSemanticWriter} from "./real-scoped-semantic-writer.test.mjs";
@@ -12,14 +12,7 @@ import {qualifyConsentTransaction} from "./real-consent-transaction.test.mjs";
 import {execFileSync,execFile} from "node:child_process";
 import {createProviderErasureVerifier} from "./provider-admin-erasure.mjs";
 import {createHash} from "node:crypto";
-import {createConnectedHostedState} from "./connected-hosted-state.mjs";
-import {createConnectedSessionLifecycle} from "./session-lifecycle.mjs";
 import {createControlLaneIdentityInspection} from "./control-lane-identity.mjs";
-import {createProviderCurrentUser} from "./provider-current-user.mjs";
-import {createVaultIdentityInspection} from "./vault-identity-inspection.mjs";
-import {createBrowserBoundIdentityInspection} from "./browser-bound-identity.mjs";
-import {createBrowserBoundRenewal} from "./browser-bound-renewal.mjs";
-import {createConnectedAuthRoutes} from "./connected-auth-routes.mjs";
 import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
 const origin="https://fixture.example.invalid",base=origin+"/bfit/api/customer-auth/",digest="a".repeat(64);
 const sha=v=>createHash("sha256").update(v).digest("hex");
@@ -32,17 +25,13 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
  for(const file of ["connected-hosted-state.fixture.sql","browser-fence.candidate.sql","control-confirmation-fence.candidate.sql","initial-history-inventory.fixture.sql"])execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/"+file],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]),flowKey=await crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256",length:256},false,["sign"]);
- const config={enabled:true,browserFenceEnabled:true,atomicBrowserPublication:true,origin,key,flowKey,connectLane:connectRealFixtureLane};
- const state=createConnectedHostedState(config),other=createConnectedHostedState(config),{vault,flows,browserFence,confirmations}=state;
- const inspectSession=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest:digest,connectLane:connectRealFixtureLane});
- const verifyProvider=createProviderCurrentUser({enabled:true,issuer,publishableKey,fetcher});
- const lifecycle=createConnectedSessionLifecycle({enabled:true,issuer,publishableKey,vault,flows,inspectSession,fetcher});
- const inspectIdentity=createVaultIdentityInspection({enabled:true,vault:other.vault,issuer,verifyProvider,inspectSession});
- const inspect=createBrowserBoundIdentityInspection({enabled:true,browserFence:other.browserFence,inspectIdentity});
  let callbackUrl,code,checks=0;
  const pass=x=>{checks++;console.log("PASS "+x);};
- const routeConfig={enabled:true,origin,browserFence,vault,flows,confirmations,verifyRetired:vault.verifyRetired,verifyFlowAbsent:flows.verifyAbsent,admit:async()=>true,allowStart:async()=>true,signIn:lifecycle.signIn,beginProvider:async p=>{callbackUrl=p.redirectTo;code=await beginEmail(p.challenge);return typeof code==="string";},revokeProvider};
- const route=createConnectedAuthRoutes(routeConfig),route2=createConnectedAuthRoutes({...routeConfig,browserFence:other.browserFence,vault:other.vault,flows:other.flows,confirmations:other.confirmations,verifyRetired:other.vault.verifyRetired,verifyFlowAbsent:other.flows.verifyAbsent});
+ const config={enabled:true,origin,issuer,publishableKey,trialApprovalDigest:digest,connectLane:connectRealFixtureLane,key,flowKey,fetcher,admit:async()=>true,allowStart:async()=>true,allowRenew:async()=>true,beginProvider:async p=>{callbackUrl=p.redirectTo;code=await beginEmail(p.challenge);return typeof code==="string";},revokeProvider};
+ const first=createHostedAccountComposition(config),second=createHostedAccountComposition(config),state=first.state,other=second.state,{vault,flows,browserFence,confirmations}=state;
+ const {inspectSession,verifyProvider,lifecycle,inspect}=second;
+ const host1=first.mount({catalog:{},openHistory:async()=>null}),host2=second.mount({catalog:{},openHistory:async()=>null});
+ const route=req=>host1.fetch(req,{}),route2=req=>host2.fetch(req,{});
  const bootstrap=await route(req("browser"));assert.equal(bootstrap.status,204);
  const browser=cookie(bootstrap.headers.get("set-cookie"));
  const start=await route(req("start",{cookie:browser,body:{email:"fixture@example.invalid",kind:"established-sign-in",explicit:true}}));assert.equal(start.status,202);
@@ -82,7 +71,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/deletion-review-checkpoint.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/post-logout-inventory.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/scoped-recovery-head.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
- const resolveSession=createConnectedRequestSession({enabled:true,inspectBrowser:inspect,browserFence:other.browserFence,vault:other.vault,verifyProvider});
+ const resolveSession=second.resolveSession;
  const connectedRequest={origin,cookie:browser+"; "+session,resolveSession,auth:route2};
  const actualSession=await resolveSession(new Request(origin+"/bfit/api/connected-account",{headers:{cookie:connectedRequest.cookie}}));
  assert.equal(actualSession.status,"connected-session");assert.equal(actualSession.identity.accountId,account);assert.deepEqual(actualSession.claims,claims);
@@ -94,11 +83,14 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  pass("actual control lane rejects wrong restricted trial digest");
  // Local fixture JWTs expire after 60s; renewal threshold already reached.
  await new Promise(r=>setTimeout(r,2200));
- const renew=createBrowserBoundRenewal({enabled:true,browserFence:other.browserFence,lifecycle,admit:async()=>true});
- assert.equal((await renew({...input,foreground:true,online:true})).status,"renewed");
+ const renewed=await route2(req("renew",{cookie:browser+"; "+session}));assert.equal(renewed.status,200);assert.equal((await renewed.json()).status,"renewed");
+ assert.equal((await route2(req("renew",{cookie:browser}))).status,401);
+ assert.equal((await route2(new Request(base+"renew",{method:"POST",headers:{origin:"https://foreign.example","sec-fetch-site":"cross-site",cookie:browser+"; "+session}}))).status,403);
+ assert.equal((await route2(req("renew",{cookie:browser+"; "+session,body:{accountId:account}}))).status,403);
+ const view=await route2(new Request(origin+"/bfit/api/connected-account",{headers:{cookie:browser+"; "+session}}));assert.equal(view.status,200);assert.equal((await view.json()).status,"account-ready");
  const current=await other.vault.get(ref);assert(current&&current.binding.generation===1&&current.binding.session===saved.binding.session);
  assert.deepEqual(await inspect(input),expected);
- pass("real refresh rotation through atomic browser-bound PostgreSQL vault and control lane");
+ pass("mounted hosted account composition renews real Auth session via same-origin HTTP and reads verified Account");
  const confirmation={sessionRef:ref,subject,session:current.binding.session,account,operation:"enable-sync",requestDigest:sha("fixture review")};
  const grant=await confirmations.issue(confirmation,{explicit:true,browserToken:input.browserToken});assert(grant);
  assert.equal(await other.confirmations.consume(grant,confirmation,{browserToken:"b".repeat(64)}),false);
