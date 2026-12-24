@@ -256,33 +256,40 @@ async function test(){
 async function runtimeTest(){
  const {createRequire}=await import("node:module");
  const require=createRequire(process.env.BFIT_WRANGLER_BIN);
- const {Miniflare}=require("miniflare");
- const {MockAgent}=createRequire(require.resolve("miniflare"))("undici");
+ const {Miniflare,convertV4MiniflareOptions}=require("miniflare");
+ assert.equal(typeof convertV4MiniflareOptions,"function");
  const token="d".repeat(64),auth={authorization:"Bearer "+token};
  const base="var worker_default = { async fetch(request, env) {return new Response(null,{status:503})} };export default worker_default;";
- const fixture={path:new URL(sandbox).pathname,method:"POST",headers:{authorization:auth.authorization,"x-bfit-sandbox-check":"1"}};
- const opts={modules:true,compatibilityDate:"2026-12-08",compatibilityFlags:[],cf:false};
+ const make=(build,outboundService)=>new Miniflare(convertV4MiniflareOptions({
+  modules:true,compatibilityDate:"2026-12-08",compatibilityFlags:[],cf:false,
+  script:build(base,hash(token),Date.now()+120000),outboundService
+ }));
  const call=mf=>mf.dispatchFetch(host+path,{method:"POST",headers:auth});
- const oldMock=new MockAgent();oldMock.disableNetConnect();
- oldMock.get(new URL(sandbox).origin).intercept(fixture).reply(200,JSON.stringify(expected),{headers:{"cache-control":"private, no-store"}});
- const previousWorker=new Miniflare({...opts,fetchMock:oldMock,script:wrapPrior(base,hash(token),Date.now()+120000)});
+ let oldCalls=0;
+ const previousWorker=make(wrapPrior,()=>{oldCalls++;return new Response(null,{status:403});});
  try{
   const r=await call(previousWorker);assert.equal(r.status,502);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),"upstream-fetch");
-  assert.equal(oldMock.pendingInterceptors().length,1);
- }finally{await previousWorker.dispose();await oldMock.close();}
- const mock=new MockAgent();mock.disableNetConnect();
- const pool=mock.get(new URL(sandbox).origin);
- pool.intercept(fixture).reply(200,JSON.stringify(expected),{headers:{"cache-control":"private, no-store","content-type":"application/json"}});
- pool.intercept(fixture).reply(307,"",{headers:{location:"https://redirect-target.invalid/"}});
- const mf=new Miniflare({...opts,fetchMock:mock,script:wrap(base,hash(token),Date.now()+120000)});
+  assert.equal(oldCalls,0);
+ }finally{await previousWorker.dispose();}
+ // Every outbound request is routed to this local service. No fallback to
+ // the network, and no real credentials or provider requests.
+ let calls=0,unexpected=0;
+ const mf=make(wrap,req=>{
+  if(req.url!==sandbox||req.method!=="POST"||req.headers.get("authorization")!==auth.authorization||req.headers.get("x-bfit-sandbox-check")!=="1"){unexpected++;return new Response(null,{status:403});}
+  calls++;
+  if(calls===1)return new Response(JSON.stringify(expected),{headers:{"cache-control":"private, no-store","content-type":"application/json"}});
+  if(calls===2)return new Response(null,{status:307,headers:{location:"https://redirect-target.invalid/"}});
+  unexpected++;return new Response(null,{status:403});
+ });
  try{
   const denied=await mf.dispatchFetch(host+path,{method:"POST"});assert.equal(denied.status,403);
   const ordinary=await mf.dispatchFetch(host+"/bfit/api/connected-account",{method:"POST",headers:auth});assert.equal(ordinary.status,503);
-  const success=await call(mf);assert.equal(success.status,200);assert.deepEqual(await success.json(),expected);
+  assert.equal(calls,0);
+  const success=await call(mf);assert.equal(success.status,200);assert.deepEqual(await success.json(),expected);assert.equal(calls,1);
   const redirect=await call(mf);assert.equal(redirect.status,502);assert.equal(redirect.headers.get("x-bfit-rehearsal-stage"),"upstream-redirect");assert.equal(await redirect.text(),"");
-  assert.equal(mock.pendingInterceptors().length,0);
- }finally{await mf.dispose();await mock.close();}
- console.log("PASS workerd December 8 compatibility: old redirect mode reproduces failure without consuming response, manual succeeds, redirects never followed");
+  assert.equal(calls,2);assert.equal(unexpected,0);
+ }finally{await mf.dispose();}
+ console.log("PASS workerd December 8 compatibility: old redirect mode reproduces failure without outbound request, manual succeeds, redirects never followed");
 }
 
 const mode=process.argv[2];
