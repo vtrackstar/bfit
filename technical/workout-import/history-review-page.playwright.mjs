@@ -126,6 +126,24 @@ try{
    await after.getByText('No review saved here. Local recovery is optional.',{exact:true}).waitFor();
    assert.equal(await after.getByRole('button',{name:'Resume saved review',exact:true}).isVisible(),false);
    await after.close();await fresh.close();
+   // A separate page tests the explicit local rehearsal final-save path.
+   await resumed.getByText('Test final import (local rehearsal only)',{exact:true}).click();
+   await resumed.getByRole('button',{name:'Compare with rehearsal history',exact:true}).click();
+   await resumed.getByRole('heading',{name:'Check before applying'}).waitFor();
+   await resumed.getByRole('button',{name:'Apply and continue',exact:true}).click();
+   await resumed.getByRole('heading',{name:'Review possible duplicate workouts'}).waitFor();
+   await resumed.getByRole('button',{name:'Review final rehearsal import',exact:true}).click();
+   await resumed.getByRole('heading',{name:'Confirm rehearsal import'}).waitFor();
+   const save=resumed.getByRole('button',{name:'Save reviewed workouts to rehearsal',exact:true});
+   assert.equal(await save.isDisabled(),true);
+   await resumed.getByLabel('I acknowledge that unresolved or excluded source lines will not be included in the imported results',{exact:true}).check();
+   await save.click();
+   await resumed.getByRole('heading',{name:'Rehearsal import saved',exact:true}).waitFor();
+   assert.match(await resumed.locator('#confirmation').innerText(),/1 workouts and 2 results committed/);
+   assert.match(await resumed.locator('#confirmation').innerText(),/1 imported sessions.*1 training days.*2 recorded results/);
+   assert.equal(await resumed.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   const persisted=await resumed.evaluate(async()=> (await (await import('/technical/workout-import/history-ledger-rehearsal-store.mjs')).readRehearsalHistoricalLedger()).revision);
+   assert.equal(persisted,1);
    assert.deepEqual(errors,[]);
    assert.equal(await page.evaluate(()=>localStorage.length),0);
    await context.close();
