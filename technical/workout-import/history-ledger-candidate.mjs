@@ -23,7 +23,7 @@ export function validateHistoricalLedger(x){
    if(b.continuationOf!==undefined)throw Error('Unknown continuation root');
    source={root:b.id,accepted:new Set(),dates:new Map(),recoverable:new Set()};sources.set(b.sourceText,source);
   }
-  const newLines=new Set();
+  const newLines=new Map();
   const lineCount=b.sourceText.split(/\r\n|\n|\r/).length;
   const sourceLines=new Set();
   for(const s of b.sessions){
@@ -38,11 +38,11 @@ export function validateHistoricalLedger(x){
     const k=e.sourceLine+':'+e.sourceSetIndex;if(entryIds.has(k))throw Error('Duplicate imported result');entryIds.add(k);
     if(source.accepted.has(e.sourceLine))throw Error('Continuation cannot overwrite an accepted source line');
     if(b.continuationOf!==undefined&&!source.recoverable.has(e.sourceLine))throw Error('Continuation requires a previously unresolved source line');
-    newLines.add(e.sourceLine);
+    if(newLines.has(e.sourceLine)&&newLines.get(e.sourceLine)!==s.sourceDateLine)throw Error('Source result assigned to multiple sessions');newLines.set(e.sourceLine,s.sourceDateLine);
    }
   }
   for(const o of b.omissions){if(!pos(o.line)||o.line>lineCount||!['held','unselected','unclassified','duplicate-excluded','duplicate-held','merge-held','incoming-held'].includes(o.kind))throw Error('Invalid omission record');if(['held','unselected','unclassified'].includes(o.kind))source.recoverable.add(o.line);}
-  for(const l of newLines){source.accepted.add(l);source.recoverable.delete(l);}
+  for(const l of newLines.keys()){source.accepted.add(l);source.recoverable.delete(l);}
  }
  if(bytes(JSON.stringify(x))>20000000)throw Error('Historical ledger capacity reached');
  return x;
@@ -86,10 +86,11 @@ function prepare(ledger,checkpoint,catalog,{batchId,continuation=false}={}){
   for(const session of s.draft.sessions)for(const e of session.entries)if(!allowed.has(e.sourceLine))throw Error('Select only previously unresolved source lines for continuation');
  }
  const summary=summarizeDuplicateReview(s.duplicates),ready=new Set(summary.ready);
+ const priorAccepted=new Set(availability.acceptedLines);
  const omissions=[
   ...s.draft.held.map(x=>({line:x.line,kind:'held'})),
-  ...s.draft.unselectedLines.map(line=>({line,kind:'unselected'})),
-  ...s.conflicts.review.rows.filter(r=>r.kind==='unclassified').map(r=>({line:r.line,kind:'unclassified'})),
+  ...s.draft.unselectedLines.filter(line=>!priorAccepted.has(line)).map(line=>({line,kind:'unselected'})),
+  ...s.conflicts.review.rows.filter(r=>r.kind==='unclassified'&&!priorAccepted.has(r.line)).map(r=>({line:r.line,kind:'unclassified'})),
   ...summary.excluded.map(line=>({line,kind:'duplicate-excluded'})),
   ...summary.held.map(line=>({line,kind:'duplicate-held'})),
   ...summary.mergeReview.map(line=>({line,kind:'merge-held'})),
