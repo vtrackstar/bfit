@@ -1,4 +1,4 @@
-import {createDuplicateReview as create,previewDuplicateDecision as preview,confirmDuplicateDecision as confirm,previewDuplicateMerge as merge,summarizeDuplicateReview as summary} from './history-duplicate-review.mjs';
+import {createDuplicateReview as create,previewDuplicateDecision as preview,confirmDuplicateDecision as confirm,previewDuplicateMerge as merge,summarizeDuplicateReview as summary,previewIncomingDuplicateDecision as incoming,confirmIncomingDuplicateDecision as confirmIncoming} from './history-duplicate-review.mjs';
 import assert from 'node:assert/strict';
 const entry=(reps=10)=>({exerciseId:'bench',reps,sideReps:null,repSegments:null,sideBasis:null,load:{amount:50,unit:'lb',basis:'per-implement'},height:null,role:'unknown'});
 const session=(line,date,entries)=>({sourceDateLine:line,date,entries});
@@ -22,6 +22,10 @@ const tests=[
  ['multiple existing matches restricted',()=>{const s=create(draft,[...existing,{id:'another',date:'2024-01-02',entries:[entry()]}],{historyRevision:7});assert.throws(()=>make(s,1,'keep-existing'));assert.equal(make(s,1,'keep-both').affected.length,1)}],
  ['incoming exact same-day repeat held',()=>{const d={...draft,sessions:[...draft.sessions,session(20,'2024-01-05',[entry()])]};const s=create(d,existing,{historyRevision:7});assert.equal(s.incomingPairs.length,1);assert.deepEqual(summary(s).incomingReview,[12,20])}],
  ['source and existing unchanged',()=>{const before=JSON.stringify([draft,existing]);const s=start();confirm(s,make(s,1,'keep-existing'),{confirmed:true});merge(s,8,'c');assert.equal(JSON.stringify([draft,existing]),before);assert.equal(s.saveAuthorized,false)}],
- ['duplicate existing IDs rejected',()=>assert.throws(()=>create(draft,[existing[0],existing[0]],{historyRevision:7}))]
+ ['duplicate existing IDs rejected',()=>assert.throws(()=>create(draft,[existing[0],existing[0]],{historyRevision:7}))],
+ ['keep one repeated incoming session explicitly',()=>{const d={...draft,sessions:[...draft.sessions,session(20,'2024-01-05',[entry()])]};const s=create(d,existing,{historyRevision:7});const p=incoming(s,{expectedRevision:0,expectedHistoryRevision:7,groupId:12,choice:'keep-one',keepLine:20});assert.throws(()=>confirmIncoming(s,p));const n=confirmIncoming(s,p,{confirmed:true});assert.deepEqual(summary(n).incomingExcluded,[12]);assert.deepEqual(summary(n).ready,[20]);assert.deepEqual(summary(n).incomingReview,[])}],
+ ['keep all incoming does not bypass existing conflicts',()=>{const d={...draft,sessions:[...draft.sessions,session(20,'2024-01-02',[entry(),entry()])]};const s=create(d,existing,{historyRevision:7}),p=incoming(s,{expectedRevision:0,expectedHistoryRevision:7,groupId:1,choice:'keep-all'}),n=confirmIncoming(s,p,{confirmed:true});assert.deepEqual(summary(n).held,[1,5,8,20]);assert.deepEqual(summary(n).ready,[12])}],
+ ['incoming selection cannot name outside group',()=>{const d={...draft,sessions:[...draft.sessions,session(20,'2024-01-05',[entry()])]};const s=create(d,existing,{historyRevision:7});assert.throws(()=>incoming(s,{expectedRevision:0,expectedHistoryRevision:7,groupId:12,choice:'keep-one',keepLine:1}))}],
+ ['incoming group links grow linearly',()=>{const s=create({...draft,sessions:Array.from({length:100},(_,i)=>session(i+1,'2024-01-05',[entry()]))},[],{historyRevision:7});assert.equal(s.incomingGroups.length,1);assert.equal(s.incomingPairs.length,99)}]
 ];
 for(const [name,test] of tests){test();console.log('PASS',name)}
