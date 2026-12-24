@@ -45,7 +45,17 @@ function affectedPreview(row,group,choice){
 export function previewTypedClarification(state,{groupKey,text,scope='remaining',line,lines}={}){
  if(typeof text!=='string'||!text.trim()||text.length>500)throw Error('Clarification must contain 1–500 characters');
  const group=state.groups.find(g=>g.key===groupKey);if(!group)throw Error('Unknown group');
- const choice=proposeChoice(group,text);
+ let choice=proposeChoice(group,text);
+ // A concrete example is accepted only when its numbers match an actual source row.
+ // Explicit scope still controls application; no global pattern is inferred silently.
+ if(!choice&&group.type==='box-notation'){
+  const example=/^(one|\d{1,2})\s+(?:rep|reps|repetition|repetitions)\s+at\s+(\d{1,3})\s+(?:inch|inches|in)$/.exec(normalize(text));
+  if(example){
+   const first=example[1]==='one'?1:+example[1],second=+example[2];
+   const anchors=group.members.filter(m=>scope==='one'?m.line===line:scope==='selected'?Array.isArray(lines)&&lines.includes(m.line):true);
+   if(anchors.some(m=>{const row=state.review.rows[m.line-1];return row?.pair?.first===first&&row.pair.second===second}))choice='reps-height-in';
+  }
+ }
  const base={text,groupKey,revision:state.revision,scopeLabel:group.scope,examples:clarificationExamples(group.type),saveAuthorized:false};
  if(!choice||!group.options.includes(choice))return {...base,status:'MANUAL_REVIEW',reason:'No supported unambiguous rule; retain clarification and choose a structured correction'};
  const command={expectedRevision:state.revision,groupKey,choice,scope,line,lines};
