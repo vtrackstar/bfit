@@ -4,6 +4,7 @@ on:
     paths:
       - 'technical/acquisition/assessment-*.mjs'
       - 'technical/acquisition/commercial-intake-routing*.mjs'
+      - 'technical/acquisition/commercial_outbox_fixture*.py'
       - 'technical/acquisition/storefront-source/**'
       - 'technical/acquisition/creator-value-pilot.test.mjs'
       - 'config/bfit-assessment-*.json'
@@ -24,6 +25,7 @@ jobs:
         run: |
           node --version
           node --test technical/acquisition/assessment-plus-stripe-staging.test.mjs technical/acquisition/assessment-intake-draft.test.mjs technical/acquisition/creator-value-pilot.test.mjs technical/acquisition/assessment-commercial-preview.test.mjs technical/acquisition/assessment-storefront-preview.test.mjs technical/acquisition/assessment-fulfillment-simulation.test.mjs technical/acquisition/assessment-report-examples.test.mjs technical/acquisition/commercial-intake-routing.test.mjs
+          python3 -m unittest discover -s technical/acquisition -p 'commercial_outbox_fixture_test.py' -v
           node scripts/sync-program-catalog.mjs --check
           node scripts/sync-program-catalog.mjs --assessment-preview > "$RUNNER_TEMP/bfit-assessment-hub-preview.html"
           test -s "$RUNNER_TEMP/bfit-assessment-hub-preview.html"
