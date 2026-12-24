@@ -17,16 +17,19 @@ export function projectHistoricalProgress(ledger,catalog,{start,end}={}){
  validateHistoricalLedger(ledger);
  if(!validDate(start)||!validDate(end)||start>end)throw Error('Invalid historical progress period');
  const index=historicalLibraryIndex(catalog),days=new Map(),exercises=new Map(),loadSeries=new Map(),heightSeries=new Map(),volumes=new Map();
- const roles={working:0,warmup:0,unknown:0},coverage={eligible:0,unavailable:0},omissions={};let sessions=0,results=0,sessionsInBatchesWithOmissions=0;
+ const roles={working:0,warmup:0,unknown:0},coverage={eligible:0,unavailable:0},omissions={},logical=new Map();let sessions=0,results=0,sessionsInBatchesWithOmissions=0;
  for(const batch of ledger.batches){
   // Omissions without a reliable date are batch-level context, never attributed to a selected period.
   for(const o of batch.omissions)omissions[o.kind]=(omissions[o.kind]??0)+1;
+  if(!logical.has(batch.sourceText))logical.set(batch.sourceText,new Map());const source=logical.get(batch.sourceText);
   for(const s of batch.sessions){
    if(s.date<start||s.date>end)continue;
-   sessions++;
-   // Omitted lines may belong to dates that did not import. Do not attribute them to individual sessions.
-   if(batch.omissions.length)sessionsInBatchesWithOmissions++;
-   let day=days.get(s.date);if(!day){day={date:s.date,sessions:0,results:0};days.set(s.date,day);}day.sessions++;
+   const first=!source.has(s.sourceDateLine);
+   if(first){sessions++;source.set(s.sourceDateLine,{hasOmissions:false});}
+   // Count logical sessions once, even if extended by a later append-only batch.
+   const marker=source.get(s.sourceDateLine);
+   if(batch.omissions.length&&!marker.hasOmissions){marker.hasOmissions=true;sessionsInBatchesWithOmissions++;}
+   let day=days.get(s.date);if(!day){day={date:s.date,sessions:0,results:0};days.set(s.date,day);}if(first)day.sessions++;
    for(const e of s.entries){
     results++;day.results++;roles[e.role]++;
     const ref=index.all.get(e.exerciseId);if(!ref?.eligible){coverage.unavailable++;continue;}coverage.eligible++;
