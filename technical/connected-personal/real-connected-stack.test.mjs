@@ -9,6 +9,7 @@ import {qualifyMixedInitialWriter} from "./real-mixed-initial-writer.test.mjs";
 import {qualifyInitialHistoryInventory} from "./real-initial-history-inventory.test.mjs";
 import {qualifyConsentTransaction} from "./real-consent-transaction.test.mjs";
 import {execFileSync,execFile} from "node:child_process";
+import {createProviderErasureVerifier} from "./provider-admin-erasure.mjs";
 import {createHash} from "node:crypto";
 import {createConnectedHostedState} from "./connected-hosted-state.mjs";
 import {createConnectedSessionLifecycle} from "./session-lifecycle.mjs";
@@ -641,14 +642,17 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  const as=(role,q)=>sql("SET SESSION AUTHORIZATION "+role+"; "+q);
  const claim=j=>"SELECT "+ns+".claim_attempt('"+j+"'::uuid)";
  const read=(j,a)=>"SELECT "+ns+".read_claim('"+j+"'::uuid,'"+a+"'::uuid)";
- const record=(j,a)=>"SELECT "+ns+".record_observation('"+j+"'::uuid,'"+a+"'::uuid,repeat('d',64))";
+ const pending=(j,a)=>"SELECT "+ns+".read_pending('"+j+"'::uuid,'"+a+"'::uuid)";
+ const receipt=(j,a)=>"SELECT "+ns+".read_receipt('"+j+"'::uuid,'"+a+"'::uuid)";
+ const record=(v,proof="d".repeat(64))=>"SELECT "+ns+".record_verified_observation('"+JSON.stringify(v).replaceAll("'","''")+"'::jsonb,'"+proof+"')";
+ const parse=v=>v?JSON.parse(v):null;
  const seed=(j,a,s,expired=false)=>sql("INSERT INTO "+ns+".permit(job_id,subject,attempt_id,retention_digest,dependency_digest,sign_in_fence_digest,valid_until) VALUES('"+j+"','"+s+"','"+a+"',repeat('a',64),repeat('b',64),repeat('c',64),floor(extract(epoch FROM clock_timestamp()))::bigint"+(expired?"-10":"+300")+")");
  const concurrent=q=>new Promise((resolve,reject)=>execFile("psql",["-X","-U","postgres","-Atq","-v","ON_ERROR_STOP=1","-c","SET SESSION AUTHORIZATION "+worker+"; "+q],{encoding:"utf8",timeout:10000},(err,out)=>err?reject(Error("disposable claim failed")):resolve(out.trim())));
  try{
   seed(jobs[0],attempts[0],subject);seed(jobs[1],attempts[1],otherSubject);seed(jobs[2],attempts[2],subject,true);
   assert.equal(as(worker,claim(jobs[2])),"");
   assert.equal(as(worker,read(jobs[0],attempts[0])),"");
-  assert.equal(sql("SELECT has_function_privilege('"+worker+"','"+ns+".record_observation(uuid,uuid,text)','EXECUTE')"),"f");
+  assert.equal(sql("SELECT has_function_privilege('"+worker+"','"+ns+".record_verified_observation(jsonb,text)','EXECUTE')"),"f");
   assert.equal(sql("SELECT has_function_privilege('"+verifier+"','"+ns+".claim_attempt(uuid)','EXECUTE')"),"f");
   assert.equal(sql("SELECT has_table_privilege('"+worker+"','"+ns+".permit','SELECT')"),"f");
   assert.equal(sql("SELECT has_table_privilege('"+verifier+"','"+ns+".receipt','INSERT')"),"f");
@@ -661,14 +665,37 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
   console.log("PASS real committed provider permit claimed exactly once across competing independent database connections with role separation and expiration");
   // Lost acknowledgement stays claimed; a fresh worker process cannot replay.
   assert.equal(as(worker,claim(jobs[0])),"");
-  assert.equal(as(verifier,record(jobs[0],attempts[1])),"f");
-  assert.equal(as(verifier,record(jobs[1],attempts[1])),"f");
-  assert.equal(as(verifier,record(jobs[0],attempts[0])),"t");
+  assert.deepEqual(parse(as(verifier,pending(jobs[0],attempts[0]))),winner);
+  assert.equal(as(verifier,pending(jobs[0],attempts[1])),"");
+  assert.equal(as(verifier,pending(jobs[1],attempts[1])),"");
+  assert.equal(as(verifier,record({...winner,dependencyDigest:"e".repeat(64)})),"f");
+  assert.equal(as(verifier,record({...winner,attemptId:attempts[1]})),"f");
+  // Expired execution window cannot authorize another delete, but independent
+  // absence reconciliation can still close the original attempt.
+  sql("UPDATE "+ns+".permit SET valid_until=1 WHERE job_id='"+jobs[0]+"'");
   assert.equal(as(worker,read(jobs[0],attempts[0])),"");
-  assert.equal(as(verifier,record(jobs[0],attempts[0])),"f");
-  assert.equal(sql("SELECT count(*) FROM "+ns+".receipt WHERE job_id='"+jobs[0]+"' AND attempt_id='"+attempts[0]+"' AND verification_digest=repeat('d',64)"),"1");
+  const expired=parse(as(verifier,pending(jobs[0],attempts[0])));assert.equal(expired.validUntil,1);
+  assert.equal(as(verifier,record(winner)),"f");
+  const args={jobId:jobs[0],attemptId:attempts[0],explicit:true};
+  let writes=0,lookups=0,absent=false;
+  const reconcile=createProviderErasureVerifier({enabled:true,
+   admin:{getUserById:async id=>{assert.equal(id,subject);lookups++;return {data:{user:null},error:{status:404,code:"user_not_found"}};}},
+   readPending:async(j,a)=>parse(as(verifier,pending(j,a))),
+   readProviderCounts:async(subject,jobId)=>({subject,jobId,users:absent?0:1,identities:0,sessions:0,refreshTokens:0}),
+   recordObservation:async({permit,verificationDigest})=>{writes++;assert.equal(as(verifier,record(permit,verificationDigest)),"t");throw Error("fixture lost committed receipt acknowledgement");},
+   readReceipt:async(j,a)=>parse(as(verifier,receipt(j,a)))
+  });
+  assert.equal((await reconcile(args)).status,"provider-erasure-review-required");assert.equal(writes,0);assert.equal(lookups,0);
+  absent=true;
+  const observed=await reconcile(args);assert.equal(observed.status,"provider-erasure-observation-verified");assert.equal(observed.acknowledged,false);assert.equal(observed.accountDeletionComplete,false);assert.equal(writes,1);
+  assert.deepEqual(parse(as(verifier,receipt(jobs[0],attempts[0]))),{jobId:jobs[0],attemptId:attempts[0],verificationDigest:observed.verificationDigest});
+  assert.equal((await reconcile(args)).status,"provider-erasure-review-required");assert.equal(writes,1);
+  assert.equal(as(worker,read(jobs[0],attempts[0])),"");
+  assert.equal(as(verifier,record(expired)),"f");
+  assert.equal(sql("SELECT count(*) FROM "+ns+".receipt WHERE job_id='"+jobs[0]+"' AND attempt_id='"+attempts[0]+"'"),"1");
   assert.equal(sql("SELECT count(*) FROM "+ns+".permit WHERE job_id='"+jobs[0]+"'"),"0");
   assert.equal(sql("SELECT count(*) FROM "+ns+".permit WHERE job_id='"+jobs[1]+"' AND NOT claimed"),"1");
+  console.log("PASS actual durable expired-claim reconciliation checks injected provider absence, recovers lost committed receipt acknowledgement without retry and rejects changed permit");
   // Even erroneous reissuance of a previously observed job cannot execute.
   seed(jobs[0],attempts[0],subject);assert.equal(as(worker,claim(jobs[0])),"");
   assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='"+ns+"' AND table_name='receipt' AND column_name IN ('subject','account_id','credential','raw')"),"0");
