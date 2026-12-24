@@ -28,6 +28,12 @@ export function confirmLedgerBackedDuplicateDecision(state,preview,ledger,{confi
  const context=trustedContext(state,ledger);
  return confirmHistoricalImportAction(state,preview,context,{confirmed});
 }
+export function previewLedgerBackedIncomingDecision(state,ledger,args){
+ const context=trustedContext(state,ledger);return previewHistoricalImportAction(state,{type:'incoming-duplicate',args,expectedRevision:state.revision},context);
+}
+export function confirmLedgerBackedIncomingDecision(state,preview,ledger,{confirmed=false}={}){
+ const context=trustedContext(state,ledger);return confirmHistoricalImportAction(state,preview,context,{confirmed});
+}
 export function previewIntegratedHistoricalSave(state,ledger,{batchId,continuation=false}={}){
  trustedContext(state,ledger);
  const plan=previewHistoricalLedgerAppend(ledger,exportHistoricalCheckpoint(state),state.catalog,{batchId,continuation});
