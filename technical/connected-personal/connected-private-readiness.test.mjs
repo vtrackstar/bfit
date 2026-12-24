@@ -15,6 +15,8 @@ assert.equal((await request(JSON.stringify(good),200,{"content-type":"text/html"
 assert.equal((await request(JSON.stringify(good),200,{"content-type":"application/json","location":"https://other.example/"})).status,"held");
 assert.equal((await request(" ".repeat(1025))).status,"held");
 assert.equal((await request("not-json")).status,"held");
+assert.equal((await request(JSON.stringify(good).replace('"publicAdmission":false','"publicAdmission":true,"publicAdmission":false'))).status,"held");
+assert.equal((await request(JSON.stringify(good,null,2))).status,"held");
 assert.equal((await request(JSON.stringify(good),200,{"content-type":"application/json"},{})).status,"held");
 assert.equal(isConnectedRelayRoute(new Request("https://bfit-app.trainwithbfit.workers.dev/bfit/internal/connected-readiness")),false);
 console.log("PASS closed-gate private readiness client; fixture only, no hosted call");
