@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import {createConnectedHistoryRoute} from "./connected-history-route.mjs";
 import {createRestoredLocalEvidence} from "./restored-local-evidence.mjs";
 import {createDisposableImportedHistoryAuthority} from "./imported-history-authority.mjs";
 import {composeHistoricalAuthority} from "./unified-candidate.mjs";
-import {beginHistoricalImport,previewHistoricalImportAction,confirmHistoricalImportAction} from "../workout-import/history-import-workflow.mjs";
+import {exportHistoricalCheckpoint,beginHistoricalImport,previewHistoricalImportAction,confirmHistoricalImportAction} from "../workout-import/history-import-workflow.mjs";
 import {readFileSync} from "node:fs";
 import {createBoundedLaneConnector} from "./bounded-lane-connector.mjs";
 import {createBoundedHistoryReader} from "./bounded-history-reader.mjs";
@@ -572,9 +573,21 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
     await assert.rejects(api.save(state,ticket,{confirmed:false}));
     sql("UPDATE bfit_training_candidate.imported_history_fixture_grant SET entitlement_revision=2 WHERE account_id='"+account+"'");
     await assert.rejects(api.save(state,ticket,{confirmed:true}));assert.equal(rows(),"0");
-    const fresh=await api.preview(state,{batchId:"import-durable-01"});
-    const results=await Promise.allSettled([api.save(state,fresh,{confirmed:true}),api.save(state,fresh,{confirmed:true})]);
-    assert.equal(results.filter(v=>v.value?.status==="saved").length,1);assert.equal(rows(),"1");
+    let fresh;
+    {
+     const origin="https://bfit-fixture.example",route=createConnectedHistoryRoute({enabled:true,origin,catalog,resolveHistory:async req=>req.headers.get("x-fixture-session")===claims.session_id?api:null});
+     const call=(action,args={},opts={})=>route(new Request(origin+"/bfit/api/connected-history",{method:"POST",headers:{origin,"content-type":"application/json","x-fixture-session":claims.session_id,...opts},body:JSON.stringify({action,args})}));
+     assert.equal((await call("summary",{},{"x-fixture-session":"wrong"})).status,401);
+     assert.equal((await call("summary",{},{origin:"https://foreign.example"})).status,403);
+     const compared=await (await call("compare",{sourceText:state.sourceText})).json();assert.equal(compared.status,"comparison-ready");assert.deepEqual(compared.context,context);
+     const checkpoint=exportHistoricalCheckpoint(state),review=await (await call("preview",{checkpoint,batchId:"import-durable-01",continuation:false})).json();assert.equal(review.status,"review-ready");fresh=review.ticket;
+     const body={checkpoint,ticket:fresh,confirmed:true,acknowledgePartial:false};
+     assert.equal((await call("save",{...body,confirmed:false})).status,409);
+     const responses=await Promise.all([call("save",body),call("save",body)]),results=await Promise.all(responses.map(x=>x.json()));
+     assert.equal(results.filter(v=>v.status==="saved").length,1);assert.equal(rows(),"1");
+     const progress=await (await call("summary")).json();assert.equal(progress.status,"history-ready");assert.equal(progress.progress.results,2);
+     pass("connected history request route reconstructs reviewed checkpoint, saves to actual account database and reads Progress");
+    }
     const reopened=composeHistoricalAuthority({enabled:true,fixtureMode:true,authority:createDisposableImportedHistoryAuthority(hostConfig),session:()=>historyBinding,catalog});
     const saved=await reopened.records();assert.equal(saved.ledger.revision,1);assert.equal(saved.ledger.batches[0].sessions[0].entries.length,2);assert.deepEqual((await rawState()).native,before.native);
     await assert.rejects(api.save(state,fresh,{confirmed:true}));

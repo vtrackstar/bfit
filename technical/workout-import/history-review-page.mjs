@@ -10,6 +10,18 @@ import {readRehearsalHistoricalLedger,appendRehearsalHistoricalLedger} from './h
 import {historicalLedgerComparison,historicalContinuationAvailability} from './history-ledger-candidate.mjs';
 import {previewIntegratedHistoricalSave,buildIntegratedHistoricalViews} from './history-integration-candidate.mjs';
 const $=id=>document.getElementById(id);
+const connectedMode=document.documentElement.dataset.bfitHistoryMode==="connected";
+let connectedAvailability=null,connectedBusy=false;
+async function connectedCall(action,args={}){
+ const r=await fetch("/bfit/api/connected-history",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,args})});
+ if(!r.ok)throw Error("Account history unavailable. Sign in or review current Plus access and permissions.");
+ return r.json();
+}
+async function connectedSummary(){
+ if(!$("connected-summary"))return;
+ try{const v=await connectedCall("summary");if(v.status!=="history-ready")throw Error("hold");$("connected-counts").textContent=v.progress.sessions+" imported workouts · "+v.progress.recordedDays+" training days · "+v.progress.results+" recorded results";}catch{$("connected-counts").textContent="Account history unavailable. No changes made.";}
+}
+
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const add=(parent,tag,text,cls)=>{const e=node(tag,text,cls);parent.append(e);return e;};
 const btn=(parent,text,fn,secondary=false)=>{const b=add(parent,'button',text,secondary?'secondary':undefined);b.type='button';b.addEventListener('click',()=>{try{fn()}catch(e){status(e.message)}});return b;};
@@ -37,7 +49,7 @@ async function inspectLocal(){
  localControls();
 }
 function checkpointPayload(){
- return JSON.stringify({...JSON.parse(exportHistoricalCheckpoint(state)),uiEdits:state.stage==='mapping'?draftEdits:undefined,comparisonMode:state.stage==='duplicates'?(rehearsalLedger?'rehearsal':'snapshot'):undefined});
+ return JSON.stringify({...JSON.parse(exportHistoricalCheckpoint(state)),uiEdits:state.stage==='mapping'?draftEdits:undefined,comparisonMode:state.stage==='duplicates'?(connectedMode?'connected':rehearsalLedger?'rehearsal':'snapshot'):undefined});
 }
 function queueLocalSave(){
  localControls();
@@ -70,7 +82,7 @@ $('local-discard').onclick=async()=>{
  catch(e){localAvailable=false;localStatus('Could not delete saved review: '+e.message+' Reload to check the current saved copy.');}
  finally{localBusy=false;localControls();}
 };
-void inspectLocal();
+if(connectedMode){$('local-review').hidden=true;void connectedSummary();}else void inspectLocal();
 const getCatalog=async()=>{if(!catalog){const r=await fetch('../../exercise-library/catalog.json',{credentials:'same-origin'});if(!r.ok)throw Error('Exercise library unavailable');catalog=await r.json();}return catalog;};
 const read=async(file,max)=>{if(!file||file.size<1||file.size>max)throw Error('Choose a nonempty file within the size limit');return new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());};
 async function restoreReviewPayload(serialized){
@@ -81,7 +93,8 @@ async function restoreReviewPayload(serialized){
   // User explicitly requested discarding duplicate decisions, not earlier review.
   restored=restoreHistoricalCheckpoint(JSON.stringify({...cp,events:cp.events.slice(0,at)}),cat);
  }else if(at>=0){
-  if(cp.comparisonMode==='rehearsal'){
+  if(connectedMode){const r=await connectedCall('compare',{sourceText:cp.sourceText});context=r.context;connectedAvailability=r.availability;}
+  else if(cp.comparisonMode==='rehearsal'){
    if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error('Local rehearsal recovery is unavailable here');
    ledger=await readRehearsalHistoricalLedger();context=historicalLedgerComparison(ledger);
   }else if(cp.comparisonMode==='snapshot'){
@@ -239,6 +252,11 @@ function draft(parent){
  add(parent,'h2','Review your historical workouts');const d=state.draft;add(parent,'p',d.sessions.length+' session drafts · '+d.held.length+' held rows · '+d.unselectedLines.length+' unselected rows.');
  const sections=add(parent,'details');add(sections,'summary','View session drafts');for(const s of d.sessions){add(sections,'h3',s.date+' · '+s.entries.length+' entries');for(const e of s.entries)add(sections,'div','Line '+e.sourceLine+' · '+(state.mapping.index.all.get(e.exerciseId)?.name??e.exerciseId)+' · '+(e.reps===null?'Reps unknown':e.reps+' reps')+(e.load?' · '+e.load.amount+' '+e.load.unit:''),'row');}
  const held=add(parent,'details');add(held,'summary','Held and unselected results');for(const h of d.held)add(held,'div','Line '+h.line+': '+h.reasons.join(', '),'row');for(const l of d.unselectedLines)add(held,'div','Line '+l+': not selected','row');
+ if(connectedMode){
+  add(parent,'p','Compare these workouts with your account history before saving.');
+  const b=add(parent,'button','Compare with my training history');b.type='button';b.onclick=async()=>{b.disabled=true;try{const r=await connectedCall('compare',{sourceText:state.sourceText});if(r.status!=="comparison-ready")throw Error("Comparison unavailable");comparison=r.context;connectedAvailability=r.availability;showPreview('begin-duplicates',{historyRevision:comparison.historyRevision});}catch(e){status(e.message)}finally{b.disabled=false}};
+  btn(parent,'Return to exercise and date review',()=>{if(window.confirm('Reopen the draft for changes?')){state=restartHistoricalReview(state,'mapping');render()}},true);return;
+ }
  add(parent,'p','Live history is not connected in this candidate. You can test duplicate review against a comparison snapshot; nothing will be saved.','muted');
  const comparisonPanel=add(parent,'details');add(comparisonPanel,'summary','Compare with a history snapshot (review only)');
  add(comparisonPanel,'p','Use a compatible comparison JSON file. This is a development review, not a live account connection.');
@@ -262,7 +280,7 @@ function describeEntry(e){
 }
 function duplicatePage(parent){
  const d=state.duplicates,p=historicalImportProgress(state).duplicateSummary;
- add(parent,'h2','Review possible duplicate workouts');add(parent,'p',rehearsalLedger?'Development rehearsal database only — no live BFIT records are connected.':'Comparison snapshot only — no live workout records are connected.');
+ add(parent,'h2','Review possible duplicate workouts');add(parent,'p',connectedMode?'Compared with your current account training history.':rehearsalLedger?'Development rehearsal database only — no live BFIT records are connected.':'Comparison snapshot only — no live workout records are connected.');
  add(parent,'p',p.ready.length+' ready for later review · '+p.excluded.length+' keep existing · '+p.held.length+' undecided · '+p.mergeReview.length+' merge review · '+p.incomingReview.length+' repeated incoming sessions held · '+p.incomingExcluded.length+' incoming duplicates excluded.');
  const groups=d.groups.map(g=>({...g,title:d.draft.sessions.find(s=>s.sourceDateLine===g.sourceDateLine).date+' · '+g.kind.replaceAll('-',' '),members:g.matches}));
  displayGroup(parent,groups,(box,g)=>{
@@ -287,9 +305,43 @@ function duplicatePage(parent){
   btn(box,'Preview repeated-session decision',()=>showPreview('incoming-duplicate',{groupId:g.groupId,choice:choice.value,...(choice.value==='keep-one'?{keepLine:Number(keep.value)}:{})}));
  }
 }
- add(parent,'p','No production workout records have been saved. Merging and production import remain disabled.','muted');
+ if(connectedMode){
+  add(parent,'p','Review and confirm before adding historical results. Existing native workout completion totals stay separate.','muted');
+  if(connectedAvailability?.root){add(parent,'p',connectedAvailability.availableLines.length+' potentially recoverable source lines.');if(connectedAvailability.availableLines.length)btn(parent,'Review continuation of earlier import',()=>void showConnectedSave(parent,true));}
+  else btn(parent,'Review final import',()=>void showConnectedSave(parent));
+ }else add(parent,'p','No production workout records have been saved. Merging and production import remain disabled.','muted');
  if(rehearsalLedger){const a=historicalContinuationAvailability(rehearsalLedger,state.sourceText);if(a.root){add(parent,'p',a.acceptedLines.length+' already imported source lines · '+a.availableLines.length+' potentially recoverable source lines. Only previously unresolved lines can be appended.');if(a.availableLines.length)btn(parent,'Review continuation of earlier rehearsal import',()=>showRehearsalSave(parent,true));}else btn(parent,'Review final rehearsal import',()=>showRehearsalSave(parent));}
  btn(parent,'Return to historical draft',()=>{state=restartHistoricalReview(state,'draft',comparisonContext());comparison=null;rehearsalLedger=null;groupPage=0;render()},true);
+}
+async function showConnectedSave(parent,continuation=false){
+ if(connectedBusy)return;connectedBusy=true;parent.inert=true;
+ const current=state,checkpoint=exportHistoricalCheckpoint(state),p=$('confirmation');p.replaceChildren();p.hidden=false;
+ try{
+  const r=await connectedCall('preview',{checkpoint,batchId:'import-'+crypto.randomUUID(),continuation});
+  if(r.status!=='review-ready'||state!==current)throw Error('Review changed');
+  const ticket=r.ticket,plan=ticket.review;
+  add(p,'h2','Confirm historical import');add(p,'p',plan.sessionCount+' workouts · '+plan.resultCount+' results · '+plan.omissions.length+' omitted source lines.');
+  const detail=add(p,'details');add(detail,'summary','Inspect workouts and omitted lines');
+  for(const s of plan.sessions){add(detail,'h3',s.date+' · '+s.entries.length+' results');for(const e of s.entries)add(detail,'div',describeEntry(e),'row');}
+  for(const o of plan.omissions)add(detail,'div','Source line '+o.line+' · '+o.kind,'row');
+  const ack=plan.requiresPartialAcknowledgment?check(p,'I acknowledge the omitted source lines'):null;
+  const save=add(p,'button','Save reviewed workouts');save.type='button';save.disabled=!!ack;
+  const cancel=btn(p,'Cancel save',()=>{p.hidden=true;parent.inert=false;connectedBusy=false},true);
+  if(ack)ack.onchange=()=>{save.disabled=!ack.checked};
+  save.onclick=async()=>{
+   save.disabled=true;cancel.disabled=true;
+   try{
+    const result=await connectedCall('save',{checkpoint,ticket,confirmed:true,acknowledgePartial:ack?.checked===true});
+    let verified=result.status==='saved';
+    if(result.status==='commit-review-required'&&result.receipt){const observed=await connectedCall('verify',{receipt:result.receipt});verified=observed.status==='saved-batch-verified';}
+    if(!verified)throw Error('Save needs review. Check your account history before attempting another import.');
+    rehearsalSaved=true;$('checkpoint').hidden=true;p.replaceChildren();
+    add(p,'h2','Historical workouts saved');add(p,'p',plan.resultCount+' reviewed results saved to your account.');status('Account history verified.');await connectedSummary();
+    btn(p,'Return to Train',()=>{location.href='/bfit/app/app/index.html#train'},true);
+   }catch(e){status(e.message);p.replaceChildren();add(p,'p','Check account history before starting a new review. No automatic retry.');btn(p,'Return to Train',()=>{location.href='/bfit/app/app/index.html#train'},true);await connectedSummary();}
+   finally{connectedBusy=false;}
+  };
+ }catch(e){status(e.message);p.hidden=true;parent.inert=false;connectedBusy=false;}
 }
 function showRehearsalSave(parent,continuation=false){
  if(!rehearsalLedger||rehearsalBusy||!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error('Rehearsal only');
