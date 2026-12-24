@@ -35,3 +35,47 @@ export async function prepareDeletionExecutionReview({enabled=false,readCheckpoi
   return {status:pending.length?"deletion-review-incomplete":"deletion-execution-reviewed",jobId:c.jobId,identityRevision:c.identityRevision,reviewDigest:digest,pending,plannedCategories:steps,...flags()};
  }catch{return hold();}
 }
+
+// Independent, default-off retention schedule review. V1 remains a preliminary
+// disposition review; it cannot establish retention deadlines or FK release.
+// No policy duration is invented here; trusted approved policy and actual
+// inventory readers must provide evidence. No scheduler or deletion authority.
+export const RETENTION_CATEGORIES=Object.freeze([...DELETION_CATEGORIES,"retiredCredentials","deletionJobs","providerRefreshTokens","providerSessions","providerIdentities"]);
+export async function reviewRetentionSchedule({enabled=false,readInventory,readPolicy,clock=()=>Math.floor(Date.now()/1000)}={}){
+ if(enabled!==true)return hold();
+ try{
+  need(typeof readInventory==="function"&&typeof readPolicy==="function"&&typeof clock==="function");
+  const start=clock();need(uint(start)&&start>0);
+  const read=async()=>structuredClone(await Promise.all([readInventory(),readPolicy()]));
+  const [i,p]=await read();
+  need(exact(i,["status","jobId","identityRevision","inventoryDigest","categories","releaseAdmission"])&&i.status==="retention-inventory-reviewed"&&uid(i.jobId)&&uint(i.identityRevision)&&i.identityRevision>=2&&hex(i.inventoryDigest)&&i.releaseAdmission===false&&exact(i.categories,RETENTION_CATEGORIES));
+  need(exact(p,["status","jobId","identityRevision","inventoryDigest","policyDigest","approvalDigest","reviewedAt","validUntil","rules","releaseAdmission"])&&p.status==="retention-policy-approved"&&p.jobId===i.jobId&&p.identityRevision===i.identityRevision&&p.inventoryDigest===i.inventoryDigest&&hex(p.policyDigest)&&hex(p.approvalDigest)&&uint(p.reviewedAt)&&uint(p.validUntil)&&p.reviewedAt<=start&&start<p.validUntil&&p.releaseAdmission===false&&exact(p.rules,RETENTION_CATEGORIES));
+  const pending=[],retained=[],erase=[],separate=[],dependencyHolds=[];
+  for(const k of RETENTION_CATEGORIES){
+   const item=i.categories[k],rule=p.rules[k];
+   need(exact(item,["count","evidenceDigest","linkage"])&&uint(item.count)&&hex(item.evidenceDigest)&&["none","account","provider","both","unknown"].includes(item.linkage));
+   need(exact(rule,["action","authorityDigest","evidenceDigest","reviewDue","retainUntil","minimizationDigest"])&&["erase","retain","separate","unknown"].includes(rule.action)&&hex(rule.authorityDigest)&&rule.evidenceDigest===item.evidenceDigest&&hex(rule.minimizationDigest));
+   if(k==="localDevice")need(rule.action==="separate");else need(rule.action!=="separate");
+   if(rule.action==="retain"){
+    need(uint(rule.retainUntil)&&uint(rule.reviewDue)&&start<rule.reviewDue&&rule.reviewDue<=rule.retainUntil&&start<rule.retainUntil);
+    retained.push({category:k,count:item.count,reviewDue:rule.reviewDue,retainUntil:rule.retainUntil,linkage:item.linkage});
+   }else{
+    need(rule.retainUntil===null&&rule.reviewDue===null);
+    if(rule.action==="unknown")pending.push(k);
+    if(rule.action==="erase")erase.push(k);
+    if(rule.action==="separate")separate.push(k);
+   }
+   if(item.linkage==="unknown"&&item.count>0&&!pending.includes(k))pending.push(k);
+  }
+  // Conservative: retained linked rows can obstruct removal of identity,
+  // even if the policy otherwise asks for erasure. Never guess FK detachment.
+  for(const row of retained)if(row.count>0){
+   if(erase.includes("accountIdentity")&&["account","both","unknown"].includes(row.linkage))dependencyHolds.push({category:row.category,blocks:"accountIdentity"});
+   if(erase.includes("providerIdentity")&&["provider","both","unknown"].includes(row.linkage))dependencyHolds.push({category:row.category,blocks:"providerIdentity"});
+  }
+  if(erase.includes("providerIdentity")&&!erase.includes("accountIdentity")&&i.categories.accountIdentity.count>0)dependencyHolds.push({category:"accountIdentity",blocks:"providerIdentity"});
+  need(same([i,p],await read()));const end=clock();need(uint(end)&&end>=start&&end<p.validUntil&&retained.every(x=>end<x.reviewDue&&end<x.retainUntil));
+  const reviewDigest=await sha256(["bfit-retention-schedule-v1",i,p]);
+  return {status:pending.length||dependencyHolds.length?"retention-review-incomplete":"retention-schedule-reviewed",jobId:i.jobId,identityRevision:i.identityRevision,reviewDigest,pending,retained,erase,separate,dependencyHolds,...flags()};
+ }catch{return hold();}
+}
