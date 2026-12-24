@@ -396,6 +396,43 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    assert.equal(sql("SELECT has_column_privilege('bfit_customer_receipt_reader','bfit_account.identity','revision','UPDATE')"),"f");
    pass("restored receipt rejects a different identity revision and request and cannot mutate revision");
    pass("restored-consent semantic nutrition append and durable epoch receipt recover lost acknowledgement without replay");
+
+   // Actual global pause/resume and deletion request on restored consent.
+   // Disposable cleanup restores the prior fixture, not a customer undo path.
+   sql(readFileSync(new URL("./scoped-restored-lifecycle-fence.candidate.sql",import.meta.url),"utf8"));
+   const lifecycleControl=createControlLaneConsentMutation({enabled:true,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane});
+   const issueLifecycle=async(operation,ir,cr,ep)=>{
+    const intent={account,operation,identityRevision:ir,consentRevision:cr,epoch:ep,explicit:true};
+    const token=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation,requestDigest:await controlReviewDigest(intent)},{explicit:true,browserToken:input.browserToken});assert(token);
+    return {intent,context:{...input,browserEpoch:snap.epoch,generation:snap.binding.generation,confirmationToken:token}};
+   };
+   const grantRows=()=>JSON.parse(sql("SELECT jsonb_object_agg(domain,jsonb_build_array(enabled,revision,epoch)) FROM bfit_training_candidate.scoped_consent WHERE account_id='"+account+"'::uuid"));
+   const originalGrants={training:[true,1,1],nutrition:[true,3,3]},closedGrants={training:[false,2,2],nutrition:[false,4,4]};
+   const restoreFixture=()=>sql("UPDATE bfit_account.identity SET lifecycle='active',revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET enabled=false,revision=0,epoch=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.scoped_consent SET enabled=true,revision=CASE domain WHEN 'training' THEN 1 ELSE 3 END,epoch=CASE domain WHEN 'training' THEN 1 ELSE 3 END WHERE account_id='"+account+"'::uuid");
+   assert.deepEqual(grantRows(),originalGrants);
+   try{
+    const a=await issueLifecycle("pause",1,0,1);
+    const paused=await lifecycleControl(a.context,claims,a.intent);assert.equal(paused.status,"control-applied");assert.equal(paused.lifecycle,"paused");assert.deepEqual(grantRows(),closedGrants);
+    assert.equal(await vread(newBinding),null);held(await restoredTx.receipt(claims,restoredPlan.intent));assert.equal(count(),"5");
+    const b=await issueLifecycle("resume",2,1,2);
+    const resumed=await lifecycleControl(b.context,claims,b.intent);assert.equal(resumed.status,"control-applied");assert.equal(resumed.lifecycle,"active");assert.equal(resumed.enabled,false);assert.deepEqual(grantRows(),closedGrants);
+    assert.equal(await vread({...newBinding,identityRevision:3}),null);assert.equal(await vread({...oldBinding,identityRevision:3},"training"),null);assert.equal(count(),"5");
+    pass("unified global pause closes restored epoch 3 monotonically to 4 and resume never reopens either grant");
+   }finally{restoreFixture();}
+   const deleteGrant=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"request-deletion",requestDigest:sha(JSON.stringify(["bfit-control-review-v1",account,"request-deletion",1,0,1,true]))},{explicit:true,browserToken:input.browserToken});assert(deleteGrant);
+   const deleteAtRestored=rollback=>run("control","SELECT bfit_account.customer_confirmed_deletion_review($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9,true) AS result",[sha(input.browserToken),ref,snap.epoch,snap.binding.generation,account,1,0,1,sha(deleteGrant)],rollback);
+   let fixtureJob=null;
+   try{
+    const rolled=await deleteAtRestored(true);assert.equal(rolled.status,"deletion-review-requested");assert.deepEqual(grantRows(),originalGrants);assert.equal(sql("SELECT count(*) FROM bfit_account.deletion_review_job WHERE job_id='"+rolled.jobId+"'::uuid"),"0");
+    const applied=await deleteAtRestored(false);assert.equal(applied.status,"deletion-review-requested");assert.equal(applied.deletionAuthorized,false);fixtureJob=applied.jobId;assert.match(fixtureJob,/^[a-f0-9-]{36}$/);assert.deepEqual(grantRows(),closedGrants);
+    assert.equal(sql("SELECT count(*) FROM bfit_account.deletion_review_job WHERE job_id='"+fixtureJob+"'::uuid AND account_id='"+account+"'::uuid"),"1");
+    held(await deleteAtRestored(false));assert.equal(await vread(newBinding),null);held(await restoredTx.receipt(claims,restoredPlan.intent));assert.equal(count(),"5");
+    pass("unified deletion review retires restored grants before committing the durable job, preserves records and rejects replay");
+   }finally{
+    if(fixtureJob)sql("DELETE FROM bfit_account.deletion_review_job WHERE job_id='"+fixtureJob+"'::uuid AND account_id='"+account+"'::uuid");
+    restoreFixture();
+   }
+
    sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
    held(await restoredTx.receipt(claims,restoredPlan.intent));held(await restoredTx.prepare(newBinding,claims,"nutrition",randomUUID()));assert.equal(await vread(newBinding),null);assert.equal(count(),"5");
    pass("revoked restored consent denies new writes and prior epoch receipts while preserving the new event");
