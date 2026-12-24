@@ -8,7 +8,7 @@ import {qualifyScopedInitialWriter} from "./real-scoped-initial-writer.test.mjs"
 import {qualifyMixedInitialWriter} from "./real-mixed-initial-writer.test.mjs";
 import {qualifyInitialHistoryInventory} from "./real-initial-history-inventory.test.mjs";
 import {qualifyConsentTransaction} from "./real-consent-transaction.test.mjs";
-import {execFileSync} from "node:child_process";
+import {execFileSync,execFile} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createConnectedHostedState} from "./connected-hosted-state.mjs";
 import {createConnectedSessionLifecycle} from "./session-lifecycle.mjs";
@@ -628,6 +628,54 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.deepEqual(restored,before);
  assert.deepEqual(JSON.parse(sql("SELECT jsonb_build_object('target',"+counts(sid)+",'other',"+counts(other)+",'account',"+accountCounts+")")),before);
  console.log("PASS disposable provider identity FK ordering and isolated removal of real Auth user/identity with full rollback; residual refresh tokens="+after.target.refresh+" retired credential rows="+after.account.credentials);
+ }
+
+
+ {
+ // Real committed disposable DB state across independent connections.
+ // Approval issuance and independent provider verification remain injected.
+ assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+ execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/provider-erasure-attempt.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
+ const ns="bfit_provider_erasure_candidate",worker="bfit_provider_attempt_worker",verifier="bfit_provider_attempt_verifier";
+ const jobs=["11111111-1111-4111-8111-111111111111","22222222-2222-4222-8222-222222222222","33333333-3333-4333-8333-333333333333"],attempts=["44444444-4444-4444-8444-444444444444","55555555-5555-4555-8555-555555555555","66666666-6666-4666-8666-666666666666"];
+ const as=(role,q)=>sql("SET SESSION AUTHORIZATION "+role+"; "+q);
+ const claim=j=>"SELECT "+ns+".claim_attempt('"+j+"'::uuid)";
+ const read=(j,a)=>"SELECT "+ns+".read_claim('"+j+"'::uuid,'"+a+"'::uuid)";
+ const record=(j,a)=>"SELECT "+ns+".record_observation('"+j+"'::uuid,'"+a+"'::uuid,repeat('d',64))";
+ const seed=(j,a,s,expired=false)=>sql("INSERT INTO "+ns+".permit(job_id,subject,attempt_id,retention_digest,dependency_digest,sign_in_fence_digest,valid_until) VALUES('"+j+"','"+s+"','"+a+"',repeat('a',64),repeat('b',64),repeat('c',64),floor(extract(epoch FROM clock_timestamp()))::bigint"+(expired?"-10":"+300")+")");
+ const concurrent=q=>new Promise((resolve,reject)=>execFile("psql",["-X","-U","postgres","-Atq","-v","ON_ERROR_STOP=1","-c","SET SESSION AUTHORIZATION "+worker+"; "+q],{encoding:"utf8",timeout:10000},(err,out)=>err?reject(Error("disposable claim failed")):resolve(out.trim())));
+ try{
+  seed(jobs[0],attempts[0],subject);seed(jobs[1],attempts[1],otherSubject);seed(jobs[2],attempts[2],subject,true);
+  assert.equal(as(worker,claim(jobs[2])),"");
+  assert.equal(as(worker,read(jobs[0],attempts[0])),"");
+  assert.equal(sql("SELECT has_function_privilege('"+worker+"','"+ns+".record_observation(uuid,uuid,text)','EXECUTE')"),"f");
+  assert.equal(sql("SELECT has_function_privilege('"+verifier+"','"+ns+".claim_attempt(uuid)','EXECUTE')"),"f");
+  assert.equal(sql("SELECT has_table_privilege('"+worker+"','"+ns+".permit','SELECT')"),"f");
+  assert.equal(sql("SELECT has_table_privilege('"+verifier+"','"+ns+".receipt','INSERT')"),"f");
+  const racers=await Promise.all([concurrent(claim(jobs[0])),concurrent(claim(jobs[0]))]);
+  assert.equal(racers.filter(Boolean).length,1);
+  const winner=JSON.parse(racers.find(Boolean));assert.equal(winner.jobId,jobs[0]);assert.equal(winner.subject,subject);assert.equal(winner.attemptId,attempts[0]);assert.equal(winner.releaseAdmission,false);
+  assert.deepEqual(JSON.parse(as(worker,read(jobs[0],attempts[0]))),winner);
+  assert.equal(as(worker,read(jobs[0],attempts[1])),"");
+  assert.equal(as(worker,claim(jobs[0])),"");
+  console.log("PASS real committed provider permit claimed exactly once across competing independent database connections with role separation and expiration");
+  // Lost acknowledgement stays claimed; a fresh worker process cannot replay.
+  assert.equal(as(worker,claim(jobs[0])),"");
+  assert.equal(as(verifier,record(jobs[0],attempts[1])),"f");
+  assert.equal(as(verifier,record(jobs[1],attempts[1])),"f");
+  assert.equal(as(verifier,record(jobs[0],attempts[0])),"t");
+  assert.equal(as(worker,read(jobs[0],attempts[0])),"");
+  assert.equal(as(verifier,record(jobs[0],attempts[0])),"f");
+  assert.equal(sql("SELECT count(*) FROM "+ns+".receipt WHERE job_id='"+jobs[0]+"' AND attempt_id='"+attempts[0]+"' AND verification_digest=repeat('d',64)"),"1");
+  assert.equal(sql("SELECT count(*) FROM "+ns+".permit WHERE job_id='"+jobs[0]+"'"),"0");
+  assert.equal(sql("SELECT count(*) FROM "+ns+".permit WHERE job_id='"+jobs[1]+"' AND NOT claimed"),"1");
+  // Even erroneous reissuance of a previously observed job cannot execute.
+  seed(jobs[0],attempts[0],subject);assert.equal(as(worker,claim(jobs[0])),"");
+  assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='"+ns+"' AND table_name='receipt' AND column_name IN ('subject','account_id','credential','raw')"),"0");
+  console.log("PASS independent verifier atomically removes sensitive permit and records minimized observation, holds replay and preserves unrelated job");
+ }finally{
+  sql("DROP SCHEMA "+ns+" CASCADE; DROP ROLE "+worker+","+verifier+",bfit_provider_attempt_owner");
+ }
  }
 
  // Test-only restore synthetic baseline after independently verified state changes.
