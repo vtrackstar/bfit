@@ -1,7 +1,7 @@
 name: Connected Personal isolated identity
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/personal-connected-2026-12-23]
     paths:
       - 'technical/connected-personal/**'
       - '.github/workflows/bfit-connected-personal-identity.yml'
