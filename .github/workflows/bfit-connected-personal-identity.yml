@@ -39,6 +39,7 @@ jobs:
           node technical/connected-personal/scoped-conflict-review.test.mjs
           node technical/connected-personal/native-history-projector.test.mjs
           node technical/connected-personal/stripe-sandbox-observation.test.mjs
+          node technical/connected-personal/stripe-sandbox-checkout.test.mjs
           node technical/connected-personal/scoped-history-review.test.mjs
           node technical/connected-personal/scoped-delta-storage.test.mjs
           node technical/connected-personal/scoped-storage-scale.test.mjs
