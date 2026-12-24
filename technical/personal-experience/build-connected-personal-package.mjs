@@ -18,11 +18,11 @@ shell=once(shell,train,'external(train,"Quick Timer","./programs.html#quick-time
 const more='const resources=card("Backup and records","Download a private copy of your training records.");';
 shell=once(shell,more,more+'external(resources,"Account and Plus","./account.html");');
 // Keep the connected Progress entry visible across local dashboard branches.
-shell=once(shell,'function draw(){screen.dataset.bfitPresentationTab=selected;','function draw(){const result=drawConnectedOriginal();if(selected==="Progress"&&!screen.querySelector("[data-connected-progress-link]")){const a=document.createElement("a");a.dataset.connectedProgressLink="true";a.href="./account.html#reports";a.textContent="Connected progress and reports";screen.append(a);}return result;}function drawConnectedOriginal(){screen.dataset.bfitPresentationTab=selected;');
+shell=once(shell,'function draw(){screen.dataset.bfitPresentationTab=selected;','function draw(){const result=drawConnectedOriginal();if(selected==="Progress"&&!screen.querySelector("[data-connected-progress-link]")){const a=document.createElement("a");a.dataset.connectedProgressLink="true";a.href="./account.html#reports";a.textContent="Connected progress and reports";const insights=document.createElement("a");insights.href="./insights.html";insights.textContent="Performance Insights";screen.append(insights,a);}return result;}function drawConnectedOriginal(){screen.dataset.bfitPresentationTab=selected;');
 files.set("app/shell.mjs",Buffer.from(shell));
 const online=[];
 function add(path,bytes){files.set(path,bytes);online.push(path);}
-for(const n of ["account.html","connected-account.mjs","connected-device-panel.mjs"])add("app/"+n,read(new URL("./"+n,import.meta.url)));
+for(const n of ["account.html","insights.html","insights.mjs","plan-comparison.review.html","connected-account.mjs","connected-device-panel.mjs"])add("app/"+n,read(new URL("./"+n,import.meta.url)));
 const modules=["history-connected.html","history-review-page.mjs","history-import-workflow.mjs","history-typed-clarification.mjs","history-exercise-mapping.mjs","history-conflict-review.mjs","history-duplicate-review.mjs","history-comparison-snapshot.mjs","history-local-review-store.mjs","history-ledger-rehearsal-store.mjs","history-ledger-candidate.mjs","history-integration-candidate.mjs","history-comparison-fingerprint.mjs","history-manual-review.mjs","history-progress-projection.mjs","history-record-draft.mjs","history-report-appendix.mjs","history-text-inventory.mjs","history-text-review.mjs"];
 for(const n of modules)add("technical/workout-import/"+n,read(new URL("../workout-import/"+n,import.meta.url)));
 // Copy the connected browser-only module graph. Keep existing sealed offline

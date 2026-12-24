@@ -1,3 +1,7 @@
+## December 24 — Connected Personal private integration
+
+[PR #288](https://github.com/vtrackstar/bfit/pull/288) incorporates #289–291. See the [execution checkpoint](../technical/connected-personal/EXECUTION-CHECKPOINT.md) for private readiness protocol 2, the Insights and comparison package, and hosted gates. Free production remains unchanged. No live Plus, checkout or public account admission.
+
 ## December 23 — Personal Free refinement published (current)
 
 Protected [production run 51348055873](https://github.com/vtrackstar/bfit/actions/runs/51348055873) completed successfully at 08:50 ET / 13:50 UTC. [PR #264](https://github.com/vtrackstar/bfit/pull/264) merged at `fecf5610d3c81d310e25305ec87724802f89ca16` with identical tree to qualified final head `3bf9367b3c709c3305abce5a927871b0061011b3`; 25/25 required workflows and nine main push workflows passed. Worker version `7b9af264-6604-46fd-a530-e8b4c907a13b` served 100% traffic at production readback. Exact seal `059a0aa5387757deaaba33940a3e387dd977111fa4aeb6ff17544665ac91a782`, 241 HTTPS inventory assets, 186 qualified offline entries, cohort `cb78c99c4bdd98458596b6f6db85c9c2463a0561e772f0ed1614f1bfe9a78467`. Security headers, guest API denials, missing-route behavior, binding names/types, selective routing and redacted 1% monitoring verified. Retained production artifact 17669545756, SHA-256 `ff04f5cd70f3a03df00e4258b73a976ea181405e307367a2ecace4095cbdcaaa`, expires January 22, 2027 13:50:55 UTC.

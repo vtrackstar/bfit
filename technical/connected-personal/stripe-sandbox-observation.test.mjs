@@ -29,9 +29,11 @@ const access=createSandboxMembershipAccess({enabled:true,readCommittedMembership
 assert.equal(await access.grant(session,"personal-reports"),null);
 const persist=(v,revision)=>({durable:true,synthetic:true,ownerId:v.ownerId,subject:"subject",sessionBinding:"session",identityRevision:1,revision,state:v.state,paid:v.paid,riskHold:v.riskHold,observedAtMs:v.observedAt*1000,paidThroughMs:v.paidThrough*1000});
 committed=persist(observed,1);assert.equal((await access.membership(session)).state,"active-plus");assert.equal((await access.grant(session,"personal-reports")).entitlementRevision,1);assert.equal((await access.grant(session,"historical-import")).synthetic,true);
+assert.deepEqual((await access.grant(session,"advanced-insights")).formats,["insights"]);
 assert.equal(await access.grant({...session,claims:{...session.claims,session_id:"other"}},"personal-reports"),null);
 current.cancel_at_period_end=true;current.cancel_at=end;const termObserved=await observe(binding);assert.equal(termObserved.state,"cancel-at-end");committed=persist(termObserved,2);assert.equal((await access.membership(session)).state,"active-plus");
 charge={...charge,refunded:true,amount_refunded:499};const refunded=await observe(binding);assert.equal(refunded.riskHold,true);assert.equal(refunded.paid,false);committed=persist(refunded,3);assert.equal(await access.grant(session,"personal-reports"),null);
+assert.equal(await access.grant(session,"advanced-insights"),null);
 current.status="past_due";const failed=await observe(binding);assert.equal(failed.state,"failed");committed=persist(failed,4);assert.equal(await access.grant(session,"historical-import"),null);
 committed={...persist(observed,5),observedAtMs:now*1000-301000};assert.equal(await access.membership(session),null);
 console.log("PASS composed subscription/cash observation and committed membership access: activation, cancel-at-end, refund, nonpayment, stale and foreign sessions");

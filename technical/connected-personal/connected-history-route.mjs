@@ -48,6 +48,14 @@ export function createConnectedHistoryRoute({enabled=false,origin,catalog,resolv
      need(again.ledger.revision===record.ledger.revision);
      return send({status:"history-ready",revision:record.ledger.revision,progress,releaseAdmission:false});
     }
+    case "insights":{
+     need(typeof resolveReport==="function"&&exact(a,["endDay"])&&typeof a.endDay==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(a.endDay));
+     const delivery=await resolveReport(req,api);
+     const result=await delivery.prepare({format:"insights",scope:"comprehensive",endDay:a.endDay});
+     need(result?.status==="prepared"&&result.format==="insights"&&result.view?.status==="ready");
+     need(Number.isSafeInteger(result.remainingMs)&&result.remainingMs>0&&result.remainingMs<=60000);
+     return send({...result.view,remainingMs:result.remainingMs});
+    }
     case "report":{
      need(typeof resolveReport==="function"&&exact(a,["format","endDay"])&&["pdf","xlsx"].includes(a.format)&&typeof a.endDay==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(a.endDay));
      const delivery=await resolveReport(req,api);need(delivery);

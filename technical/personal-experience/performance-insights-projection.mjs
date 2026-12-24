@@ -3,25 +3,48 @@
 export function projectInsights({membership,report,revision}={}){
  const held=()=>({status:"unavailable",releaseAdmission:false});
  if(!["active-plus","active-coaching"].includes(membership?.state)||!membership.plus?.includes("advanced-insights")||membership.reason!=="Verified connected membership")return held();
+ return projectAuthorizedInsights({report,revision});
+}
+// Called inside report delivery only after a dedicated server grant.
+// This pure transformation has no authority to read records.
+export function projectAuthorizedInsights({report,revision}={}){
+ const held=()=>({status:"unavailable",releaseAdmission:false});
  if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||!Number.isSafeInteger(revision)||revision<0||report.revision!==revision||!Array.isArray(report.tables)||report.tables.length>100)return held();
  const t=name=>{const rows=report.tables.filter(x=>x?.name===name);return rows.length===1?rows[0]:null};
  const count=v=>Number.isSafeInteger(v)&&v>=0;
  const label=v=>typeof v==="string"&&v.length>0&&v.length<=240;
  const unavailable={status:"unavailable",rows:[]};
- const training=t("Data coverage")?.rows?.find(x=>x[0]==="Training")?.[1]==="ready";
+ const coverage=t("Data coverage");
+ if(!Array.isArray(coverage?.rows)||coverage.omitted!==0||!coverage.rows.every(Array.isArray))return held();
+ const ready=name=>coverage.rows.filter(r=>r[0]===name).length===1&&coverage.rows.find(r=>r[0]===name)[1]==="ready";
+ const training=ready("Training"),nutrition=ready("Nutrition");
+ function comparisons(name,available){
+  const tab=t(name);
+  if(!available||tab?.omitted!==0||!Array.isArray(tab.rows)||tab.rows.length>200)return unavailable;
+  const rows=[];
+  for(const row of tab.rows){
+   if(!Array.isArray(row)||row.length!==3||!label(row[0]))return unavailable;
+   const [labelText,current,prior]=row;
+   if(![current,prior].every(v=>v==="Not available"||v==="Unavailable"||Number.isFinite(v)))return unavailable;
+   rows.push({label:labelText,current:Number.isFinite(current)?current:null,prior:Number.isFinite(prior)?prior:null});
+  }
+  return {status:"ready",rows};
+ }
+ const trends={training:comparisons("Training summary",training),nutrition:comparisons("Nutrition overview",nutrition),habits:comparisons("Habit observations",nutrition)};
  function distribution(name,roles){
   const tab=t(name);if(!training||!tab||!Array.isArray(tab.rows)||tab.rows.length>200||tab.omitted!==0)return unavailable;
   const result=[],seen=new Set();
-  for(const r of tab.rows){const [role,key,value]=roles?r:[null,...r];if((roles&&!["Primary","Secondary"].includes(role))||!label(key)||!count(value))return unavailable;const k=JSON.stringify([role,key]);if(seen.has(k))return unavailable;seen.add(k);result.push({role,label:key,sets:value});}
+  for(const r of tab.rows){if(!Array.isArray(r))return unavailable;const [role,key,value]=roles?r:[null,...r];if((roles&&!["Primary","Secondary"].includes(role))||!label(key)||!count(value))return unavailable;const k=JSON.stringify([role,key]);if(seen.has(k))return unavailable;seen.add(k);result.push({role,label:key,sets:value});}
   return {status:"ready",rows:result};
  }
  const muscles=distribution("Muscle coverage",true),movement=distribution("Movement patterns",false);
  const recap=Array.isArray(report.highlights)&&report.highlights.length<=20&&report.highlights.every(r=>Array.isArray(r)&&label(r[0])&&(count(r[1])||r[1]==="Unavailable"))?report.highlights.map(([label,value])=>({label,value:value==="Unavailable"?null:value})):null;
  const strength=t("Strength comparison");const records=[];
  if(training&&strength&&Array.isArray(strength.rows)&&strength.rows.length<=200&&strength.omitted===0)for(const r of strength.rows){
+  if(!Array.isArray(r))return held();
   const [exercise,reps,unit,basis,side,current,prior,,currentDate,priorDate]=r;
   if(!label(exercise)||!count(reps)||reps===0||!["lb","kg"].includes(unit)||!label(basis)||!label(side)||![current,prior].every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0)||!label(currentDate)||!label(priorDate))return held();
   records.push({exercise,reps,unit,basis,side,current,prior,currentDate,priorDate});
  }
- return {status:"ready",revision,period:report.period,muscles,movement,recap,records:{status:training&&strength&&strength.omitted===0?"ready":"unavailable",rows:records},limitations:["Recorded coverage only; primary and secondary counts stay separate.","Strength comparisons use the existing comparable 30-day review; lifetime and custom phase records are not yet supported.","Unknown, unavailable and truncated coverage is not zero."],releaseAdmission:false};
+ return {status:"ready",revision,period:report.period,muscles,movement,recap,trends,records:{status:training&&Array.isArray(strength?.rows)&&strength.rows.length<=200&&strength.omitted===0?"ready":"unavailable",rows:records},limitations:["Recorded coverage only; primary and secondary counts stay separate.","Strength comparisons use the existing comparable 30-day review; lifetime and custom phase records are not yet supported.","Unknown, unavailable and truncated coverage is not zero."],releaseAdmission:false};
 }

@@ -20,12 +20,12 @@ for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",acceptDownloads:true});
  let signed=false,revision=0,history,mailRequested=false,enrollmentAvailable=false,registrationRequested=false;
  const identity={status:"verified",ownerId:"synthetic-owner",sessionBinding:"synthetic-session",epoch:1};
- const grant=feature=>signed?{status:"authorized",synthetic:true,ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,feature,entitlementRevision:1,checkedAtMs:1,validUntilMs:100,formats:["pdf","xlsx"]}:null;
+ const grant=feature=>signed?{status:"authorized",synthetic:true,ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,feature,entitlementRevision:1,checkedAtMs:1,validUntilMs:90000,formats:feature==="advanced-insights"?["insights"]:["pdf","xlsx"]}:null;
  const row=()=>({...identity,lifecycle:"active",trainingConsent:true,quarantined:false,revision,native:[],nativeComparisonComplete:true,nativeComparableCount:0,history,grant:grant("historical-import")});
  const api=composeHistoricalAuthority({enabled:true,fixtureMode:true,catalog,clock:()=>5,session:()=>signed?identity:null,authority:{read:row,transact:async(b,rev,decide)=>{assert.equal(rev,revision);history=decide(row()).value;return {committed:true,revision:++revision};}}});
  const account=createConnectedAccountRoute({enabled:true,origin,resolveIdentity:async()=>signed?{status:"identity-inspected",accountId:identity.ownerId,lifecycle:"active"}:{status:"guest"},canEnroll:async()=>enrollmentAvailable,resolveMembership:async()=>({verified:true,ownerId:identity.ownerId,state:"active-plus",validUntilMs:Date.now()+60000,reportsAvailable:true})});
  const readback=()=>({status:"ready",revision,attempts:[{id:"example",status:"completed",startedAt:"2026-12-02T10:00:00.000Z",completedAt:"2026-12-02T11:00:00.000Z",entries:[]}]});
- const historyRoute=createConnectedHistoryRoute({enabled:true,origin,catalog,resolveHistory:async()=>signed?api:null,resolveReport:async()=>createReportDelivery({enabled:true,fixtureMode:true,now:()=>5,readEpoch:()=>1,readAuthorizedGrant:()=>grant("personal-reports"),readOwnedRecords:()=>({ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,records:readback()}),readPerformanceSource:async()=>({ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,observed:demoPerformanceSource(readback()).observed,catalog,importedHistory:await api.records()}),deriveProgress:(...args)=>demoPerformanceSource(readback()).derive(...args)})});
+ const historyRoute=createConnectedHistoryRoute({enabled:true,origin,catalog,resolveHistory:async()=>signed?api:null,resolveReport:async()=>createReportDelivery({enabled:true,fixtureMode:true,now:()=>5,readEpoch:()=>1,readAuthorizedGrant:({feature})=>grant(feature),readOwnedRecords:()=>({ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,records:readback()}),readPerformanceSource:async()=>({ownerId:identity.ownerId,sessionBinding:identity.sessionBinding,observed:demoPerformanceSource(readback()).observed,catalog,importedHistory:await api.records()}),deriveProgress:(...args)=>demoPerformanceSource(readback()).derive(...args)})});
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());if(u.origin!==origin)return route.abort();
   if(u.pathname.startsWith("/bfit/api/")){
@@ -76,11 +76,30 @@ for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
  await Promise.all([page.waitForURL(url=>url.pathname.endsWith("/app/index.html")&&url.hash.toLowerCase()==="#train"),page.getByRole("button",{name:"Return to Train"}).click()]);
  await page.locator('#screen[data-bfit-presentation-tab="Train"]').waitFor();await page.locator("#screen:not([aria-busy])").waitFor();
  await nav.getByRole("button",{name:"Progress",exact:true}).click();
+ await page.getByRole("link",{name:"Performance Insights",exact:true}).click();
+ await page.getByLabel("30 days ending").fill("2026-12-02");
+ await page.getByRole("button",{name:"Show period"}).click();
+ await page.locator("#detail").getByText("3",{exact:true}).waitFor();
+ assert.equal(await page.locator("#figures svg").count(),2);
+ await page.locator('[data-region="Glutes"]').first().press("Enter");
+ assert.equal(await page.locator("#muscle").inputValue(),"Glutes");
+ await page.getByRole("button",{name:"Recap",exact:true}).click();
+ await page.locator("#recap-data").getByText("Completed",{exact:true}).waitFor();
+ await page.getByRole("button",{name:"Records",exact:true}).click();
+ await page.locator("#record-data").getByText(/No comparable loads/).waitFor();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.getByRole("link",{name:"‹ Progress"}).click();
  try{await page.locator('#screen[data-bfit-presentation-tab="Progress"]').waitFor();await page.getByRole("link",{name:"Connected progress and reports",exact:true}).click();}
  catch(e){console.log("CONNECTED_PROGRESS_DIAGNOSTIC "+JSON.stringify(await page.evaluate(()=>({url:location.href,tab:document.querySelector("#screen")?.dataset.bfitPresentationTab,busy:document.querySelector("#screen")?.getAttribute("aria-busy"),nav:[...document.querySelectorAll("nav.navigation button")].map(b=>({text:b.textContent,pressed:b.getAttribute("aria-pressed"),current:b.getAttribute("aria-current")})),headings:[...document.querySelectorAll("#screen h1,#screen h2")].map(h=>h.textContent),links:[...document.querySelectorAll("#screen a")].map(a=>a.textContent)}))));throw e;}
  await page.getByText("1 imported workouts · 1 training days · 2 recorded results",{exact:true}).waitFor();await page.getByLabel("Report ending date").fill("2026-12-31");
  for(const [format,label,magic] of [["pdf","Download PDF report","%PDF"],["xlsx","Download Excel report","PK"]]){const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:label}).click()]);const bytes=read(await download.path());assert.equal(bytes.subarray(0,magic.length).toString(),magic);assert(bytes.includes(Buffer.from("Imported history summary")));}
  await page.getByRole("button",{name:"Sign out"}).click();await page.getByRole("heading",{name:"Sign in",exact:true}).waitFor();assert.equal(await page.locator("#download-controls").isVisible(),false);
+ await page.goto(origin+prefix+"app/insights.html");
+ await page.getByText(/Insights requires verified/).waitFor();
+ assert.equal(await page.locator("#detail").textContent(),"");
+ await page.goto(origin+prefix+"app/plan-comparison.review.html");
+ await page.getByRole("table",{name:"Compare BFIT Personal plans"}).waitFor();
+ assert.equal(await page.locator('th[scope="row"]').count(),14);
  await page.goto(origin+prefix+"app/index.html");assert.deepEqual(await snap(),before);assert.deepEqual(errors,[]);
  mkdirSync("artifacts/connected-personal",{recursive:true});writeFileSync("artifacts/connected-personal/"+name+".json",JSON.stringify({browser:name,historyRevision:revision,results:2,reportFormats:["pdf","xlsx"],localRecordsUnchanged:true,provider:"synthetic fixture",releaseAdmission:false},null,2));
  console.log("PASS "+name+" assembled BFIT shell navigation, connected history save, progress, PDF/XLSX and sign-out; local records unchanged");

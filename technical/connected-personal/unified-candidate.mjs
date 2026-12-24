@@ -146,10 +146,10 @@ export function syntheticBilling({verifyAndReconcile,bindings,clock=Date.now}){
  }
  function grant(ownerId,sessionBinding,feature){
   const m=members.get(owners.get(ownerId)),now=clock();
-  if(!m||!uint(now)||!sessionBinding||!["historical-import","personal-reports"].includes(feature)||
+  if(!m||!uint(now)||!sessionBinding||!["historical-import","personal-reports","advanced-insights"].includes(feature)||
    !["active","renewed","cancel-at-end"].includes(m.state)||now>=m.until)return null;
   return {ownerId,sessionBinding,feature,entitlementRevision:m.revision,checkedAtMs:now,validUntilMs:m.until,
-   formats:["pdf","xlsx"],status:"authorized",synthetic:true,releaseAdmission:false};
+   formats:feature==="advanced-insights"?["insights"]:["pdf","xlsx"],status:"authorized",synthetic:true,releaseAdmission:false};
  }
  const blocked=()=>({status:"provider-disabled",releaseAdmission:false});
  return Object.freeze({receive,grant,checkout:blocked,portal:blocked});

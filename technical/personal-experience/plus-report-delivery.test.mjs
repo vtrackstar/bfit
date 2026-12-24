@@ -25,3 +25,26 @@ const stale=createReportDelivery({...adapters,enabled:true,readOwnedRecords:asyn
 const expiry=createReportDelivery({...adapters,enabled:true,readOwnedRecords:async()=>{time=1001;return record;}});assert.equal((await expiry.prepare({format:"xlsx",period})).status,"unavailable");
 good.dispose();assert.equal((await good.prepare({format:"xlsx",period})).status,"unavailable");
 console.log("Plus report delivery: disabled default, owner/session binding, repeat authorization and revision, expiry, cancellation and byte privacy passed");
+
+import {demoPerformanceSource} from "./plus-comprehensive-demo.mjs";
+const sample=demoPerformanceSource(record.records);
+const approved={...grant,feature:"advanced-insights",formats:["insights"],synthetic:true};
+const request={scope:"comprehensive",format:"insights",endDay:"2026-12-31"};
+const run=(options={})=>createReportDelivery({...adapters,enabled:true,fixtureMode:true,now:()=>12,
+ readAuthorizedGrant:({feature})=>feature==="advanced-insights"?approved:null,
+ readPerformanceSource:()=>({...sample,ownerId:"a",sessionBinding:"s1"}),deriveProgress:sample.derive,...options}).prepare(request);
+const prepared=await run();
+assert.equal(prepared.status,"prepared");
+assert.equal(prepared.view.trends.nutrition.rows[0].current,15);
+assert.equal(prepared.view.trends.nutrition.rows[0].prior,10);
+assert.equal(prepared.view.trends.training.rows[0].current,1);
+assert.equal(prepared.view.muscles.rows[0].sets,3);
+assert(!("bytes" in prepared));
+let calls=0;
+for(const opts of [{enabled:false},{fixtureMode:false},{readAuthorizedGrant:()=>grant},
+ {readAuthorizedGrant:()=>++calls===1?approved:null},{readPerformanceSource:()=>({...sample,ownerId:"other",sessionBinding:"s1"})},
+ {readOwnedRecords:()=>({...record,sessionBinding:"old"})}]){
+ const denied=await run(opts);
+ assert.equal(denied.status,"unavailable");assert(!("view" in denied));
+}
+console.log("PASS dedicated Insights authorization and same-revision training and nutrition comparisons");
