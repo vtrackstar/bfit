@@ -1,6 +1,12 @@
 -- Run only after identity-inspection.fixture.sql on disposable CI PostgreSQL.
 BEGIN;
 UPDATE bfit_account.customer_release_gate SET restricted_trial_approval_digest=repeat('a',64),restricted_trial_expires=now()+interval '1 hour';
+-- The prior identity suite deliberately leaves the subject paused. Reset
+-- only the disposable baseline inside this rolled-back test transaction.
+UPDATE bfit_account.identity SET lifecycle='active' WHERE account_id='44444444-4444-4444-8444-444444444444';
+SET ROLE bfit_identity_fixture_reader;
+SELECT public.assert_identity(true);
+RESET ROLE;
 INSERT INTO bfit_billing_fixture.binding VALUES('44444444-4444-4444-8444-444444444444','SYN-cus-owner','SYN-sub-owner','SYN-price-plus');
 CREATE FUNCTION public.billing_assert(p boolean,p_label text) RETURNS void LANGUAGE plpgsql AS $fn$ BEGIN IF p IS DISTINCT FROM true THEN RAISE EXCEPTION 'billing fixture failed: %',p_label;END IF;END $fn$;
 CREATE FUNCTION public.billing_observe(e text,rev bigint,s text,paid boolean,risk boolean,customer text DEFAULT 'SYN-cus-owner',amount integer DEFAULT 499,live boolean DEFAULT false) RETURNS text LANGUAGE sql AS $fn$
