@@ -25,20 +25,22 @@ try{for(const scenario of cases)for(const width of [320,390,768,1366]){
  await serveMedia(ctx);const p=await ctx.newPage();await p.goto(base+'app-guide/');assert.equal(await p.getByRole('heading',{level:1}).innerText(),'The BFit App');
  assert.equal(await p.locator('.open-app').count(),live?1:0);assert.equal(await p.locator('meta[name=robots]').getAttribute('content'),live?'index,follow':'noindex,follow');
  assert.equal(await p.locator('[data-feature]').count(),scenario.cfg.features.filter(f=>f.status===(live?'available':'planned')).length);
- const compact=scenario.cfg.release.accessMode==="browser-offline-beta";
+ const compact=live&&!browserOnly;
  if(compact){
   const folds=p.locator("details.guide-fold");
-  assert.equal(await folds.count(),7);
+  const foldCount=5+(await p.locator("#tour").count())+(await p.locator("#updates").count());
+  assert.equal(await folds.count(),foldCount);
   assert.equal(await p.locator("details.guide-fold[open]").count(),0);
   assert.ok(await p.locator(".open-app").isVisible());
   await p.locator(".guide-jump > summary").click();
   for(const fold of await folds.all())await fold.locator(":scope > summary").click();
-  assert.equal(await p.locator("details.guide-fold[open]").count(),7);
+  assert.equal(await p.locator("details.guide-fold[open]").count(),foldCount);
  }
  for(const id of ['first-visit','use','install','records','help']){await p.locator('nav a[href="#'+id+'"]').click();assert.equal(new URL(p.url()).hash,'#'+id);assert.ok(await p.locator('#'+id).isVisible());}
  const noteList=live?scenario.cfg.release.notes:[];
  const demo=scenario.name==='current' && ['fe9b523c108e9df1d70737c0d78846756763d9f5','019c39d26e31590558edc4cb01a944d69d4e9485','fecf5610d3c81d310e25305ec87724802f89ca16'].includes(scenario.cfg.release.approvedRevision) && scenario.cfg.release.accessMode==='browser-offline-beta';
  assert.equal(await p.locator('#tour img').count(),demo?3:0);
+ if(scenario.name==="launch"){assert.match(await p.locator("#use").innerText(),/Guest training remains free without an account/);assert.match(await p.locator("#use").innerText(),/\$4\.99 every 30 days/);assert.match(await p.locator("#use").innerText(),/not advertised as available/);assert.doesNotMatch(await p.locator("#first-visit").innerText(),/Enter Personal|Restoring from a downloaded file is not available/);}
  if(demo){
    await p.locator('nav a[href="#tour"]').click();
    assert.equal(new URL(p.url()).hash,'#tour');
