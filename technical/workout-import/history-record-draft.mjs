@@ -49,12 +49,28 @@ export function buildHistoricalDraft(state,{expectedRevision,approvedLines,dateB
 // Same date + same ordered facts is only a possible duplicate. Never drops or merges data.
 const facts=e=>JSON.stringify([e.exerciseId,e.reps,e.sideReps? [e.sideReps.left,e.sideReps.right]:null,e.repSegments,e.sideBasis,e.load?[e.load.amount,e.load.unit,e.load.basis]:null,e.height?[e.height.value,e.height.unit]:null,e.role]);
 export function findHistoricalDuplicateCandidates(draft,existing){
- if(!Array.isArray(existing)||existing.length>10000||!Array.isArray(draft?.sessions))throw Error('Invalid duplicate input');
- const index=new Map();
- for(const s of existing){if(!validDate(s.date)||typeof s.id!=='string'||!Array.isArray(s.entries))throw Error('Invalid existing history summary');if(!index.has(s.date))index.set(s.date,[]);index.get(s.date).push({id:s.id,keys:s.entries.map(facts)});}
+ if(!Array.isArray(existing)||existing.length>10000||!Array.isArray(draft?.sessions)||draft.sessions.length>10000)throw Error('Invalid duplicate input');
+ const index=new Map();let existingResults=0,incomingResults=0;
+ for(const s of existing){
+  if(!validDate(s.date)||typeof s.id!=='string'||!Array.isArray(s.entries))throw Error('Invalid existing history summary');
+  existingResults+=s.entries.length;if(existingResults>50000)throw Error('Existing comparison result limit exceeded');
+  if(!index.has(s.date))index.set(s.date,{sessions:[],byFact:new Map()});
+  const day=index.get(s.date),keys=s.entries.map(facts),record={id:s.id,keys,order:day.sessions.length};day.sessions.push(record);
+  for(const k of new Set(keys)){if(!day.byFact.has(k))day.byFact.set(k,[]);day.byFact.get(k).push(record);}
+ }
  const conflicts=[];
- for(const s of draft.sessions){const keys=s.entries.map(facts),unique=new Set(keys);
-  for(const old of index.get(s.date)??[]){const exact=keys.length>0&&keys.length===old.keys.length&&keys.every((k,i)=>k===old.keys[i]);if(exact||old.keys.some(k=>unique.has(k)))conflicts.push({sourceDateLine:s.sourceDateLine,existingId:old.id,kind:exact?'same-date-exact-facts':'same-date-overlap',options:['keep-existing','keep-both','review-merge','hold']});}
+ for(const s of draft.sessions){
+  if(!validDate(s.date)||!Array.isArray(s.entries))throw Error('Invalid incoming history summary');
+  incomingResults+=s.entries.length;if(incomingResults>50000)throw Error('Incoming comparison result limit exceeded');
+  const keys=s.entries.map(facts),day=index.get(s.date);if(!day)continue;
+  const matches=new Set();
+  for(const k of new Set(keys))for(const old of day.byFact.get(k)??[]){
+   matches.add(old);if(matches.size+conflicts.length>50000)throw Error('Too many possible duplicate matches. Review a smaller source date range.');
+  }
+  for(const old of [...matches].sort((a,b)=>a.order-b.order)){
+   const exact=keys.length>0&&keys.length===old.keys.length&&keys.every((k,i)=>k===old.keys[i]);
+   conflicts.push({sourceDateLine:s.sourceDateLine,existingId:old.id,kind:exact?'same-date-exact-facts':'same-date-overlap',options:['keep-existing','keep-both','review-merge','hold']});
+  }
  }
  return conflicts;
 }
