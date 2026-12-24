@@ -393,6 +393,41 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  assert.equal(trainingRetireRace.filter(x=>x.status==="receipt-retired").length,1);
  assert.equal((await page.evaluate(()=>restoredTrainingBox.inspect())).status,"empty");assert.equal(await page.evaluate(()=>snapshot()),restoredTrainingBytes);pass("restored training commits one additive application and retires one exact epoch receipt while preserving nutrition");
 
+
+ // Device controller uses actual existing IndexedDB attachment, outbox,
+ // merge apply and retirement. HTTP responses are intercepted fixtures.
+ await page.evaluate(async()=>{
+  const {createConnectedDeviceSync}=await import("/bfit/app/technical/connected-personal/connected-device-sync.mjs");
+  const {GUEST_AUTHORITY_ROW_KEYS:K}=await import("/bfit/app/technical/workout-import/guest-authority-snapshot-validator.mjs");
+  const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
+  const s=(await a.inspectGuestAuthority(indexedDB)).snapshot,scope=structuredClone(localScope),keys=new Set([...K.native,...K.routines,...K.personal]);
+  const rows=s.rows.filter(([k])=>keys.has(k)).sort(([x],[y])=>x<y?-1:x>y?1:0),raw=JSON.stringify(rows),digest=await sha256(raw);
+  const checkpoint={accountId:scope.accountId,subject:scope.subject,domain:"training",revision:4,digest};
+  const next=structuredClone(rows),entry=next.find(x=>x[0]===K.personal[1]),history=JSON.parse(entry[1]);history.attempts.push({...history.attempts[0],id:"attempt_device_sync_04"});entry[1]=JSON.stringify(history);
+  const merged=JSON.stringify(next),nextDigest=await sha256(merged),proof=await sha256("device controller fixture");
+  let committed=false,intent=null;globalThis.deviceCommits=0;
+  const call=async(action,args)=>{
+   if(action==="head")return {status:"sync-head-ready",scope,scopeEpoch:3,revision:committed?5:4,digest:committed?nextDigest:digest};
+   if(action==="prepare"){intent={account:scope.accountId,subject:scope.subject,request:args.request,identityRevision:1,consentRevision:0,epoch:1,sourceDigest:await sha256(JSON.stringify(["bfit-scoped-update-source-v1",proof,digest])),nextDigest,domain:"training",baseDigest:digest,baseRevision:4,historyProofDigest:proof,localDigest:digest,scopeEpoch:3,explicit:true};return {status:"scoped-update-reviewed",intent,counts:{attemptsAdded:1}};}
+   if(action==="commit"){deviceCommits++;committed=true;throw Error("lost response");}
+   if(action==="receipt"&&committed)return {status:"receipt-verified",subject:scope.subject,account:scope.accountId,domain:"training",request:intent.request,sourceDigest:intent.sourceDigest,baseDigest:digest,revision:5,digest:nextDigest,scopeEpoch:3,uploadAuthorized:false,releaseAdmission:false};
+   if(action==="cloud"&&committed)return {accountId:scope.accountId,subject:scope.subject,domain:"training",revision:5,digest:nextDigest,raw:merged,scopeRevision:3,scopeEpoch:3};
+   throw Error("fixture held");
+  };
+  const cfg={enabled:true,indexedDBRef:indexedDB,scope,readTrainingAttachment:()=>attachBox.inspect(),readNutritionAttachment:()=>nutritionAttach.inspect(),readCheckpoint:async()=>checkpoint,call};
+  globalThis.deviceSync=createConnectedDeviceSync(cfg);globalThis.reopenDeviceSync=()=>createConnectedDeviceSync(cfg);
+ });
+ const deviceBefore=await page.evaluate(()=>snapshot()),devicePlan=await page.evaluate(()=>deviceSync.prepare("training"));assert.equal(devicePlan.status,"device-sync-reviewed");
+ assert.equal((await page.evaluate(request=>deviceSync.commit({request,explicit:false}),devicePlan.request)).status,"review-required");
+ assert.equal((await page.evaluate(request=>deviceSync.commit({request,explicit:true}),devicePlan.request)).status,"receipt-verified-awaiting-local-apply");
+ assert.equal(await page.evaluate(()=>deviceCommits),1);assert.equal(await page.evaluate(()=>snapshot()),deviceBefore);
+ const deviceRecovery=await page.evaluate(()=>reopenDeviceSync().recover("training"));assert.equal(deviceRecovery.status,"local-apply-reviewed");
+ assert.equal((await page.evaluate(reviewDigest=>reopenDeviceSync().apply({domain:"training",reviewDigest,explicit:true}),deviceRecovery.reviewDigest)).status,"device-sync-complete");
+ assert.equal(await page.evaluate(()=>deviceCommits),1);assert.equal((await page.evaluate(()=>reopenDeviceSync().inspect("training"))).status,"empty");
+ const db0=JSON.parse(deviceBefore).snapshot,db1=JSON.parse(await page.evaluate(()=>snapshot())).snapshot,dbmap=new Map(db1.rows);assert.equal(db1.revision,db0.revision+1);
+ for(const [k,v] of db0.rows)if(k!=="bfit-personal-session-history-v1")assert.equal(dbmap.get(k),v);
+ pass("connected device controller recovers lost response after reopen, applies and retires once with real IndexedDB");
+
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}
