@@ -11,7 +11,9 @@ const previous="a9714b9e-4f61-413c-92d8-9755cb4f0324";
 const original="35c61d4d986f99321f53f48e7234ab74d9686d3b2591e93ad976675c594b0759";
 const hash=v=>createHash("sha256").update(v).digest("hex");
 const expected={status:"closed-gate-connections-verified",lanes:5,publicAdmission:false,billingMounted:false,syncMounted:false,releaseAdmission:false,guestOnly:true};
+let phase="startup";
 const demand=v=>{if(!v)throw Error("held")};
+const checkpoint=name=>{phase=name;console.log("Rehearsal phase: "+name);};
 const valid=v=>/^[0-9a-f]{64}$/.test(v);
 function wrap(source,digest,expires){
  demand(valid(digest)&&Number.isSafeInteger(expires));
@@ -32,6 +34,40 @@ function wrap(source,digest,expires){
   }
 `);
 }
+
+// The script-content API returns the most recently uploaded source, not
+// necessarily the version serving traffic after a rollback. Reconstruct only
+// the exact, previously reviewed wrapper; never learn a new baseline hash.
+function recoverPinnedSource(source,pin=original){
+ if(hash(source)===pin)return source;
+ const anchor="var worker_default = { async fetch(request, env) {";
+ demand(source.split(anchor).length===2);
+ const start=source.indexOf(anchor)+anchor.length;
+ const end=source.indexOf("\n  const url = new URL(request.url);",start);
+ demand(end>start);
+ const wrapper=source.slice(start,end);
+ const expiry=wrapper.match(/Date\.now\(\)>=(\d+)\|\|/);
+ const digest=wrapper.match(/\.join\(""\)!=="([a-f0-9]{64})"/);
+ demand(expiry&&digest&&Number.isSafeInteger(Number(expiry[1])));
+ const base=source.slice(0,start)+source.slice(end);
+ demand(hash(base)===pin&&wrap(base,digest[1],Number(expiry[1]))===source);
+ return base;
+}
+async function publicStatus(url,headers={},timeout=10000){
+ const r=await fetch(host+url,{method:"POST",headers,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(timeout)});
+ return r;
+}
+async function waitForStatus(url,wanted,transient,request=publicStatus,clock=Date.now,pause=wait){
+ const until=clock()+30000;
+ for(;;){
+  const r=await request(url);
+  console.log("Rehearsal status "+r.status);
+  if(r.status===wanted)return;
+  demand(transient.includes(r.status)&&clock()<until);
+  await pause(1000);
+ }
+}
+
 async function cf(suffix,method="GET",body){
  const headers={Authorization:"Bearer "+process.env.CF_TOKEN};
  if(typeof body==="string")headers["Content-Type"]="application/json";
@@ -55,7 +91,8 @@ async function baseline(){
  const settings=await cf("/settings"),domain=await cf("/subdomain");
  demand(domain.enabled===true&&domain.previews_enabled===false);
  demand(settings.bindings.length===1&&settings.bindings[0].type==="assets"&&settings.bindings[0].name==="ASSETS");
- const source=await cf("");demand(hash(source)===original);
+ const source=recoverPinnedSource(await cf(""));
+ demand(await current()===previous);
  return source;
 }
 async function restore(read=cf,active=current,verify=baseline,markerFile="attempt"){
@@ -65,12 +102,17 @@ async function restore(read=cf,active=current,verify=baseline,markerFile="attemp
   await read("/deployments","POST",JSON.stringify({strategy:"percentage",versions:[{version_id:previous,percentage:100}]}));
  }
  await verify();
- if(read===cf)console.log("Verified original rehearsal version, code and assets binding");
+ if(read===cf){await waitForStatus(path,503,[403]);demand((await publicStatus("/bfit/api/connected-account")).status===503);console.log("Verified original rehearsal version, pinned source, assets binding and disabled routes");}
 }
 async function publish(){
+ checkpoint("baseline-before-pairing");
+ const base=await baseline();
+ await waitForStatus(path,503,[]);
+ demand((await publicStatus("/bfit/api/connected-account")).status===503);
  const token=readFileSync("credential","utf8"),digest=hash(token);
  demand(valid(token)&&digest===readFileSync("fingerprint","utf8"));
  // Wait for explicit sandbox pairing before any Cloudflare mutation.
+ checkpoint("sandbox-pairing");
  const until=Date.now()+420000;
  for(;;){
   demand(Date.now()<until);
@@ -78,23 +120,30 @@ async function publish(){
   if(r.status===204&&r.headers.get("x-bfit-pair")===digest)break;
   demand(r.status===403);await wait(15000);
  }
- const source=wrap(await baseline(),digest,Date.now()+120000);
+ checkpoint("paired-baseline");
+ demand(await baseline()===base);
+ const source=wrap(base,digest,Date.now()+120000);
  const body=new FormData();
  body.set("metadata",JSON.stringify({main_module:"worker.js",compatibility_date:"2026-12-08",keep_assets:true,bindings:[{name:"ASSETS",type:"assets"}]}));
  body.set("worker.js",new Blob([source],{type:"application/javascript+module"}),"worker.js");
  writeFileSync("attempt",hash(source),{flag:"wx"});
  try{
+  checkpoint("upload-rehearsal");
   demand(await current()===previous);
   await cf("","PUT",body);
+  checkpoint("uploaded-source");
   demand(hash(await cf(""))===hash(source));
-  await wait(7000);
-  const request=(url,headers={})=>fetch(host+url,{method:"POST",headers,redirect:"error",signal:AbortSignal.timeout(45000)});
-  demand((await request(path)).status===403);
-  demand((await request("/bfit/api/connected-account")).status===503);
-  const r=await request(path,{authorization:"Bearer "+token});
+  demand(await current()!==previous);
+  checkpoint("wait-for-private-route");
+  await waitForStatus(path,403,[503]);
+  checkpoint("ordinary-route-denial");
+  demand((await publicStatus("/bfit/api/connected-account")).status===503);
+  checkpoint("authenticated-relay");
+  const r=await publicStatus(path,{authorization:"Bearer "+token},45000);
+  console.log("Authenticated relay response status "+r.status);
   demand(r.status===200&&!r.headers.has("set-cookie")&&r.headers.get("cache-control")?.includes("no-store")&&await r.text()===JSON.stringify(expected));
   console.log("PASS authenticated Worker-to-sandbox transport, guest only, five lanes closed");
- }finally{await restore()}
+ }finally{const failedPhase=phase;try{checkpoint("restore-rehearsal");await restore();}finally{phase=failedPhase;}}
 }
 async function test(){
  const token=randomBytes(32).toString("hex");
@@ -125,7 +174,16 @@ async function test(){
  await restore(fake,async()=>"temporary",()=>assert(rolled),marker);
  const {unlinkSync}=await import("node:fs");
  unlinkSync(marker);
- console.log("PASS private route, fallback, expiry, cookie rejection and fixed response");
+ const base=source.replace("return new Response(null,{status:503})","\n  const url = new URL(request.url);\n  return new Response(null,{status:503})");
+ const wrapped=wrap(base,hash(token),123456);
+ assert.equal(recoverPinnedSource(base,hash(base)),base);
+ assert.equal(recoverPinnedSource(wrapped,hash(base)),base);
+ assert.throws(()=>recoverPinnedSource(wrapped.replace("redirect:\"error\"","redirect:\"follow\""),hash(base)));
+ assert.throws(()=>recoverPinnedSource(wrapped,hash(base+"other")));
+ let t=0,i=0;await waitForStatus(path,403,[503],async()=>({status:[503,503,403][i++]}),()=>t,async()=>{t+=1000;});
+ assert.equal(i,3);
+ await assert.rejects(waitForStatus(path,403,[503],async()=>({status:200}),()=>0,async()=>{}));
+ console.log("PASS private route, fallback, expiry, cookie rejection, pinned rollback-source recovery and bounded propagation");
 }
 const mode=process.argv[2];
 if(mode==="test")await test();
@@ -139,4 +197,4 @@ else try{
   demand(process.env.CF_TOKEN);
   if(mode==="run")await publish();else if(mode==="restore")await restore();else throw Error();
  }
-}catch{console.error("Rehearsal held. Verify the pinned rehearsal version before retrying.");process.exitCode=1}
+}catch{console.error("Rehearsal held at phase: "+phase+". Verify pinned rehearsal deployment before retrying.");process.exitCode=1}
