@@ -4,6 +4,7 @@ import {applyConflictDecision} from './history-conflict-review.mjs';
 import {previewTypedClarification,confirmTypedClarification} from './history-typed-clarification.mjs';
 import {buildHistoricalDraft} from './history-record-draft.mjs';
 import {createDuplicateReview,previewDuplicateDecision,confirmDuplicateDecision,summarizeDuplicateReview} from './history-duplicate-review.mjs';
+import {previewHistoricalManualCorrection,confirmHistoricalManualCorrection} from './history-manual-review.mjs';
 import {historicalComparisonFingerprint} from './history-comparison-fingerprint.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const stableCatalog=c=>JSON.stringify([c.schema_version,c.published_at??null,c.entries.map(e=>[e.id,e.name,e.aliases,e.readiness,e.equipment??'',e.domain??''])]);
@@ -20,6 +21,8 @@ function advance(s,event,context){
  }else if(s.stage==='conflicts'&&event.type==='clarification'){
   const p=previewTypedClarification(s.conflicts,a);
   next={conflicts:confirmTypedClarification(s.conflicts,p,{confirmed:true})};
+ }else if(s.stage==='conflicts'&&event.type==='manual-correction'){
+  const p=previewHistoricalManualCorrection(s.conflicts,{...a,expectedRevision:s.conflicts.revision});next={conflicts:confirmHistoricalManualCorrection(s.conflicts,p,{confirmed:true})};
  }else if(s.stage==='conflicts'&&event.type==='begin-mapping'){
   next={stage:'mapping',mapping:createHistoricalMappingReview(s.conflicts,s.catalog)};
  }else if(s.stage==='mapping'&&event.type==='mapping'){
@@ -47,6 +50,7 @@ export function previewHistoricalImportAction(s,event,context={}){
  let affected;
  switch(clean.type){
   case 'conflict':case 'clarification':affected=next.conflicts.decisions.filter(d=>!s.conflicts.decisions.some(x=>JSON.stringify(x)===JSON.stringify(d)));break;
+  case 'manual-correction':affected={original:s.conflicts.review.rows[clean.args.line-1].raw,corrected:next.conflicts.review.rows[clean.args.line-1]};break;
   case 'mapping':affected=next.mapping.mappings.filter(d=>!s.mapping.mappings.some(x=>JSON.stringify(x)===JSON.stringify(d)));break;
   case 'build-draft':affected={sessions:next.draft.sessions,held:next.draft.held,unselectedLines:next.draft.unselectedLines};break;
   case 'duplicate':affected=next.duplicates.decisions.filter(d=>!s.duplicates.decisions.some(x=>JSON.stringify(x)===JSON.stringify(d)));break;
