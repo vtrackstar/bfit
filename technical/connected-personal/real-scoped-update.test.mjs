@@ -560,8 +560,27 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
     const reopened=composeHistoricalAuthority({enabled:true,fixtureMode:true,authority:createDisposableImportedHistoryAuthority(hostConfig),session:()=>historyBinding,catalog});
     const saved=await reopened.records();assert.equal(saved.ledger.revision,1);assert.equal(saved.ledger.batches[0].sessions[0].entries.length,2);assert.deepEqual((await rawState()).native,before.native);
     await assert.rejects(api.save(state,fresh,{confirmed:true}));
+
+    // A second independent source, with deliberately lost commit response.
+    const context2=await reopened.comparison();
+    let state2=beginHistoricalImport("12/3/2026\nDB Bench Press\n2 sets of 9 at 45 lb",catalog);
+    const action2=(type,args,ctx={})=>{const v=previewHistoricalImportAction(state2,{type,args,expectedRevision:state2.revision},ctx);state2=confirmHistoricalImportAction(state2,v,ctx,{confirmed:true});};
+    action2("begin-mapping");action2("mapping",{groupKey:state2.mapping.groups[0].key,exerciseId:"BFIT-00026",scope:"remaining"});
+    action2("build-draft",{approvedLines:[3],dateByLine:{1:"2026-12-03"},loadBasisByLine:{3:"per-implement"}});
+    action2("begin-duplicates",{historyRevision:context2.historyRevision},context2);
+    const lostHost=createDisposableImportedHistoryAuthority({...hostConfig,connectLane:async lane=>{const db=connectRealFixtureLane(lane);let appended=false;return {query:async(q,args)=>{const v=await db.query(q,args);if(q.includes("customer_imported_history_append("))appended=true;if(q==="COMMIT"&&appended)throw Error("fixture lost committed import acknowledgement");return v;},close:()=>db.close()};}});
+    const lostApi=composeHistoricalAuthority({enabled:true,fixtureMode:true,authority:lostHost,session:()=>historyBinding,catalog});
+    const secondTicket=await lostApi.preview(state2,{batchId:"import-durable-02"});
+    const uncertain=await lostApi.save(state2,secondTicket,{confirmed:true});
+    assert.equal(uncertain.status,"commit-review-required");assert.equal(rows(),"2");
+    const locator=uncertain.receipt;assert.equal(locator.revision,2);assert.equal(locator.batchId,"import-durable-02");
+    const receipt=await reopened.verifySaved(locator);assert.equal(receipt.status,"saved-batch-verified");assert.equal(receipt.uploadAuthorized,false);
+    for(const invalid of [{...locator,ownerId:randomUUID()},{...locator,scopeEpoch:3},{...locator,revision:1},{...locator,batchDigest:"b".repeat(64)},{...locator,batchId:"import-unknown-01"}])assert.equal((await reopened.verifySaved(invalid)).status,"review-required");
+    await assert.rejects(lostApi.save(state2,secondTicket,{confirmed:true}));assert.equal(rows(),"2");
+    const savedAgain=await reopened.records();assert.equal(savedAgain.ledger.revision,2);assert.deepEqual(savedAgain.ledger.batches[0],saved.ledger.batches[0]);
+    pass("actual historical import lost commit acknowledgement recovers exact durable batch without resend or foreign receipt access");
     sql("DELETE FROM bfit_training_candidate.imported_history_fixture_grant WHERE account_id='"+account+"'");
-    assert.deepEqual((await reopened.records()).ledger,saved.ledger);await assert.rejects(reopened.comparison());assert.equal(rows(),"1");
+    assert.deepEqual((await reopened.records()).ledger,savedAgain.ledger);await assert.rejects(reopened.comparison());assert.equal(rows(),"2");assert.equal((await reopened.verifySaved(locator)).status,"saved-batch-verified");
     pass("actual owner transaction commits one reviewed historical batch across racing saves, reopens after cancellation and preserves native history");
 
     sql(readFileSync(new URL("./imported-history-deletion-inventory.candidate.sql",import.meta.url),"utf8"));
@@ -574,10 +593,10 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
     const inventory=(id=job,approval=trialApprovalDigest)=>JSON.parse(sql("SET SESSION AUTHORIZATION bfit_deletion_review_worker; SELECT bfit_account.inspect_imported_history_deletion('"+id+"'::uuid,'"+approval+"')"));
     try{
      held(inventory(randomUUID()));held(inventory(job,"b".repeat(64)));
-     const observed=inventory();assert.equal(observed.status,"imported-history-deletion-inventory-reviewed");assert.equal(observed.jobId,job);assert.equal(observed.identityRevision,2);assert.deepEqual(observed.counts,{importedHistoryBatches:1,importedHistoryFixtureGrants:1});assert.equal(observed.deletionAuthorized,false);assert.equal(observed.providerInventoryComplete,false);assert(!JSON.stringify(observed).includes("Bench Press"));
+     const observed=inventory();assert.equal(observed.status,"imported-history-deletion-inventory-reviewed");assert.equal(observed.jobId,job);assert.equal(observed.identityRevision,2);assert.deepEqual(observed.counts,{importedHistoryBatches:2,importedHistoryFixtureGrants:1});assert.equal(observed.deletionAuthorized,false);assert.equal(observed.providerInventoryComplete,false);assert(!JSON.stringify(observed).includes("Bench Press"));
      assert.equal(sql("SELECT has_column_privilege('bfit_scoped_deletion_inventory_owner','bfit_training_candidate.imported_history_batch','raw','SELECT')"),"f");
      assert.equal(sql("SELECT has_table_privilege('bfit_scoped_deletion_inventory_owner','bfit_training_candidate.imported_history_batch','DELETE')"),"f");
-     assert.equal(await rawState(),null);assert.equal(rows(),"1");
+     assert.equal(await rawState(),null);assert.equal(rows(),"2");assert.equal((await reopened.verifySaved(locator)).status,"review-required");
      pass("durable deletion review inventories actual imported history and fixture grant without payload access or erasure");
     }finally{
      // Restore only disposable fixture state; this is not an undo endpoint.

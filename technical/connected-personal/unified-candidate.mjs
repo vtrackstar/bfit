@@ -53,10 +53,35 @@ export function composeHistoricalAuthority({enabled=false,fixtureMode=false,auth
     same(current.native,row.native)&&current.grant.entitlementRevision===row.grant.entitlementRevision);
    return {family:"imported-history-v1",value:structuredClone(next)};
   });
+  // The locator is observation-only. It contains no session credential,
+  // raw source or grant, and cannot authorize a retry or new write.
+  const locator={ownerId:b.ownerId,scopeEpoch:b.epoch,revision:next.revision,batchId:next.batches.at(-1).id,batchDigest:await digest(next.batches.at(-1))};
+  const uncertain=()=>({status:"commit-review-required",receipt:locator,releaseAdmission:false});
+  if(result?.status==="commit-review-required")return uncertain();
   if(result?.committed!==true||result.revision!==row.revision+1)return {status:"review-required"};
-  const after=await read(b,false);
-  requireCurrent(after.row.revision===result.revision&&same(after.ledger,next));
-  return {status:"saved",revision:result.revision,historyRevision:next.revision,releaseAdmission:false};
+  try{
+   const after=await read(b,false);
+   requireCurrent(after.row.revision===result.revision&&same(after.ledger,next));
+   return {status:"saved",revision:result.revision,historyRevision:next.revision,receipt:locator,releaseAdmission:false};
+  }catch{return uncertain();}
+ }
+ async function verifySaved(locator){
+  const held=()=>({status:"review-required",uploadAuthorized:false,releaseAdmission:false});
+  try{
+   locator=structuredClone(locator);
+   requireCurrent(locator&&Object.keys(locator).sort().join(",")==="batchDigest,batchId,ownerId,revision,scopeEpoch"&&uint(locator.revision)&&locator.revision>=1&&typeof locator.batchId==="string"&&/^import-[a-zA-Z0-9-]{8,100}$/.test(locator.batchId)&&typeof locator.batchDigest==="string"&&/^[a-f0-9]{64}$/.test(locator.batchDigest));
+   const b=await binding();
+   requireCurrent(locator.ownerId===b.ownerId&&locator.scopeEpoch===b.epoch);
+   const {row,ledger}=await read(b,false);
+   requireCurrent(row.trainingConsent===true&&ledger.revision>=locator.revision);
+   const batch=ledger.batches[locator.revision-1];
+   requireCurrent(batch.id===locator.batchId&&await digest(batch)===locator.batchDigest);
+   // This independently observes durable content; it is not proof of which
+   // client initiated the write and never repeats the import.
+   const again=await read(b,false);
+   requireCurrent(again.row.trainingConsent===true&&again.ledger.revision>=locator.revision&&same(again.ledger.batches[locator.revision-1],batch));
+   return {status:"saved-batch-verified",revision:locator.revision,batchId:locator.batchId,batchDigest:locator.batchDigest,uploadAuthorized:false,releaseAdmission:false};
+  }catch{return held();}
  }
  async function records(){
   const b=await binding(),{row,ledger}=await read(b,false);
@@ -90,7 +115,7 @@ export function composeHistoricalAuthority({enabled=false,fixtureMode=false,auth
   return {status:verify?"backup-verified":"backup-created",...(verify?{}:{envelope}),
    restoreAuthorized:false,uploadAuthorized:false,releaseAdmission:false};
  }
- return Object.freeze({preview,save,records,backup,comparison:async()=>{
+ return Object.freeze({preview,save,verifySaved,records,backup,comparison:async()=>{
   const b=await binding(),{row,ledger}=await read(b,true);
   return authorityComparison(ledger,row.native);
  },progress:async period=>{
