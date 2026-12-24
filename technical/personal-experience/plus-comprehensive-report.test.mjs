@@ -63,3 +63,5 @@ for(const [name,report] of [["comprehensive",r],["comprehensive-sparse",sparse]]
  writeFileSync("artifacts/plus-report-candidate/"+name+".pdf",pdf);writeFileSync("artifacts/plus-report-candidate/"+name+".xlsx",xlsx);
 }
 console.log("Comprehensive report: 15 sections, 17 workbook sheets, calendar, actual-field coverage, unknown-value and sparse cases passed");
+import {exerciseComposition} from "../connected-personal/unified-candidate.test.mjs";
+await exerciseComposition(r,args);

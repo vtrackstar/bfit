@@ -390,6 +390,11 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    assert.equal(sql("SELECT scope_epoch FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=3"),"3");assert.equal((await vread(newBinding)).digest,observed.digest);assert.equal(count(),"5");
    assert.deepEqual(validateNutritionRow(foodKey,JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_event WHERE account_id='"+account+"'::uuid AND domain='nutrition' AND revision=3"))[0][1]),nextFood);
    held(await restoredTx.write(restoredContext,claims,restoredPlan.intent));held(await restoredTx.receipt(claims,{...restoredPlan.intent,scopeEpoch:1}));
+   held(await restoredTx.receipt(claims,{...restoredPlan.intent,identityRevision:restoredPlan.intent.identityRevision+1}));
+   held(await restoredTx.receipt(claims,{...restoredPlan.intent,request:randomUUID()}));
+   assert.equal(sql("SELECT has_column_privilege('bfit_customer_receipt_reader','bfit_account.identity','revision','SELECT')"),"t");
+   assert.equal(sql("SELECT has_column_privilege('bfit_customer_receipt_reader','bfit_account.identity','revision','UPDATE')"),"f");
+   pass("restored receipt rejects a different identity revision and request and cannot mutate revision");
    pass("restored-consent semantic nutrition append and durable epoch receipt recover lost acknowledgement without replay");
    sql("UPDATE bfit_training_candidate.scoped_consent SET enabled=false,revision=2,epoch=2 WHERE account_id='"+account+"'::uuid AND domain='nutrition'");
    held(await restoredTx.receipt(claims,restoredPlan.intent));held(await restoredTx.prepare(newBinding,claims,"nutrition",randomUUID()));assert.equal(await vread(newBinding),null);assert.equal(count(),"5");

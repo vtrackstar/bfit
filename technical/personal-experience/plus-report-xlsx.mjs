@@ -1,4 +1,4 @@
-import {buildReportEducation} from "./plus-report-education.mjs";
+import {buildReportEducation,validSections} from "./plus-report-education.mjs";
 // Minimal deterministic OOXML workbook, stored ZIP, no formulas, macros,
 // external links or embedded raw records. Isolated candidate only.
 import {escapeReportXml as esc} from "./plus-report.mjs";
@@ -33,9 +33,9 @@ export function renderReportXlsx(report){
  return renderWorkbook(report.tables,false);
 }
 export function renderComprehensiveXlsx(report){
- if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||!Array.isArray(report.tables)||report.tables.length!==15)throw Error("Comprehensive report unavailable");
+ if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||!Array.isArray(report.tables)||!validSections(report))throw Error("Comprehensive report unavailable");
  const overview={name:"Executive summary",rows:[["BFIT performance review"],[report.period.start+" to "+report.period.end+" (local inclusive dates)"],["Metric","Recorded value"],...report.highlights,["Source revision",report.revision],["Prior period",report.period.priorStart+" to "+report.period.priorEnd]]};
- const tables=report.tables.map(t=>({name:t.name,rows:[[t.name],[t.description],[...t.headers],...t.rows,...(!t.rows.length?[[t.empty]]:[]),...(t.omitted?[[t.omitted+" additional rows omitted"]]:[])]}));
+ const tables=report.tables.map(t=>({name:t.name==="Imported comparable load history"?"Imported comparable loads":t.name,rows:[[t.name],[t.description],[...t.headers],...t.rows,...(!t.rows.length?[[t.empty]]:[]),...(t.omitted?[[t.omitted+" additional rows omitted"]]:[])]}));
  const education=buildReportEducation(report);
  const glossary=education.sections.flatMap(s=>[[s.name,"Section",s.definition,s.why,s.interpretation,s.limit],...s.metrics.map(m=>[s.name,m.label,m.definition,m.why,m.interpretation,m.coverage||s.limit])]);
  const notes={name:"Interpretation",rows:[["Understand your performance"],["Automated educational explanations; not a coach assessment."],["Section","Metric","What it measures","Why it matters","Your recorded result","Coverage / boundary"],...glossary,["Methodology and limitations"],...report.limitations.map(s=>["Coverage","","","",s]),["Chart guide"],...(report.charts??[]).map(chart=>[chart.section,chart.title,chart.context,chart.description,chart.kind==="history"?chart.points.length+" recorded dates; see matching data sheet":chart.bars.length+" plotted categories",chart.kind==="history"?"Original unit: "+chart.unit:"Separate counts; "+chart.omitted+" categories not plotted"]),["Professional coach analysis",education.coach.status,education.coach.description],...education.coach.fields.map(s=>["Coach notes",s,""])]};

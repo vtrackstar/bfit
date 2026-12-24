@@ -228,3 +228,7 @@ These are acceptance criteria for the documentation system; this authoring pass 
 - [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 **Maintenance rule:** review this map after a material architecture, source-location, provider, workflow, ownership or release-boundary change. Keep the dated current-state index as the only live status ledger.
+
+## Unified Personal review
+
+See [the Accounts checkpoint](../../technical/connected-personal/EXECUTION-CHECKPOINT.md) for the disabled owner transaction adapter, synthetic membership boundary and imported report sections. Keep the guest writer, rehearsal database and protected release paths separate.

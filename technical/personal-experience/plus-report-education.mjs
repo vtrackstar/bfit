@@ -44,7 +44,7 @@ function tableOf(report,name){return report.tables.find(t=>t.name===name);}
 export function buildReportEducation(report){
  if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||!Array.isArray(report.tables))throw Error("Validated comprehensive report required");
  const sections=report.tables.map(t=>{
-  const guide=SECTION_GUIDE[t.name];if(!guide)throw Error("Missing report section definition");
+  const guide=SECTION_GUIDE[t.name]??report.imported?.education.find(g=>g.name===t.name);if(!guide)throw Error("Missing report section definition");
   const metrics=[];
   if(t.name==="Training summary"||t.name==="Nutrition overview"){
    for(const [label,a,b] of t.rows){
@@ -81,4 +81,17 @@ export function buildReportEducation(report){
   return {name:t.name,...guide,interpretation,metrics};
  });
  return {version:"descriptive-metric-education-v1",sections,coach:{heading:"Professional coach analysis",description:"A separately purchased human review can explore why these patterns occurred, clarify technique and context, and recommend individualized priorities or programming changes.",status:"Not included in this automated report. No coach has reviewed these results.",fields:["Coach observations and context","Individual priorities and recommendations","Follow-up measures"]}};
+}
+
+// Optional imported sections have a separate, ordered schema. The original
+// fifteen sections and their native metrics remain independently required.
+const importedNames=["Imported history summary","Imported activity calendar","Imported exercise breakdown","Imported resistance work","Imported comparable load history","Imported logged heights","Imported source coverage"];
+export function validSections(report){
+ const names=report.tables?.map(t=>t.name);
+ if(!names||new Set(names).size!==names.length||!Object.keys(SECTION_GUIDE).every(n=>names.slice(0,15).includes(n)))return false;
+ if(!report.imported)return names.length===15;
+ const {revision,education,start,end}=report.imported;
+ return Number.isSafeInteger(revision)&&revision>0&&start===report.period.start&&end===report.period.end&&
+  names.length===22&&education.length===7&&importedNames.every((name,i)=>names[15+i]===name&&education[i]?.name===name&&
+    ["definition","why","limit"].every(k=>typeof education[i][k]==="string"&&education[i][k].length));
 }

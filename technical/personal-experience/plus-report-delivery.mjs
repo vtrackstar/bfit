@@ -1,3 +1,4 @@
+import {withImportedSections} from "./plus-imported-sections.mjs";
 // Private report-delivery adapter. The connected host MUST provide a
 // server-authorized, current owner-bound grant reader and the corresponding
 // validated local authority read. This module never issues entitlements,
@@ -25,12 +26,14 @@ export function createReportDelivery({readAuthorizedGrant,readOwnedRecords,readE
    if(!current(epoch)||!grantOK(first,format,now()))return blocked();
    const owned=await readOwnedRecords({ownerId:first.ownerId,sessionBinding:first.sessionBinding});
    if(!current(epoch)||owned?.ownerId!==first.ownerId||owned?.sessionBinding!==first.sessionBinding||owned?.records?.status!=="ready")return blocked();
-   let report,bytes,source=null;
+   let report,bytes,source=null,historyProof;
    if(scope==="comprehensive"){
     source=await readPerformanceSource({ownerId:first.ownerId,sessionBinding:first.sessionBinding});
     if(!current(epoch)||source?.ownerId!==first.ownerId||source?.sessionBinding!==first.sessionBinding||source?.observed?.snapshot?.revision!==owned.records.revision)return blocked();
     report=buildComprehensiveReport({observed:source.observed,catalog:source.catalog,endDay,derive:deriveProgress});
     if(report.status!=="ready")return blocked();
+    historyProof=JSON.stringify(source.importedHistory);
+    report=withImportedSections(report,source);
     bytes=format==="xlsx"?renderComprehensiveXlsx(report):renderComprehensivePdf(report);
    }else{
     report=buildPlusReport(owned.records,period);
@@ -45,6 +48,7 @@ export function createReportDelivery({readAuthorizedGrant,readOwnedRecords,readE
    if(!current(epoch)||!grantOK(last,format,now())||final?.ownerId!==first.ownerId||final?.sessionBinding!==first.sessionBinding||final?.records?.status!=="ready"||final.records.revision!==owned.records.revision)return blocked();
    if(scope==="comprehensive"){
     const verified=await readPerformanceSource({ownerId:last.ownerId,sessionBinding:last.sessionBinding});
+    if(historyProof!==JSON.stringify(verified?.importedHistory))return blocked();
     if(!current(epoch)||!grantOK(last,format,now())||verified?.ownerId!==first.ownerId||verified?.sessionBinding!==first.sessionBinding||verified?.observed?.status!=="ready"||verified?.observed?.snapshot?.quarantined!==false||verified?.observed?.snapshot?.revision!==source.observed.snapshot.revision)return blocked();
    }
    return {status:"prepared",format,scope,filename:"bfit-training-review-"+(scope==="comprehensive"?report.period.start:report.period.startDay)+(format==="xlsx"?".xlsx":format==="pdf"?".pdf":".html"),mime:format==="xlsx"?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":format==="pdf"?"application/pdf":"text/html;charset=utf-8",bytes,releaseAdmission:false};

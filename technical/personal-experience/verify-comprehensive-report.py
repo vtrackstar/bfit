@@ -58,3 +58,18 @@ for p in Path("artifacts/plus-report-candidate").glob("comprehensive*.xlsx"):
             assert "xl/drawings/drawing1.xml" not in z.namelist()
         assert not any(n.startswith("xl/externalLinks/") for n in z.namelist())
         print(p.name, "17-sheet workbook and "+str(len(chart_files))+" native charts independently verified")
+
+# Check the imported variant independently of the two original 17-sheet cases.
+with zipfile.ZipFile("artifacts/plus-report-candidate/imported.xlsx") as z:
+    assert z.testzip() is None
+    sheets = ET.fromstring(z.read("xl/workbook.xml")).findall(".//s:sheet",ns)
+    titles = [s.attrib["name"] for s in sheets]
+    assert len(set(titles)) == len(titles) == 24 and max(map(len,titles)) <= 31
+    assert titles[16:23] == ["Imported history summary","Imported activity calendar","Imported exercise breakdown","Imported resistance work","Imported comparable loads","Imported logged heights","Imported source coverage"]
+    for name in z.namelist():
+        assert not name.startswith("xl/externalLinks/")
+        if name.endswith((".xml",".rels")):
+            root = ET.fromstring(z.read(name))
+            assert not root.findall(".//s:f",ns)
+            assert b"2 sets of 10 at 50 lb" not in z.read(name)
+    print("Imported workbook passed 24-sheet, XML, source privacy and formula checks")

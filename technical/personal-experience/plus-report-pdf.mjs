@@ -1,4 +1,4 @@
-import {buildReportEducation} from "./plus-report-education.mjs";
+import {buildReportEducation,validSections} from "./plus-report-education.mjs";
 // Local, deterministic, dependency-free PDF candidate. Uses standard PDF
 // Helvetica fonts and printable ASCII labels from the report model. This
 // is a portable download, not a medical report or tagged accessibility
@@ -76,7 +76,7 @@ function serializePages(streams){
 // from each available domain. Long detailed tables belong in the companion
 // workbook; the PDF reports explicit coverage and truncation per section.
 export function renderComprehensivePdf(report){
- if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||report.tables?.length!==15)throw Error("Comprehensive report unavailable");
+ if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||!validSections(report))throw Error("Comprehensive report unavailable");
  const education=buildReportEducation(report);
  const pages=[];let ops,y;
  const add=s=>ops.push(s);
