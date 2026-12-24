@@ -454,6 +454,16 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
    const again=await headAgain(headAgainToken);assert.equal(again.status,"recovery-head-reviewed");assert.equal(again.scopeRevision,4);assert.equal(again.scopeEpoch,4);assert.equal(again.revision,3);assert.equal(again.digest,observed.digest);assert.equal(again.consentAuthorized,false);assert.equal(again.uploadAuthorized,false);assert(!Object.hasOwn(again,"raw"));held(await headAgain(headAgainToken));
    assert.deepEqual(grantRows(),{training:[true,1,1],nutrition:[false,4,4]});assert.equal((await vread(oldBinding,"training")).digest,plan.intent.nextDigest);
    pass("unified epoch-four recovery returns verified digest only and holds old epoch, wrong domain and replay");
+
+   const repeatConsent={...recoveryConsent,revision:4,epoch:4},repeatCheckpoint={...recoveryCheckpoint,revision:again.revision,digest:again.digest};
+   const repeatLocal={...repeatCheckpoint,raw:restoredRaw};
+   const priorProof={...recoveryBackup,localDigest:again.digest};
+   const currentProof={...priorProof,scopeEpoch:4,identityRevision:1,backupDigest:sha("fixture independently reopened epoch-four backup")};
+   const verifyRepeat=(backup=currentProof,consent=repeatConsent)=>reviewMatchingRecoveryHead({enabled:true,explicit:true,domain:"nutrition",readScope:async()=>recoveryScope,readConsent:async()=>consent,readRecoveryHead:async()=>again,readAttachment:async()=>recoveryAttachment,readBackup:async()=>backup,readCheckpoint:async()=>repeatCheckpoint,readLocal:async()=>repeatLocal});
+   held(await verifyRepeat(priorProof));held(await verifyRepeat({...currentProof,scopeEpoch:2}));held(await verifyRepeat({...currentProof,identityRevision:2}));held(await verifyRepeat(currentProof,recoveryConsent));
+   const repeatMatching=await verifyRepeat();assert.equal(repeatMatching.status,"matching-recovery-reviewed");assert.equal(repeatMatching.scopeEpoch,4);assert.equal(repeatMatching.baseRevision,3);assert.equal(repeatMatching.baseDigest,observed.digest);assert.equal(repeatMatching.consentAuthorized,false);
+   pass("actual second revoked head requires current epoch and identity in injected backup proof before matching recovery review");
+
    held(await restoredTx.receipt(claims,restoredPlan.intent));held(await restoredTx.prepare(newBinding,claims,"nutrition",randomUUID()));assert.equal(await vread(newBinding),null);assert.equal(count(),"5");
    pass("revoked restored consent denies new writes and prior epoch receipts while preserving the new event");
    // Disposable rollback to baseline for remaining preexisting lifecycle cases.
