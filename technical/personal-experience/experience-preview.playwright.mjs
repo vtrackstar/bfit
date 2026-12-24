@@ -25,6 +25,7 @@ try{
    const requests=[],errors=[];
    await context.route("**/*",route=>{if(route.request().url().startsWith(origin+"/"))return route.continue();requests.push(route.request().url());return route.abort();});
    const page=await context.newPage();page.on("pageerror",e=>errors.push(String(e)));
+   page.on("response",r=>{if(r.status()>=400&&r.request().resourceType()==="script")errors.push("Module "+new URL(r.url()).pathname+" returned "+r.status());});
    await page.goto(origin+"/");
    const nav=page.getByRole("navigation",{name:"App navigation"});
    const h=()=>page.locator("#screen h1");

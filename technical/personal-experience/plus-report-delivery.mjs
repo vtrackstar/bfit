@@ -1,4 +1,3 @@
-import {withImportedSections} from "./plus-imported-sections.mjs";
 // Private report-delivery adapter. The connected host MUST provide a
 // server-authorized, current owner-bound grant reader and the corresponding
 // validated local authority read. This module never issues entitlements,
@@ -33,7 +32,12 @@ export function createReportDelivery({readAuthorizedGrant,readOwnedRecords,readE
     report=buildComprehensiveReport({observed:source.observed,catalog:source.catalog,endDay,derive:deriveProgress});
     if(report.status!=="ready")return blocked();
     historyProof=JSON.stringify(source.importedHistory);
-    report=withImportedSections(report,source);
+    // A standard report must work offline without the optional import graph.
+    if(historyProof!==undefined){
+     const {withImportedSections}=await import("./plus-imported-sections.mjs");
+     if(!current(epoch)||historyProof!==JSON.stringify(source.importedHistory))return blocked();
+     report=withImportedSections(report,source);
+    }
     bytes=format==="xlsx"?renderComprehensiveXlsx(report):renderComprehensivePdf(report);
    }else{
     report=buildPlusReport(owned.records,period);
