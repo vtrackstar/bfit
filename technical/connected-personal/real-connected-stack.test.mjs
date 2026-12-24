@@ -528,9 +528,51 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  ${counts(0,2)}
  ROLLBACK TO SAVEPOINT erase_attempt;
  ${counts(2,2)}
- SET LOCAL ROLE ${role};
- ${ctx(target,sub)} ${erase} ${deny}
- RESET ROLE;
+ -- Bind the rehearsal to a durable review job and current counts.
+ ${ctx("''","''")}
+ GRANT SELECT(job_id,account_id,subject,identity_revision) ON bfit_account.deletion_review_job TO ${role};
+ CREATE POLICY fixture_erase_job ON bfit_account.deletion_review_job FOR SELECT TO ${role} USING(job_id=NULLIF(current_setting('bfit.deletion_worker_job',true),'')::uuid);
+ GRANT EXECUTE ON FUNCTION bfit_account.inspect_deletion_review_job(uuid,text),bfit_account.inspect_deletion_review_inventory(uuid,text) TO ${role};
+ CREATE FUNCTION bfit_account.fixture_erase_scoped(p_job uuid,p_approval text,p_count bigint) RETURNS text
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
+ DECLARE j record; c jsonb; i jsonb; n bigint;
+ BEGIN
+  IF session_user::text<>'bfit_deletion_review_worker' OR p_job IS NULL OR p_count IS DISTINCT FROM 2 OR p_approval IS NULL OR coalesce(current_setting('bfit.deletion_worker_job',true),'')<>'' OR coalesce(current_setting('bfit.training_account',true),'')<>'' OR coalesce(current_setting('bfit.training_subject',true),'')<>'' THEN RETURN 'held'; END IF;
+  c:=bfit_account.inspect_deletion_review_job(p_job,p_approval);
+  IF c->>'status' IS DISTINCT FROM 'deletion-review-checkpoint' OR c->'sessionClearAtObservation' IS DISTINCT FROM 'true'::jsonb THEN RETURN 'held'; END IF;
+  i:=bfit_account.inspect_deletion_review_inventory(p_job,p_approval);
+  IF i->>'status' IS DISTINCT FROM 'post-logout-inventory-reviewed' OR i->>'jobId' IS DISTINCT FROM p_job::text OR i->>'identityRevision' IS DISTINCT FROM c->>'identityRevision' THEN RETURN 'held'; END IF;
+  -- Exact synthetic inventory only: no external retention authorization.
+  IF i->'scoped' IS DISTINCT FROM '{"training":{"consent":1,"initial":1,"events":1},"nutrition":{"consent":1,"initial":1,"events":1}}'::jsonb THEN RETURN 'held'; END IF;
+  PERFORM set_config('bfit.deletion_worker_job',p_job::text,true);
+  SELECT account_id,subject,identity_revision INTO j FROM bfit_account.deletion_review_job WHERE job_id=p_job;
+  IF NOT FOUND OR j.identity_revision::text IS DISTINCT FROM c->>'identityRevision' THEN RAISE EXCEPTION 'job binding changed'; END IF;
+  PERFORM set_config('bfit.deletion_worker_job','',true);
+  PERFORM set_config('bfit.training_account',j.account_id::text,true);
+  PERFORM set_config('bfit.training_subject',j.subject::text,true);
+  ${tables.map(t=>"DELETE FROM bfit_training_candidate."+t+" WHERE account_id=j.account_id; GET DIAGNOSTICS n=ROW_COUNT; IF n<>p_count THEN RAISE EXCEPTION 'inventory changed'; END IF;").join("\n")}
+  PERFORM set_config('bfit.training_account','',true); PERFORM set_config('bfit.training_subject','',true);
+  c:=bfit_account.inspect_deletion_review_job(p_job,p_approval);
+  i:=bfit_account.inspect_deletion_review_inventory(p_job,p_approval);
+  IF c->'sessionClearAtObservation' IS DISTINCT FROM 'true'::jsonb OR c->>'identityRevision' IS DISTINCT FROM j.identity_revision::text OR i->>'status' IS DISTINCT FROM 'post-logout-inventory-reviewed' OR i->'scoped' IS DISTINCT FROM '{"training":{"consent":0,"initial":0,"events":0},"nutrition":{"consent":0,"initial":0,"events":0}}'::jsonb THEN RAISE EXCEPTION 'post-erasure verification held'; END IF;
+  RETURN 'fixture-erased';
+ END $fn$;
+ ALTER FUNCTION bfit_account.fixture_erase_scoped(uuid,text,bigint) OWNER TO ${role};
+ REVOKE ALL ON FUNCTION bfit_account.fixture_erase_scoped(uuid,text,bigint) FROM PUBLIC,anon,authenticated,service_role,bfit_customer_control_gateway;
+ GRANT EXECUTE ON FUNCTION bfit_account.fixture_erase_scoped(uuid,text,bigint) TO bfit_deletion_review_worker;
+ SET LOCAL SESSION AUTHORIZATION bfit_deletion_review_worker;
+ DO $check$ BEGIN
+  IF bfit_account.fixture_erase_scoped('${deletion.jobId}'::uuid,repeat('b',64),2)<>'held' OR bfit_account.fixture_erase_scoped('22222222-2222-4222-8222-222222222222'::uuid,'${digest}',2)<>'held' OR bfit_account.fixture_erase_scoped('${deletion.jobId}'::uuid,'${digest}',1)<>'held' THEN RAISE EXCEPTION 'invalid worker evidence accepted'; END IF;
+  BEGIN DELETE FROM bfit_training_candidate.scoped_event; RAISE EXCEPTION 'direct deletion unexpectedly permitted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ END $check$;
+ RESET SESSION AUTHORIZATION;
+ ${counts(2,2)}
+ SET LOCAL SESSION AUTHORIZATION bfit_deletion_review_worker;
+ DO $check$ BEGIN
+  IF bfit_account.fixture_erase_scoped('${deletion.jobId}'::uuid,'${digest}',2)<>'fixture-erased' THEN RAISE EXCEPTION 'fixture worker held'; END IF;
+  IF bfit_account.fixture_erase_scoped('${deletion.jobId}'::uuid,'${digest}',2)<>'held' THEN RAISE EXCEPTION 'replay unexpectedly accepted'; END IF;
+ END $check$;
+ RESET SESSION AUTHORIZATION;
  ${counts(0,2)}
  SELECT 'PASS_SCOPED_ERASE';
  ROLLBACK;`);
@@ -540,6 +582,7 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  assert.equal(sql("SELECT count(*) FROM bfit_training_candidate.scoped_consent WHERE account_id='"+account+"'::uuid"),"0");
  console.log("PASS actual scoped consent initial and event erasure uses child-first order and restricted account-subject lifecycle isolation");
  console.log("PASS scoped erasure rehearsal rolls back atomically then repeats without foreign or identity deletion and leaves fixture unchanged");
+ console.log("PASS disposable worker function binds erasure to exact durable job and current session-clear inventory, rejects wrong approval/count/replay and denies direct worker deletion");
  }
 
  // Test-only restore synthetic baseline after independently verified state changes.
