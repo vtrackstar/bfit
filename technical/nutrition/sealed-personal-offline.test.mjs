@@ -351,7 +351,7 @@ try{
  if(refinements){
   const referenceRoot=resolve(process.env.BFIT_OFFLINE_REFERENCE_ROOT??"");
   assert(process.env.BFIT_OFFLINE_REFERENCE_ROOT&&referenceRoot!==root,"Require distinct verified v22 reference directory");
-  const pin=JSON.parse(readFileSync(new URL("../post-release/verified-release.json",import.meta.url)));
+  const pin=JSON.parse(readFileSync(new URL("../post-release/verified-reference-v22.json",import.meta.url)));
   const inventoryRaw=readFileSync(resolve(referenceRoot,"app/package-inventory.json"));
   assert.equal(sha256(inventoryRaw),pin.seal);
   const referenceRows=JSON.parse(inventoryRaw).entries;
