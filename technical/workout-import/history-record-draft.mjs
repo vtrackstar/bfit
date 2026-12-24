@@ -1,6 +1,7 @@
 // Isolated historical draft. Never creates native attempts, timestamps, IDs, or save authority.
 import {previewBoxNotation} from './history-conflict-review.mjs';
 const int=(x,max)=>Number.isSafeInteger(x)&&x>0&&x<=max;
+const ordinalNumber=x=>{if(Number.isSafeInteger(x)&&x>0)return x;if(typeof x!=='string')return null;const words={first:1,second:2,third:3,fourth:4};if(Object.hasOwn(words,x.toLowerCase()))return words[x.toLowerCase()];const m=/^(\d+)(?:st|nd|rd|th)?$/i.exec(x);return m&&Number.isSafeInteger(+m[1])&&+m[1]>0?+m[1]:null;};
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const loadOK=x=>x&&Number.isFinite(x.amount)&&x.amount>=0&&x.amount<=10000&&['lb','kg'].includes(x.unit)&&['combined','per-implement','per-side','machine-display'].includes(x.basis);
 const decision=(s,type,line)=>{const g=s.groups.find(g=>g.type===type&&g.members.some(m=>m.line===line));return g?s.decisions.find(d=>d.groupKey===g.key&&d.line===line)?.choice:null;};
@@ -41,7 +42,7 @@ export function buildHistoricalDraft(state,{expectedRevision,approvedLines,dateB
   // Source heading identity keeps distinct same-day sessions separate.
   if(!sessions.has(r.dateLine))sessions.set(r.dateLine,{date,sourceDateLine:r.dateLine,entries:[]});
   const n=split&&decision(state,'rep-segments',r.line)==='separate-sets'?split.length:count;
-  for(let j=0;j<n;j++)sessions.get(r.dateLine).entries.push({exerciseId:exercise,sourceExerciseLine:r.exerciseLine,sourceLine:r.line,sourceSetIndex:j,reps:split&&decision(state,'rep-segments',r.line)==='separate-sets'?split[j]:reps,sideReps,repSegments:split&&decision(state,'rep-segments',r.line)==='one-set-segments'?split:null,sideBasis:o.sideBasis??null,load:l,height,role,ordinal:o.ordinal??null});
+  for(let j=0;j<n;j++)sessions.get(r.dateLine).entries.push({exerciseId:exercise,sourceExerciseLine:r.exerciseLine,sourceLine:r.line,sourceSetIndex:j,reps:split&&decision(state,'rep-segments',r.line)==='separate-sets'?split[j]:reps,sideReps,repSegments:split&&decision(state,'rep-segments',r.line)==='one-set-segments'?split:null,sideBasis:o.sideBasis??null,load:l,height,role,ordinal:ordinalNumber(o.ordinal)});
  }
  return {schema:1,status:'REVIEW_REQUIRED',sourceText:state.sourceText,sessions:[...sessions.values()],held,unselectedLines:rows.filter(r=>['set-candidate','warmup-candidate','box-notation-candidate'].includes(r.kind)&&!selected.has(r.line)).map(r=>r.line),authority:'none',saveAuthorized:false,executionAuthorized:false};
 }
