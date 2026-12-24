@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Materialize only exact, qualified browser bytes for hosted rehearsal."""
 import hashlib,json,pathlib,re,sys,zipfile
-ARCHIVE="dc5cc5132e5981d21979e08d0249c83ff6a971f45d9a887bb706f8d205d51b85"
-SEAL="6463ff791c9031746b2dd24741c48ee4c302889109ab937cb9ae5abe038fbcb0"
+ARCHIVE="1e3bff34ccc97827eef372365dee4b3506fbfb1b0ac5bc76659950495f1c4a31"
+SEAL="86982d6e7e75cf360823883986b72d5ac09f068d8d8b8af242d348322f5e47d5"
 PREFIX="_temp/bfit-connected-personal/"
 sha=lambda b:hashlib.sha256(b).hexdigest()
 def prepare(archive,out):
@@ -46,7 +46,7 @@ def prepare(archive,out):
         "workers_dev":True,"preview_urls":False,
         "assets":{"directory":"./assets","binding":"ASSETS","html_handling":"none","not_found_handling":"none","run_worker_first":True}
     },indent=2)+"\n")
-    (out/"receipt.json").write_text(json.dumps({"sourceCommit":"5e017efa9f60043c7b71534cd54e2fa82e9691da","candidateSeal":SEAL,"files":len(files),"offlineFiles":193,"target":"bfit-host-rehearsal","connectedApis":False,"releaseAdmission":False},indent=2)+"\n")
+    (out/"receipt.json").write_text(json.dumps({"sourceCommit":"194f11d0e984883fe35a5fa671a24dab28d6c922","candidateSeal":SEAL,"files":len(files),"offlineFiles":193,"target":"bfit-host-rehearsal","connectedApis":False,"releaseAdmission":False},indent=2)+"\n")
     print("PASS exact hosted rehearsal package: 293 sealed files + inventory, 193 offline files, both browser receipts")
 if __name__=="__main__":
     prepare(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]))
