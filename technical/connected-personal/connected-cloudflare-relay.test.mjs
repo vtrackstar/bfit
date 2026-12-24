@@ -27,3 +27,12 @@ assert.equal((await relayConnectedAccount(boot,env,async()=>new Response(null,{s
 assert.equal((await relayConnectedAccount(boot,env,async()=>new Response(null,{status:204,headers:[["set-cookie",browserCookie],["set-cookie",browserCookie]]}))).status,503);
 assert.equal((await relayConnectedAccount(boot,env,async()=>new Response(null,{status:204,headers:{"set-cookie":browserCookie.replace("2592000","3600")}}))).status,503);
 console.log("PASS browser bootstrap cookie lifetime, route and duplicate boundaries");
+
+const startBody=(body,headers={})=>new Request(origin+"/bfit/api/customer-auth/start",{method:"POST",headers:{origin,"sec-fetch-site":"same-origin","content-type":"application/json",...headers},body});
+let forwarded=0;
+const boundedFetch=async(url,opts)=>{forwarded++;assert.equal(opts.signal.aborted,false);assert.equal(opts.headers.has("content-length"),false);assert.equal(new TextDecoder().decode(opts.body),'{"kind":"established-sign-in"}');return new Response(null,{status:202});};
+assert.equal((await relayConnectedAccount(startBody('{"kind":"established-sign-in"}'),env,boundedFetch)).status,202);
+for(const req of [startBody("a".repeat(513)),startBody("{}",{"content-length":"3"}),startBody("{}",{"content-type":"text/plain"}),startBody(""),startBody("{}",{"content-length":"999"})])assert.equal((await relayConnectedAccount(req,env,boundedFetch)).status,400);
+assert.equal(forwarded,1);
+assert.equal((await relayConnectedAccount(boot,env,async()=>{throw Error("no response");})).status,503);
+console.log("PASS bounded relay request and provider timeout contract");
