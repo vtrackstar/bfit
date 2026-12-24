@@ -15,7 +15,9 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: bfit-connected-hosted-rehearsal
+  # PR qualification is credential-free; protected dispatches share the
+  # original exclusive rehearsal group across both workflows.
+  group: ${{ github.event_name == 'workflow_dispatch' && 'bfit-connected-hosted-rehearsal' || format('bfit-hosted-package-ci-{0}', github.sha) }}
   cancel-in-progress: false
 jobs:
   package:
