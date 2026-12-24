@@ -157,7 +157,7 @@ function wrap(source,digest,expires){
    if(r.headers.has("set-cookie"))return held("upstream-cookie");
    const cc=r.headers.get("cache-control");
    if(cc!==null&&!cc.toLowerCase().split(",").map(v=>v.trim()).includes("no-store"))return held("upstream-cache");
-   if(cc!==null&&cc.toLowerCase().split(",").some(v=>/^(public|(?:s-maxage|max-age)\\s*=\\s*[^0])/.test(v.trim())))return held("upstream-cache");
+   if(cc!==null&&cc.toLowerCase().split(",").some(v=>{const directive=v.trim();return /^public(?:\\s*=|$)/.test(directive)||/^(?:s-maxage|max-age)(?:\\s*=|$)/.test(directive)&&!/^(?:s-maxage|max-age)\\s*=\\s*0$/.test(directive);}))return held("upstream-cache");
    if(r.headers.has("age")&&r.headers.get("age")!=="0")return held("upstream-cache");
    const cacheStatus=r.headers.get("cf-cache-status");
    if(cacheStatus!==null&&!["DYNAMIC","BYPASS","MISS","NONE","UNKNOWN"].includes(cacheStatus.toUpperCase()))return held("upstream-cache");
@@ -168,7 +168,7 @@ function wrap(source,digest,expires){
     try{for(;;){const result=await reader.read();if(result.done)break;if(length+result.value.length>buffer.length){await reader.cancel();return held("upstream-size");}buffer.set(result.value,length);length+=result.value.length;}}finally{reader.releaseLock();}
     text=new TextDecoder("utf-8",{fatal:true}).decode(buffer.subarray(0,length));
    }catch{return held("upstream-body");}
-   const receipt="{\"status\":\"closed-gate-connections-verified\",\"lanes\":5,\"publicAdmission\":false,\"billingMounted\":false,\"syncMounted\":false,\"releaseAdmission\":false,\"guestOnly\":true}";
+   const receipt=${JSON.stringify(JSON.stringify(expected))};
    let proof;
    try{
     const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(auth.slice(7)),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -335,7 +335,7 @@ async function test(){
  for(const [fn,stage] of [[async()=>{throw Error("private details");},"upstream-fetch"],[async()=>new Response(null,{status:503}),"upstream-status-503"],[async()=>new Response(null,{status:307,headers:{location:"https://invalid.example/"}}),"upstream-redirect"],[async()=>new Response("bad"),"upstream-content-type"],[async()=>new Response("x".repeat(1025),{headers:{"cache-control":"no-store","content-type":"application/json"}}),"upstream-size"],[async()=>new Response("wrong",{headers:{"cache-control":"no-store","content-type":"application/json"}}),"upstream-contract"]]){const r=await call(withUpstream(fn),auth);assert.equal(r.status,502);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),stage);assert.equal(await r.text(),"");}
  const fresh=await call(withUpstream(async()=>new Response(signedReceipt(token),{headers:{"content-type":"application/json","cf-cache-status":"DYNAMIC"}})),auth);
  assert.equal(fresh.status,200);assert.deepEqual(await fresh.json(),expected);assert.equal(fresh.headers.get("cache-control"),"private, no-store");
- for(const [h,stage] of [[{"cache-control":"public,max-age=60"},"upstream-cache"],[{"cache-control":"no-store, public"},"upstream-cache"],[{"cf-cache-status":"HIT"},"upstream-cache"],[{age:"1"},"upstream-cache"],[{"set-cookie":"x=y"},"upstream-cookie"],[{location:"https://invalid.example"},"upstream-location"]]){
+ for(const [h,stage] of [[{"cache-control":"public,max-age=60"},"upstream-cache"],[{"cache-control":"no-store, public"},"upstream-cache"],[{"cache-control":"no-store, max-age=01"},"upstream-cache"],[{"cache-control":"no-store, s-maxage=broken"},"upstream-cache"],[{"cf-cache-status":"HIT"},"upstream-cache"],[{age:"1"},"upstream-cache"],[{"set-cookie":"x=y"},"upstream-cookie"],[{location:"https://invalid.example"},"upstream-location"]]){
   const r=await call(withUpstream(async()=>new Response(signedReceipt(token),{headers:{"content-type":"application/json",...h}})),auth);
   assert.equal(r.status,502);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),stage);assert(!r.headers.has("set-cookie"));
  }
