@@ -18,7 +18,18 @@ export async function relayConnectedAccount(req,env,fetcher=fetch){
   const out=new Headers({"cache-control":"private, no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","vary":"Cookie","content-security-policy":"default-src 'none'; frame-ancestors 'none'"});
   const location=res.headers.get("location");if(res.status===303){if(location!==origin+"/bfit/app/app/account.html")return hold();out.set("location",location);}else if(location)return hold();
   const cookies=typeof res.headers.getSetCookie==="function"?res.headers.getSetCookie():typeof res.headers.getAll==="function"?res.headers.getAll("Set-Cookie"):res.headers.has("set-cookie")?[res.headers.get("set-cookie")]:[];
-  if(cookies.length>3||cookies.some(c=>!/^__Host-bfit-(?:flow|customer|browser)=(?:[a-f0-9]{64})?; Max-Age=(?:0|300|3600|86400|604800); Path=\/; Secure; HttpOnly; SameSite=Lax$/.test(c)))return hold();
+  // Browser initialization uses the existing 30-day fence cookie. Keep its
+  // positive lifetime exclusive to the successful bootstrap route.
+  const names=new Set();
+  if(cookies.length>3||cookies.some(c=>{
+   const m=/^__Host-bfit-(flow|customer|browser)=([a-f0-9]{64})?; Max-Age=(0|300|3600|86400|604800|2592000); Path=\/; Secure; HttpOnly; SameSite=Lax$/.exec(c);
+   if(!m||names.has(m[1]))return true;
+   names.add(m[1]);
+   if(m[3]==="0")return Boolean(m[2]);
+   if(!m[2])return true;
+   if(m[1]==="browser")return !(m[3]==="2592000"&&u.pathname==="/bfit/api/customer-auth/browser"&&res.status===204);
+   return m[1]==="flow"?m[3]!=="300":!["3600","86400","604800"].includes(m[3]);
+  }))return hold();
   for(const c of cookies)out.append("set-cookie",c);
   const contentType=res.headers.get("content-type");if(contentType?.startsWith("application/json"))out.set("content-type","application/json; charset=utf-8");
   else if(res.body!==null)return hold();
