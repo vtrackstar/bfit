@@ -44,6 +44,6 @@ export function createSandboxMembershipAccess({enabled=false,readCommittedMember
  }
  return Object.freeze({
   membership:async s=>{try{const x=await read(s);if(!x)return null;return {verified:true,ownerId:x.r.ownerId,state:x.active?"active-plus":x.r.state==="cancelled"?"cancelled":x.r.state==="pending"?"pending":"expired",validUntilMs:x.until,reportsAvailable:x.active,checkoutAvailable:false,portalAvailable:x.r.portalAvailable===true,synthetic:true,releaseAdmission:false};}catch{return null;}},
-  grant:async(s,feature)=>{try{if(!["historical-import","personal-reports","advanced-insights"].includes(feature))return null;const x=await read(s);if(!x?.active)return null;return {status:"authorized",ownerId:x.r.ownerId,sessionBinding:x.r.sessionBinding,feature,entitlementRevision:x.r.revision,checkedAtMs:x.now,validUntilMs:x.until,formats:feature==="advanced-insights"?["insights"]:["pdf","xlsx"],synthetic:true,releaseAdmission:false};}catch{return null;}}
+  grant:async(s,feature)=>{try{if(!["historical-import","personal-reports","advanced-insights","cloud-backup","cross-device-sync"].includes(feature))return null;const x=await read(s);if(!x?.active)return null;return {status:"authorized",ownerId:x.r.ownerId,sessionBinding:x.r.sessionBinding,feature,entitlementRevision:x.r.revision,checkedAtMs:x.now,validUntilMs:x.until,formats:feature==="advanced-insights"?["insights"]:feature==="personal-reports"?["pdf","xlsx"]:[],synthetic:true,releaseAdmission:false};}catch{return null;}}
  });
 }

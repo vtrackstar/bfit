@@ -29,7 +29,7 @@ export function createConnectedSyncRoute({enabled=false,origin,issuer,trialAppro
   try{
    const u=new URL(req.url);if(u.origin!==origin||u.pathname!=="/bfit/api/connected-sync"||u.search||req.method!=="POST"||req.headers.get("origin")!==origin||req.headers.get("content-type")!=="application/json")return held(403);
    if(s?.status!=="connected-session"||s.identity.lifecycle!=="active")return held(401);
-   const {action,args:a}=await body(req);need(["training","nutrition"].includes(a?.domain));
+   const message=await body(req);need(exact(message,["action","args"]));const {action,args:a}=message;need(["training","nutrition"].includes(a?.domain));
    const domain=a.domain,accountId=s.identity.accountId,subject=s.claims.sub,identityRevision=s.identity.identityRevision;
    const ep=await readScopeEpoch(s,domain);need(epochOK(ep));
    const b={accountId,subject,sessionId:s.claims.session_id,identityRevision},binding=ep===1?b:{...b,scopeRevision:ep,scopeEpoch:ep};

@@ -31,13 +31,37 @@ export function projectAuthorizedInsights({report,revision}={}){
   return {status:"ready",rows};
  }
  const trends={training:comparisons("Training summary",training),nutrition:comparisons("Nutrition overview",nutrition),habits:comparisons("Habit observations",nutrition)};
- function distribution(name,roles){
-  const tab=t(name);if(!training||!tab||!Array.isArray(tab.rows)||tab.rows.length>200||tab.omitted!==0)return unavailable;
+ function distribution(name,roles,tab=t(name)){
+  if(!training||!ready("Catalog")||!tab||!Array.isArray(tab.rows)||tab.rows.length>200||tab.omitted!==0)return unavailable;
   const result=[],seen=new Set();
   for(const r of tab.rows){if(!Array.isArray(r))return unavailable;const [role,key,value]=roles?r:[null,...r];if((roles&&!["Primary","Secondary"].includes(role))||!label(key)||!count(value))return unavailable;const k=JSON.stringify([role,key]);if(seen.has(k))return unavailable;seen.add(k);result.push({role,label:key,sets:value});}
   return {status:"ready",rows:result};
  }
  const muscles=distribution("Muscle coverage",true),movement=distribution("Movement patterns",false);
+ const previousMuscles=report.priorMuscles?.name==="Muscle coverage"?distribution("Muscle coverage",true,report.priorMuscles):unavailable;
+ function projectRows(name,convert){
+  const source=t(name);
+  if(!training||source?.omitted!==0||!Array.isArray(source.rows)||source.rows.length>200)return unavailable;
+  const rows=[];
+  for(const row of source.rows){
+   if(!Array.isArray(row))return unavailable;
+   const item=convert(row);
+   if(item)rows.push(item);
+  }
+  return {status:"ready",rows};
+ }
+ // Each row retains its original protocol grouping. Never rank by display label.
+ const athletics=projectRows("Athletic results",([kind,exercise,program,distance,distanceUnit,best,unit,date,attempts])=>{
+  if(!label(exercise)||!label(program)||!Number.isFinite(best)||best<=0||!count(attempts)||!attempts||
+     !label(date)||date<report.period.start||date>report.period.end)return null;
+  if(kind==="Sprint"&&Number.isFinite(distance)&&distance>0&&label(distanceUnit)&&["s","sec","ms","min"].includes(unit))
+   return {kind,exercise,program,distance,distanceUnit,best,unit,date,attempts};
+  if(kind==="Jump"&&["cm","m","ft","in"].includes(unit))return {kind,exercise,program,best,unit,date,attempts};
+ });
+ const volumes=projectRows("Resistance volume",([exercise,match,unit,basis,side,sets,highest,volume])=>{
+  if(match==="matched"&&label(exercise)&&["lb","kg"].includes(unit)&&label(basis)&&label(side)&&count(sets)&&sets>0&&Number.isFinite(volume)&&volume>=0)
+   return {exercise,unit,basis,side,sets,volume};
+ });
  const recap=Array.isArray(report.highlights)&&report.highlights.length<=20&&report.highlights.every(r=>Array.isArray(r)&&label(r[0])&&(count(r[1])||r[1]==="Unavailable"))?report.highlights.map(([label,value])=>({label,value:value==="Unavailable"?null:value})):null;
  const strength=t("Strength comparison");const records=[];
  if(training&&strength&&Array.isArray(strength.rows)&&strength.rows.length<=200&&strength.omitted===0)for(const r of strength.rows){
@@ -46,5 +70,5 @@ export function projectAuthorizedInsights({report,revision}={}){
   if(!label(exercise)||!count(reps)||reps===0||!["lb","kg"].includes(unit)||!label(basis)||!label(side)||![current,prior].every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0)||!label(currentDate)||!label(priorDate))return held();
   records.push({exercise,reps,unit,basis,side,current,prior,currentDate,priorDate});
  }
- return {status:"ready",revision,period:report.period,muscles,movement,recap,trends,records:{status:training&&Array.isArray(strength?.rows)&&strength.rows.length<=200&&strength.omitted===0?"ready":"unavailable",rows:records},limitations:["Recorded coverage only; primary and secondary counts stay separate.","Strength comparisons use the existing comparable 30-day review; lifetime and custom phase records are not yet supported.","Unknown, unavailable and truncated coverage is not zero."],releaseAdmission:false};
+ return {status:"ready",revision,period:report.period,muscles,previousMuscles,athletics,volumes,movement,recap,trends,records:{status:training&&Array.isArray(strength?.rows)&&strength.rows.length<=200&&strength.omitted===0?"ready":"unavailable",rows:records},limitations:["Recorded coverage only; primary and secondary counts stay separate.","Strength comparisons use the existing comparable 30-day review; lifetime and custom phase records are not yet supported.","Unknown, unavailable and truncated coverage is not zero."],releaseAdmission:false};
 }

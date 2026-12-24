@@ -30,10 +30,38 @@ assert.equal(await access.grant(session,"personal-reports"),null);
 const persist=(v,revision)=>({durable:true,synthetic:true,ownerId:v.ownerId,subject:"subject",sessionBinding:"session",identityRevision:1,revision,state:v.state,paid:v.paid,riskHold:v.riskHold,observedAtMs:v.observedAt*1000,paidThroughMs:v.paidThrough*1000});
 committed=persist(observed,1);assert.equal((await access.membership(session)).state,"active-plus");assert.equal((await access.grant(session,"personal-reports")).entitlementRevision,1);assert.equal((await access.grant(session,"historical-import")).synthetic,true);
 assert.deepEqual((await access.grant(session,"advanced-insights")).formats,["insights"]);
+import {createConnectedPersonalRuntime} from "./connected-personal-runtime.mjs";
+{
+ const origin="https://fixture.example",at=Date.now();
+ const bounded=createSandboxMembershipAccess({enabled:true,readCommittedMembership:async()=>({...committed,observedAtMs:at,paidThroughMs:at+60000}),clock:Date.now});
+ for(const [route,feature] of [["sync","cross-device-sync"],["initial","cloud-backup"]]){
+  let opened=0;
+  const open=async()=>{opened++;return new Response("fixture")};
+  const run=(readDeviceGrant,fixtureMode=true)=>createConnectedPersonalRuntime({
+   enabled:true,fixtureMode,origin,auth:async()=>null,resolveSession:async()=>session,openHistory:async()=>null,
+   openInitial:open,openSync:open,readDeviceGrant
+  })(new Request(origin+"/bfit/api/connected-"+route,{method:"POST",headers:{origin,"content-type":"application/json"},body:'{"plus":true}'}));
+  const good=await bounded.grant(session,feature);
+  assert.deepEqual(good.formats,[]);
+  assert.equal((await run(bounded.grant,false)).status,403);
+  assert.equal((await run(undefined)).status,403);
+  for(const bad of [null,{...good,sessionBinding:"other"},{...good,ownerId:"other"},{...good,feature:"personal-reports"},{...good,validUntilMs:at},{...good,checkedAtMs:at-300000}])
+   assert.equal((await run(()=>bad)).status,403);
+  assert.equal(opened,0);
+  assert.equal((await run(bounded.grant)).status,200);
+  let reads=0;
+  const stale=await run(()=>++reads===1?good:{...good,entitlementRevision:2});
+  assert.equal(stale.status,409);
+  assert.equal((await stale.json()).status,"unavailable");
+  assert.equal(opened,2);
+ }
+ console.log("PASS initial transfer and sync deny missing, stale, foreign and untrusted grants");
+}
 assert.equal(await access.grant({...session,claims:{...session.claims,session_id:"other"}},"personal-reports"),null);
 current.cancel_at_period_end=true;current.cancel_at=end;const termObserved=await observe(binding);assert.equal(termObserved.state,"cancel-at-end");committed=persist(termObserved,2);assert.equal((await access.membership(session)).state,"active-plus");
 charge={...charge,refunded:true,amount_refunded:499};const refunded=await observe(binding);assert.equal(refunded.riskHold,true);assert.equal(refunded.paid,false);committed=persist(refunded,3);assert.equal(await access.grant(session,"personal-reports"),null);
 assert.equal(await access.grant(session,"advanced-insights"),null);
+for(const f of ["cross-device-sync","cloud-backup"])assert.equal(await access.grant(session,f),null);
 current.status="past_due";const failed=await observe(binding);assert.equal(failed.state,"failed");committed=persist(failed,4);assert.equal(await access.grant(session,"historical-import"),null);
 committed={...persist(observed,5),observedAtMs:now*1000-301000};assert.equal(await access.membership(session),null);
 console.log("PASS composed subscription/cash observation and committed membership access: activation, cancel-at-end, refund, nonpayment, stale and foreign sessions");

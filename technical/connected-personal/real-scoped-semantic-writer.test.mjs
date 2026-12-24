@@ -36,7 +36,10 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   assert.equal((await tx.write(a,claims,t.intent)).status,"commit-acknowledged");assert.equal((await tx.receipt(claims,t.intent)).status,"receipt-verified");
   const stored=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"));assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-programs-v1")[1]).programs,[program]);assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts,[attempt]);pass("actual validated populated Personal workout stored with exact verified receipt");
   const {origin,cookie,resolveSession,auth}=connectedRequest,initial=createConnectedInitialRoute({enabled:true,origin,issuer,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,validateSelectedSnapshot:validator});
-  const runtime=createConnectedPersonalRuntime({enabled:true,origin,catalog:{},auth,resolveSession,openHistory:async()=>null,openInitial:initial});
+  const runtime=createConnectedPersonalRuntime({enabled:true,origin,catalog:{},auth,resolveSession,openHistory:async()=>null,
+   fixtureMode:true,readDeviceGrant:(s,feature)=>({status:"authorized",feature,synthetic:true,
+    ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,entitlementRevision:1,checkedAtMs:Date.now(),validUntilMs:Date.now()+60000}),
+   openInitial:initial});
   const call=(action,args,headers={})=>runtime(new Request(origin+"/bfit/api/connected-initial",{method:"POST",headers:{origin,cookie,"content-type":"application/json",...headers},body:JSON.stringify({action,args})}));
   const iv=await (await call("inventory",{})).json();assert.equal(iv.status,"initial-inventory-ready");assert.equal(iv.scope.accountId,account);
   assert.equal((await call("inventory",{},{cookie:""})).status,401);

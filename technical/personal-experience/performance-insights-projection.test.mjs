@@ -19,3 +19,14 @@ assert.equal(run(report,membership,5).status,"unavailable");
 assert.equal(run(report,{...membership,plus:[]}).status,"unavailable");
 assert.equal(run({...report,tables:report.tables.map(t=>t.name==="Muscle coverage"?{...t,omitted:1}:t)}).muscles.status,"unavailable");
 console.log("PASS Plus insights read-only report projection; fictional fixture only");
+assert.deepEqual(result.previousMuscles.rows,result.muscles.rows);
+assert.equal(result.volumes.rows[0].volume,900);
+assert.equal(run({...report,priorMuscles:null}).previousMuscles.status,"unavailable");
+assert.equal(run({...report,priorMuscles:{...report.priorMuscles,omitted:1}}).previousMuscles.status,"unavailable");
+const athletics=run({...report,tables:report.tables.map(t=>t.name==="Athletic results"?{...t,rows:[
+ ["Sprint","Acceleration","Track",30,"m",4.2,"s","2026-12-10",4],
+ ["Jump","CMJ","Track",null,null,50,"cm","2026-12-10",3],
+ ["Sprint","Acceleration","Track",30,"m",4,"s","2025-12-10",4]
+]}:t)});
+assert.deepEqual(athletics.athletics.rows.map(r=>[r.kind,r.best,r.unit]),[["Sprint",4.2,"s"],["Jump",50,"cm"]]);
+console.log("PASS previous muscle roles, resistance volume and separate athletic protocol groups");

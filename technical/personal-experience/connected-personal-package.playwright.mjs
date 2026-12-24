@@ -87,6 +87,8 @@ for(const [name,engine] of [["chromium",chromium],["webkit",webkit]]){
  await page.locator("#recap-data").getByText("Completed",{exact:true}).waitFor();
  await page.getByRole("button",{name:"Records",exact:true}).click();
  await page.locator("#record-data").getByText(/No comparable loads/).waitFor();
+ await page.locator("#record-data summary").filter({hasText:"Resistance volume"}).click();
+ await page.locator("#record-data").getByText("750 lb × reps",{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.getByRole("link",{name:"‹ Progress"}).click();
  try{await page.locator('#screen[data-bfit-presentation-tab="Progress"]').waitFor();await page.getByRole("link",{name:"Connected progress and reports",exact:true}).click();}

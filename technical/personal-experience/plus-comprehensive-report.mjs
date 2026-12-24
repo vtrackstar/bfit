@@ -21,6 +21,11 @@ const cells=(...values)=>values.map(v=>v===null||v===undefined?"Not available":t
 function trainingOverview(t){
  return t?.status==="ready"?[["Completed",metric(t,"completed")],["Completed with skips",metric(t,"partial")],["Active attempts",metric(t,"active")],["Days with recorded work",list(t.dates).length],["Legacy recorded sets",metric(t,"nativeSets")],["Typed completed work items",metric(t,"typedResults")],["Skipped work items",metric(t,"skipped")],["Unmeasured typed work",metric(t,"unmeasured")]]:[["Training coverage",missing(t)]];
 }
+function muscleTable(t){
+ const muscles=[];
+ for(const [kind,rows] of [["Primary",t?.muscles],["Secondary",t?.secondaryMuscles]])for(const r of list(rows))muscles.push(cells(kind,r.name,r.sets));
+ return table("Muscle coverage","Matched resistance sets by catalog muscle role; one set can contribute to several muscles. Do not sum as total sets.",["Role","Muscle","Matched sets"],muscles,{empty:missing(t)});
+}
 function domainTables(current,prior,catalog,review){
  const t=current.training,p=prior.training,n=current.nutrition,np=prior.nutrition;
  const index=new Map(list(catalog?.entries).filter(e=>/^BFIT-\d{5}$/.test(e?.id??"")).map(e=>[e.id,e]));
@@ -43,9 +48,7 @@ function domainTables(current,prior,catalog,review){
  tables.push(table("Resistance volume","Recorded load × repetitions, separated by original unit and load/side basis. No mixed-unit sum.",["Exercise","Identity coverage","Unit","Load basis","Side basis","Sets","Highest recorded load","Load x reps"],loads,{empty:missing(t)}));
  tables.push(table("Strength comparison","Best recorded load at the same rep count, catalog ID, unit and load/side basis. Descriptive, not measured strength gain.",["Exercise","Reps","Unit","Load basis","Side basis","Current best","Prior best","Difference","Current date","Prior date"],list(review.strength.comparisons).map(r=>cells(r.exercise,r.reps,r.unit,r.basis,r.side,r.load,r.previousBest,r.difference,r.date,r.previousDate)),{empty:review.strength.status==="ready"?"No matching prior-period observations":"Comparison unavailable"}));
  tables.push(table("Strength history","Bounded recorded daily best-load series supplied by the existing progress model. Not full raw history.",["Exercise","Identity coverage","Reps","Unit","Load basis","Side basis","Date","Load"],trends,{empty:missing(t)}));
- const muscles=[];
- for(const [kind,rows] of [["Primary",t?.muscles],["Secondary",t?.secondaryMuscles]])for(const r of list(rows))muscles.push(cells(kind,r.name,r.sets));
- tables.push(table("Muscle coverage","Matched resistance sets by catalog muscle role; one set can contribute to several muscles. Do not sum as total sets.",["Role","Muscle","Matched sets"],muscles,{empty:missing(t)}));
+ tables.push(muscleTable(t));
  const patterns=new Map();
  for(const e of list(t?.exercises)){
   if(e.match!=="matched"||!count(e.sets))continue;
@@ -84,7 +87,7 @@ export function buildComprehensiveReport({observed,catalog,endDay,derive}={}){
  if(typeof derive!=="function"||observed?.status!=="ready"||observed.snapshot?.quarantined!==false||!count(observed.snapshot.revision)||!validCivilDay(endDay))return unavailable();
  try{
   const priorEnd=date(day(endDay)-30*DAY),current=derive(observed,catalog,endDay,30),prior=derive(observed,catalog,priorEnd,30);
-  if(current?.revision!==observed.snapshot.revision||prior?.revision!==observed.snapshot.revision)return unavailable();
+  if(current?.end!==endDay||prior?.end!==priorEnd||current?.revision!==observed.snapshot.revision||prior?.revision!==observed.snapshot.revision)return unavailable();
   const review=summarizePerformanceReview(current,prior);if(review.status!=="ready")return unavailable();
   const tables=domainTables(current,prior,catalog,review);
   const chartModel=buildHistoricalCharts(current,tables);
@@ -96,6 +99,6 @@ export function buildComprehensiveReport({observed,catalog,endDay,derive}={}){
   if(chartModel.omitted)limitations.push(chartModel.omitted+" additional eligible chart series omitted by display cap. See the included data tables.");
   const t=current.training,n=current.nutrition;
   const highlights=[["Completed workouts",t?.status==="ready"&&count(t.completed)&&count(t.partial)?t.completed+t.partial:"Unavailable"],["Recorded training days",t?.status==="ready"?list(t.dates).length:"Unavailable"],["Food logging days",n?.status==="ready"?metric(n.overview,"loggedDays"):"Unavailable"],["Comparable strength groups",review.strength.status==="ready"?review.strength.comparableGroups:"Unavailable"]];
-  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,highlights,tables,charts:chartModel.charts,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
+  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,priorMuscles:prior.training?.status==="ready"&&prior.catalog==="ready"?muscleTable(prior.training):null,highlights,tables,charts:chartModel.charts,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
  }catch{return unavailable();}
 }

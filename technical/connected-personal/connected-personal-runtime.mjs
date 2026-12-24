@@ -5,7 +5,19 @@ import {createConnectedAccountRoute} from "./connected-account-route.mjs";
 import {createConnectedHistoryRoute} from "./connected-history-route.mjs";
 export {createConnectedRequestSession} from "./connected-request-session.mjs";
 const hold=(code=503)=>new Response(JSON.stringify({status:"unavailable"}),{status:code,headers:{"content-type":"application/json","cache-control":"private, no-store"}});
-export function createConnectedPersonalRuntime({enabled=false,origin,catalog,auth,resolveSession,openHistory,resolveMembership,openReport,openBilling,openSync,openInitial,canEnroll}={}){
+// Device transfer needs both an owner-bound paid grant and the independent
+// domain consent checks in each route. Never derive a grant from request data.
+function permitsDevice(g,s,feature,fixture){
+ const now=Date.now();
+ return g?.status==="authorized"&&g.feature===feature&&
+  typeof g.ownerId==="string"&&g.ownerId.length>0&&g.ownerId===s.identity.accountId&&
+  typeof g.sessionBinding==="string"&&g.sessionBinding.length>0&&g.sessionBinding===s.claims?.session_id&&
+  Number.isSafeInteger(g.entitlementRevision)&&g.entitlementRevision>0&&
+  Number.isSafeInteger(g.checkedAtMs)&&g.checkedAtMs<=now&&g.checkedAtMs>=now-120000&&
+  Number.isSafeInteger(g.validUntilMs)&&now<g.validUntilMs&&g.validUntilMs<=g.checkedAtMs+120000&&
+  (g.synthetic===false||(fixture===true&&g.synthetic===true));
+}
+export function createConnectedPersonalRuntime({enabled=false,origin,catalog,auth,resolveSession,openHistory,resolveMembership,openReport,openBilling,openSync,openInitial,readDeviceGrant,fixtureMode=false,canEnroll}={}){
  if(enabled!==true)return async()=>hold();
  if(typeof auth!=="function"||typeof resolveSession!=="function"||typeof openHistory!=="function")throw Error("Connected runtime ports required");
  return async req=>{
@@ -27,7 +39,18 @@ export function createConnectedPersonalRuntime({enabled=false,origin,catalog,aut
    if(req.method!=="POST"||req.headers.get("origin")!==origin)return hold(403);
    const action=u.pathname.endsWith("billing")?openBilling:u.pathname.endsWith("initial")?openInitial:openSync;
    if(typeof action!=="function")return hold();
-   return action(req,session);
+   if(action===openBilling&&u.pathname.endsWith("billing"))return await action(req,session);
+   if(u.search||req.headers.get("content-type")!=="application/json"||typeof readDeviceGrant!=="function")return hold(403);
+   const feature=u.pathname.endsWith("initial")?"cloud-backup":"cross-device-sync";
+   const grant=structuredClone(await readDeviceGrant(session,feature));
+   if(!permitsDevice(grant,session,feature,fixtureMode))return hold(403);
+   const response=await action(req,session);
+   if(!response.ok)return response;
+   // A write may have committed. Withhold stale output and let the existing
+   // receipt flow reconcile it after access is verified again.
+   const current=await readDeviceGrant(session,feature);
+   if(!permitsDevice(current,session,feature,fixtureMode)||current.entitlementRevision!==grant.entitlementRevision)return hold(409);
+   return response;
   }catch{return hold();}
  };
 }

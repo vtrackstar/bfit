@@ -163,7 +163,10 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   const {origin:syncOrigin,cookie:syncCookie,resolveSession:syncSession,auth:syncAuth}=connectedRequest;
   const syncConfig={enabled:true,origin:syncOrigin,issuer:claims.iss,trialApprovalDigest,connectLane:connectRealFixtureLane,confirmations,readScopeEpoch:async()=>1};
   const syncRoute=createConnectedSyncRoute(syncConfig);
-  const runtime=createConnectedPersonalRuntime({enabled:true,origin:syncOrigin,catalog:{},auth:syncAuth,resolveSession:syncSession,openHistory:async()=>null,openSync:syncRoute});
+  const runtime=createConnectedPersonalRuntime({enabled:true,origin:syncOrigin,catalog:{},auth:syncAuth,resolveSession:syncSession,openHistory:async()=>null,
+   fixtureMode:true,readDeviceGrant:(s,feature)=>({status:"authorized",feature,synthetic:true,
+    ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,entitlementRevision:1,checkedAtMs:Date.now(),validUntilMs:Date.now()+60000}),
+   openSync:syncRoute});
   const syncCall=(action,args,headers={})=>runtime(new Request(syncOrigin+"/bfit/api/connected-sync",{method:"POST",headers:{origin:syncOrigin,"content-type":"application/json",cookie:syncCookie,...headers},body:JSON.stringify({action,args})}));
   const trainingHead=await (await syncCall("head",{domain:"training"})).json();assert.equal(trainingHead.revision,3);
   assert.equal((await syncCall("head",{domain:"training"},{cookie:""})).status,401);

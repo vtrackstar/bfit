@@ -13,7 +13,18 @@ const show=v=>v??"Unavailable";
 function body(){
  const muscle=$("muscle").value;
  $("figures").replaceChildren(figure("Front",front),figure("Back",rear));
- $("detail").replaceChildren(...["primary","secondary"].map(role=>row(muscle+" · "+role+" sets",show(sets(muscle,role)))));
+ const detail=$("detail");
+ detail.replaceChildren();
+ for(const role of ["primary","secondary"]){
+  const current=sets(muscle,role);
+  const prior=view.previousMuscles.rows.find(r=>r.label===muscle&&r.role.toLowerCase()===role)?.sets;
+  detail.append(row(muscle+" · "+role+" sets",show(current)));
+  if(prior!=null){
+   const delta=current==null?null:current-prior;
+   detail.append(row("Previous 30 days",prior+(delta===null?"":" (change "+(delta>0?"+":"")+delta+")")));
+  }
+ }
+ if(!view.previousMuscles.rows.some(r=>r.label===muscle))detail.append("No previous count available for this region.");
 }
 function tab(name){
  for(const button of document.querySelectorAll("[data-tab]")){
@@ -44,6 +55,22 @@ function render(){
  }
  const lifts=view.records.rows;
  $("record-data").replaceChildren(...(lifts.length?lifts.map(r=>row(r.exercise+" · "+r.reps+" reps · "+r.basis+" · "+r.side,r.current+" "+r.unit+" ("+r.currentDate+") vs "+r.prior+" "+r.unit+" ("+r.priorDate+")")):["No comparable loads available for these periods."]));
+ const records=$("record-data");
+ if(view.athletics.rows.length){
+  const heading=document.createElement("h3");
+  heading.textContent="Sprint and jump results";
+  records.append(heading,"Best recorded result per test. Different protocols stay separate.");
+  for(const r of view.athletics.rows){
+   const distance=r.kind==="Sprint"?" · "+r.distance+" "+r.distanceUnit:"";
+   records.append(row(r.exercise+distance+" · "+r.program+" · "+r.attempts+" recorded",r.best+" "+r.unit+" ("+r.date+")"));
+  }
+ }
+ if(view.volumes.rows.length){
+  const section=document.createElement("details"),title=document.createElement("summary");
+  title.textContent="Resistance volume";section.append(title,"Recorded load × repetitions. Each loading method and unit stays separate.");
+  for(const r of view.volumes.rows)section.append(row(r.exercise+" · "+r.basis+" · "+r.side+" · "+r.sets+" sets",r.volume+" "+r.unit+" × reps"));
+  records.append(section);
+ }
  tab("body");$("insights").hidden=false;
 }
 function reset(){
