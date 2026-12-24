@@ -113,5 +113,5 @@ export function confirmHistoricalLedgerAppend(ledger,preview,catalog,{confirmed=
  const fresh=previewHistoricalLedgerAppend(ledger,preview.checkpoint,catalog,{batchId:preview.batchId,continuation:preview.continuation===true});
  if(!same(fresh,preview))throw Error('Historical save preview changed');
  if(fresh.requiresPartialAcknowledgment&&acknowledgePartial!==true)throw Error('Acknowledge excluded and unresolved source lines first');
- return prepare(ledger,preview.checkpoint,catalog,{batchId:preview.batchId}).next;
+ return prepare(ledger,preview.checkpoint,catalog,{batchId:preview.batchId,continuation:preview.continuation===true}).next;
 }
