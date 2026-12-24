@@ -258,6 +258,71 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
   let matchReads=0;held(await match({readConsent:async()=>++matchReads===1?recoveryConsent:{...recoveryConsent,enabled:true}}));
   assert.equal(await read(binding,claims,"nutrition","head"),null);assert.equal(count(),"4");pass("matching recovery holds changed backup checkpoint local data or consent");
 
+
+  {
+  // Disposable reconsent feasibility using actual stored history and the
+  // matching recovery review (backup and attachment evidence are injected).
+  assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+  const role="bfit_fixture_reconsent_owner";
+  for(const v of [account,claims.sub])assert.match(v,/^[a-f0-9-]{36}$/);
+  for(const v of [matching.reviewDigest,matching.baseDigest])assert.match(v,/^[a-f0-9]{64}$/);
+  assert.equal(matching.scopeRevision,2);assert.equal(matching.scopeEpoch,2);assert.equal(matching.baseRevision,2);
+  const call=(domain="nutrition",ir=1,revision=2,epoch=2,head=matching.baseDigest,review=matching.reviewDigest,explicit=true)=>"bfit_account.fixture_reconsent('"+account+"','"+domain+"',"+ir+","+revision+","+epoch+",2,'"+head+"','"+review+"',"+explicit+")";
+  const deny=(expr)=>"DO $check$ BEGIN IF "+expr+" IS DISTINCT FROM 'held' THEN RAISE EXCEPTION 'invalid reconsent admitted'; END IF; END $check$;";
+  const output=sql(`BEGIN;
+  CREATE ROLE ${role} NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEROLE;
+  GRANT USAGE ON SCHEMA bfit_account,bfit_training_candidate TO ${role};
+  GRANT SELECT(account_id,auth_subject,lifecycle,revision) ON bfit_account.identity TO ${role};
+  CREATE POLICY fixture_reconsent_identity ON bfit_account.identity FOR SELECT TO ${role} USING(account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND lifecycle='active');
+  GRANT SELECT(account_id,domain,revision,epoch,enabled),UPDATE(revision,epoch,enabled) ON bfit_training_candidate.scoped_consent TO ${role};
+  GRANT SELECT(account_id,domain,revision,digest) ON bfit_training_candidate.scoped_event TO ${role};
+  CREATE POLICY fixture_reconsent_read ON bfit_training_candidate.scoped_consent FOR SELECT TO ${role} USING(account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_consent.account_id AND i.lifecycle='active'));
+  CREATE POLICY fixture_reconsent_head ON bfit_training_candidate.scoped_event FOR SELECT TO ${role} USING(account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_event.account_id AND i.lifecycle='active'));
+  CREATE POLICY fixture_reconsent_update ON bfit_training_candidate.scoped_consent FOR UPDATE TO ${role} USING(domain='nutrition' AND NOT enabled AND revision=2 AND epoch=2 AND account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_consent.account_id AND i.lifecycle='active')) WITH CHECK(domain='nutrition' AND enabled AND revision=3 AND epoch=3 AND account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_consent.account_id AND i.lifecycle='active'));
+  ALTER TABLE bfit_training_candidate.scoped_consent DROP CONSTRAINT scoped_consent_lifecycle;
+  ALTER TABLE bfit_training_candidate.scoped_consent ADD CONSTRAINT scoped_consent_lifecycle CHECK((enabled AND revision=1 AND epoch=1) OR (NOT enabled AND revision=2 AND epoch=2) OR (enabled AND revision=3 AND epoch=3));
+  CREATE FUNCTION bfit_account.fixture_reconsent(p_account uuid,p_domain text,p_ir bigint,p_revision bigint,p_epoch bigint,p_head_revision bigint,p_head_digest text,p_review_digest text,p_explicit boolean) RETURNS text LANGUAGE plpgsql SECURITY INVOKER SET search_path TO pg_catalog AS $fn$
+  DECLARE h record; n bigint;
+  BEGIN
+   IF current_user::text<>'${role}' OR p_explicit IS DISTINCT FROM true OR p_domain IS DISTINCT FROM 'nutrition' OR p_revision IS DISTINCT FROM 2 OR p_epoch IS DISTINCT FROM 2 OR p_review_digest IS DISTINCT FROM '${matching.reviewDigest}' THEN RETURN 'held'; END IF;
+   PERFORM pg_advisory_xact_lock(hashtextextended(p_account::text,58241029));
+   IF NOT EXISTS(SELECT 1 FROM bfit_account.identity WHERE account_id=p_account AND revision=p_ir AND lifecycle='active') THEN RETURN 'held'; END IF;
+   SELECT revision,digest INTO h FROM bfit_training_candidate.scoped_event WHERE account_id=p_account AND domain=p_domain ORDER BY revision DESC LIMIT 1;
+   IF NOT FOUND OR h.revision IS DISTINCT FROM p_head_revision OR h.digest IS DISTINCT FROM p_head_digest THEN RETURN 'held'; END IF;
+   UPDATE bfit_training_candidate.scoped_consent SET enabled=true,revision=3,epoch=3 WHERE account_id=p_account AND domain=p_domain AND NOT enabled AND revision=p_revision AND epoch=p_epoch;
+   GET DIAGNOSTICS n=ROW_COUNT;
+   IF n<>1 THEN RETURN 'held'; END IF;
+   RETURN 'fixture-reconsented';
+  END $fn$;
+  REVOKE ALL ON FUNCTION bfit_account.fixture_reconsent(uuid,text,bigint,bigint,bigint,bigint,text,text,boolean) FROM PUBLIC;
+  GRANT EXECUTE ON FUNCTION bfit_account.fixture_reconsent(uuid,text,bigint,bigint,bigint,bigint,text,text,boolean) TO ${role};
+  SET LOCAL ROLE ${role};
+  SELECT set_config('bfit.training_account','${account}',true);
+  SELECT set_config('bfit.training_subject','',true);
+  ${deny(call())}
+  SELECT set_config('bfit.training_subject','${claims.sub}',true);
+  ${[call("training"),call("nutrition",1,1,1),call("nutrition",2),call("nutrition",1,2,2,"0".repeat(64)),call("nutrition",1,2,2,matching.baseDigest,"0".repeat(64)),call("nutrition",1,2,2,matching.baseDigest,matching.reviewDigest,false)].map(deny).join("\n")}
+  RESET ROLE;
+  SAVEPOINT reconsent_attempt;
+  SET LOCAL ROLE ${role};
+  DO $check$ BEGIN IF ${call()} IS DISTINCT FROM 'fixture-reconsented' THEN RAISE EXCEPTION 'reconsent held'; END IF; END $check$;
+  ${deny(call())}
+  RESET ROLE;
+  DO $check$ BEGIN
+   IF NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_consent WHERE account_id='${account}' AND domain='nutrition' AND enabled AND revision=3 AND epoch=3) OR NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_consent WHERE account_id='${account}' AND domain='training' AND enabled AND revision=1 AND epoch=1) THEN RAISE EXCEPTION 'scope changed incorrectly'; END IF;
+   IF (SELECT count(*) FROM bfit_training_candidate.scoped_event WHERE account_id='${account}')<>4 OR NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_event WHERE account_id='${account}' AND domain='nutrition' AND revision=2 AND digest='${matching.baseDigest}') THEN RAISE EXCEPTION 'history changed'; END IF;
+  END $check$;
+  ROLLBACK TO SAVEPOINT reconsent_attempt;
+  DO $check$ BEGIN IF NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_consent WHERE account_id='${account}' AND domain='nutrition' AND NOT enabled AND revision=2 AND epoch=2) THEN RAISE EXCEPTION 'rollback failed'; END IF; END $check$;
+  SELECT 'PASS_RECONSENT_REHEARSAL';
+  ROLLBACK;`);
+  assert(output.includes("PASS_RECONSENT_REHEARSAL"));
+  assert.equal(sql("SELECT count(*) FROM pg_roles WHERE rolname='"+role+"'"),"0");
+  assert.equal(await read(binding,claims,"nutrition","head"),null);
+  assert.equal(count(),"4");
+  pass("actual scoped reconsent rehearsal advances consent epoch without rewriting history, rejects stale recovery and replay, and rolls back");
+  }
+
   // Test actual account-level control and shared lock against populated scopes.
   const legacyEnable=()=>run("control","SELECT bfit_account.customer_consent_control($1::uuid,$2,$3,$4,$5,true) AS result",[account,"enable-sync",1,0,1]);
   held(await legacyEnable());assert.equal((await read(binding,claims,"training","head")).digest,plan.intent.nextDigest);pass("legacy global enable is held when scoped history exists");
