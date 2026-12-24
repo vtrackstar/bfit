@@ -47,7 +47,7 @@ export function createConnectedInitialRoute({enabled=false,origin,issuer,trialAp
     const intent={account,subject,request,identityRevision:ir,consentRevision:i.consentRevision,epoch:i.epoch,sourceDigest:q.sourceDigest,nextDigest,domain,checkpointDigest:q.checkpointDigest,packetDigest,explicit:true};
     return {intent,raw};
    };
-   const tx=createScopedInitialTransactions({...config,readSelectedProposal,writeAllowed:()=>lease.valid()});
+   const tx=createScopedInitialTransactions({...config,readSelectedProposal,writeAllowed:()=>lease.valid(),transactionFence:one=>lease.fence(one)});
    if(action==="receipt"){
     need(exact(a,["domain","intent"])&&a.intent?.account===account&&a.intent.subject===subject&&a.intent.identityRevision===ir&&a.intent.domain===domain&&await scopedInitialReviewDigest(a.intent));
     return send(await tx.receipt(s.claims,a.intent));

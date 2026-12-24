@@ -17,7 +17,7 @@ function permitsDevice(g,s,feature,fixture){
   Number.isSafeInteger(g.validUntilMs)&&now<g.validUntilMs&&g.validUntilMs<=g.checkedAtMs+120000&&
   (g.synthetic===false||(fixture===true&&g.synthetic===true));
 }
-export function createConnectedPersonalRuntime({enabled=false,origin,catalog,auth,resolveSession,openHistory,resolveMembership,openReport,openBilling,openSync,openInitial,readDeviceGrant,fixtureMode=false,canEnroll}={}){
+export function createConnectedPersonalRuntime({enabled=false,origin,catalog,auth,resolveSession,openHistory,resolveMembership,openReport,openBilling,openSync,openInitial,readDeviceGrant,deviceTransactionFence,fixtureMode=false,canEnroll}={}){
  if(enabled!==true)return async()=>hold();
  if(typeof auth!=="function"||typeof resolveSession!=="function"||typeof openHistory!=="function")throw Error("Connected runtime ports required");
  return async req=>{
@@ -41,6 +41,9 @@ export function createConnectedPersonalRuntime({enabled=false,origin,catalog,aut
    if(typeof action!=="function")return hold();
    if(u.pathname.endsWith("billing"))return await action(req,session);
    if(u.search||req.headers.get("content-type")!=="application/json"||typeof readDeviceGrant!=="function")return hold(403);
+   // Production device routes remain held until the same-transaction durable
+   // membership authority is mounted. Fixture-only grants cannot activate it.
+   if(fixtureMode!==true&&typeof deviceTransactionFence!=="function")return hold();
    const feature=u.pathname.endsWith("initial")?"cloud-backup":"cross-device-sync";
    const grant=structuredClone(await readDeviceGrant(session,feature));
    if(!permitsDevice(grant,session,feature,fixtureMode))return hold(403);
@@ -54,7 +57,13 @@ export function createConnectedPersonalRuntime({enabled=false,origin,catalog,aut
     until=Math.min(until,current.validUntilMs);
     return valid();
    };
-   const response=await action(req,session,Object.freeze({valid,refresh}));
+   const fence=async one=>{
+    if(!valid()||typeof one!=="function")return false;
+    if(typeof deviceTransactionFence!=="function")return fixtureMode===true;
+    const identity=Object.freeze({ownerId:grant.ownerId,subject:session.claims.sub,sessionBinding:grant.sessionBinding,identityRevision:session.identity.identityRevision,entitlementRevision:grant.entitlementRevision,feature,validUntilMs:until,synthetic:grant.synthetic});
+    return await deviceTransactionFence(one,identity)===true&&valid();
+   };
+   const response=await action(req,session,Object.freeze({valid,refresh,fence}));
    if(!response.ok)return response;
    // A write may have committed. Withhold stale output and let the existing
    // receipt flow reconcile it after access is verified again.

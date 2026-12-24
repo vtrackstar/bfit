@@ -28,7 +28,7 @@ export async function scopedUpdateAtConsentReviewDigest(r){
  if(r.sourceDigest!==await hash(JSON.stringify(["bfit-scoped-update-source-v1",r.historyProofDigest,r.localDigest])))return null;
  return hash(JSON.stringify(["bfit-scoped-update-at-consent-v1",r.account,r.request,r.identityRevision,r.consentRevision,r.epoch,r.sourceDigest,r.nextDigest,r.domain,r.baseDigest,r.baseRevision,r.scopeEpoch,true]));
 }
-export function createScopedUpdateAtConsentTransactions({enabled=false,issuer,trialApprovalDigest,connectLane,readLocal,readCheckpoint,writeAllowed=null,clock=()=>Math.floor(Date.now()/1000)}={}){
+export function createScopedUpdateAtConsentTransactions({enabled=false,issuer,trialApprovalDigest,connectLane,readLocal,readCheckpoint,writeAllowed=null,transactionFence=null,clock=()=>Math.floor(Date.now()/1000)}={}){
  if(enabled!==true)return Object.freeze({prepare:async()=>hold(),write:async()=>hold(),receipt:async()=>hold()});
  if(typeof issuer!=="string"||!/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1$/.test(issuer)||!hex(trialApprovalDigest)||![connectLane,readLocal,readCheckpoint,clock].every(v=>typeof v==="function"))throw Error("private scoped sync configuration");
  const config={enabled:true,issuer,trialApprovalDigest,connectLane,clock};
@@ -63,7 +63,11 @@ export function createScopedUpdateAtConsentTransactions({enabled=false,issuer,tr
    await clean();await q("SET LOCAL ROLE "+role);const during=await scope();need(during.original===false&&during.role===role&&during.login===login);await clean();
    await q("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify(c)]);await q("SELECT set_config('bfit.restricted_trial_approval',$1,true)",[trialApprovalDigest]);
    if(lane==="writer"&&writeAllowed!==null)need(writeAllowed()===true);
+   // Same restricted writer connection and transaction, not a second
+   // membership read connection. A denied fence rolls back the write.
+   if(lane==="writer"&&transactionFence!==null)need(await transactionFence(one)===true);
    const v=await op(one,c);need(v&&fresh(clock()));
+   if(lane==="writer"&&transactionFence!==null)need(await transactionFence(one)===true);
    await q("SELECT set_config('request.jwt.claims','',true)");await q("SELECT set_config('bfit.restricted_trial_approval','',true)");await clean();await q("RESET ROLE");const after=await scope();need(after.original===true&&after.role===login&&after.login===login);await clean();need(fresh(clock()));
    if(lane==="writer"&&writeAllowed!==null)need(writeAllowed()===true);
    attempted=true;await q("COMMIT");committed=true;return {...v,...flags()};

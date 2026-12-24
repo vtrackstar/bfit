@@ -57,7 +57,7 @@ export function createConnectedSyncRoute({enabled=false,origin,issuer,trialAppro
    const checkpoint=structuredClone(a.checkpoint),local=structuredClone(a.local);
    need(exact(checkpoint,["accountId","subject","domain","revision","digest"])&&checkpoint.accountId===accountId&&checkpoint.subject===subject&&checkpoint.domain===domain);
    await validateScopedSnapshot(local,scope,domain);
-   const tx=build({...config,readCheckpoint:async()=>checkpoint,readLocal:async()=>local,writeAllowed:()=>lease.valid()});
+   const tx=build({...config,readCheckpoint:async()=>checkpoint,readLocal:async()=>local,writeAllowed:()=>lease.valid(),transactionFence:one=>lease.fence(one)});
    const plan=await tx.prepare(binding,s.claims,domain,a.request);need(plan.status==="scoped-update-reviewed");
    if(action==="prepare")return send(plan);
    need(a.confirmed===true&&same(plan.intent,a.intent)&&plan.confirmationDigest===await digest(a.intent));
