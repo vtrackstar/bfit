@@ -7,7 +7,7 @@ import {execFileSync} from "node:child_process";
 import {readFileSync as read,writeFileSync as write,mkdirSync,existsSync,readdirSync,lstatSync} from "node:fs";
 import {resolve,join,dirname,sep} from "node:path";
 import {buildMobileCohort} from "../mobile-offline/build-mobile-cohort.mjs";
-const pin=JSON.parse(read(new URL("./verified-release.json",import.meta.url)));
+const pin=JSON.parse(read(new URL("./verified-reference-v22.json",import.meta.url)));
 const baseline="0575bc1a5fd41a47f1137348207ad3e4d69d9db2";
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const INV="app/package-inventory.json",WORKER="install-worker.js",INFO="install/download-info.json";
