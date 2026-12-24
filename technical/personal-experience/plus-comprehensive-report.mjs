@@ -31,7 +31,7 @@ function muscleContributions(t,catalog){
  const rows=[],seen=new Set();
  for(const e of t.exercises){
   if(e?.match!=="matched")continue;
-  if(!count(e.sets)||!e.sets)continue;
+  if(!count(e.sets))return hold();if(!e.sets)continue;
   const c=entries.get(e.reference);
   if(!c||!str(c.name)||seen.has(e.reference))return hold();
   seen.add(e.reference);
@@ -120,6 +120,6 @@ export function buildComprehensiveReport({observed,catalog,endDay,derive}={}){
   if(chartModel.omitted)limitations.push(chartModel.omitted+" additional eligible chart series omitted by display cap. See the included data tables.");
   const t=current.training,n=current.nutrition;
   const highlights=[["Completed workouts",t?.status==="ready"&&count(t.completed)&&count(t.partial)?t.completed+t.partial:"Unavailable"],["Recorded training days",t?.status==="ready"?list(t.dates).length:"Unavailable"],["Food logging days",n?.status==="ready"?metric(n.overview,"loggedDays"):"Unavailable"],["Comparable strength groups",review.strength.status==="ready"?review.strength.comparableGroups:"Unavailable"]];
-  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,muscleContributions:current.catalog==="ready"?muscleContributions(t,catalog):{status:"unavailable",rows:[]},priorMuscles:prior.training?.status==="ready"&&prior.catalog==="ready"?muscleTable(prior.training):null,highlights,tables,charts:chartModel.charts,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
+  return {status:"ready",version:"comprehensive-performance-v1",revision:current.revision,period:review.period,muscleContributions:current.catalog==="ready"?muscleContributions(t,catalog):{status:"unavailable",rows:[]},priorMuscleContributions:prior.catalog==="ready"?muscleContributions(prior.training,catalog):{status:"unavailable",rows:[]},priorMuscles:prior.training?.status==="ready"&&prior.catalog==="ready"?muscleTable(prior.training):null,highlights,tables,charts:chartModel.charts,limitations,availableSections:populated.map(t=>t.name),releaseAdmission:false};
  }catch{return unavailable();}
 }
