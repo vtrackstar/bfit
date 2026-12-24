@@ -63,42 +63,7 @@ export function installSameTransactionBilling({sql,account,claims}){
  preflight("bfit_identity_fixture_owner","EXISTS(SELECT 1 FROM bfit_account.identity WHERE account_id="+a+" AND auth_subject="+u+" AND revision=1 AND lifecycle='active')","account identity row");
  preflight("bfit_identity_fixture_owner","EXISTS(SELECT 1 FROM auth.users WHERE id="+u+" AND role='authenticated' AND is_anonymous IS FALSE AND email_confirmed_at<=clock_timestamp() AND email IS NOT NULL AND email IS DISTINCT FROM 'bfit-qa-test@example.com' AND deleted_at IS NULL AND (banned_until IS NULL OR banned_until<=clock_timestamp()))","provider user eligibility");
  preflight("bfit_identity_fixture_owner","EXISTS(SELECT 1 FROM auth.sessions WHERE id="+sid+" AND user_id="+u+" AND (not_after IS NULL OR not_after>clock_timestamp()))","provider session eligibility");
- preflight("bfit_identity_fixture_owner","EXISTS(SELECT 1 FROM bfit_account.customer_release_gate WHERE singleton AND enabled IS FALSE AND owner_pilot_enabled IS FALSE AND restricted_trial_enabled IS TRUE AND restricted_trial_subject="+u+" AND restricted_trial_account="+a+" AND restricted_trial_expires>clock_timestamp() AND restricted_trial_approval_digest ~ '^[a-f0-9]{64}"->>'accountId'="+a+"::text AND "+identityCall+"->>'identityRevision'='1' AND "+identityCall+"->>'lifecycle'='active'","restricted identity owner");
- preflight("bfit_subscription_fixture_owner",identityOk,"billing identity adapter");
- preflight("bfit_customer_native_write_gateway","bfit_billing_fixture.device_membership_fence("+a+","+u+","+sid+",1,1,'cloud-backup',floor(extract(epoch FROM clock_timestamp())*1000)::bigint+10000)","native writer positive membership");
- console.log("PASS same-database identity and membership preflight using actual restricted roles");
- let lastFailure=null;
- const fence=async(one,g)=>{
-  assert.equal(g.ownerId,account);assert.equal(g.subject,claims.sub);assert.equal(g.sessionBinding,claims.session_id);
-  assert.equal((await one("SELECT current_user::text AS role")).role,"bfit_customer_native_write_gateway");
-  let row;
-  try{row=await one(fenceSql,[g.ownerId,g.subject,g.sessionBinding,g.identityRevision,g.entitlementRevision,g.feature,g.validUntilMs]);}
-  catch(e){lastFailure="membership SQL failed";throw e;}
-  if(row?.allowed!==true){lastFailure="membership denied";return false;}
-  lastFailure=null;return true;
- };
- const proveContention=async()=>{
-  if(contentionProved)return;
-  // The caller's successful fence must still hold the account lock. A
-  // separate restricted billing transaction attempts an actual refund CAS.
-  try{await assert.rejects(execute("psql",["-X","-U","postgres","-Atq","-v","ON_ERROR_STOP=1","-c","BEGIN; SET LOCAL ROLE bfit_subscription_fixture_worker; SET LOCAL lock_timeout='200ms'; "+commit(revision,false,true)+"; COMMIT"],{timeout:5000}),e=>/lock timeout/i.test(String(e.stderr??e.message)));}catch(e){lastFailure="refund lock contention assertion failed";throw e;}
-  contentionProved=true;
-  console.log("PASS real billing refund CAS blocked by the actual scoped writer transaction lock");
- };
- async function checkRefund(){
-  assert(contentionProved);
-  const previous=revision;
-  const inspect=async(r)=>{const db=connectRealFixtureLane("writer");try{
-   await db.query("BEGIN",[]);await db.query("SET LOCAL ROLE bfit_customer_native_write_gateway",[]);
-   return await fence(async(s,args=[])=>{const rows=await db.query(s,args);assert.equal(rows.length,1);return rows[0];},{ownerId:account,subject:claims.sub,sessionBinding:claims.session_id,identityRevision:1,entitlementRevision:r,feature:"cross-device-sync",validUntilMs:Date.now()+10000});
-  }finally{try{await db.query("ROLLBACK",[]);}finally{await db.close();}}};
-  assert.equal(await inspect(previous),true);advance(false,true);
-  assert.equal(await inspect(previous),false);assert.equal(await inspect(revision),false);
-  console.log("PASS actual refund invalidates stale and current device fences in the restricted native writer");
- }
- return {get revision(){return revision;},get lastFailure(){return lastFailure;},advance,fence,proveContention,checkRefund,close(){sql("DROP SCHEMA bfit_billing_fixture CASCADE; DROP FUNCTION bfit_account.connected_identity_inspection(uuid,uuid); DROP POLICY fixture_owner_identity_read ON bfit_account.identity; DROP POLICY fixture_owner_gate_read ON bfit_account.customer_release_gate; DROP POLICY fixture_owner_qa_read ON bfit_account.qa_native_subject; DROP POLICY IF EXISTS bfit_fixture_identity_user_read ON auth.users; DROP POLICY IF EXISTS bfit_fixture_identity_session_read ON auth.sessions; DROP OWNED BY bfit_identity_fixture_owner; DROP ROLE bfit_identity_fixture_owner");}};
-}
-)","closed restricted trial binding");
+ preflight("bfit_identity_fixture_owner","EXISTS(SELECT 1 FROM bfit_account.customer_release_gate WHERE singleton AND enabled IS FALSE AND owner_pilot_enabled IS FALSE AND restricted_trial_enabled IS TRUE AND restricted_trial_subject="+u+" AND restricted_trial_account="+a+" AND restricted_trial_expires>clock_timestamp() AND restricted_trial_approval_digest ~ '^[a-f0-9]{64}$')","closed restricted trial binding");
  preflight("bfit_identity_fixture_owner","NOT EXISTS(SELECT 1 FROM bfit_account.qa_native_subject WHERE subject="+u+")","QA exclusion");
  preflight("bfit_identity_fixture_owner",identityCall+"->>'accountId'="+a+"::text AND "+identityCall+"->>'identityRevision'='1' AND "+identityCall+"->>'lifecycle'='active'","restricted identity owner");
  preflight("bfit_subscription_fixture_owner",identityOk,"billing identity adapter");
