@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createConnectedHistoryRoute} from "./connected-history-route.mjs";
+import {createConnectedPersonalRuntime} from "./connected-personal-runtime.mjs";
 import {createRestoredLocalEvidence} from "./restored-local-evidence.mjs";
 import {createDisposableImportedHistoryAuthority} from "./imported-history-authority.mjs";
 import {composeHistoricalAuthority} from "./unified-candidate.mjs";
@@ -24,7 +24,7 @@ import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./s
 import {randomUUID,createHash} from "node:crypto";
 import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
 const sha=v=>createHash("sha256").update(v).digest("hex");
-export async function qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest}){
+export async function qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest}){
  const snap=await browserFence.snapshot(input.browserToken,ref);assert(snap);
  const baseRaw=sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"),base=sha(baseRaw),nutrition=sql("SELECT digest FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'");
  const nextRaw=(id,reps,from=baseRaw)=>{const rows=JSON.parse(from);const row=rows.find(r=>r[0]==="bfit-personal-session-history-v1");const a=JSON.parse(row[1]);a.attempts.push({...a.attempts[0],id,entries:a.attempts[0].entries.map(e=>({...e,reps,aboveTarget:reps>5}) )});row[1]=JSON.stringify(a);return JSON.stringify(rows);};
@@ -575,9 +575,19 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
     await assert.rejects(api.save(state,ticket,{confirmed:true}));assert.equal(rows(),"0");
     let fresh;
     {
-     const origin="https://bfit-fixture.example",route=createConnectedHistoryRoute({enabled:true,origin,catalog,resolveHistory:async req=>req.headers.get("x-fixture-session")===claims.session_id?api:null});
-     const call=(action,args={},opts={})=>route(new Request(origin+"/bfit/api/connected-history",{method:"POST",headers:{origin,"content-type":"application/json","x-fixture-session":claims.session_id,...opts},body:JSON.stringify({action,args})}));
-     assert.equal((await call("summary",{},{"x-fixture-session":"wrong"})).status,401);
+     const {origin,cookie,resolveSession,auth}=connectedRequest;
+     const route=createConnectedPersonalRuntime({enabled:true,origin,catalog,resolveSession,auth,openHistory:async s=>{
+      // Scope 1 is the existing training scope in this disposable fixture;
+      // the authority independently rechecks identity, scope and entitlement.
+      const binding={status:"verified",ownerId:s.identity.accountId,sessionBinding:s.claims.session_id,epoch:1};
+      const owned=createDisposableImportedHistoryAuthority({...hostConfig,claims:s.claims,identityRevision:s.identity.identityRevision});
+      return composeHistoricalAuthority({enabled:true,fixtureMode:true,authority:owned,session:()=>binding,catalog});
+     }});
+     const call=(action,args={},opts={})=>route(new Request(origin+"/bfit/api/connected-history",{method:"POST",headers:{origin,"content-type":"application/json",cookie,...opts},body:JSON.stringify({action,args})}));
+     const accountView=await (await route(new Request(origin+"/bfit/api/connected-account",{headers:{cookie}}))).json();
+     assert.equal(accountView.status,"account-ready");assert.equal(accountView.lifecycle,"active");assert.equal(accountView.membership,"unknown");
+     assert.equal((await call("summary",{},{cookie:""})).status,401);
+     assert.equal((await call("summary",{},{cookie:"__Host-bfit-browser="+"b".repeat(64)+"; __Host-bfit-customer="+input.sessionToken})).status,401);
      assert.equal((await call("summary",{},{origin:"https://foreign.example"})).status,403);
      const compared=await (await call("compare",{sourceText:state.sourceText})).json();assert.equal(compared.status,"comparison-ready");assert.deepEqual(compared.context,context);
      const checkpoint=exportHistoricalCheckpoint(state),review=await (await call("preview",{checkpoint,batchId:"import-durable-01",continuation:false})).json();assert.equal(review.status,"review-ready");fresh=review.ticket;
@@ -586,7 +596,7 @@ export async function qualifyScopedUpdate({claims,account,input,ref,browserFence
      const responses=await Promise.all([call("save",body),call("save",body)]),results=await Promise.all(responses.map(x=>x.json()));
      assert.equal(results.filter(v=>v.status==="saved").length,1);assert.equal(rows(),"1");
      const progress=await (await call("summary")).json();assert.equal(progress.status,"history-ready");assert.equal(progress.progress.results,2);
-     pass("connected history request route reconstructs reviewed checkpoint, saves to actual account database and reads Progress");
+     pass("connected runtime uses actual browser login and verified provider identity to save reviewed account history and read Progress");
     }
     const reopened=composeHistoricalAuthority({enabled:true,fixtureMode:true,authority:createDisposableImportedHistoryAuthority(hostConfig),session:()=>historyBinding,catalog});
     const saved=await reopened.records();assert.equal(saved.ledger.revision,1);assert.equal(saved.ledger.batches[0].sessions[0].entries.length,2);assert.deepEqual((await rawState()).native,before.native);

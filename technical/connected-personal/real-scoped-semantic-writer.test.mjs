@@ -15,7 +15,7 @@ const native=[["first-push-up","bfit-first-pushup-v1"],["first-pull-up","bfit-fi
 const routines=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
 const validator=createGuestAuthoritySnapshotValidator({validateNutritionRow,reviewNativeSnapshot:s=>({guides:native.map(([guide,key])=>({guide,status:s.rows.some(r=>r[0]===key)?"native-valid":"absent"})),attempt:"absent"}),reviewRoutineSemantics:s=>({records:routines.map(key=>({key,semanticStatus:s.rows.some(r=>r[0]===key)?"semantic-checks-passed":"absent"}))}),validateSafetyRows:()=>true});
 
-export async function qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest}){
+export async function qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest}){
  const owner="fixture-guest",food=transition(emptyBundle(owner),owner,0,{type:"diary",action:{type:"add",entry:{id:"fixture-food",date:"2026-12-23",meal:"Lunch",item:note("Fixture meal")}}},{today:"2026-12-23"});
  let source={schema:1,revision:7,quarantined:false,rows:[["bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[program]})],["bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[attempt]})],["bfit-nutrition-v1:"+owner,encodeBundle(food,owner)]]};
  const review={accountId:account,identityRevision:1,sourceRevision:7,sourceDigest:sha(JSON.stringify([1,7,false,source.rows])),reviewDigest:sha("review"),checkpointDigest:sha("fixture-checkpoint"),selection:{training:true,nutrition:true}};
@@ -38,7 +38,7 @@ export async function qualifyScopedSemanticWriter({issuer,claims,account,input,r
   const [key,raw]=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"))[0];
   assert.deepEqual(validateNutritionRow(key,raw).nutrition.diary,food.nutrition.diary);assert.equal(key,"bfit-nutrition-v1:"+claims.sub);assert.equal(count(),"2");pass("validated nutrition survives uncertain commit and receipt-only recovery");
   held(await tx.write(b,claims,n.intent));assert.equal(count(),"2");assert.equal(JSON.stringify(source),before);pass("duplicate write denied and original local records remain unchanged");
-  await qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest});
+  await qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest,connectedRequest});
  }finally{sql("DELETE FROM bfit_training_candidate.scoped_initial; DELETE FROM bfit_training_candidate.scoped_consent");}
  console.log("PASS "+checks+" real scoped semantic writer adapter cases; actual Personal/nutrition validators, injected checkpoint/scope/inventory and native/safety reviewers");
 }

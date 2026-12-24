@@ -1,6 +1,7 @@
 // Disposable real Auth + actual restricted state and control connections.
 // No synthetic BFIT account, no browser-facing route, no live driver or secrets.
 import assert from "node:assert/strict";
+import {createConnectedRequestSession} from "./connected-personal-runtime.mjs";
 import {qualifyPartitionedLoginLimits} from "./fixtures/partitioned-login-limits.mjs";
 import {reviewPartialDeletionInventory} from "./partial-deletion-inventory.mjs";
 import {qualifyScopedSemanticWriter} from "./real-scoped-semantic-writer.test.mjs";
@@ -81,7 +82,11 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/deletion-review-checkpoint.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/post-logout-inventory.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
  execFileSync("psql",["-X","-U","postgres","-v","ON_ERROR_STOP=1","-f","/tmp/bfit-connected-personal/scoped-recovery-head.candidate.sql"],{encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
- await qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest:digest});
+ const resolveSession=createConnectedRequestSession({enabled:true,inspectBrowser:inspect,browserFence:other.browserFence,vault:other.vault,verifyProvider});
+ const connectedRequest={origin,cookie:browser+"; "+session,resolveSession,auth:route2};
+ const actualSession=await resolveSession(new Request(origin+"/bfit/api/connected-account",{headers:{cookie:connectedRequest.cookie}}));
+ assert.equal(actualSession.status,"connected-session");assert.equal(actualSession.identity.accountId,account);assert.deepEqual(actualSession.claims,claims);
+ await qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest:digest,connectedRequest});
  assert.equal(await inspectSession({subject:otherSubject,sessionId:claims.session_id},Object.freeze({...claims,sub:otherSubject})),null);
  pass("actual control lane rejects mismatched Auth subject");
  const wrongDigest=createControlLaneIdentityInspection({enabled:true,issuer,trialApprovalDigest:"b".repeat(64),connectLane:connectRealFixtureLane});
