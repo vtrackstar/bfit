@@ -189,3 +189,25 @@ ALTER FUNCTION bfit_billing_fixture.connected_due_memberships(uuid,integer) OWNE
 REVOKE ALL ON FUNCTION bfit_billing_fixture.connected_due_memberships(uuid,integer) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION bfit_billing_fixture.connected_due_memberships(uuid,integer) TO bfit_subscription_fixture_worker;
 COMMIT;
+
+-- Disposable transaction-time device entitlement fence. Never apply to hosted.
+-- Call from the same transaction as a device write; the membership commit
+-- takes the identical account advisory lock, so revision changes serialize.
+BEGIN;
+CREATE ROLE bfit_subscription_fixture_device_writer NOLOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEROLE NOCREATEDB;
+GRANT USAGE ON SCHEMA bfit_billing_fixture TO bfit_subscription_fixture_device_writer;
+CREATE FUNCTION bfit_billing_fixture.device_membership_fence(a uuid,u uuid,s uuid,i bigint,p_revision bigint,p_feature text,p_until_ms bigint) RETURNS boolean
+ LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog AS $fn$
+DECLARE m record;n bigint;
+BEGIN
+ IF a IS NULL OR u IS NULL OR s IS NULL OR i IS NULL OR i<1 OR p_revision IS NULL OR p_revision<1 OR p_feature IS NULL OR p_feature NOT IN ('cloud-backup','cross-device-sync') OR p_until_ms IS NULL THEN RETURN false;END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(a::text,58241029));
+ n:=floor(extract(epoch FROM clock_timestamp())*1000)::bigint;
+ IF p_until_ms<=n OR p_until_ms>n+120000 OR NOT bfit_billing_fixture.connected_identity_ok(a,u,s,i) THEN RETURN false;END IF;
+ SELECT * INTO m FROM bfit_billing_fixture.connected_membership WHERE account_id=a;
+ RETURN coalesce(m.revision=p_revision AND m.paid AND NOT m.risk_hold AND m.state IN ('active','cancel-at-end') AND m.observed_at*1000<=n AND m.observed_at*1000+300000>n AND m.paid_through*1000>=p_until_ms AND m.observed_at*1000+300000>=p_until_ms,false);
+END $fn$;
+ALTER FUNCTION bfit_billing_fixture.device_membership_fence(uuid,uuid,uuid,bigint,bigint,text,bigint) OWNER TO bfit_subscription_fixture_owner;
+REVOKE ALL ON FUNCTION bfit_billing_fixture.device_membership_fence(uuid,uuid,uuid,bigint,bigint,text,bigint) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION bfit_billing_fixture.device_membership_fence(uuid,uuid,uuid,bigint,bigint,text,bigint) TO bfit_subscription_fixture_device_writer;
+COMMIT;
