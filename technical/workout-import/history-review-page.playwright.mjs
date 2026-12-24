@@ -161,6 +161,50 @@ try{
    assert.equal(await resumed.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
    const persisted=await resumed.evaluate(async()=> (await (await import('/technical/workout-import/history-ledger-rehearsal-store.mjs')).readRehearsalHistoricalLedger()).revision);
    assert.equal(persisted,1);
+   // A manual correction must survive mapping, draft review and checkpoint replay.
+   const manual=await context.newPage();manual.on('pageerror',e=>errors.push(e.message));await manual.goto(url);
+   await manual.locator('#history-text').fill('1/2/2024\nOld exercise name\nDid eight with the 50s\nFelt good');
+   await manual.getByRole('button',{name:'Review my history'}).click();
+   await manual.getByRole('heading',{name:'Clarify your notation'}).waitFor();
+   async function openManual(line,kind){
+    await manual.getByText('Correct an unclassified line manually',{exact:true}).click();
+    await manual.getByLabel('Source line number',{exact:true}).fill(String(line));
+    await manual.getByRole('button',{name:'Load source line for correction'}).click();
+    await manual.getByLabel('Classify this line',{exact:true}).selectOption(kind);
+   }
+   async function applyManual(){
+    await manual.getByRole('button',{name:'Preview manual correction'}).click();
+    await manual.getByRole('heading',{name:'Check before applying'}).waitFor();
+    await manual.getByRole('button',{name:'Apply and continue',exact:true}).click();
+   }
+   await openManual(2,'exercise');
+   await manual.getByLabel('Exercise name as performed',{exact:true}).fill('Dumbbell Bench Press');
+   await applyManual();
+   await openManual(3,'result');
+   await manual.getByLabel('Exercise heading',{exact:true}).selectOption('2');
+   await manual.getByLabel('Repetitions per set (blank if not recorded)',{exact:true}).fill('8');
+   await manual.getByLabel('Set role',{exact:true}).selectOption('working');
+   await manual.getByLabel('Recorded resistance (optional)',{exact:true}).fill('50');
+   await manual.getByLabel('Resistance unit',{exact:true}).selectOption('lb');
+   await manual.getByLabel('Resistance basis',{exact:true}).selectOption('per-implement');
+   await applyManual();
+   await openManual(4,'note');await applyManual();
+   await manual.getByRole('button',{name:'Continue to exercises'}).click();
+   await manual.getByRole('button',{name:'Apply and continue',exact:true}).click();
+   await manual.getByLabel('Select exercise',{exact:true}).selectOption('BFIT-00026');
+   await manual.getByRole('button',{name:'Preview mapping'}).click();
+   await manual.getByRole('button',{name:'Apply and continue',exact:true}).click();
+   await manual.getByText('Confirm workout dates',{exact:true}).click();
+   await manual.getByRole('button',{name:'Confirm all clear four-digit dates'}).click();
+   await manual.getByText('Select results and confirm resistance basis',{exact:true}).click();
+   await manual.getByLabel('Select all candidate results (held items remain excluded)').check();
+   await manual.getByRole('button',{name:'Preview historical workouts'}).click();
+   assert.match(await manual.locator('#confirmation').innerText(),/1 session drafts.*0 held rows/);
+   await manual.getByRole('button',{name:'Apply and continue',exact:true}).click();
+   await manual.getByText('View session drafts',{exact:true}).click();
+   assert.equal(await manual.getByText('Line 3 · Dumbbell Bench Press · 8 reps · 50 lb',{exact:true}).count(),1);
+   assert.equal(await manual.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+   await manual.close();
    assert.deepEqual(errors,[]);
    assert.equal(await page.evaluate(()=>localStorage.length),0);
    await context.close();
