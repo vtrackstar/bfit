@@ -438,6 +438,39 @@ const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",start
  pass("reopened device derives separate durable training and nutrition checkpoints after retirement and subsequent local edits");
 
 
+
+ // Separate fresh browser context exercises actual encrypted backup and
+ // selected initial transfer, durable intent recovery and local attachment.
+ const linkedContext=await browser.newContext(),linkedPage=await pageFor(linkedContext);
+ await linkedPage.evaluate(async source=>{
+  await a.initializeGuestAuthority(indexedDB,{confirmed:true});const s=(await a.inspectGuestAuthority(indexedDB)).snapshot;
+  const x=await a.mutateGuestAuthority(indexedDB,{expectedRevision:s.revision,decide(storage){for(const [k,v] of source.rows)storage.setItem(k,v);return {ok:true};}});if(!x.ok)throw Error("seed held");
+  const {createConnectedDeviceLink}=await import("/bfit/app/technical/connected-personal/connected-device-link.mjs");
+  const {sha256}=await import("/bfit/app/technical/personal-migration/portable-migration.mjs");
+  const scope={status:"scope-verified",accountId:target.accountId,subject:"33333333-3333-4333-8333-333333333333",identityRevision:1,releaseAdmission:false};
+  let saved=null,commits=0;
+  const call=async(action,args)=>{
+   if(action==="inventory")return {status:"initial-inventory-ready",identity:target,scope,inventory};
+   if(action==="prepare"){if(args.domain!=="nutrition"||args.proposal.rows.length!==1||!args.proposal.rows[0][0].endsWith(scope.subject))throw Error("unselected data");const q=args.proposal;return {status:"scoped-intent-reviewed",intent:{account:scope.accountId,subject:scope.subject,request:args.request,identityRevision:1,consentRevision:0,epoch:1,sourceDigest:q.sourceDigest,nextDigest:await sha256(JSON.stringify(q.rows)),domain:args.domain,checkpointDigest:q.checkpointDigest,packetDigest:await sha256("fixture packet"),explicit:true}};}
+   if(action==="commit"){commits++;saved=structuredClone(args.intent);throw Error("response lost");}
+   if(action==="receipt"&&saved&&args.intent.request===saved.request)return {status:"receipt-verified",account:saved.account,subject:saved.subject,domain:saved.domain,request:saved.request,sourceDigest:saved.sourceDigest,checkpointDigest:saved.checkpointDigest,revision:1,digest:saved.nextDigest};
+   throw Error("not committed");
+  };
+  const config={enabled:true,indexedDBRef:indexedDB,scope,guestNutritionOwner:"fixture-guest",call,readCurrentScope:async()=>scope};globalThis.link=createConnectedDeviceLink(config);globalThis.reopenLink=()=>createConnectedDeviceLink(config);globalThis.linkCommits=()=>commits;
+ },JSON.parse(mixed).snapshot);
+ const linkBefore=await linkedPage.evaluate(()=>snapshot()),lp=await linkedPage.evaluate(()=>link.preview());assert.equal(lp.status,"preview-ready");
+ const lr=await linkedPage.evaluate(p=>link.review({ticket:p.ticket,selection:{training:false,nutrition:true},explicit:true}),lp);assert.equal(lr.status,"reviewed-local-only");
+ const lb=await linkedPage.evaluate(async({lr,phrase})=>link.createCheckpoint({reviewDigest:lr.reviewDigest,passphrase:phrase,explicit:true}),{lr,phrase});assert.equal(lb.status,"encrypted-checkpoint-generated");
+ assert.equal((await linkedPage.evaluate(()=>link.prepare("nutrition"))).status,"review-required");
+ assert.equal((await linkedPage.evaluate(x=>link.verifyCheckpoint(x),{reviewDigest:lr.reviewDigest,fileText:JSON.stringify(lb.envelope),passphrase:phrase,explicit:true})).status,"checkpoint-bytes-verified");
+ const lplan=await linkedPage.evaluate(()=>link.prepare("nutrition"));assert.equal(lplan.status,"initial-device-reviewed");
+ assert.equal((await linkedPage.evaluate(request=>link.commit({request,explicit:true}),lplan.request)).status,"initial-receipt-verified");assert.equal(await linkedPage.evaluate(()=>linkCommits()),1);
+ const recoveredLink=await linkedPage.evaluate(()=>reopenLink().recover("nutrition"));assert.equal(recoveredLink.status,"nutrition-attachment-reviewed");assert.equal(await linkedPage.evaluate(()=>snapshot()),linkBefore);
+ assert.equal((await linkedPage.evaluate(reviewDigest=>reopenLink().attach({domain:"nutrition",reviewDigest,explicit:true}),recoveredLink.reviewDigest)).status,"device-linked");
+ assert.equal((await linkedPage.evaluate(()=>reopenLink().readAttachment("nutrition"))).status,"nutrition-attachment-verified");assert.equal(await linkedPage.evaluate(()=>reopenLink().readAttachment("training")),null);assert.equal(await linkedPage.evaluate(()=>linkCommits()),1);
+ const l0=JSON.parse(linkBefore).snapshot,l1=JSON.parse(await linkedPage.evaluate(()=>snapshot())).snapshot;assert.equal(l1.revision,l0.revision+1);assert.deepEqual(l1.rows.slice(0,-1),l0.rows);
+ await linkedContext.close();pass("initial device link reopens encrypted backup, sends selected nutrition once, recovers receipt and attaches without altering existing records");
+
  await c.close();
  console.log("PASS "+count+" actual "+browserType.name()+" migration checkpoint scenarios; historical dependency capture, exact source authority, no upload");
 }finally{await browser.close();}
