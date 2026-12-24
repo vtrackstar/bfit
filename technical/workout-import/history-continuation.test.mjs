@@ -17,7 +17,7 @@ const tests=[
  ['explicit continuation required',()=>{const l=first();assert.throws(()=>plan(reviewed(l,[4]),l,{batchId:'import-second-0002'}))}],
  ['no prior source rejects continuation',()=>{const l=empty();assert.throws(()=>plan(reviewed(l,[3]),l,{batchId:'import-first-0001',continuation:true}))}],
  ['accepted source line cannot repeat',()=>{const l=first();assert.throws(()=>plan(reviewed(l,[3,4]),l,{batchId:'import-second-0002',continuation:true}))}],
- ['append preserves original batch and records',()=>{const l=first(),n=second(l);assert.deepEqual(n.batches[0],l.batches[0]);assert.equal(n.batches[1].continuationOf,l.batches[0].id);assert.equal(n.revision,2)}],
+ ['append preserves original batch and records',()=>{const l=first(),n=second(l);assert.deepEqual(n.batches[0],l.batches[0]);assert.equal(n.batches[1].omissions.some(o=>o.line===3),false);assert.equal(n.batches[1].continuationOf,l.batches[0].id);assert.equal(n.revision,2)}],
  ['logical session combines results once',()=>{const l=second(),c=compare(l),v=views(l,cat,period);assert.equal(c.existing.length,1);assert.equal(c.existing[0].entries.length,2);assert.equal(v.progress.sessions,1);assert.equal(v.progress.days[0].sessions,1);assert.equal(v.progress.results,2);assert.equal(v.report.tables[0].rows.find(r=>r[0]==='Imported sessions')[1],1)}],
  ['resolved lines no longer available',()=>assert.deepEqual(available(second(),raw).availableLines,[])],
  ['invalid continuation root rejected',()=>{const l=second();l.batches[1].continuationOf='wrong';assert.throws(()=>validate(l))}],
