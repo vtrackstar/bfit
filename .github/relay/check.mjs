@@ -256,22 +256,21 @@ async function test(){
 async function runtimeTest(){
  const {createRequire}=await import("node:module");
  const require=createRequire(process.env.BFIT_WRANGLER_BIN);
- const {Miniflare,createFetchMock}=require("miniflare");
+ const {Miniflare}=require("miniflare");
+ const {MockAgent}=createRequire(require.resolve("miniflare"))("undici");
  const token="d".repeat(64),auth={authorization:"Bearer "+token};
  const base="var worker_default = { async fetch(request, env) {return new Response(null,{status:503})} };export default worker_default;";
- const fetchMock=createFetchMock();
- fetchMock.disableNetConnect();
- const upstream=fetchMock.get(new URL(sandbox).origin);
  const fixture={path:new URL(sandbox).pathname,method:"POST",headers:{authorization:auth.authorization,"x-bfit-sandbox-check":"1"}};
- const opts={modules:true,compatibilityDate:"2026-12-08",compatibilityFlags:[],fetchMock,cf:false};
+ const opts={modules:true,compatibilityDate:"2026-12-08",compatibilityFlags:[],cf:false};
  const call=mf=>mf.dispatchFetch(host+path,{method:"POST",headers:auth});
- // Reproduce the actual hosted error using the older compatibility date.
- // The request must be rejected before it can consume the mock response.
- const previousWorker=new Miniflare({...opts,script:wrapPrior(base,hash(token),Date.now()+120000)});
- try{const r=await call(previousWorker);assert.equal(r.status,502);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),"upstream-fetch");}finally{await previousWorker.dispose();}
- // Use the real Worker runtime and a denied-by-default outbound mock;
- // no real sandbox, secret, account, provider API or network calls.
- const mock=createFetchMock();mock.disableNetConnect();
+ const oldMock=new MockAgent();oldMock.disableNetConnect();
+ oldMock.get(new URL(sandbox).origin).intercept(fixture).reply(200,JSON.stringify(expected),{headers:{"cache-control":"private, no-store"}});
+ const previousWorker=new Miniflare({...opts,fetchMock:oldMock,script:wrapPrior(base,hash(token),Date.now()+120000)});
+ try{
+  const r=await call(previousWorker);assert.equal(r.status,502);assert.equal(r.headers.get("x-bfit-rehearsal-stage"),"upstream-fetch");
+  assert.equal(oldMock.pendingInterceptors().length,1);
+ }finally{await previousWorker.dispose();await oldMock.close();}
+ const mock=new MockAgent();mock.disableNetConnect();
  const pool=mock.get(new URL(sandbox).origin);
  pool.intercept(fixture).reply(200,JSON.stringify(expected),{headers:{"cache-control":"private, no-store","content-type":"application/json"}});
  pool.intercept(fixture).reply(307,"",{headers:{location:"https://redirect-target.invalid/"}});
@@ -282,8 +281,8 @@ async function runtimeTest(){
   const success=await call(mf);assert.equal(success.status,200);assert.deepEqual(await success.json(),expected);
   const redirect=await call(mf);assert.equal(redirect.status,502);assert.equal(redirect.headers.get("x-bfit-rehearsal-stage"),"upstream-redirect");assert.equal(await redirect.text(),"");
   assert.equal(mock.pendingInterceptors().length,0);
- }finally{await mf.dispose();}
- console.log("PASS workerd December 8 compatibility: old redirect mode reproduces failure, manual succeeds, redirects never followed");
+ }finally{await mf.dispose();await mock.close();}
+ console.log("PASS workerd December 8 compatibility: old redirect mode reproduces failure without consuming response, manual succeeds, redirects never followed");
 }
 
 const mode=process.argv[2];
