@@ -22,5 +22,6 @@ const tests=[
  ['no native adherence or completion',()=>{const p=run();for(const k of ['completed','streak','adherence','verifiedPR'])assert.equal(p[k],undefined)}],
  ['read only and no raw text leakage',()=>{const l=base(),before=JSON.stringify(l),p=run(l);assert.equal(JSON.stringify(l),before);assert.equal(JSON.stringify(p).includes('Exercise\\nSets'),false)}],
  ['per limb series isolated',()=>{const l=base();l.batches[0].sessions[0].entries[0].sideBasis='per-leg';const p=run(l);assert.equal(p.loadSeries.find(t=>t.sideBasis==='per-leg').points.length,1)}]
+ ,['omissions do not label a session partial',()=>{const p=run();assert.equal(p.sessionsInBatchesWithOmissions,1);assert.equal(p.partialSessions,undefined)}]
 ];
 for(const [name,test] of tests){test();console.log('PASS',name)}
