@@ -414,6 +414,62 @@ export async function qualifyRealConnected({account,subject,otherSubject,issuer,
  console.log("PASS concurrent independent restricted connections retain isolated contexts and backend exit verified after disposal");
  }
 
+
+ {
+ // Disposable feasibility experiment, NOT an admission implementation.
+ // Advisory locks are cooperative, and require an already-open connection.
+ // Never count this as a pre-connect budget or an authorization boundary.
+ assert.equal(process.env.BFIT_DISPOSABLE_AUTH_FIXTURE,"1");
+ const slots=17492061,subjects=17492062;
+ const lockCount=()=>Number(sql("SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND classid IN ("+slots+","+subjects+") AND objsubid=2"));
+ assert.equal(lockCount(),0);
+ const connections=[];
+ const open=async lane=>{const db=connectRealFixtureLane(lane);connections.push(db);const v=(await db.query("SELECT pg_backend_pid() AS pid"))[0];assert(Number.isSafeInteger(v.pid));return {db,pid:v.pid};};
+ const tryLock=async(db,ns,key)=>(await db.query("SELECT pg_try_advisory_xact_lock($1::integer,$2::integer) AS ok",[ns,key]))[0].ok===true;
+ const admit=async(client,lane,subjectKey)=>{
+  const db=client.db;
+  await db.query("BEGIN");
+  let accepted=false;
+  try{
+   const protectedLane=lane==="state"||lane==="control";
+   if(!protectedLane&&!await tryLock(db,subjects,subjectKey))return false;
+   for(const slot of protectedLane?[lane==="state"?3:4]:[1,2]){
+    if(await tryLock(db,slots,slot)){accepted=true;return true;}
+   }
+   return false;
+  }finally{if(!accepted)await db.query("ROLLBACK");}
+ };
+ const waitFor=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,25));}assert(predicate());};
+ try{
+  const a=await open("history"),b=await open("writer"),c=await open("receipt"),d=await open("history"),state=await open("state"),control=await open("control");
+  assert.equal(new Set([a,b,c,d,state,control].map(v=>v.pid)).size,6);
+  assert.equal(await admit(a,"history",1),true);
+  // Same subject rejected even with one data slot still available.
+  assert.equal(await admit(d,"history",1),false);
+  assert.equal(await admit(b,"writer",2),true);
+  const held=await Promise.all([admit(c,"receipt",3),admit(d,"history",4)]);
+  assert.deepEqual(held,[false,false]);assert.equal(lockCount(),4);
+  assert.equal(await admit(state,"state",0),true);assert.equal(await admit(control,"control",0),true);assert.equal(lockCount(),6);
+  console.log("PASS cooperative cross-connection transaction lock experiment bounds data work and preserves protected state/control slots");
+  await a.db.query("COMMIT");assert.equal(lockCount(),4);
+  assert.equal(await admit(c,"receipt",1),true);assert.equal(lockCount(),6);
+  await b.db.query("ROLLBACK");assert.equal(lockCount(),4);
+  // Failed admission of subject 4 must not retain its subject lock.
+  assert.equal(await admit(d,"history",4),true);assert.equal(lockCount(),6);
+  await state.db.query("ROLLBACK");await control.db.query("COMMIT");assert.equal(lockCount(),4);
+  console.log("PASS transaction commit rollback and rejected admission release cooperative slot and subject locks");
+  // Close a still-open transaction; only verified backend exit counts as release.
+  await c.db.close();await waitFor(()=>sql("SELECT count(*) FROM pg_stat_activity WHERE pid="+c.pid)==="0");
+  await waitFor(()=>lockCount()===2);
+  assert.equal(await admit(a,"history",1),true);assert.equal(lockCount(),4);
+  await a.db.query("ROLLBACK");await d.db.query("COMMIT");assert.equal(lockCount(),0);
+  console.log("PASS abrupt disposable backend exit releases transaction locks and permits verified fresh work");
+ }finally{
+  for(const db of connections)try{await db.close();}catch{}
+  await waitFor(()=>lockCount()===0);
+ }
+ }
+
  // Test-only restore synthetic baseline after independently verified state changes.
  sql("UPDATE bfit_account.identity SET revision=1 WHERE account_id='"+account+"'::uuid; UPDATE bfit_training_candidate.consent SET revision=0,epoch=1 WHERE account_id='"+account+"'::uuid");
 }
