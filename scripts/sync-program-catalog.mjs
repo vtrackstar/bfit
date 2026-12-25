@@ -21,7 +21,7 @@ function renderCatalog(catalog,hub,source){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Personalized Services | BFit Training Hub</title>
-<meta name="description" content="Choose personalized training programs, video reviews or individual coaching with Coach Bryan at BFit Training.">
+<meta name="description" content="Explore personalized programs, video reviews, written progress assessments and individual coaching with Coach Bryan at BFit Training.">
 <link rel="canonical" href="${root}services/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Personalized Services | BFit Training">
@@ -37,7 +37,7 @@ function renderCatalog(catalog,hub,source){
 <meta name="twitter:image" content="https://vtrackstar.github.io/bfit/social.png">
 <meta name="twitter:image:alt" content="BFit Training personalized services">
 <style>
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#101820;color:#f7f7f4;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}main{max-width:1000px;margin:0 auto;padding:24px 18px 48px}h1,h2,h3{color:#b8ddf2;line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0}h2{font-size:1.5rem;margin:0 0 10px}h3{font-size:1.15rem;margin:0 0 8px}p{margin:8px 0;color:#cbd4d8}a{color:#b8ddf2}a:focus-visible,summary:focus-visible{outline:3px solid #b8ddf2;outline-offset:3px}.skip{position:absolute;left:8px;top:-100px;padding:8px;background:#101820}.skip:focus{top:8px}.nav,.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.bubble{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 15px;border:1px solid #75938b;border-radius:10px;background:#1b2832;color:#b8ddf2;text-decoration:none;font-weight:650;max-width:100%;overflow-wrap:anywhere}.bubble:hover{background:#253745;text-decoration:underline}.primary{background:#a7e3aa;color:#14251a;border-color:#a7e3aa}.primary:hover{background:#c6f4c8}.eyebrow{font-weight:750;color:#a7e3aa;letter-spacing:.08em;text-transform:uppercase;font-size:.82rem}header{text-align:center;margin:28px auto 26px;max-width:790px}header p{max-width:720px;margin:10px auto}.lead{font-size:1.12rem;color:#f0f3f1}.subtle{font-size:.94rem;color:#bdc9ce}.chooser{margin:28px 0}.chooser-grid,.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.choice,.service{min-width:0;border:1px solid #526b6a;border-radius:14px;background:#1b2832;padding:18px;display:flex;flex-direction:column;gap:9px}.choice p,.service p{margin:0}.choice .bubble,.service .bubble{margin-top:auto}.choice h3{color:#f7f7f4}.service{padding:21px}.service h2{font-size:1.35rem;color:#f7f7f4}.price{font-size:1.35rem;color:#a7e3aa;font-weight:800;margin:4px 0}.meta{font-size:.9rem;color:#c0cbd0}.section{margin:42px 0}.section-intro{max-width:760px}.detail-box{border:1px solid #526b6a;border-radius:14px;background:#182630;padding:20px;margin-top:16px}.detail-box ul{padding-left:21px;color:#d3dcdf}.detail-box li{margin:7px 0}.compare{width:100%;border-collapse:collapse;margin-top:14px;font-size:.94rem}.compare th,.compare td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #43565e}.compare th{color:#f7f7f4}.compare td{color:#d3dcdf}.compare-wrap{overflow-x:auto;border:1px solid #526b6a;border-radius:10px}.compare{min-width:600px}.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:step}.step{padding:17px;border-left:3px solid #a7e3aa;background:#182630;border-radius:0 10px 10px 0}.step strong{display:block;color:#f7f7f4;margin-bottom:5px}.coach-note{margin-top:18px;padding:18px;border:1px solid #75938b;border-radius:12px;background:#20332f}.coach-note p{margin-bottom:12px}.faq details{padding:15px 0;border-bottom:1px solid #43565e}.faq summary{cursor:pointer;color:#f7f7f4;font-weight:700;min-height:44px;display:flex;align-items:center}.faq details p{margin:8px 0 0}.footer{text-align:center;border-top:1px solid #43565e;padding-top:22px;margin-top:42px}.muted{color:#bdc9ce}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#101820;color:#f7f7f4;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}main{max-width:1000px;margin:0 auto;padding:24px 18px 48px}h1,h2,h3{color:#b8ddf2;line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:12px 0}h2{font-size:1.5rem;margin:0 0 10px}h3{font-size:1.15rem;margin:0 0 8px}p{margin:8px 0;color:#cbd4d8}a{color:#b8ddf2}a:focus-visible,summary:focus-visible{outline:3px solid #b8ddf2;outline-offset:3px}.skip{position:absolute;left:8px;top:-100px;padding:8px;background:#101820}.skip:focus{top:8px}.nav,.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.bubble{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 15px;border:1px solid #75938b;border-radius:10px;background:#1b2832;color:#b8ddf2;text-decoration:none;font-weight:650;max-width:100%;overflow-wrap:anywhere}.bubble:hover{background:#253745;text-decoration:underline}.primary{background:#a7e3aa;color:#14251a;border-color:#a7e3aa}.primary:hover{background:#c6f4c8}.eyebrow{font-weight:750;color:#a7e3aa;letter-spacing:.08em;text-transform:uppercase;font-size:.82rem}header{text-align:center;margin:28px auto 26px;max-width:790px}header p{max-width:720px;margin:10px auto}.lead{font-size:1.12rem;color:#f0f3f1}.subtle{font-size:.94rem;color:#bdc9ce}.chooser{margin:28px 0}.chooser-grid,.service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.choice,.service{min-width:0;border:1px solid #526b6a;border-radius:14px;background:#1b2832;padding:18px;display:flex;flex-direction:column;gap:9px}.choice p,.service p{margin:0}.choice .bubble,.service .bubble{margin-top:auto}.choice h3{color:#f7f7f4}.service{padding:21px}.service h2{font-size:1.35rem;color:#f7f7f4}.price{font-size:1.35rem;color:#a7e3aa;font-weight:800;margin:4px 0}.meta{font-size:.9rem;color:#c0cbd0}.section{margin:42px 0}.section-intro{max-width:760px}.detail-box{border:1px solid #526b6a;border-radius:14px;background:#182630;padding:20px;margin-top:16px}.detail-box ul{padding-left:21px;color:#d3dcdf}.detail-box li{margin:7px 0}.compare{width:100%;border-collapse:collapse;margin-top:14px;font-size:.94rem}.compare th,.compare td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #43565e}.compare th{color:#f7f7f4}.compare td{color:#d3dcdf}.compare-wrap{overflow-x:auto;border:1px solid #526b6a;border-radius:10px}.compare{min-width:600px}.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:step}.step{padding:17px;border-left:3px solid #a7e3aa;background:#182630;border-radius:0 10px 10px 0}.step strong{display:block;color:#f7f7f4;margin-bottom:5px}.coach-note{margin-top:18px;padding:18px;border:1px solid #75938b;border-radius:12px;background:#20332f}.coach-note p{margin-bottom:12px}.faq details{padding:15px 0;border-bottom:1px solid #43565e}.faq summary{cursor:pointer;color:#f7f7f4;font-weight:700;min-height:44px;display:flex;align-items:center}.faq details p{margin:8px 0 0}.footer{text-align:center;border-top:1px solid #43565e;padding-top:22px;margin-top:42px}.muted{color:#bdc9ce}
 @media(max-width:760px){.chooser-grid,.service-grid,.steps{grid-template-columns:1fr}main{padding:16px 14px 36px}header{margin:22px auto}.choice,.service{padding:17px}.section{margin:34px 0}.nav{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -54,8 +54,8 @@ function renderCatalog(catalog,hub,source){
 <header>
 <p class="eyebrow">Train with Coach Bryan</p>
 <h1>Personalized Training Support</h1>
-<p class="lead">You bring the goal. I’ll help you choose the right level of support and make a plan for what comes next.</p>
-<p>You can keep using the free training guides, get a plan built around you, ask for feedback on your technique, or work with me regularly.</p>
+<p class="lead">Choose the kind of help you need based on what you already know, what you’re working toward and how much guidance you want.</p>
+<p>You can keep using the free training guides, get a plan built around you, ask for technique feedback, explore a written review of your progress, or work with me regularly.</p>
 </header>
 
 <section class="chooser" aria-labelledby="choose-title">
@@ -72,6 +72,11 @@ function renderCatalog(catalog,hub,source){
 <a class="bubble" href="#video-reviews">See video reviews ↓</a>
 </article>
 <article class="choice">
+<h3>I want to understand my training progress.</h3>
+<p>Already following a routine? Ask for a written review of your records and practical next steps.</p>
+<a class="bubble" href="#written-assessment">Explore written assessment ↓</a>
+</article>
+<article class="choice">
 <h3>I want ongoing help and adjustments.</h3>
 <p>Work with me over time. I review your training, help you work through setbacks and adjust your plan as you go.</p>
 <a class="bubble" href="#individual-coaching">See individual coaching ↓</a>
@@ -81,7 +86,7 @@ function renderCatalog(catalog,hub,source){
 
 <section class="section" aria-labelledby="services-title">
 <h2 id="services-title">Choose your level of support</h2>
-<p class="section-intro">Each option gives you a different kind of help. Choose the one that matches how involved you want me to be.</p>
+<p class="section-intro">A personalized program gives you a plan to follow. A review helps you understand your technique or training records. Individual coaching includes regular feedback and adjustments.</p>
 <div class="service-grid">
 <article class="service" id="training-programs">
 <p class="eyebrow">A plan you can follow yourself</p>
@@ -94,10 +99,18 @@ function renderCatalog(catalog,hub,source){
 <article class="service" id="video-reviews">
 <p class="eyebrow">Feedback on your technique</p>
 <h2>Video Reviews</h2>
-<p>Share a video of a movement you’re working on and get feedback from me. This is a way to get help with your technique without signing up for ongoing coaching.</p>
+<p>Send me a video of a familiar movement. I’ll explain what I can see, what you’re doing well and what to work on next.</p>
 <p class="price">From $35</p>
 <p class="meta">Individual reviews and review packages · schedule confirmed before payment</p>
 <a class="bubble primary" href="${shop}#video-reviews">View video review options</a>
+</article>
+<article class="service" id="written-assessment">
+<p class="eyebrow">One-time written review</p>
+<h2>Progress Report Assessment</h2>
+<p>I review up to eight weeks of your training records, explain what they can tell us and suggest what to work on next. You receive a private written report and can ask one clarification question within seven calendar days. No Plus subscription or appointment needed.</p>
+<p class="price">$79.99</p>
+<p class="meta">One-time price · Check current availability</p>
+<a class="bubble" href="${shop}#assessment">Explore the written assessment</a>
 </article>
 <article class="service" id="individual-coaching">
 <p class="eyebrow">Ongoing support from Coach Bryan</p>
@@ -111,6 +124,7 @@ function renderCatalog(catalog,hub,source){
 </div>
 </section>
 
+<section class="section" id="app-plans" aria-labelledby="app-plans-title"><h2 id="app-plans-title">BFIT Personal: Free or Plus</h2><p>Use the free app or explore the planned optional upgrade. Coaching and assessments are separate services.</p><div class="service-grid"><article class="service"><h3>Personal Free</h3><p class="price">$0</p><p>Workouts, nutrition and habit tracking, basic progress, local backups and raw exports. Guest use needs no account.</p><a class="bubble primary" href="../app-guide/#plans">Explore the free app</a></article><article class="service"><h3>Personal Plus</h3><p class="price">$4.99 every 30 days</p><p>Planned: cloud backup and sync, advanced analytics, historical workout imports, comparisons and comprehensive automated reports. Not accepting subscriptions yet.</p><a class="bubble" href="../app-guide/#plans">Compare Free and Plus</a></article></div><div class="detail-box faq"><details><summary>Planned 10% Plus member benefit</summary><p>Verified active Plus members would receive 10% off eligible one-time personalized training programs and assessments. Video reviews, recurring coaching and the Plus subscription are excluded. No public discount code or discount is available now; eligibility and checkout verification are pending.</p></details><details><summary>What is a written assessment?</summary><p>Written Progress Report Assessment: $79.99 for a private review of up to eight weeks of training records. Check the storefront for available assessment slots. Plus automated reports do not include a coach-led written assessment.</p><p><a href="${shop}#assessment">Explore assessment options</a>.</p></details></div></section>
 <section class="section" aria-labelledby="program-detail-title">
 <h2 id="program-detail-title">What happens with individual coaching?</h2>
 <p class="section-intro">I work directly with you. Your plan starts with your goals, experience, schedule and equipment. We review how training is going and make changes when they’re needed.</p>
@@ -146,6 +160,7 @@ function renderCatalog(catalog,hub,source){
 <div class="steps">
 <div class="step"><strong>Personalized programs</strong>Choose the program you want in the storefront, complete your purchase, then fill out the questionnaire so I can build your plan.</div>
 <div class="step"><strong>Video reviews</strong>Choose a review package in the storefront and request availability. I’ll confirm the schedule and terms before sending payment instructions.</div>
+<div class="step"><strong>Written progress assessment</strong>When a slot is available, purchase through Stripe, complete the questionnaire immediately after checkout or through the confirmation email, then share agreed training records privately.</div>
 <div class="step"><strong>Individual coaching</strong>Start with the inquiry form. I’ll review your goals and availability, then follow up with the next steps before you pay.</div>
 </div>
 </section>
@@ -153,7 +168,8 @@ function renderCatalog(catalog,hub,source){
 <section class="section faq" aria-labelledby="questions-title">
 <h2 id="questions-title">A few things you might be wondering</h2>
 <details><summary>Do I need to buy coaching to use the free guides?</summary><p>No. The free training guides and milestones are available to use on their own. Personalized services are there when you want help built around your situation.</p></details>
-<details><summary>Which option should I choose if I’m not sure?</summary><p>If you want a plan to follow independently, start with a personalized program. If you mainly want feedback on a movement, choose a video review. If you want regular check-ins and adjustments, send an individual coaching inquiry.</p></details>
+<details><summary>Which option should I choose if I’m not sure?</summary><p>If you want a plan to follow independently, start with a personalized program. If you mainly want feedback on a movement, choose a video review. If you want a coach to interpret your existing training records, explore the written assessment. If you want regular check-ins and adjustments, send an individual coaching inquiry.</p></details>
+<details><summary>Do I need Personal Plus to buy a written assessment?</summary><p>No. A written assessment is a separate one-time service. You can share a BFIT progress report or other readable training records. Check the storefront for current availability. It does not include ongoing coaching. The planned 10% eligible member benefit is not active.</p></details>
 <details><summary>Can I ask about coaching before paying?</summary><p>Yes. Start with the inquiry form. I’ll review your goals and availability and discuss the next steps with you before payment.</p></details>
 </section>
 
