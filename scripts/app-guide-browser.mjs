@@ -41,7 +41,7 @@ try{for(const scenario of cases)for(const width of [320,390,768,1366]){
  const demo=scenario.name==='current' && ['fe9b523c108e9df1d70737c0d78846756763d9f5','019c39d26e31590558edc4cb01a944d69d4e9485','fecf5610d3c81d310e25305ec87724802f89ca16'].includes(scenario.cfg.release.approvedRevision) && scenario.cfg.release.accessMode==='browser-offline-beta';
  assert.equal(await p.locator('#tour img').count(),demo?3:0);
  assert.equal(await p.locator('#plans').count(),compact?1:0);
- if(compact){const plans=await p.locator('#plans').textContent();for(const phrase of ['Free · $0','Plus · $4.99 every 30 days','10% off eligible','Video reviews, recurring coaching','automated PDF and Excel','not open for purchase yet','proposed $79.99','proposed $149.99'])assert.ok(plans.includes(phrase),phrase);assert.equal(await p.locator('#plans a[href*="stripe.com"]').count(),0);}
+ if(compact){const plans=await p.locator('#plans').textContent();for(const phrase of ['Free · $0','Plus · $4.99 every 30 days','10% off eligible','Video reviews, recurring coaching','automated PDF and Excel','not open for purchase yet','$79.99 one time','Check the storefront for current availability'])assert.ok(plans.includes(phrase),phrase);assert.equal(await p.locator('#plans a[href*="stripe.com"]').count(),0);}
  if(scenario.name==="launch"){assert.match(await p.locator("#use").innerText(),/Guest training remains free without an account/);assert.match(await p.locator("#use").innerText(),/\$4\.99 every 30 days/);assert.match(await p.locator("#use").innerText(),/not advertised as available/);assert.doesNotMatch(await p.locator("#first-visit").innerText(),/Enter Personal|Restoring from a downloaded file is not available/);}
  if(demo){
    await p.locator('nav a[href="#tour"]').click();
