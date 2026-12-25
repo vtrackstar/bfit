@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {reviewScopedDeltaStorage,replayScopedDeltaHistory} from "./scoped-delta-storage.mjs";
+import {sha256} from "../personal-migration/portable-migration.mjs";
+const scope={status:"scope-verified",accountId:"11111111-1111-4111-8111-111111111111",subject:"33333333-3333-4333-8333-333333333333",identityRevision:1,releaseAdmission:false};
+const domain="training",bound={accountId:scope.accountId,subject:scope.subject,domain};
+const raw=JSON.stringify([["bfit-personal-programs-v1",'{"schema":1,"programs":[]}'],["bfit-personal-session-history-v1",'{"schema":1,"attempts":[]}']]),digest=await sha256(raw);
+const chain=Array.from({length:64},(_,i)=>({...bound,revision:i+1,baseDigest:i?digest:null,digest,raw}));
+const head={status:"head-verified",...bound,identityRevision:1,revision:64,digest,complete:true,releaseAdmission:false},checkpoint={...bound,revision:1,digest};
+const run=(x={})=>reviewScopedDeltaStorage({enabled:true,domain,readScope:async()=>scope,readHead:async()=>head,readHistory:async()=>chain,readCheckpoint:async()=>checkpoint,includePrivateRecords:true,...x});
+let n=0;const test=async(name,fn)=>{await fn();n++;console.log("PASS "+name);};
+await test("delta review defaults off without reads",async()=>assert.equal((await run({enabled:false,readHistory:()=>{throw Error("read");}})).status,"review-required"));
+await test("bounded 64 revision history replays and periodic full checkpoints preserved",async()=>{const v=await run();assert.equal(v.status,"delta-storage-reviewed");assert.equal(v.revisions,64);assert(v.savedBytes>0);for(let i=0;i<64;i+=8)assert.equal(v.privateRecords[i].kind,"snapshot");assert.deepEqual(await replayScopedDeltaHistory({scope,domain,records:v.privateRecords}),chain);});
+await test("delta replay denies excessive history and malformed prefix",async()=>{const v=await run();await assert.rejects(()=>replayScopedDeltaHistory({scope,domain,records:[...v.privateRecords,v.privateRecords[0]]}));const records=structuredClone(v.privateRecords),i=records.findIndex(e=>e.kind==="delta");assert(i>0);records[i].prefix=Number.MAX_SAFE_INTEGER;await assert.rejects(()=>replayScopedDeltaHistory({scope,domain,records}));});
+console.log("PASS "+n+" synthetic delta boundary cases; not a production load test");

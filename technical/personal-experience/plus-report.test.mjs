@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {mkdirSync,writeFileSync} from "node:fs";
+import {buildPlusReport,renderPrintableReport} from "./plus-report.mjs";
+import {renderReportXlsx} from "./plus-report-xlsx.mjs";
+const period={startDay:"2026-12-01",endDay:"2027-01-01"},stamp="2026-12-05T11:00:00.000Z";
+const input={status:"ready",revision:42,attempts:[{id:"private-id",status:"completed",startedAt:"2026-12-05T10:00:00.000Z",completedAt:stamp,entries:[{reps:5,load:100,loadUnit:"lb",loadBasis:"combined",sideBasis:"total",recordedAt:stamp,notes:"DO_NOT_EXPORT"}]}]};
+const before=JSON.stringify(input),r=buildPlusReport(input,period);
+assert.equal(r.status,"ready");assert.equal(r.tables.length,3);assert.equal(r.tables[0].rows.find(x=>x[0]==="Completed workout attempts")[1],1);assert.equal(r.tables[1].rows.at(-1)[5],500);assert.equal(JSON.stringify(input),before);assert(!/private-id|DO_NOT_EXPORT/.test(JSON.stringify(r)));
+assert.equal(buildPlusReport({...input,status:"unavailable"},period).status,"unavailable");
+assert.throws(()=>renderReportXlsx({status:"unavailable"}));assert.throws(()=>renderPrintableReport({status:"unavailable"}));
+const html=renderPrintableReport(r);assert(html.includes("Recorded training review")&&html.includes("500")&&!html.includes("DO_NOT_EXPORT"));
+const altered=structuredClone(r);altered.tables[2].rows.push(["<script>alert(1)</script>","=HYPERLINK(\"https://example.invalid\")"]);
+assert(!renderPrintableReport(altered).includes("<script>"));assert(renderPrintableReport(altered).includes("&lt;script&gt;"));
+const workbook=renderReportXlsx(altered);assert.deepEqual(workbook,renderReportXlsx(altered));assert.equal(new DataView(workbook.buffer).getUint32(0,true),0x04034b50);
+mkdirSync("artifacts/plus-report-candidate",{recursive:true});
+writeFileSync("artifacts/plus-report-candidate/report.xlsx",workbook);
+writeFileSync("artifacts/plus-report-candidate/report.html",html);
+console.log("Plus report model, print layout, deterministic XLSX and source privacy checks passed");

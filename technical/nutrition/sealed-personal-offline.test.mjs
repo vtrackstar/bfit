@@ -2,7 +2,7 @@
 // Uses a localhost-only origin relaxation in the test server; never changes production code.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createServer } from "node:http";
+import { createServer, request as upstreamRequest } from "node:http";
 import { readFileSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
@@ -90,7 +90,8 @@ function testAuthorityBytes(bytes){
 }
 
 let disconnected=false;
-const disconnectedServerRequests=[],offlineRequestDiagnostics=[];
+const disconnectedServerRequests=[],offlineRequestDiagnostics=[],offlineApplicationAttempts=[];
+let disconnectedResponses=0;
 const served=[];
 const server=createServer((req,res)=>{
  if(disconnected){disconnectedServerRequests.push(req.url);offlineRequestDiagnostics.push({path:new URL(req.url,"http://127.0.0.1").pathname,serviceWorker:req.headers["service-worker"]??null,destination:req.headers["sec-fetch-dest"]??null});req.socket.destroy();return;}
@@ -140,6 +141,27 @@ const server=createServer((req,res)=>{
  }catch(error){console.error("CORE_OFFLINE_SERVER_FILE_ERROR "+rel+" "+String(error?.stack??error));res.writeHead(404);res.end();}
 });
 await new Promise(resolveListen=>server.listen(0,"127.0.0.1",resolveListen));
+// Model a real disconnected origin independently of Chromium's page-level
+// offline emulation. The gate never forwards or returns an application
+// response while disconnected, even if the browser network service attempts
+// its own script update. Record every attempt; reject any non-update request.
+// https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Service-Worker
+const gate=createServer((req,res)=>{
+ if(disconnected){
+  const diagnostic={path:req.url,method:req.method,serviceWorker:req.headers["service-worker"]??null,destination:req.headers["sec-fetch-dest"]??null};
+  offlineRequestDiagnostics.push(diagnostic);
+  if(!(req.method==="GET"&&req.url===basePath+"install-worker.js"&&req.headers["service-worker"]==="script"))offlineApplicationAttempts.push(diagnostic);
+  req.socket.destroy();return;
+ }
+ const upstream=upstreamRequest({hostname:"127.0.0.1",port:server.address().port,path:req.url,method:req.method,headers:{...req.headers,connection:"close"},agent:false},reply=>{
+  if(disconnected){disconnectedResponses++;reply.destroy();res.destroy();return;}
+  res.writeHead(reply.statusCode??502,reply.headers);reply.pipe(res);
+ });
+ upstream.on("error",()=>res.destroy());
+ res.on("close",()=>upstream.destroy());
+ req.pipe(upstream);
+});
+await new Promise(resolveListen=>gate.listen(0,"127.0.0.1",resolveListen));
 const browser=await chromium.launch({headless:true,timeout:20000});
 const context=await browser.newContext({serviceWorkers:"allow",viewport:{width:390,height:844}});
 const pageErrors=[],offlineFailures=[];
@@ -147,7 +169,7 @@ try{
  const page=await context.newPage();
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(20000);
  page.on("pageerror",error=>pageErrors.push(error.stack??error.message));
- const origin="http://127.0.0.1:"+server.address().port;
+ const origin="http://127.0.0.1:"+gate.address().port;
  page.on("requestfailed",request=>{if(disconnected&&new URL(request.url()).origin===origin)offlineFailures.push({url:request.url(),error:request.failure()?.errorText??"unknown"});});
  const goto=path=>page.goto(origin+basePath+path,{waitUntil:"domcontentloaded"});
  console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE manual guest workout");
@@ -284,7 +306,7 @@ try{
  await page.waitForFunction(()=>document.querySelector("#workspace")&&!document.querySelector("#workspace").hidden,null,{timeout:15000});
  await page.frameLocator("#diary-frame").getByText("Core offline food",{exact:false}).waitFor();
  console.log("BFIT_PERSONAL_CORE_OFFLINE_STAGE disconnected reading, nutrition and workout reload");
- disconnected=true;await context.setOffline(true);
+ disconnected=true;gate.closeAllConnections();server.closeAllConnections();await context.setOffline(true);
  const offlineGuideResponse=await page.goto(origin+basePath+"guides/mobility/example-week.html",{waitUntil:"domcontentloaded"});
  assert.equal(offlineGuideResponse?.status(),200);
  await page.getByRole("heading",{name:"Mobility",exact:true}).waitFor();
@@ -329,7 +351,7 @@ try{
  if(refinements){
   const referenceRoot=resolve(process.env.BFIT_OFFLINE_REFERENCE_ROOT??"");
   assert(process.env.BFIT_OFFLINE_REFERENCE_ROOT&&referenceRoot!==root,"Require distinct verified v22 reference directory");
-  const pin=JSON.parse(readFileSync(new URL("../post-release/verified-release.json",import.meta.url)));
+  const pin=JSON.parse(readFileSync(new URL("../post-release/verified-reference-v22.json",import.meta.url)));
   const inventoryRaw=readFileSync(resolve(referenceRoot,"app/package-inventory.json"));
   assert.equal(sha256(inventoryRaw),pin.seal);
   const referenceRows=JSON.parse(inventoryRaw).entries;
@@ -430,19 +452,21 @@ try{
  }
  await page.locator('nav.navigation button[data-tab="Today"]').click();
  await page.locator("#screen h1").filter({hasText:"Today"}).waitFor();
- assert.deepEqual(disconnectedServerRequests,[],"No offline requests may reach server");
+ assert.deepEqual(disconnectedServerRequests,[],"No offline requests may reach application origin");
+ assert.equal(disconnectedResponses,0,"No application response may cross the disconnected network gate");
+ assert.deepEqual(offlineApplicationAttempts,[],"No application network attempts while offline");
  assert.equal(offlineFailures.length,0,"Offline Personal app must not need a network request for Today, saved workout or history paths: "+JSON.stringify(offlineFailures));
  assert.equal(pageErrors.length,0,"Personal app must not raise browser errors: "+JSON.stringify(pageErrors));
  disconnected=false;await context.setOffline(false);
  await goto("app/programs.html");
  await page.locator("#history-content .history-row").getByText("Completed",{exact:true}).waitFor();
- const report={checks:["manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline Today dashboard","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,releaseAdmission:false};
+ const report={checks:["manual create and save","native runner completion","IndexedDB record readback","service worker activation","offline app reload","offline workout and history readback","offline Today dashboard","offline module load"],onlineRevision:onlineReadback.revision,offlineRevision:offlineReadback.revision,serviceWorker:registration,offlineFailures,pageErrors,servedFiles:served.length,blockedBrowserUpdateAttempts:offlineRequestDiagnostics.length,offlineOriginRequests:disconnectedServerRequests.length,offlineApplicationAttempts:offlineApplicationAttempts.length,releaseAdmission:false};
  writeFileSync(resolve(evidenceDir,"report.json"),JSON.stringify(report,null,2)+"\n");
  console.log("BFIT_PERSONAL_CORE_OFFLINE_PASS "+JSON.stringify({checks:report.checks.length,onlineRevision:report.onlineRevision,offlineRevision:report.offlineRevision,offlineFailures:0,pageErrors:0}));
 }finally{
  // Preserve failure diagnostics even when the strict offline gate rejects.
- // Browser-initiated update checks remain failures, not an exception to it.
- writeFileSync(resolve(evidenceDir,"offline-request-diagnostics.json"),JSON.stringify({refinements,reviewedSeal:reviewedSeal??null,requests:offlineRequestDiagnostics,offlineFailures,pageErrors,releaseAdmission:false},null,2)+"\n");
+ // Keep every blocked request, and distinguish browser script updates from app network attempts.
+ writeFileSync(resolve(evidenceDir,"offline-request-diagnostics.json"),JSON.stringify({refinements,reviewedSeal:reviewedSeal??null,requests:offlineRequestDiagnostics,offlineApplicationAttempts,disconnectedServerRequests,disconnectedResponses,offlineFailures,pageErrors,releaseAdmission:false},null,2)+"\n");
  disconnected=false;await context.setOffline(false).catch(()=>{});
- await browser.close();server.closeAllConnections();await new Promise(resolveClose=>server.close(resolveClose));
+ await browser.close();gate.closeAllConnections();server.closeAllConnections();await Promise.all([new Promise(resolveClose=>gate.close(resolveClose)),new Promise(resolveClose=>server.close(resolveClose))]);
 }
