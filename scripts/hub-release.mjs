@@ -136,7 +136,11 @@ try{
     const page=await browser.newPage({viewport:{width:390,height:844}});
     try{
       await page.goto(host+'/services/');
-      assert.equal(await page.locator('.service').count(),3);
+      assert.deepEqual(await page.locator('.service').evaluateAll(els=>els.map(el=>el.id)),['training-programs','video-reviews','progress-assessment','individual-coaching']);
+      assert.equal(await page.locator('#progress-assessment a[href="'+storefront+'#assessment"]').count(),1);
+      assert.equal(await page.locator('#progress-assessment .price').innerText(),'$79.99');
+      await page.locator('.chooser-grid a[href="#progress-assessment"]').click();
+      assert.equal(new URL(page.url()).hash,'#progress-assessment');
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
       assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);
       assert.equal(await page.locator('#individual-coaching a[href="'+storefront+'#coaching"]').count(),1);
