@@ -31,8 +31,16 @@ try{
    assert.equal(await page.locator(".highlights .metric strong").first().textContent(),scenario==="populated"?"12":"0");
    assert.equal(await page.getByRole("heading",{name:"Coverage and interpretation",exact:true}).count(),1);
    assert.equal(await page.getByText("No medical or coaching assessment. Missing measurements are not zero.",{exact:true}).count(),1);
-   const layout=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,clipped:[...document.querySelectorAll(".metric")].some(x=>x.scrollWidth>x.clientWidth+1)}));
-   assert.equal(layout.overflow,false);assert.equal(layout.clipped,false);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+   assert.deepEqual(await page.locator(".period-comparison th[scope=col]").allTextContents(),["Recorded metric","Current","Previous"]);
+   assert.equal(await page.getByText("Current and previous periods cover equal lengths of time.",{exact:true}).count(),1);
+   const layout=await page.evaluate(()=>({
+    overflow:document.documentElement.scrollWidth>innerWidth+1,
+    clipped:[...document.querySelectorAll(".metric")].some(x=>x.scrollWidth>x.clientWidth+1),
+    splitPeriodHeader:[...document.querySelectorAll(".period-comparison th[scope=col]:not(:first-child)")].some(x=>{const r=document.createRange();r.selectNodeContents(x);return r.getClientRects().length!==1||x.scrollWidth>x.clientWidth+1;}),
+    wideTableReachable:document.querySelector(".wide-table")?.tabIndex===0,
+    mobileWideTable:innerWidth>600||document.querySelector(".wide-table").scrollWidth>document.querySelector(".wide-table").clientWidth
+   }));
+   assert.equal(layout.overflow,false);assert.equal(layout.clipped,false);assert.equal(layout.splitPeriodHeader,false);assert.equal(layout.wideTableReachable,true);assert.equal(layout.mobileWideTable,true);assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
    await page.screenshot({path:resolve(out,scenario+"-"+width+".png"),fullPage:true});
    evidence.push({scenario,width,...layout});
    if(engine==="chromium"&&width===768){
