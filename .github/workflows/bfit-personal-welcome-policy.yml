@@ -1,0 +1,51 @@
+name: BFIT Personal welcome policy candidate
+on:
+  pull_request:
+    paths:
+      - 'technical/personal-experience/**'
+      - '.github/workflows/bfit-personal-welcome-policy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  welcome-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node technical/personal-experience/welcome-policy.test.mjs
+      - run: node technical/personal-experience/welcome-activity.test.mjs
+      - run: node technical/personal-experience/workflow-presentation.test.mjs
+      - run: node technical/personal-experience/welcome-coordinator.test.mjs
+      - run: node technical/personal-experience/welcome-idle-evidence.test.mjs
+      - run: node technical/personal-experience/welcome-worker-evidence.test.mjs
+      - run: node technical/personal-experience/plus-membership.test.mjs
+      - run: node technical/personal-experience/plus-period-review.test.mjs
+      - run: node technical/personal-experience/plus-opaque-preview.test.mjs
+      - run: node technical/personal-experience/welcome-foreground.test.mjs
+      - run: node technical/personal-experience/plus-set-observations.test.mjs
+      - run: node technical/personal-experience/plus-report.test.mjs
+      - run: python3 technical/personal-experience/verify-plus-report.py
+      - run: node technical/personal-experience/plus-report-pdf.test.mjs
+      - run: node technical/personal-experience/plus-report-delivery.test.mjs
+      - run: node technical/personal-experience/plus-performance-review.test.mjs
+      - run: node technical/personal-experience/plus-comprehensive-report.test.mjs
+      - run: python3 technical/personal-experience/verify-comprehensive-report.py
+      - name: Read back generated PDFs with independent parser when available
+        run: |
+          if command -v pdfinfo >/dev/null && command -v pdftotext >/dev/null; then
+            for p in artifacts/plus-report-candidate/local-*.pdf; do
+              pdfinfo "$p"
+              pdftotext "$p" - | grep -F 'Coverage and interpretation'
+            done
+          else
+            echo 'Independent PDF parser unavailable on this runner; manual readback still required.'
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plus-report-candidate
+          path: artifacts/plus-report-candidate/
+          retention-days: 7
