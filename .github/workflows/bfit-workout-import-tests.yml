@@ -28,3 +28,21 @@ jobs:
           node-version: 22
       - name: Run importer and shared-engine regressions
         run: node technical/workout-import/run-workout-import-tests.mjs
+      - name: Run historical text inventory and review regressions
+        run: |
+          node technical/workout-import/history-text-inventory.test.mjs
+          node technical/workout-import/history-text-review.test.mjs
+          node technical/workout-import/history-conflict-review.test.mjs
+          node technical/workout-import/history-typed-clarification.test.mjs
+          node technical/workout-import/history-record-draft.test.mjs
+          node technical/workout-import/history-duplicate-review.test.mjs
+          node technical/workout-import/history-exercise-mapping.test.mjs
+          node technical/workout-import/history-import-workflow.test.mjs
+          node technical/workout-import/history-comparison-snapshot.test.mjs
+          node technical/workout-import/history-local-review-store.test.mjs
+          node technical/workout-import/history-ledger-candidate.test.mjs
+          node technical/workout-import/history-progress-projection.test.mjs
+          node technical/workout-import/history-report-appendix.test.mjs
+          node technical/workout-import/history-integration-candidate.test.mjs
+          node technical/workout-import/history-continuation.test.mjs
+          node technical/workout-import/history-manual-review.test.mjs
