@@ -52,9 +52,24 @@ jobs:
           npx --no-install playwright install --with-deps chromium webkit
       - name: Qualify updated exact connected application in both engines
         run: node technical/personal-experience/connected-personal-package.playwright.mjs artifacts/editorial-successor/normal artifacts/editorial-successor/review.json
+      - name: Retrieve and authenticate the existing v22 rollback reader
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir retained-evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745 > retained-evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745/jobs > retained-evidence/jobs.json
+          for id in 17636037339 17636281818 17636127456; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" > "retained-evidence/$id.json"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id/zip" > "retained-evidence/$id.zip"
+          done
+          python -I technical/post-release/verify-personal-retained-review.py retained-evidence
+          python -I technical/post-release/materialize-v22-reference.py retained-evidence historical-v22
       - name: Exercise sealed native offline application
         env:
           BFIT_OFFLINE_REVIEW_ROOT: artifacts/editorial-successor/normal
+          BFIT_OFFLINE_REFERENCE_ROOT: historical-v22
         run: |
           export BFIT_OFFLINE_REVIEW_SEAL="$(node -p 'require("./artifacts/editorial-successor/review.json").candidateSeal')"
           node technical/nutrition/sealed-personal-offline.test.mjs
