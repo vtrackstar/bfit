@@ -1,0 +1,49 @@
+name: BFIT exact editorial app content successor
+on:
+  pull_request:
+    paths:
+      - 'technical/personal-experience/project-editorial-content.py'
+      - '.github/workflows/bfit-editorial-app-content.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Retrieve exact already-qualified connected candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/vtrackstar/bfit/actions/artifacts/17880785251/zip > editorial-parent.zip
+      - name: Project exact reviewed content and reseal the private offline package
+        run: python3 -I technical/personal-experience/project-editorial-content.py editorial-parent.zip artifacts/editorial-successor
+      - name: Install locked QA dependencies
+        if: success()
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Qualify updated exact connected application in both engines
+        run: node technical/personal-experience/connected-personal-package.playwright.mjs artifacts/editorial-successor/normal artifacts/editorial-successor/review.json
+      - name: Exercise sealed native offline application
+        env:
+          BFIT_OFFLINE_REVIEW_ROOT: artifacts/editorial-successor/normal
+        run: |
+          export BFIT_OFFLINE_REVIEW_SEAL="$(node -p 'require("./artifacts/editorial-successor/review.json").candidateSeal')"
+          node technical/nutrition/sealed-personal-offline.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-editorial-content-successor
+          path: |
+            artifacts/editorial-successor/
+            artifacts/connected-personal/
+            artifacts/nutrition-sealed-evidence/
+          if-no-files-found: warn
+          retention-days: 7
