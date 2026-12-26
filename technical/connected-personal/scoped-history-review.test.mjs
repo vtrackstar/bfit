@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {reviewVerifiedScopedHistory,reviewConflictFromVerifiedHistory} from "./scoped-history-review.mjs";
+import {sha256} from "../personal-migration/portable-migration.mjs";
+const P="bfit-personal-programs-v1",H="bfit-personal-session-history-v1",date="2026-12-23T12:00:00.000Z",account="11111111-1111-4111-8111-111111111111";
+const program={schema:1,id:"program_0001",name:"Fixture training plan",createdAt:date,updatedAt:date,source:{kind:"manual",sourceRowCount:1},sessions:[{id:"session_01",order:0,sourceContext:{phase:null,week:null,day:null,date:null},sourceSessionLabel:"Monday",dayType:"training",sourceRows:[{sourceRow:2,sourceId:null,cells:[],dayType:"training"}],movements:[{id:"movement_01",sourceRow:2,order:0,name:"Squat",sourceMetric:null,executionMetric:"repetitions",target:{sets:{min:1,max:1},reps:{min:5,max:5},metric:"repetitions",rest:null,tempo:null,load:null,loadBasis:null,sideBasis:null}}]}]};
+const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",startedAt:date,completedAt:date,status:"completed",entries:[{movementId:"movement_01",setIndex:0,reps:5,recordedAt:date,belowTarget:false,aboveTarget:false,load:null,loadUnit:null,loadBasis:null,sideBasis:null}],skipped:[],remainingMovementIds:[]};
+const rows=(p=[],a=[])=>[[P,JSON.stringify({schema:1,programs:p})],[H,JSON.stringify({schema:1,attempts:a})]];
+
+const subject="33333333-3333-4333-8333-333333333333",scope={status:"scope-verified",accountId:account,subject,identityRevision:1,releaseAdmission:false};
+
+const raw=a=>JSON.stringify(rows([program],a)),extra=id=>({...attempt,id});
+const first=raw([attempt]),second=raw([attempt,extra("attempt_02")]),third=raw([attempt,extra("attempt_02"),extra("attempt_03")]);
+const make=async(raw,revision,baseDigest)=>({accountId:account,subject,domain:"training",revision,baseDigest,digest:await sha256(raw),raw});
+const a=await make(first,1,null),b=await make(second,2,a.digest),c=await make(third,3,b.digest);
+const head={status:"head-verified",accountId:account,subject,domain:"training",identityRevision:1,revision:3,digest:c.digest,complete:true,releaseAdmission:false};
+const checkpoint={accountId:account,subject,domain:"training",revision:1,digest:a.digest};
+const localRaw=raw([attempt,extra("attempt_04")]),local={accountId:account,subject,domain:"training",revision:1,digest:await sha256(localRaw),raw:localRaw};
+const config={enabled:true,domain:"training",readScope:async()=>scope,readHead:async()=>head,readHistory:async()=>[a,b,c],readCheckpoint:async()=>checkpoint,readLocal:async()=>local};
+const run=x=>reviewVerifiedScopedHistory({...config,...x});
+let n=0;const check=async(name,fn)=>{await fn();n++;console.log("PASS "+name);},held=v=>assert.equal(v.status,"review-required");
+await check("default off avoids readers",async()=>held(await reviewVerifiedScopedHistory({readHead:()=>{throw Error("must not read");}})));
+await check("complete scoped history verifies checkpoint and exact head, hides raw data",async()=>{const v=await run();assert.equal(v.status,"history-reviewed");assert.equal(v.baseDigest,a.digest);assert.equal(v.headDigest,c.digest);assert.equal(v.headRevision,3);assert(!Object.hasOwn(v,"privateHistory"));assert.equal(v.uploadAuthorized,false);});
+await check("missing, duplicate and out-of-order revisions held",async()=>{for(const x of [[a,c],[a,b,b],[a,c,b]])held(await run({readHistory:async()=>x}));});
+await check("bad predecessor and mismatched bytes held",async()=>{for(const change of [{baseDigest:a.digest},{raw:first},{digest:a.digest}])held(await run({readHistory:async()=>[a,b,{...c,...change}]}));});
+await check("cross-account and cross-domain records held",async()=>{for(const change of [{accountId:subject},{domain:"nutrition"},{subject:account}])held(await run({readHistory:async()=>[a,b,{...c,...change}]}));});
+await check("wrong checkpoint or incomplete head held",async()=>{held(await run({readCheckpoint:async()=>({...checkpoint,digest:b.digest})}));held(await run({readHead:async()=>({...head,complete:false})}));});
+await check("invalid semantic historical record cannot be hidden by valid later head",async()=>{const bad=await make(JSON.stringify(rows([],[attempt])),2,a.digest),tail={...c,baseDigest:bad.digest};held(await run({readHistory:async()=>[a,bad,tail]}));});
+await check("head or scope changed during verification held",async()=>{let k=0;held(await run({readHead:async()=>++k===1?head:{...head,revision:4}}));k=0;held(await run({readScope:async()=>++k===1?scope:{...scope,identityRevision:2}}));});
+await check("verified chain supports conservative conflict preview",async()=>{const v=await reviewConflictFromVerifiedHistory(config);assert.equal(v.status,"merge-preview-reviewed");assert.equal(v.baseRevision,3);assert.equal(v.counts.attemptsAdded,1);assert.equal(v.uploadAuthorized,false);assert(!Object.hasOwn(v,"privateRaw"));});
+await check("history mutation during conflict review invalidates proof",async()=>{let k=0;held(await reviewConflictFromVerifiedHistory({...config,readHistory:async()=>++k===1?[a,b,c]:[a,b,{...c,baseDigest:a.digest}]}));});
+console.log("PASS "+n+" scoped history proof and conflict integration scenarios; trusted reader doubles only");

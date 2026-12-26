@@ -1,5 +1,7 @@
 # BFit technical onboarding and change map
 
+For private Accounts and Performance Insights, start with the [unified execution checkpoint](../../technical/connected-personal/EXECUTION-CHECKPOINT.md) and [Insights delivery boundaries](../../technical/personal-experience/PERFORMANCE-INSIGHTS-HANDOFF.md).
+
 **Reviewed:** December 16, 2026  
 **Audience:** Any human or AI contributor working in a technical, creative, operational or product capacity.  
 **Purpose:** Make it possible to understand BFit, identify what is actually live, find the authoritative source for a change, verify it safely, and hand it to the next person without relying on private chat history.
@@ -228,3 +230,7 @@ These are acceptance criteria for the documentation system; this authoring pass 
 - [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 **Maintenance rule:** review this map after a material architecture, source-location, provider, workflow, ownership or release-boundary change. Keep the dated current-state index as the only live status ledger.
+
+## Unified Personal review
+
+See [the Accounts checkpoint](../../technical/connected-personal/EXECUTION-CHECKPOINT.md) for the disabled owner transaction adapter, synthetic membership boundary and imported report sections. Keep the guest writer, rehearsal database and protected release paths separate.

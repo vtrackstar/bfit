@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {buildOpaqueActivityPreview} from "./plus-opaque-preview.mjs";
+const row=(id,day)=>({id,status:"completed",startedAt:day+"T10:00:00.000Z",completedAt:day+"T11:00:00.000Z",entries:[{private:"MUST_NOT_LEAK"}]});
+const attempts=[row("secret-a","2026-12-04"),row("secret-b","2026-12-05"),row("secret-c","2026-12-12"),row("secret-d","2026-12-19"),row("secret-e","2026-12-20"),row("secret-f","2026-12-21")];
+const readback={status:"ready",revision:99,attempts};
+const period={endDay:"2027-01-01"};
+const p=buildOpaqueActivityPreview(readback,period);
+assert.equal(p.status,"available");assert.deepEqual(p.bands,["medium","low","medium","low"]);
+assert.deepEqual(Object.keys(p).sort(),["bands","releaseAdmission","status"]);
+assert(!/secret|MUST_NOT_LEAK|2026|99/.test(JSON.stringify(p)));
+assert.deepEqual(buildOpaqueActivityPreview({...readback,attempts:[...attempts,row("extra","2026-12-06")]},period),p,"nearby counts share a representation");
+assert.deepEqual(buildOpaqueActivityPreview({...readback,attempts:[]},period),{status:"insufficient-data",releaseAdmission:false});
+for(const changes of [{status:"missing"},{revision:null},{attempts:attempts.slice(0,2)},{attempts:[...attempts,attempts[0]]},{attempts:[{...attempts[0],completedAt:null}]},{attempts:[{...attempts[0],startedAt:"2026-02-30T10:00:00.000Z"}]}])assert.equal(buildOpaqueActivityPreview({...readback,...changes},period).status,"insufficient-data");
+assert.equal(buildOpaqueActivityPreview(readback,{endDay:"2026-02-30"}).status,"insufficient-data");
+console.log("Opaque real-record preview: coarse categories, sparse refusal and minimized output passed");

@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import {inspectSandboxCheckout,createSandboxWebhookIngress,SANDBOX_WEBHOOK_EVENTS} from "./stripe-sandbox-checkout.mjs";
+const product={object:"product",id:"prod_fixture",livemode:false,active:true,tax_code:"txcd_fixture",metadata:{bfit_offering_key:"personal_plus",bfit_stage:"sandbox_only"}};
+const price={object:"price",id:"price_fixture",product:product.id,livemode:false,active:true,currency:"usd",unit_amount:499,type:"recurring",billing_scheme:"per_unit",tax_behavior:"inclusive",recurring:{interval:"day",interval_count:30,usage_type:"licensed",trial_period_days:null}};
+const expected={productId:product.id,priceId:price.id,taxCode:product.tax_code,sessionId:"cs_test_fixture",customerId:"cus_fixture",attemptId:"SYN-attempt-1"};
+const now=1800000000,session={object:"checkout.session",id:expected.sessionId,customer:expected.customerId,client_reference_id:expected.attemptId,livemode:false,mode:"subscription",currency:"usd",payment_link:null,amount_subtotal:499,amount_total:499,total_details:{amount_discount:0,amount_shipping:0,amount_tax:0},automatic_tax:{enabled:true},allow_promotion_codes:null,status:"open",payment_status:"unpaid",subscription:null,expires_at:now+3600};
+const lineItems={object:"list",has_more:false,data:[{object:"item",quantity:1,amount_subtotal:499,amount_total:499,price}]};
+const args={enabled:true,expected,product,price,session,lineItems,now},inspect=p=>inspectSandboxCheckout({...args,...p}),held=p=>assert.equal(inspect(p).status,"review-required");
+assert.equal(inspect({}).status,"sandbox-checkout-open");assert.equal(inspect({}).paymentVerified,false);
+held({enabled:false});held({session:{...session,livemode:true}});held({session:{...session,customer:"cus_wrong"}});held({session:{...session,client_reference_id:"SYN-other"}});held({session:{...session,automatic_tax:{enabled:false}}});held({lineItems:{...lineItems,has_more:true}});held({lineItems:{...lineItems,data:[{...lineItems.data[0],quantity:2}]}});held({now:session.expires_at});held({session:{...session,status:"complete",payment_status:"paid"}});
+const complete=inspect({session:{...session,status:"complete",payment_status:"paid",subscription:"sub_fixture"}});assert.equal(complete.requiresSubscriptionReconciliation,true);assert.equal(complete.paymentVerified,false);assert.equal(inspect({session:{...session,status:"expired"}}).status,"sandbox-checkout-expired");
+const event={object:"event",id:"evt_fixture",type:"invoice.paid",created:now,livemode:false,data:{object:{object:"invoice",id:"in_fixture",livemode:false}}};
+let signed=event,retrieved=event,account={id:"acct_fixture",livemode:false},mode="queue",seen=new Map(),calls=0;
+const options={enabled:true,sandboxAccountId:account.id,signingSecret:"whsec_fixture_not_real",client:{webhooks:{constructEventAsync:async(raw,sig,secret,tolerance)=>{assert(Buffer.isBuffer(raw));assert.equal(tolerance,300);if(sig!=="valid")throw Error("bad");return signed;}},events:{retrieve:async id=>{assert.equal(id,signed.id);return retrieved;}}},readProviderAccount:async()=>account,enqueueVerified:async r=>{calls++;if(mode==="lost")throw Error("unknown ack");if(mode==="conflict")return {status:"duplicate",eventId:r.eventId,fingerprint:"wrong",durable:true};const old=seen.get(r.eventId);if(old&&old!==r.fingerprint)return {status:"conflict"};seen.set(r.eventId,r.fingerprint);return {status:old?"duplicate":"queued",eventId:r.eventId,fingerprint:r.fingerprint,durable:true};}};
+const receive=createSandboxWebhookIngress(options),raw=new Uint8Array([1,2]),invoke=()=>receive({raw,signature:"valid"});
+assert.equal((await createSandboxWebhookIngress()({raw,signature:"valid"})).httpStatus,503);
+assert.equal((await receive({raw,signature:"invalid"})).httpStatus,400);assert.equal(calls,0);
+signed={...event,livemode:true};assert.equal((await invoke()).httpStatus,400);signed=event;
+retrieved={...event,data:{object:{object:"invoice",id:"in_other"}}};assert.equal((await invoke()).httpStatus,503);assert.equal(calls,0);retrieved=event;
+account={...account,livemode:true};assert.equal((await invoke()).httpStatus,503);account={...account,livemode:false};
+assert.equal((await invoke()).status,"queued");assert.equal((await invoke()).status,"duplicate");
+mode="conflict";assert.equal((await invoke()).httpStatus,503);mode="lost";assert.equal((await invoke()).httpStatus,503);
+mode="queue";for(const [type,object,id] of [["charge.refunded","charge","ch_fixture"],["charge.dispute.created","dispute","dp_fixture"],["radar.early_fraud_warning.created","radar.early_fraud_warning","issfr_fixture"],["customer.subscription.deleted","subscription","sub_fixture"]]){signed=retrieved={...event,id:"evt_"+object.replaceAll(".","_"),type,data:{object:{object,id,livemode:false}}};assert.equal((await invoke()).status,"queued");}
+assert(SANDBOX_WEBHOOK_EVENTS.includes("checkout.session.async_payment_failed"));
+console.log("PASS sandbox Checkout exact readback and signed webhook ingress contract; no access grant, independent provider readback and durable queue acknowledgment required");

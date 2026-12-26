@@ -11,7 +11,7 @@ const engine=process.env.BFIT_PROGRESS_BROWSER??"chromium";assert(["chromium","w
 const reviewRoot=resolve(process.argv[2]??"artifacts/personal-combined-review");
 const nextRoot=resolve(reviewRoot,"normal"),oldRoot=resolve(reviewRoot,"reference-v22");
 const review=JSON.parse(readFileSync(resolve(reviewRoot,"review.json")));
-const pin=JSON.parse(readFileSync(new URL("./verified-release.json",import.meta.url)));
+const pin=JSON.parse(readFileSync(new URL("./verified-reference-v22.json",import.meta.url)));
 assert.equal(review.parentSeal,pin.seal);assert.equal(review.releaseAdmission,false);assert.equal(review.deploy,false);
 function verifyPackage(dir,seal,count,offlineCount,cohortId){
  const raw=readFileSync(resolve(dir,"app/package-inventory.json")),manifest=JSON.parse(raw);

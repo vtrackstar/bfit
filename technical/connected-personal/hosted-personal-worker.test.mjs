@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {createHostedPersonalWorker} from "./hosted-personal-worker.mjs";
+const origin="https://bfit-host-rehearsal.trainwithbfit.workers.dev",calls=[];
+const env={ASSETS:{fetch:async req=>{calls.push(new URL(req.url).pathname);return new Response("asset",{headers:{"Content-Type":"text/html"}});}}};
+const host=createHostedPersonalWorker({origin}),call=(path,opts)=>host.fetch(new Request(origin+path,opts),env);
+assert.equal((await call("/")).headers.get("location"),"/bfit/app/app/index.html");
+assert.equal((await call("/bfit/app/app/index.html")).headers.get("x-robots-tag"),"noindex, nofollow");
+assert.equal(calls.length,1);
+for(const path of ["/bfit/api/connected-account","/bfit/api/connected-history","/bfit/api/customer-auth/start","/bfit/api/connected-billing","/bfit/api/stripe-webhook"])assert.equal((await call(path)).status,503);
+assert.equal(calls.length,1);assert.equal((await call("/other")).status,404);assert.equal((await call("/bfit/app/app/index.html",{method:"POST"})).status,405);
+let received=null,maintenance=0;
+const wired=createHostedPersonalWorker({origin,connected:async()=>new Response("connected"),billing:{webhook:async v=>{received=v;return {status:"queued",httpStatus:200}},runMaintenance:async()=>{maintenance++;}}});
+assert.equal(await (await wired.fetch(new Request(origin+"/bfit/api/connected-account"),env)).text(),"connected");
+const response=await wired.fetch(new Request(origin+"/bfit/api/stripe-webhook",{method:"POST",headers:{"stripe-signature":"fixture"},body:new Uint8Array([0,1,2])}),env);
+assert.equal(response.status,200);assert.deepEqual([...received.raw],[0,1,2]);assert.equal(received.signature,"fixture");
+assert.equal((await wired.fetch(new Request(origin+"/bfit/api/stripe-webhook",{method:"POST",headers:{"stripe-signature":"fixture"},body:new Uint8Array(262145)}),env)).status,413);
+let task;await wired.scheduled(null,env,{waitUntil:p=>{task=p}});await task;assert.equal(maintenance,1);
+console.log("PASS hosted Worker routing: sealed assets, denied unmounted APIs, exact webhook bytes, bounded body and scheduler seam");

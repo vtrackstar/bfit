@@ -136,7 +136,14 @@ try{
     const page=await browser.newPage({viewport:{width:390,height:844}});
     try{
       await page.goto(host+'/services/');
-      assert.equal(await page.locator('.service').count(),3);
+      assert.equal(await page.locator('.service').count(),6);
+      assert.deepEqual(await page.locator('.service[id]').evaluateAll(els=>els.map(el=>el.id)),['training-programs','video-reviews','written-assessment','individual-coaching']);
+      assert.equal(await page.locator('#written-assessment a[href="'+storefront+'#assessments"]').count(),1);
+      assert.deepEqual(await page.locator('#app-plans .service h3').allTextContents(),['Personal Free','Personal Plus']);
+      assert.equal(await page.locator('#app-plans .service a[href="../app-guide/#plans"]').count(),2);
+      assert.deepEqual(await page.locator('#app-plans .service .price').allTextContents(),['$0','$4.99 every 30 days']);
+      assert.match(await page.locator('#written-assessment .price').innerText(),/\$79\.99/);
+      assert.equal(await page.locator('a[href*="buy.stripe.com"]').count(),0);
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
       assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);
       assert.equal(await page.locator('#individual-coaching a[href="'+storefront+'#coaching"]').count(),1);

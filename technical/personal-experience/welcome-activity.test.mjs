@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import {personalWorkoutSignal,readPersonalWorkoutSignal,quickTimerCheckpointSignal,directDestinationSignal,validCivilDay,clockSample,createVisibilityLifecycle,launchEvent} from "./welcome-activity.mjs";
+import {decideWelcome} from "./welcome-policy.mjs";
+let count=0;
+function eq(actual,expected,label){assert.deepEqual(actual,expected,label);count++;}
+const ready={status:"ready",revision:0,attempts:[]};
+eq(personalWorkoutSignal(ready),false,"empty validated history");
+for(const status of ["active","completed","completed-with-skips","invalid"]){eq(personalWorkoutSignal({...ready,attempts:[{status}]}),status==="active"?true:status==="invalid"?undefined:false,status);}
+for(const value of [null,{}, {...ready,status:"review-required"},{...ready,revision:null},{...ready,attempts:null},{...ready,attempts:[null]}])eq(personalWorkoutSignal(value),undefined,"unknown history");
+eq(await readPersonalWorkoutSignal(async()=>ready,{}),false,"read only");
+eq(await readPersonalWorkoutSignal(async()=>{throw Error("unavailable")},{}),undefined,"read failure");
+for(const raw of [null,"","corrupt",'{"timer":{"status":"running"}}',undefined,7])eq(quickTimerCheckpointSignal({getItem(key){assert.equal(key,"personal.quick.timer.tab.v1");return raw;}}),typeof raw==="string"?true:undefined,"checkpoint presence");
+eq(quickTimerCheckpointSignal({getItem(){throw Error("denied")}}),undefined,"denied storage");
+const url="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html";
+for(const [href,expected] of [[url,false],[url+"#today",true],[url+"?",true],[url+"#",true],[url+"?x=1",true],[url.replace("index.html","programs.html"),true],["https://other.test/",true],["bad",undefined]])eq(directDestinationSignal({href}),expected,"route "+href);
+for(const [day,valid] of [["2024-02-29",true],["2026-02-29",false],["1900-02-29",false],["2000-02-29",true],["2026-04-31",false],["2026-12-31",true],["0000-01-01",false],["2026-13-01",false],["2026-01-00",false],[null,false]])eq(validCivilDay(day),valid,"civil date");
+eq(clockSample(-1,"2026-12-23"),null,"negative clock");
+const l=createVisibilityLifecycle(),day="2026-12-23",obs=(visibility,nowMs,localDay=day)=>l.observe({visibility,nowMs,localDay});
+const result=(e)=>e?decideWelcome({...e,enabled:true,ready:true,protectedTask:false,directDestination:false}).show:false;
+eq(obs("visible",0),null,"initial visible not foreground");
+eq(obs("hidden",1000),null,"exit");
+eq(obs("hidden",2000),null,"duplicate exit");
+eq(result(obs("visible",3600999)),false,"below threshold");
+eq(obs("visible",3601000),null,"duplicate foreground");
+obs("hidden",4000000);eq(result(obs("visible",7600000)),true,"exact hour");
+obs("hidden",8000000);eq(result(obs("visible",8000001,"2026-12-24")),false,"midnight brief");
+obs("hidden",9000000);eq(obs("visible",8999999),null,"clock rollback");
+obs("hidden",10000000,"bad");eq(obs("visible",14000000),null,"invalid exit");
+obs("hidden",15000000);l.invalidate();eq(obs("visible",20000000),null,"invalidated observation");
+const initial={navigationType:"navigate",firstVisit:true,nowMs:0,localDay:day,lastExitMs:null,lastExitDay:null};
+eq(result(launchEvent(initial)),true,"explicit first visit");
+for(const navigationType of ["reload","back_forward",undefined])eq(launchEvent({...initial,navigationType}),null,"non-launch");
+eq(launchEvent({...initial,firstVisit:undefined}),null,"unknown first use");
+eq(launchEvent({...initial,firstVisit:false}),null,"missing exit not first use");
+eq(result(launchEvent({...initial,firstVisit:false,nowMs:3600000,lastExitMs:0,lastExitDay:day})),true,"verified returning launch");
+console.log(count+" welcome activity assertions passed");

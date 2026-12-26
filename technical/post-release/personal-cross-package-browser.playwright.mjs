@@ -8,7 +8,7 @@ import {resolve,join,sep} from "node:path";
 import {chromium,webkit} from "playwright";
 const root=resolve(process.argv[2]??"artifacts/personal-combined-review");
 const review=JSON.parse(read(join(root,"review.json")));
-const pin=JSON.parse(read(new URL("./verified-release.json",import.meta.url)));
+const pin=JSON.parse(read(new URL("./verified-reference-v22.json",import.meta.url)));
 const hash=b=>createHash("sha256").update(b).digest("hex");
 assert.equal(review.parentSeal,pin.seal);assert.equal(review.releaseAdmission,false);assert.equal(review.deploy,false);
 function verified(name,seal,count){
