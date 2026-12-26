@@ -138,7 +138,9 @@ try{
       await page.goto(host+'/services/');
       assert.equal(await page.locator('.service').count(),6);
       assert.deepEqual(await page.locator('.service[id]').evaluateAll(els=>els.map(el=>el.id)),['training-programs','video-reviews','written-assessment','individual-coaching']);
-      assert.equal(await page.locator('#written-assessment a[href="'+storefront+'#assessments"]').count(),1);
+      assert.equal(await page.locator('#written-assessment a[href="'+storefront+'#assessment"]').count(),1);
+      await page.locator('.chooser-grid a[href="#written-assessment"]').click();
+      assert.equal(new URL(page.url()).hash,'#written-assessment');
       assert.deepEqual(await page.locator('#app-plans .service h3').allTextContents(),['Personal Free','Personal Plus']);
       assert.equal(await page.locator('#app-plans .service a[href="../app-guide/#plans"]').count(),2);
       assert.deepEqual(await page.locator('#app-plans .service .price').allTextContents(),['$0','$4.99 every 30 days']);
