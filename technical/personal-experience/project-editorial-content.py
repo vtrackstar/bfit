@@ -19,19 +19,13 @@ def tokens(s):
 def changes(a,b):
     aa,bb=tokens(a),tokens(b)
     assert "".join(aa)==a and "".join(bb)==b
+    matcher=difflib.SequenceMatcher(None,aa,bb,autojunk=False)
+    # Group adjacent changes and their context as nonoverlapping intervals.
     result=[]
-    for op,i,j,k,l in difflib.SequenceMatcher(None,aa,bb,autojunk=False).get_opcodes():
-        if op=="equal": continue
+    for group in matcher.get_grouped_opcodes(2):
+        i,j,k,l=group[0][1],group[-1][2],group[0][3],group[-1][4]
         old,new="".join(aa[i:j]),"".join(bb[k:l])
-        # Context for insertions or common short seams, without changing it.
-        left,right=i,j
-        while not old or a.count(old)!=1:
-            if left>0:
-                left-=1;old=aa[left]+old;new=aa[left]+new
-            if right<len(aa) and (not old or a.count(old)!=1):
-                old+=aa[right];new+=aa[right];right+=1
-            if left==0 and right==len(aa): break
-        assert old and a.count(old)==1
+        assert old and a.count(old)==1,("ambiguous grouped source edit",old[:150])
         result.append((old,new))
     check=a
     for old,new in result:
@@ -62,7 +56,12 @@ def project(src,dst):
         after=git("show",EDIT+":"+path).decode()
         packaged=files[path].decode()
         count=0;already=0;missing=[]
-        for old,new in changes(before,after):
+        try:
+            delta=changes(before,after)
+        except AssertionError as e:
+            report["unmapped"].append({"path":path,"deltaError":str(e)})
+            continue
+        for old,new in delta:
             if packaged.count(old)==1:
                 packaged=packaged.replace(old,new,1);count+=1
             elif new and packaged.count(new)==1:

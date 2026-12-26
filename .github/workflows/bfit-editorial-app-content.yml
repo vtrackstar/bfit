@@ -20,6 +20,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api repos/vtrackstar/bfit/actions/artifacts/17880785251/zip > editorial-parent.zip
+      - name: Retain exact editorial source files for local three-way review
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/editorial-source/before artifacts/editorial-source/after
+          git diff --name-only 87580e8f0712785f66c06127c0f77773b17d90ee afcb6395bc576e3bfc3638d76dc0f5a7cab3a566 -- guides/ milestones/ resources/ > artifacts/editorial-source/paths.txt
+          while IFS= read -r path; do
+            mkdir -p "artifacts/editorial-source/before/$(dirname "$path")" "artifacts/editorial-source/after/$(dirname "$path")"
+            git show "87580e8f0712785f66c06127c0f77773b17d90ee:$path" > "artifacts/editorial-source/before/$path"
+            git show "afcb6395bc576e3bfc3638d76dc0f5a7cab3a566:$path" > "artifacts/editorial-source/after/$path"
+          done < artifacts/editorial-source/paths.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-editorial-source-delta
+          path: artifacts/editorial-source/
+          if-no-files-found: error
+          retention-days: 7
       - name: Project exact reviewed content and reseal the private offline package
         run: python3 -I technical/personal-experience/project-editorial-content.py editorial-parent.zip artifacts/editorial-successor
       - name: Install locked QA dependencies
