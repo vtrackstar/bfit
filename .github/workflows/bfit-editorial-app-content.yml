@@ -30,6 +30,11 @@ jobs:
             git show "87580e8f0712785f66c06127c0f77773b17d90ee:$path" > "artifacts/editorial-source/before/$path"
             git show "afcb6395bc576e3bfc3638d76dc0f5a7cab3a566:$path" > "artifacts/editorial-source/after/$path"
           done < artifacts/editorial-source/paths.txt
+          for path in exercise-library/catalog.json exercise-library/index.html; do
+            mkdir -p "artifacts/editorial-source/before/$(dirname "$path")" "artifacts/editorial-source/after/$(dirname "$path")"
+            git show "87580e8f0712785f66c06127c0f77773b17d90ee:$path" > "artifacts/editorial-source/before/$path"
+            git show "e9d14bf901ac6220dab1393199ed340cf5331d95:$path" > "artifacts/editorial-source/after/$path"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: exact-editorial-source-delta
