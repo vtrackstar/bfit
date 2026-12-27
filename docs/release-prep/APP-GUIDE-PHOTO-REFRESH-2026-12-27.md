@@ -1,0 +1,5 @@
+# Screenshot replacement pass — December 27, 2026
+
+The five authentic saved Work captures now supply the app-guide visuals. Removed the three outdated December 22 screenshot displays; their instructional headings and text remain intact, and original image files remain archived at their existing paths. The eight collapsible topics, existing actions, scripts, branding icon and installation QR code are unchanged.
+
+Audited the HTML source of the Training Hub home, Learn, Start, Services, Coaching, all current guide and milestone pages, resources, Exercise Library, and the exact archived December 25 storefront (Drive ID 1tK9NNLw8pNOoOGq5ll0ZJ25we2t5X0Sf). No additional embedded app screenshot references found. Existing educational visuals and social-sharing graphics are not app screenshots and were not replaced. Hosted site parity and exact screenshot deployment version remain unverified. The existing app-guide generator still reflects the older release evidence; this change targets the committed public HTML only and does not alter qualification gates or fingerprints. No Actions or app deployment requested.
