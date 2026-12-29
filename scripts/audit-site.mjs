@@ -9,6 +9,30 @@ const paths = ['index.html', ...['guides','milestones','coaching','resources','e
   fs.readdirSync(dir,{recursive:true}).filter(file=>file.endsWith('.html')).map(file=>dir+'/'+file)
 )];
 const pages = new Map(paths.map(path => [path, fs.readFileSync(path, 'utf8')]));
+// Accept the existing lossless PNG previews as well as the WebP captures.
+function validScreenshot(bytes, target) {
+  const ascii=(offset,count)=>String.fromCharCode(...bytes.subarray(offset,offset+count));
+  const u32=(offset)=>((bytes[offset]*0x1000000)+(bytes[offset+1]<<16)+(bytes[offset+2]<<8)+bytes[offset+3])>>>0;
+  if(target.endsWith('.webp')) {
+    return bytes.length>=12 && ascii(0,4)==='RIFF' && ascii(8,4)==='WEBP' &&
+      (((bytes[4]+(bytes[5]<<8)+(bytes[6]<<16)+bytes[7]*0x1000000)>>>0)+8===bytes.length);
+  }
+  if(!target.endsWith('.png')||bytes.length<57||![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))return false;
+  let cursor=8, first=true, seenData=false, dataBytes=0;
+  while(cursor+12<=bytes.length){
+    const n=u32(cursor), end=cursor+12+n, type=ascii(cursor+4,4);
+    if(end>bytes.length||!/^[A-Za-z]{4}$/.test(type))return false;
+    if(first){if(type!=='IHDR'||n!==13||!u32(cursor+8)||!u32(cursor+12))return false;first=false;}
+    else if(type==='IHDR')return false;
+    let crc=0xffffffff;
+    for(let i=cursor+4;i<end-4;i++){crc^=bytes[i];for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+    if(((crc^0xffffffff)>>>0)!==u32(end-4))return false;
+    if(type==='IDAT'){seenData=true;dataBytes+=n;}
+    if(type==='IEND')return n===0&&seenData&&dataBytes>0&&end===bytes.length;
+    cursor=end;
+  }
+  return false;
+}
 const errors = [];
 let scriptsChecked = 0, jsonChecked = 0, linksChecked = 0, anchorsChecked = 0;
 const add = (path, message) => errors.push(path + ': ' + message);
@@ -116,13 +140,12 @@ if(path==='learn/index.html'){for(const required of ['Why are the guides free?',
       // Download links must point to an existing, nonempty repository asset.
       const isDownload = /\sdownload(?:\s|=|>)/i.test(tag) && /\.xlsx$/i.test(target);
       // The guide opens locally hosted screenshots at full resolution.
-      const isScreen = path === 'app-guide/index.html' && /^app-guide\/media\/[a-z0-9-]+\.webp$/.test(target);
+      const isScreen = path === 'app-guide/index.html' && /^app-guide\/media\/[a-z0-9-]+\.(?:webp|png)$/.test(target);
       if ((!isDownload && !isScreen) || !fs.existsSync(target) || !fs.statSync(target).isFile() || fs.statSync(target).size === 0)
         add(path, 'site link targets missing file: '+href);
       else if (isScreen) {
         const bytes = fs.readFileSync(target);
-        if (bytes.toString('ascii',0,4) !== 'RIFF' || bytes.toString('ascii',8,12) !== 'WEBP' ||
-            bytes.readUInt32LE(4) + 8 !== bytes.length) add(path, 'invalid WebP screenshot: '+href);
+        if (!validScreenshot(bytes,target)) add(path, 'invalid screenshot: '+href);
       }
     }
   }
