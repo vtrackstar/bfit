@@ -171,7 +171,7 @@ html[data-bfit-focus-guide="v1"] main[data-focus-view] :focus-visible{outline:3p
 <p class="bfit-journey-meta" id="journey-week">Week 1</p><h2 id="journey-heading">Your next workout</h2><p id="journey-schedule" class="bfit-journey-meta"></p><strong id=status aria-live=polite></strong><p id="journey-duration" class="bfit-journey-meta"></p><button id=start class="primary bfit-journey-primary" aria-describedby="journey-duration storage"></button><a id="finishHub" href="https://vtrackstar.github.io/bfit/" hidden>Back to the Training Hub</a>
 <div class="bfit-journey-links"><a class="bfit-journey-secondary" href="#training-setup" data-journey-open>Change schedule</a><a class="bfit-journey-secondary" href="#cards">Workout overview</a><a class="bfit-journey-secondary" href="#history" data-journey-open>My progress</a></div>
 <p class="bfit-journey-safety-copy">Stop for pain or uncertainty. Seek emergency help for emergency symptoms.</p><a class="bfit-journey-safety" href="#manual-safety">Report a safety concern</a></section><nav class="bfit-nav-row" data-bfit-task-contents aria-label="Training contents"><a class="bfit-nav-chip" href="#training-setup">My setup</a><a class="bfit-nav-chip" href="#cards">My workouts</a><a class="bfit-nav-chip" href="#history">My progress</a><a class="bfit-nav-chip" href="#instructions">Instructions</a></nav><details class="bfit-common-menu"><summary>More from BFit</summary><a href="../../exercise-library/">Exercise Library</a><a href="https://vtrackstar.github.io/bfit/">All training guides</a></details>
-<details id="training-setup"><summary>Choose your days and time</summary><label>Training week<select id=w></select></label><p id=spacing aria-live="polite" hidden></p><p id=focus></p><div class=row><label>Home strength day<select id=a></select></label><label>Cardio or strength day<select id=b></select></label></div><div class=row><label>Gym day<select id=g></select></label><label>Home session<select id=t><option value=15>15 minutes</option><option value=20>20 minutes</option></select></label></div><label>Optional movement day<select id=o><option value="auto">Choose a free day near my gym visit</option></select></label><small>Greyed-out days already have a workout. To swap two workouts, move one to a free day first. Your notes stay with each workout.</small></details>
+<details id="training-setup"><summary>Choose your days and time</summary><label>Training week<select id=w></select></label><p id=spacing aria-live="polite" hidden></p><p id="schedule-feedback" role="status" aria-atomic="true"></p><p id=focus></p><div class=row><label>Home strength day<select id=a></select></label><label>Cardio or strength day<select id=b></select></label></div><div class=row><label>Gym day<select id=g></select></label><label>Home session<select id=t><option value=15>15 minutes</option><option value=20>20 minutes</option></select></label></div><label>Optional movement day<select id=o><option value="auto">Choose a free day near my gym visit</option></select></label><small>Greyed-out days already have a workout. To swap two workouts, move one to a free day first. Your notes stay with each workout. Changing the week or activity can clear the circuit timer; the guide will ask before discarding unfinished timer time.</small></details>
 <section id="manual-safety" data-focus-keep data-focus-safety-panel aria-label="Workout safety" tabindex="-1" data-bfit-journey-target></section><div id="cards" data-focus-keep tabindex="-1" data-bfit-journey-target></div><details id="instructions"><summary>How to use this guide</summary>
 <p><b>What you need.</b> At home, clear enough space to lie down. A sturdy counter, backpack, and low step are optional. At the gym, look for dumbbells, a seated row, and a chest press machine.</p><p>A repetition (rep) is one complete movement. A set is a group of reps performed before resting. In a circuit, you perform the listed exercises in order with the rest shown. One round means completing one set of each exercise in the circuit. If only one session fits this week, choose the full-body gym workout or its at-home alternative.</p><ol>
 <li><strong>Pick your days.</strong> Open “Choose your days and time” below. Choose any two days for home workouts and a separate day for the gym. Aim for a day between strength workouts. A walk or gentle mobility fits on the day between them. Allow up to 45 minutes for your first gym visit.</li>
@@ -213,13 +213,27 @@ for(const id of ['a','b','g','o','t','w']){
  el(id).value=data[id];
  el(id).onchange=()=>{
   if(storageConflict){el(id).value=data[id];return;}
-  if(id==='w')resetClock();
-  data[id]=el(id).value;
+  const value=el(id).value,previous=data[id],previousOptional=data.o;
+  if(value===previous)return;
+  if(!validScheduleChoice(id,value)){el(id).value=previous;el('schedule-feedback').textContent='Choose an available day or setting.';return;}
+  if(id==='w'&&!confirmCircuitChange()){el(id).value=previous;el('schedule-feedback').textContent='Week unchanged. Your circuit time is paused.';return;}
+  pauseClock();
+  data[id]=value;
   updateDayChoices();
-  save();
+  const adjustedOptional=previousOptional!==data.o;
+  if(!save()){data[id]=previous;data.o=previousOptional;el(id).value=previous;el('o').value=previousOptional;updateDayChoices();render();return;}
+  if(id==='w')resetClock();
   render();
+  el('schedule-feedback').textContent=adjustedOptional?'Schedule saved. The optional movement day is now chosen automatically.':'Schedule saved.';
  };
 
+}
+function validScheduleChoice(id,value){
+ if(id==='w')return ['1','2','3','4'].includes(value);
+ if(id==='t')return ['15','20'].includes(value);
+ if(id==='o'&&value==='auto')return true;
+ if(!['a','b','g','o'].includes(id)||!days.includes(value))return false;
+ return !['a','b','g'].some(other=>other!==id&&data[other]===value);
 }
 function updateDayChoices(){
  const planned=['a','b','g'];
@@ -302,7 +316,7 @@ el('copy').onclick=async()=>{
 el('download').onclick=()=>{const link=document.createElement('a');const url=URL.createObjectURL(new Blob([historyText()],{type:'text/plain;charset=utf-8'}));link.href=url;link.download=storageConflict?'Weekend-Warrior-recovery-log.txt':'Weekend-Warrior-log.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 function progress(){el('historyText').textContent=historyText();const total=[0,1,2].filter(i=>entry(i).done).length;el('focus').textContent=data.w==='4'&&total===3
  ? 'Download your log and compare it with week one. If these days worked for you, repeat the plan with your latest reps and weights. If you kept missing a session, move it to a day that fits. Track the next four weeks in a fresh note.'
- : weeks[data.w-1];el('status').textContent=(total===3?'Week '+data.w+' complete!':total+' of 3 planned sessions complete')+(storageConflict?' · Changes in this tab may be unsaved':'');el('finishHub').hidden=!(data.w==='4' && total===3);const next=sessionOrder().find(i=>i<3&&!entry(i).done);el('start').textContent=next===undefined?(data.w==='4'?'Review my four weeks':'See week '+(+data.w+1)):'Open '+names()[next];el('journey-week').textContent='Week '+data.w+' of 4';el('journey-schedule').textContent=data.a+' · '+data.b+' · '+data.g;el('journey-heading').textContent=next===undefined?'Week complete':names()[next];el('journey-duration').textContent=next===undefined?'Review your log or move to the next week.':next<2?data.t+' minutes · Home or familiar activity':'Gym or at-home alternative · Allow up to 45 minutes for a first visit';el('start').disabled=!canTrain();if(storageConflict)el('journey-duration').textContent='Saving is unavailable. Copy or download your current log before reloading.';else if(!canTrain())el('journey-duration').textContent='Training paused. Review safety records below.';el('start').onclick=()=>{if(!canTrain())return;if(next===undefined&&+data.w<4){resetClock();data.w=String(+data.w+1);el('w').value=data.w;if(!save()){data.w=String(+data.w-1);el('w').value=data.w;}render();return}const panel=next===undefined?el('history'):el('card'+next);if(next===undefined){panel.open=true;panel.querySelector('summary')?.focus({preventScroll:true});}else{enterFocusedSession(next);return;}panel.scrollIntoView({block:'start'})}}
+ : weeks[data.w-1];el('status').textContent=(total===3?'Week '+data.w+' complete!':total+' of 3 planned sessions complete')+(storageConflict?' · Changes in this tab may be unsaved':'');el('finishHub').hidden=!(data.w==='4' && total===3);const next=sessionOrder().find(i=>i<3&&!entry(i).done);el('start').textContent=next===undefined?(data.w==='4'?'Review my four weeks':'See week '+(+data.w+1)):(entry(next).interrupted?'Review interrupted session · ':'Open ')+names()[next];el('journey-week').textContent='Week '+data.w+' of 4';el('journey-schedule').textContent=data.a+' · '+data.b+' · '+data.g;el('journey-heading').textContent=next===undefined?'Week complete':names()[next];el('journey-duration').textContent=next===undefined?'Review your log or move to the next week.':next<2?data.t+' minutes · Home or familiar activity':'Gym or at-home alternative · Allow up to 45 minutes for a first visit';el('start').disabled=!canTrain();if(storageConflict)el('journey-duration').textContent='Saving is unavailable. Copy or download your current log before reloading.';else if(!canTrain())el('journey-duration').textContent='Training paused. Review safety records below.';else if(next!==undefined&&entry(next).interrupted)el('journey-duration').textContent='This session was interrupted for safety. Review your actual work; it cannot be marked complete. Other sessions are in My workouts.';el('start').onclick=()=>{if(!canTrain())return;if(next===undefined&&+data.w<4){resetClock();data.w=String(+data.w+1);el('w').value=data.w;if(!save()){data.w=String(+data.w-1);el('w').value=data.w;}render();return}const panel=next===undefined?el('history'):el('card'+next);if(next===undefined){panel.open=true;panel.querySelector('summary')?.focus({preventScroll:true});}else if(entry(next).interrupted){setCardOpen(panel,true);panel.querySelector('h2 button')?.focus({preventScroll:true});}else{enterFocusedSession(next);return;}panel.scrollIntoView({block:'start'})}}
 const lapMs=9*60000;
 let elapsedMs=0, startedAt=null, ticker=null,lastShownSeconds=0;
 let audioContext, wakeLock, wakePending=false, previousPhase=null;
@@ -347,12 +361,26 @@ function stopClock(){
  ticker=null;
  startedAt=null;
 }
+function pauseClock(){
+ if(startedAt===null)return false;
+ elapsedMs=Math.min(lapMs,Math.max(0,elapsedMs+Math.max(0,Date.now()-startedAt)));
+ stopClock();
+ return true;
+}
+function confirmCircuitChange(){
+ pauseClock();
+ if(elapsedMs>0&&entry(1).mode==='HIIT'&&!entry(1).done&&!entry(1).interrupted){
+  paintClock();
+  return window.confirm('Changing this week or activity clears the circuit timer. Record your actual work first if needed. Your notes will stay with the session. Clear the timer and continue?');
+ }
+ return true;
+}
 function resetClock(){
  stopClock();
  previousPhase=null;
  elapsedMs=0;lastShownSeconds=0;
 }
-function interruptClock(){if(storageConflict&&manualSafety.canTrain()){if(startedAt!==null){elapsedMs+=Math.max(0,Date.now()-startedAt);stopClock();}return;}if(startedAt===null&&!elapsedMs)return;const active=entry(1);if(!active.done){active.interrupted=true;active.interruptedSeconds=lastShownSeconds;active.note=(active.note?active.note+'\n':'')+'Circuit stopped for safety. Last confirmed timer time: '+active.interruptedSeconds+' seconds.';save();}resetClock();}
+function interruptClock(){if(storageConflict&&manualSafety.canTrain()){pauseClock();return;}if(startedAt===null&&!elapsedMs)return;const active=entry(1);if(!active.done){active.interrupted=true;active.interruptedSeconds=lastShownSeconds;active.note=(active.note?active.note+'\n':'')+'Circuit stopped for safety. Last confirmed timer time: '+active.interruptedSeconds+' seconds.';save();}resetClock();}
 function paintClock(){
  if(!canTrain()){interruptClock();const b=el('timerButton');if(b){b.disabled=true;b.textContent=storageConflict?'Saving unavailable':'Training paused';}return;}
  const button=el('timerButton');
@@ -383,13 +411,12 @@ function paintClock(){
  const left=finished?0:(resting?60:40)-inMinute;
  el('clock').textContent='0:'+String(left).padStart(2,'0');
  if(finished){ stopClock(); elapsedMs=lapMs; }
- button.disabled=!!entry(1).interrupted;button.textContent=finished?'Restart circuit':startedAt!==null?'Pause':elapsedMs?'Resume':'Start circuit';
+ button.disabled=!!entry(1).interrupted||entry(1).done;button.textContent=entry(1).done?'Session complete':finished?'Restart circuit':startedAt!==null?'Pause':elapsedMs?'Resume':'Start circuit';
  updateFocusedStation(index,finished,resting);
  button.onclick=()=>{
-  if(!canTrain()||entry(1).interrupted){interruptClock();return;}
+  if(!canTrain()||entry(1).interrupted){interruptClock();return;}if(entry(1).done){pauseClock();return;}
   if(startedAt!==null){
-   elapsedMs+=Date.now()-startedAt;
-   stopClock();
+   pauseClock();
   }else{
    if(elapsedMs>=lapMs){elapsedMs=0;previousPhase=null}
    if(data.sound)enableAudio();
@@ -414,7 +441,7 @@ function hiitCard(){
  return `<p><b>My nine-station cardio circuit.</b> I use nine stations with the same timer for each one. Here’s a standing version you can do at home. Clear enough space to take two steps to either side.</p>
  <p><b>Warm up for ${warmup}.</b> March easily and try a few of the steps below. Start the timer after your warm-up.</p>
  <p><b>One lap takes 9 minutes.</b> That includes 6 minutes of movement and 3 minutes of rest. At each station, move briskly for 40 seconds, then rest for 20. This is a controlled interval circuit; it does not need to be all-out or vigorous. Use smaller steps to ease up or swing your arms and pick up the pace for a harder interval. If a move feels awkward, repeat one you like for that station.</p>
- <section aria-label="Circuit timer"><p id="phase" role="status"></p><div class="clock" id="clock" role="timer"></div><p id="upNext"></p><button id="timerButton">Start circuit</button> <label class="sound"><input type="checkbox" id="sound"> Sound cues</label></section>
+ <section aria-label="Circuit timer"><p id="phase" role="status"></p><div class="clock" id="clock" role="timer"></div><p id="upNext"></p><p class="small">Timer time is kept only while this page stays open. Closing the circuit card or changing your setup pauses it. Record actual work in your session log before leaving.</p><button id="timerButton">Start circuit</button> <label class="sound"><input type="checkbox" id="sound"> Sound cues</label></section>
  <ol id="stations"><li><b>Brisk march.</b> March in place and swing your arms.</li>
  <li><b>Side steps.</b> Take two steps right, then two left.</li>
  <li><b>Alternating punches.</b> Keep a soft bend in your knees and punch straight ahead, one arm at a time.</li>
@@ -442,7 +469,7 @@ function compactPreparation(body,list){
  const timer=body.querySelector('[aria-label="Circuit timer"]');(timer||list).before(prep);if(nodes.length)list.after(original);
 }
 function leaveFocusedSession(move=false){
- if(focusedSession===1&&startedAt!==null){elapsedMs+=Date.now()-startedAt;stopClock();paintClock();}
+ if(focusedSession===1&&pauseClock())paintClock();
  restorePreparation();
  focusedSession=null;focusedWeek=null;focusedList=null;focusedControls=null;focusedAll=false;focusedStep=0;
  delete focusMain.dataset.focusView;delete focusMain.dataset.focusSafety;
@@ -506,12 +533,19 @@ function setCardOpen(card,open){
 function render(){if(!canTrain())interruptClock();manualSafety.mount(el('manual-safety'),{onStop:()=>{for(const i of [0,1,2,3]){const e=entry(i),card=el('card'+i);if(card?.querySelector('h2 button')?.getAttribute('aria-expanded')==='true'&&!e.done)e.interrupted=true;}interruptClock();save();render();},onReturn:()=>render()});const openCards=new Set(Array.from(document.querySelectorAll('#cards h2 button[aria-expanded="true"]'),button=>button.closest('section').id));el('cards').replaceChildren();sessionOrder().forEach(i=>{const name=names()[i];const card=document.createElement('section');card.id='card'+i;card.className='bfit-journey-exercise';card.setAttribute('data-bfit-journey-target','');el('cards').append(card);const e=entry(i);
  card.innerHTML='<h2><button aria-controls="panel'+i+'">'+name+'</button></h2><div class="panel" id="panel'+i+'"><div class="body"></div></div>';
  const d=card.querySelector('.panel');setCardOpen(card,openCards.has(card.id));
- card.querySelector('h2 button').onclick=()=>{if(focusedSession===i){leaveFocusedSession(true);return;}setCardOpen(card,d.hidden);};
- const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#manual-safety';safetyLink.textContent='Stop / report a safety concern';d.insertBefore(safetyLink,d.firstChild);const body=d.querySelector('.body');if(i===1){body.innerHTML='<p>Walking is the simplest place to start. If you have a bike or access to a pool, use the same time for a ride or swim. For timed intervals, choose my nine-station circuit.</p><label>Choose this session<select><optgroup label="Steady cardio"><option value="Cardio">Walk or march</option><option>Biking</option><option>Swimming</option></optgroup><option value="HIIT">9-minute cardio circuit</option><option>Strength</option></select></label><div class="choice"></div>';const select=body.querySelector('select');select.value=e.mode;const show=()=>{body.querySelector('.choice').innerHTML=e.mode==='Strength'?strength+extraRound('regular two-leg bridges'):e.mode==='HIIT'?hiitCard():steadyCard(e.mode)};select.disabled=!canTrain()||!!e.interrupted;select.onchange=()=>{if(!canTrain()||e.interrupted)return;resetClock();e.mode=select.value;save();show();focusedStep=0;focusedAll=false;refreshFocusedSession();paintClock();showSpacing()};show();paintClock()}else body.innerHTML=[home+extraRound(),'',gym,optional][i];
+ card.querySelector('h2 button').onclick=()=>{if(focusedSession===i){leaveFocusedSession(true);return;}if(i===1&&!d.hidden&&pauseClock())paintClock();setCardOpen(card,d.hidden);};
+ const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#manual-safety';safetyLink.textContent='Stop / report a safety concern';d.insertBefore(safetyLink,d.firstChild);const body=d.querySelector('.body');if(i===1){body.innerHTML='<p>Walking is the simplest place to start. If you have a bike or access to a pool, use the same time for a ride or swim. For timed intervals, choose my nine-station circuit.</p><label>Choose this session<select><optgroup label="Steady cardio"><option value="Cardio">Walk or march</option><option>Biking</option><option>Swimming</option></optgroup><option value="HIIT">9-minute cardio circuit</option><option>Strength</option></select></label><div class="choice"></div>';const select=body.querySelector('select');select.value=e.mode;const show=()=>{body.querySelector('.choice').innerHTML=e.mode==='Strength'?strength+extraRound('regular two-leg bridges'):e.mode==='HIIT'?hiitCard():steadyCard(e.mode)};select.disabled=!canTrain()||!!e.interrupted||e.done;select.onchange=()=>{
+ if(!canTrain()||e.interrupted||e.done){select.value=e.mode;return;}
+ const next=select.value,previous=e.mode;
+ if(next===previous)return;
+ if(!['Cardio','Biking','Swimming','HIIT','Strength'].includes(next)||!confirmCircuitChange()){select.value=previous;return;}
+ e.mode=next;if(!save()){e.mode=previous;select.value=previous;interruptClock();progress();return;}
+ resetClock();show();focusedStep=0;focusedAll=false;refreshFocusedSession();paintClock();showSpacing()
+};show();paintClock()}else body.innerHTML=[home+extraRound(),'',gym,optional][i];
  if(i<2)body.insertAdjacentHTML('afterbegin','<p>Your '+data.t+' minutes include getting set up and writing down what you did. On strength days, complete both sides of a one-sided exercise before counting that set. Rest as needed. If the time runs out, record the sets you finished instead of rushing or squeezing in extra work.</p>');
  for(let prev=+data.w-1;prev>=1;prev--){const last=data.logs[prev+'-'+i];if(last?.note){const p=document.createElement('p');p.className='prior';p.textContent='Last log · Week '+prev+(i===1?' · '+(last.mode==='HIIT'?'Cardio circuit':last.mode):'')+'\n'+last.note;d.append(p);if(i===0){const tip=document.createElement('small');tip.textContent='Use the same push-up version to compare reps. Repeat the last target until both sets reach the top of the range with steady form, a few good reps left and normal recovery.';d.append(tip)}break}}
  if(e.interrupted){const p=document.createElement('p');p.textContent='Interrupted for safety. Record actual work below. This visit cannot be marked complete.';d.append(p);}if(!canTrain()||e.interrupted)body.hidden=true;
- const label=document.createElement('label');label.textContent='Your session log';const note=document.createElement('textarea');note.placeholder=['Floor push-ups, 8 and 7. Split squats, 6 per leg. 14 min.','Activity, minutes, or reps and backpack contents','Weights, reps, seat settings, and time','Activity and minutes'][i];note.value=e.note;note.oninput=()=>{e.note=note.value;const saved=save();if(!saved){interruptClock();progress();}if(el('history').open)el('historyText').textContent=historyText()};label.append(note);d.append(label);if(i<3){const l=document.createElement('label');const box=document.createElement('input');box.type='checkbox';box.checked=e.done;box.disabled=!canTrain()||!!e.interrupted;box.onchange=()=>{if(!canTrain()||e.interrupted){box.checked=e.done;return;}e.done=box.checked;const saved=save();if(!saved){e.done=!box.checked;box.checked=e.done;interruptClock();}progress();if(saved&&e.done&&focusedSession===i)leaveFocusedSession(true)};l.append(box,' I finished this session');d.append(l)}
+ const label=document.createElement('label');label.textContent='Your session log';const note=document.createElement('textarea');note.placeholder=['Floor push-ups, 8 and 7. Split squats, 6 per leg. 14 min.','Activity, minutes, or reps and backpack contents','Weights, reps, seat settings, and time','Activity and minutes'][i];note.value=e.note;note.oninput=()=>{e.note=note.value;const saved=save();if(!saved){interruptClock();progress();}if(el('history').open)el('historyText').textContent=historyText()};label.append(note);d.append(label);if(i<3){const l=document.createElement('label');const box=document.createElement('input');box.type='checkbox';box.checked=e.done;box.disabled=!canTrain()||!!e.interrupted;box.onchange=()=>{if(!canTrain()||e.interrupted){box.checked=e.done;return;}e.done=box.checked;const saved=save();if(!saved){e.done=!box.checked;box.checked=e.done;interruptClock();}else if(i===1&&e.done){resetClock();paintClock();}if(i===1){const activity=body.querySelector('select');if(activity)activity.disabled=!canTrain()||!!e.interrupted||e.done;paintClock();}progress();if(saved&&e.done&&focusedSession===i)leaveFocusedSession(true)};l.append(box,' I finished this session');d.append(l)}
  });showSpacing();progress();refreshFocusedSession();showSaveState()}
 window.addEventListener('storage',e=>{if(e.key===key||e.key===null){try{if(localStorage.getItem(key)!==storedRaw)failSave('conflict');}catch{failSave('unavailable');}}if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:'))render();});
 render();
