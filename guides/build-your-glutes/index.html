@@ -433,9 +433,8 @@ function status(){
  $('short').hidden=blockedTraining()||!!r.interrupted||r.skipped||r.done||!Object.values(r.moves).some(hasSets)||mainFinished(r);
  $('finishHelp').hidden=$('short').hidden||$('skip').hidden;
  $('next').hidden=blockedTraining()||(!r.done&&!r.skipped&&!r.interrupted);
- const final=state.week===8&&state.day==='B';
- $('next').textContent=(final||!upcoming)?'Open my final check-in':'Next workout · '+visitLabel(upcoming);
- $('next').onclick=()=>{if(final||!upcoming){go(visits.at(-1));$('reviewTitle').scrollIntoView();$('reviewTitle').focus()}else go(upcoming)};
+ $('next').textContent=(!upcoming)?'Open my final check-in':'Next workout · '+visitLabel(upcoming);
+ $('next').onclick=()=>{if(!upcoming){go(visits.at(-1));$('reviewTitle').scrollIntoView();$('reviewTitle').focus()}else go(upcoming)};
  $('resume').hidden=!upcoming||(state.week===upcoming.week&&state.day===upcoming.day)||r.done||r.skipped;
  if(upcoming){$('resume').textContent=(hasWork(state.records[upcoming.week+upcoming.day])?'Resume ':'Open next workout · ')+visitLabel(upcoming);$('resume').onclick=()=>go(upcoming)}
  $('entries').textContent=logText(); $('manual').hidden=true;refreshJourney();
@@ -443,8 +442,8 @@ function status(){
 function mainFinished(r){return [0,1].every(i=>{const v=r.moves[r.selected[i]];return v && v.weight!=='' && v.reps.every(x=>Number(x)>0)})}
 function review(){
  const w=Number(state.week);$('review').hidden=![4,8].includes(w);if($('review').hidden)return;
- const start=w-3;let count=0,shortened=0,skipped=0;for(let n=start;n<=w;n++)for(const d of ['A','B']){const r=state.records[n+d];if(r?.interrupted)continue;else if(r?.skipped)skipped++;else if(r?.shortened&&r.done)shortened++;else if(r?.done)count++}
- $('reviewTitle').textContent='Week '+w+' check-in';$('reviewStats').textContent='Weeks '+start+'–'+w+' · Full: '+count+' · Shortened: '+shortened+' · Skipped: '+skipped+' · Remaining: '+(8-count-shortened-skipped);
+ const start=w-3;let count=0,shortened=0,skipped=0,interrupted=0;for(let n=start;n<=w;n++)for(const d of ['A','B']){const r=state.records[n+d];if(r?.interrupted)interrupted++;else if(r?.skipped)skipped++;else if(r?.shortened&&r.done)shortened++;else if(r?.done)count++}
+ $('reviewTitle').textContent='Week '+w+' check-in';$('reviewStats').textContent='Weeks '+start+'–'+w+' · Full: '+count+' · Shortened: '+shortened+' · Skipped: '+skipped+' · Interrupted: '+interrupted+' · Remaining: '+(8-count-shortened-skipped-interrupted);
  $('reviewLabel').textContent=w===4?'Which exercises worked well at your gym? If a machine was always busy, what will you use in Week 5?':'Look back at Week 1. Where can you do more reps or use more weight? Which lift would you keep for the next eight weeks?';$('reviewNote').value=state.reviews[w]||'';
 }
 function finish(shortened){
