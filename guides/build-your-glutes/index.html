@@ -210,7 +210,58 @@ const foreignHold=q=>!q.ok||q.active.some(h=>h.source!==ledgerSource);
 function currentRecord(){if(storageConflict)return false;try{if(localStorage.getItem(key)!==storedRaw){storageConflict=true;return false;}return true;}catch{storageConflict=true;return false;}}
 function recordConcern(scope){const q=safetyStatus();if(q.ok&&q.active.some(h=>h.source===ledgerSource&&h.scope===scope))return true;return ledger?.report(ledgerSource,scope)?.ok===true;}
 function resolveConcerns(){const q=safetyStatus();if(foreignHold(q))return false;for(const h of q.active)if(!ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true}).ok)return false;return true;}
-try{storedRaw=localStorage.getItem(key);Object.assign(state,JSON.parse(storedRaw||'{}'))}catch{storageConflict=true;}
+function mapRecord(v){return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype}
+function requireRecord(valid){if(!valid)throw Error('Record needs review')}
+function fields(v,allowed){requireRecord(mapRecord(v)&&Object.keys(v).every(k=>allowed.includes(k)))}
+function flags(v,names){for(const k of names)if(Object.hasOwn(v,k))requireRecord(typeof v[k]==='boolean')}
+function preserveOriginal(){
+ const box=document.createElement('section'),title=document.createElement('h2'),details=document.createElement('p'),button=document.createElement('button');
+ box.setAttribute('role','alert');title.textContent='Your saved log needs review';
+ details.textContent='This browser has a record that the guide cannot safely open. Training and saving are paused. The original is unchanged. Download a private copy before seeking help. It may contain personal notes.';
+ button.type='button';button.textContent='Download original record';
+ button.onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([storedRaw],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=key+'-original.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ box.append(title,details,button);document.querySelector('main').prepend(box);
+}
+let damaged=false;
+function loadVisits(raw){
+ const x=JSON.parse(raw);
+ fields(x,['week','day','route','records','reviews','unit','basicsOpen','safetyHold','safetyReturns']);
+ requireRecord(mapRecord(x.records));flags(x,['basicsOpen']);
+ const d={...state,...x};
+ requireRecord(['number','string'].includes(typeof d.week)&&/^[1-8]$/.test(String(d.week))&&['A','B'].includes(d.day)&&['plan','integrate'].includes(d.route)&&mapRecord(d.reviews));
+ d.week=Number(d.week);
+ if('unit' in d)requireRecord(['kg','lb'].includes(d.unit));
+ for(const [k,n] of Object.entries(d.reviews))requireRecord(/^[1-8]$/.test(k)&&typeof n==='string');
+ const stamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
+ function hold(h,past){
+  fields(h,past?['date','visit','shared','returned']:['date','visit','shared']);flags(h,['shared']);
+  requireRecord(stamp(h.date)&&/^[1-8][AB]$/.test(h.visit)&&(!past||stamp(h.returned)));
+ }
+ if('safetyHold' in d)hold(d.safetyHold,false);
+ if('safetyReturns' in d){requireRecord(Array.isArray(d.safetyReturns));for(const h of d.safetyReturns)hold(h,true)}
+ const numeric=(n,rep)=>typeof n==='string'&&(n===''||/^(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(n)&&Number.isFinite(+n)&&(!rep||Number.isInteger(+n)&&+n>=1));
+ for(const [id,r] of Object.entries(d.records)){
+  requireRecord(/^[1-8][AB]$/.test(id));
+  fields(r,['moves','selected','note','outcome','done','shortened','skipped','interrupted']);
+  flags(r,['done','shortened','skipped','interrupted']);
+  if(!('selected' in r))r.selected={};
+  if(!('note' in r))r.note='';
+  if(!('done' in r))r.done=false;
+  requireRecord(mapRecord(r.moves)&&mapRecord(r.selected)&&typeof r.note==='string'&&!(r.done&&(r.skipped||r.interrupted)));
+  if('outcome' in r)requireRecord(['','normal','extra','unknown','pain','unsure','urgent','shared-safety'].includes(r.outcome));
+  if(['pain','unsure','urgent','shared-safety'].includes(r.outcome))requireRecord(r.interrupted===true);
+  const plan=plans[id[1]];
+  for(const [i,k] of Object.entries(r.selected))requireRecord(/^[0-2]$/.test(i)&&plan[i][1].includes(k));
+  for(const [k,v] of Object.entries(r.moves)){
+   requireRecord(plan.some(slot=>slot[1].includes(k)));
+   fields(v,['weight','reps','effort','unit','steady']);flags(v,['steady']);
+   requireRecord(['lb','kg'].includes(v.unit)&&numeric(v.weight,false)&&Array.isArray(v.reps)&&v.reps.length===2&&v.reps.every(x=>numeric(x,true))&&(!('effort' in v)||['','hard','room'].includes(v.effort)));
+  }
+ }
+ return d;
+}
+try{storedRaw=localStorage.getItem(key);if(storedRaw!==null)state=loadVisits(storedRaw)}
+catch{storageConflict=true;damaged=storedRaw!==null;if(damaged)preserveOriginal()}
 // Existing logs retain the units recorded with each exercise.
 function hasSets(move){return move?.reps.some(rep=>Number(rep)>0)}
 function hasWork(r){return !!r && (r.note || Object.values(r.moves).some(v=>hasSets(v)||v.weight!==''))}
@@ -224,7 +275,7 @@ const lastViewed=state.records[state.week+state.day];
 const pending=(!lastViewed?.done&&!lastViewed?.skipped&&hasWork(lastViewed))?{week:state.week,day:state.day}:nextVisit();
 if(pending) Object.assign(state,pending);
 else Object.assign(state,visits.at(-1));
-const save=()=>{if(!currentRecord()){$('warning').textContent='Saved progress changed. Reload before continuing.';return false;}try{const raw=JSON.stringify(state);localStorage.setItem(key,raw);storedRaw=raw;return true;}catch{storageConflict=true;$('warning').textContent='Saving is unavailable here. Download your log before closing.';return false;}};
+const save=()=>{if(!currentRecord()){$('warning').textContent='Saved progress changed. Reload before continuing.';return false;}try{const raw=JSON.stringify(state);localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw Error('Record changed');storedRaw=raw;return true;}catch{storageConflict=true;$('warning').textContent='Saving is unavailable here. Download your log before closing.';return false;}};
 const id=()=>state.week+state.day;
 function record(){return state.records[id()]??={moves:{},selected:{},done:false,note:''}}
 function line(r,k){return r.moves[k]??={weight:'',unit:state.unit,reps:['',''],steady:false,effort:''}}
@@ -359,10 +410,15 @@ function render(){
  const [weight,one,two,check]=card.querySelectorAll('input');unit.value=v.unit;weight.value=v.weight;one.value=v.reps[0];two.value=v.reps[1];check.checked=v.steady;effort.value=['room','hard'].includes(v.effort)?v.effort:'';
  const update=()=>{card.querySelector('.tip').textContent=blocked?'':v.reps.some(Boolean)?target({...v,safetyOutcome:r.interrupted?'pain':r.outcome||'unknown'},min,max,'Next time',i===2,k):''};
  for(const [field,label] of [[weight,'Weight'],[unit,'Unit'],[one,'Set 1 reps'],[two,'Set 2 reps'],[check,'My reps felt controlled'],[sel,'Choose your exercise']])field.setAttribute('aria-label',ex[0]+': '+label);
- const edit=()=>{if(blockedTraining())return;if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked,effort:effort.value});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();save()};
+ const edit=()=>{if(blockedTraining())return;if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked,effort:effort.value});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();if(!save())render()};
  for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{if(blockedTraining())return;state.unit=unit.value;edit();render();save()};update();const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#gluteSafety';safetyLink.textContent='Stop / report a safety concern';card.querySelector('.cue').after(safetyLink);const instructions=document.createElement('details');instructions.className='bfit-focus-instructions';const summary=document.createElement('summary');summary.textContent='Instructions and demonstrations';instructions.append(summary,card.querySelector('.cue'),card.querySelector('.demo'));card.append(instructions);instructions.open=journeyFocus===null;const warmup=document.createElement('p');warmup.className='bfit-focus-meta';warmup.dataset.focusOnly='';warmup.textContent='Warm up with easy movement; try a light practice set.';card.querySelector('h3').after(warmup);$('cards').append(card);
  });
  for(const field of $('cards').querySelectorAll('input,select'))field.disabled=!!r.skipped||!!r.interrupted||blocked;
+ if(storageConflict){
+  $('gluteSharedStatus').textContent=damaged?'Training paused. Download the original record above.':'Progress changed in another tab or storage is unavailable. Download this tab’s log before reloading. Training is paused.';
+  for(const id of ['route','week','day','note','reviewNote','resume'])$(id).disabled=true;
+  if(damaged){$('copy').disabled=true;$('download').disabled=true;}
+ }
  $('note').readOnly=!!r.skipped;
  $('note').value=r.note;$('status').textContent='';status();review();showJourneyExercise();
 }
@@ -394,20 +450,27 @@ function review(){
 function finish(shortened){
  const r=record();
  if(blockedTraining()||r.interrupted)return;
+ const invalid=$('cards').querySelector('input:invalid');
+ if(!r.done&&invalid){$('status').textContent='Correct the highlighted entry before finishing. Your last valid entry is still in the log.';invalid.reportValidity();invalid.focus();return;}
+ if(r.skipped||(!r.done&&shortened&&!Object.values(r.moves).some(hasSets)))return;
  if(!r.done&&!r.outcome){$('status').textContent='Choose how your workout felt before finishing.';return;}
  if(!r.done&&!shortened&&!mainFinished(r)){
   $('status').textContent='Log a weight and both sets for each main lift to finish the full workout. If you’re done for today, choose Finish early after logging a set.';return;
  }
- r.done=!r.done;r.shortened=r.done&&shortened;save();status();review();
+ const prior={done:r.done,shortened:r.shortened};
+ r.done=!r.done;r.shortened=r.done&&shortened;
+ if(!save()){Object.assign(r,prior);render();$('status').textContent='Completion was not confirmed. Download this tab’s log before reloading.';return}
+ status();review();
  $('status').textContent=r.done?(shortened?'Shortened workout saved.':'Workout complete.'):'Workout reopened.';
 }
-$('skip').onclick=()=>{const r=record();if(blockedTraining()||r.interrupted)return;r.skipped=!r.skipped;render();save();$('status').textContent=r.skipped?'Visit skipped. Your entries are saved.':'Visit reopened.';$('skip').focus()};
-$('sessionOutcome').onchange=()=>{const r=record(),answer=$('sessionOutcome').value,symptom=['pain','unsure','urgent'].includes(answer);if(symptom)recordConcern(answer==='pain'?'local':'broad');if(!currentRecord()||!symptom&&blockedTraining()||r.interrupted)return;r.outcome=answer;if(symptom){r.interrupted=true;r.done=false;r.shortened=false;state.safetyHold={date:new Date().toISOString(),visit:id()};}save();render();if(symptom)$('status').textContent='Workout stopped. Your entries are saved. Contact a qualified healthcare professional before returning.';};
-$('gluteResume').onclick=()=>{if(!currentRecord()||foreignHold(safetyStatus())||!state.safetyHold||!$('gluteAdvice').checked||!$('gluteSafeNow').checked){$('status').textContent='Confirm professional advice and current safe status.';return;}if(new Date(state.safetyHold.date).toDateString()===new Date().toDateString()){$('status').textContent='Keep this workout stopped today. Return on a later visit if consistent with professional advice.';return;}if(!resolveConcerns()){$('status').textContent='Keep training stopped until an appropriate later return is recorded.';return;}state.safetyReturns=state.safetyReturns||[];state.safetyReturns.push({...state.safetyHold,returned:new Date().toISOString()});delete state.safetyHold;$('gluteAdvice').checked=false;$('gluteSafeNow').checked=false;save();render();$('status').textContent='Return recorded. Use an easier starting set consistent with your professional’s advice.';};
+$('skip').onclick=()=>{const r=record();if(blockedTraining()||r.interrupted)return;r.skipped=!r.skipped;if(!save()){r.skipped=!r.skipped;render();$('status').textContent='Visit change not confirmed. Download this tab’s log before reloading.';return}render();$('status').textContent=r.skipped?'Visit skipped. Your entries are saved.':'Visit reopened.';$('skip').focus()};
+$('sessionOutcome').onchange=()=>{const r=record(),answer=$('sessionOutcome').value,symptom=['pain','unsure','urgent'].includes(answer);const reported=!symptom||recordConcern(answer==='pain'?'local':'broad');if(!currentRecord()){render();return}if((!symptom&&blockedTraining())||r.interrupted)return;r.outcome=answer;if(symptom){r.interrupted=true;r.done=false;r.shortened=false;state.safetyHold={date:new Date().toISOString(),visit:id()};}const persisted=save();render();if(!persisted||!reported){$('status').textContent=symptom?'Workout stopped. Saving the safety pause or log could not be confirmed. Contact a qualified healthcare professional before returning.':'Changes not confirmed. Download this tab’s log.';return}if(symptom)$('status').textContent='Workout stopped. Your entries are saved. Contact a qualified healthcare professional before returning.';};
+$('gluteResume').onclick=()=>{if(!currentRecord()||foreignHold(safetyStatus())||!state.safetyHold||!$('gluteAdvice').checked||!$('gluteSafeNow').checked){$('status').textContent='Confirm professional advice and current safe status.';return;}if(new Date(state.safetyHold.date).toDateString()===new Date().toDateString()){$('status').textContent='Keep this workout stopped today. Return on a later visit if consistent with professional advice.';return;}if(!resolveConcerns()){$('status').textContent='Keep training stopped until an appropriate later return is recorded.';return;}const priorHold=state.safetyHold;state.safetyReturns=state.safetyReturns||[];state.safetyReturns.push({...state.safetyHold,returned:new Date().toISOString()});delete state.safetyHold;$('gluteAdvice').checked=false;$('gluteSafeNow').checked=false;if(!save()){state.safetyHold=priorHold;state.safetyReturns.pop();render();$('status').textContent='Return not confirmed. Training remains paused.';return}render();$('status').textContent='Return recorded. Use an easier starting set consistent with your professional’s advice.';};
 $('finish').onclick=()=>finish(false);
 $('short').onclick=()=>finish(true);
 for(const field of ['week','day','route'])$(field).onchange=()=>{state[field]=field==='week'?Number($(field).value):$(field).value;render();save()};
 function logText(){
+ if(damaged)return 'Download the original record above. This log could not be opened.';
  const rows=['Build Your Glutes · Workout log'];
  for(const visit of visits){
   const r=state.records[visit.week+visit.day];
@@ -420,10 +483,10 @@ function logText(){
   if(r.note)rows.push(r.note);
  }
  for(const [week,note] of Object.entries(state.reviews))if(note)rows.push('','Week '+week+' check-in',note);
- return rows.length===1?rows[0]+'\nYour sets will appear here.':rows.join('\n');
+ if(storageConflict)rows.unshift('RECOVERY COPY — Changes in this tab may be unsaved.');return rows.length===1?rows[0]+'\nYour sets will appear here.':rows.join('\n');
 }
-$('note').oninput=()=>{record().note=$('note').value;status();save()};
-$('reviewNote').oninput=()=>{state.reviews[state.week]=$('reviewNote').value;status();save()};
+$('note').oninput=()=>{record().note=$('note').value;status();if(!save())render()};
+$('reviewNote').oninput=()=>{state.reviews[state.week]=$('reviewNote').value;status();if(!save())render()};
 $('copy').onclick=async()=>{
  const value=logText();
  try{await navigator.clipboard.writeText(value);$('warning').textContent='Log copied.'}
@@ -431,10 +494,10 @@ $('copy').onclick=async()=>{
 };
 $('download').onclick=()=>{
  const url=URL.createObjectURL(new Blob([logText()],{type:'text/plain'})),link=document.createElement('a');
- link.href=url;link.download='Build-Your-Glutes-log.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ link.href=url;link.download=storageConflict?'Build-Your-Glutes-recovery-log.txt':'Build-Your-Glutes-log.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 $('basics').open=state.basicsOpen??false;
-$('basics').ontoggle=()=>{state.basicsOpen=$('basics').open;save()};window.addEventListener('storage',e=>{if(e.key===key||e.key===null)currentRecord();if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:'))render();});
+$('basics').ontoggle=()=>{if(!storageConflict&&!!state.basicsOpen!==$('basics').open){state.basicsOpen=$('basics').open;save()}};window.addEventListener('storage',e=>{if(e.key===key||e.key===null)currentRecord();if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:'))render();});
 render();
 </script><script src="../../exercise-library/glossary.js" defer></script>
 <script src="../../shared/guide-navigation.js" defer></script></body></html>
