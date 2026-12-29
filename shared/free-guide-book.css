@@ -189,3 +189,15 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
  html[data-book-ready] article.sample[data-example-session] tbody tr:nth-child(even){background:var(--bfit-bg)}
  html[data-book-ready] article.sample[data-example-session] tbody th a{display:inline-block;min-height:44px;padding-block:8px;line-height:1.4}
 }
+
+/* Compact reading viewports: let the toolbar take its natural place rather than
+   covering content when controls wrap or text is enlarged. Keep the normal
+   sticky toolbar at larger widths/heights; chapter and pager links stay intact. */
+@media screen {
+ html[data-book-ready] [data-book-toolbar] a{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ html[data-book-ready] .book-chapter :is(a[href],button,input,select,textarea,summary):focus-visible{scroll-margin-block-start:155px}
+}
+@media screen and (max-height:480px),screen and (max-width:360px){
+ html[data-book-ready] [data-book-toolbar]{position:static}
+ html[data-book-ready] .book-chapter [id],html[data-book-ready] .book-chapter :is(a[href],button,input,select,textarea,summary):focus-visible{scroll-margin-block-start:16px}
+}
