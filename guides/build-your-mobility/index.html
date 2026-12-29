@@ -249,6 +249,8 @@ function recordSession(index,result,recovered=false,goalMet=false){
  const q=budgetedSessionFeedback(plan,safetyHold,index,result,recovered,goalMet,new Date().toISOString(),settings?.minutes?settings.minutes*60:null);if(!q.accepted)return false;
  plan=q.plan;safetyHold=q.hold;if(safetyHold)safetyHistory.push({...safetyHold,event:'stop'});
  const written=save();render();
+ const destination=!written?document.querySelector('#record-notice'):safetyHold?cards:focusIndex===null?cards.querySelectorAll(':scope > article')[index]?.querySelector('h3'):document.querySelector('#focus-next');
+ if(destination){if(destination.tagName!=='BUTTON')destination.tabIndex=-1;destination.focus({preventScroll:true});destination.scrollIntoView({block:'nearest'});}
  if(!written||!reported){status.textContent=symptom?'Stop your workout. Saving the log or shared safety pause was not confirmed. Follow professional advice before returning.':'Save not confirmed. Check the saved record before continuing.';return false;}
  if(safetyHold)status.textContent='Stop your workout. Your recorded practice is saved. Contact a qualified healthcare professional before returning.';return true;
 }

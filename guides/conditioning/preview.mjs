@@ -123,7 +123,57 @@ if(focusedEnabled)storageStatus.before(storageStatusMarker);
 function paintConditioningFocus(){if(!focusedEnabled)return;const main=$("main");if(!focusRequested||!app?.active){delete main.dataset.focusView;focusRequested=false;if(storageStatusMarker.parentNode&&storageStatus.previousSibling!==storageStatusMarker)storageStatusMarker.after(storageStatus);return;}if(storageStatus.parentNode!==$("focus-storage"))$("focus-storage").append(storageStatus);main.dataset.focusView=app.active.method==="manual"||app.active.timer?.state==="finished"||app.active.safetyInterrupted||safetyStatus().blocked?"review":"exercise";$("focus-context").textContent=app.active.method==="manual"?"Manual record":main.dataset.focusView==="review"?"Review workout":"Conditioning · "+modeNames[app.active.ticket.dose.mode];}
 function leaveConditioningFocus(move=false){if(!focusedEnabled)return true;if(app?.active?.timer?.state==="running"){command("pause");if(app.active?.timer?.state==="running")return false;}focusRequested=false;paintConditioningFocus();if(move){$("hero-next").focus({preventScroll:true});$("hero-next").scrollIntoView({block:"center"});}return true;}
 if(focusedEnabled){$("focus-back").onclick=()=>guard(()=>leaveConditioningFocus(true));window.addEventListener("popstate",()=>{if(location.hash!=="#workout")guard(()=>leaveConditioningFocus());});}
-function workout(){const q=safetyStatus();if(q.blocked&&!app?.active){panel.innerHTML=sharedPanel();return;}if(!app){panel.innerHTML='<p>Build your plan first.</p><a class="primary" href="#plan">Build my plan</a>';return;}
+// Keep controls attached to the same workout across phase changes and re-renders.
+function workout(){
+ const prior=panel.dataset.session,session=app?.active?.ticket.id;
+ const same=session&&session===prior,focused=panel.contains(document.activeElement)?document.activeElement:null;
+ const reason=$("end-reason")?.value,cool=$("end-cool")?.checked;
+ const instructions=panel.querySelector(".bfit-focus-detail")?.open;
+ const timerControl=focused?.closest("[data-timer],[data-stop-warning]");
+ drawWorkout();
+ panel.dataset.session=session||"";
+ const t=app?.active?.timer;
+ if(!t)return;
+ if(same&&$("end-reason")){
+  if(reason)$("end-reason").value=reason;
+  $("end-cool").checked=!!cool;
+  const details=panel.querySelector(".bfit-focus-detail");
+  if(details&&instructions)details.open=true;
+ }
+ const feedback=$("feedback");
+ if(feedback){
+  const summary=document.createElement("p");
+  summary.id="timer-summary";
+  const totals={warm:0,work:0,recovery:0,cool:0};
+  for(const part of t.actual)totals[part.type]+=part.seconds;
+  const labels={warm:"Warm-up",work:"Movement",recovery:"Recovery",cool:"Cooldown"};
+  const parts=Object.entries(totals).filter(([,seconds])=>seconds>0).map(([key,seconds])=>labels[key]+" "+clockText(seconds));
+  summary.textContent=parts.length?"Recorded time (minutes and seconds) · "+parts.join(" · "):"No full seconds were recorded. Saving marks this visit as skipped.";
+  if(t.interrupted)summary.textContent+=" The timer was interrupted. Only confirmed time is included.";
+  feedback.querySelector("h3").after(summary);
+  if(!parts.length){
+   for(const input of feedback.querySelectorAll('[name="effort"],[name="quality"],[name="unit"],[name="output"]')){
+    input.disabled=true;input.closest("details")?.setAttribute("hidden","");input.closest("label").hidden=true;
+   }
+  }
+ }
+ if(feedback&&t.reason){
+  const choice=feedback.elements.reason;
+  choice.value=t.reason;choice.disabled=true;
+  const help=document.createElement("p");help.className="small";
+  help.textContent="The timer recorded this reason. Use the boxes below to report any additional symptoms.";
+  choice.closest("label").after(help);
+  for(const k of ["warning","pain"])if(t[k]){feedback.elements[k].checked=true;feedback.elements[k].disabled=true;}
+ }
+ if(!same||!focused)return;
+ let target;
+ if(feedback&&timerControl){target=feedback.querySelector("h3");target.tabIndex=-1;}
+ else if(focused.id)target=$(focused.id);
+ else if(timerControl)target=timerControl.hasAttribute("data-stop-warning")?panel.querySelector("[data-stop-warning]"):panel.querySelector('[data-timer="'+timerControl.dataset.timer+'"]')||panel.querySelector(".actions [data-timer]");
+ else if(focused.matches("summary"))target=panel.querySelector(".bfit-focus-detail summary");
+ if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"nearest"});}
+}
+function drawWorkout(){const q=safetyStatus();if(q.blocked&&!app?.active){panel.innerHTML=sharedPanel();return;}if(!app){panel.innerHTML='<p>Build your plan first.</p><a class="primary" href="#plan">Build my plan</a>';return;}
  if(app.active){const x=app.active,d=x.ticket.dose,t=x.timer;if(x.safetyInterrupted||q.blocked){panel.innerHTML=(q.blocked?sharedPanel():'<p class="safety">Workout interrupted. Record only what you actually completed; do not resume this workout.</p>')+feedbackForm(x.method==="manual",d);return;}const timed=focusedEnabled&&x.method!=="manual"&&t.state!=="finished";const context='<p class="small">'+esc(date(x.ticket.day))+'</p>'+(decision?'<div class="panel"><h4>Why this workout?</h4><p>'+esc(decisionCopy(decision))+'</p></div>':'<p class="small">Saved workout. Its dose stays fixed while you record it.</p>');let content='<div class="panel"><h3>'+esc(modeNames[d.mode])+'</h3>'+(timed?'<p class="bfit-focus-dose">'+esc(totalText(d))+' · Effort '+d.effort.join("–")+'/10</p><p class="bfit-focus-dose">'+esc(movementCues[d.mode])+'</p>':doseCard(d)+context);
  if(x.method==="manual"||t.state==="finished")content+=feedbackForm(x.method==="manual",d);
  else {const p=phases(d)[t.index],remaining=Math.ceil((t.targetMs-t.elapsedMs)/1000),old=x.ticket.day!==today();const labels={warm:"Warm up gradually",work:d.kind==="circuit"?["Chair squat","Standing march","Stable incline push-up","Supported low step-up or march"][Math.floor((t.index-1)/2)%4]:(d.effort[1]<=3?"Keep the movement easy; conversation should feel comfortable.":d.effort[1]<=5?"Settle into a steady pace; full sentences should still be possible.":d.effort[1]<=7?"Work at a controlled, challenging effort; keep the movement smooth.":"Work hard but repeatably; stop if the effort becomes uncontrolled."),recovery:"Ease off and let your breathing settle",cool:"Ease down gradually"};content+='<p class="status">'+esc(labels[p.type])+'</p><p class="small">Phase '+(t.index+1)+' of '+phases(d).length+' · '+esc(t.state)+(old?' · Earlier workout; finish and save it.':'')+'</p><div id="clock" class="clock" aria-label="Time remaining">'+clockText(remaining)+'</div><div class="actions">'+(!old?(['ready','paused','interrupted'].includes(t.state)?'<button data-timer="start" class="primary">'+(t.state==="ready"?"Start phase":"Resume")+'</button>':t.state==="running"?'<button data-timer="pause">Pause</button>':t.state==="awaiting"?'<button data-timer="advance" class="primary">Confirm phase & continue</button>':""):"")+(!old&&p.type==="recovery"&&!t.extended&&["running","paused","awaiting"].includes(t.state)?'<button data-timer="extend">Add comfortable recovery</button>':"")+'</div><button data-stop-warning class="warning">Stop for concerning symptoms</button><fieldset><legend>Need to stop?</legend><p>Choosing pain or concerning symptoms stops affected training. Follow healthcare advice before returning; seek emergency help immediately for emergency symptoms.</p><label>Reason<select id="end-reason"><option value="time">Time</option><option value="fatigue">Fatigue</option><option value="other">Other</option><option value="pain">Pain</option><option value="symptoms">Concerning symptoms</option></select></label><label class="check"><input type="checkbox" id="end-cool"> Ease down with cooldown if safe</label><button data-timer="end">Finish early</button></fieldset><p class="small">Stop for warning symptoms. Do not wait for the timer. The timer waits for you to confirm each completed phase. Screen lock or backgrounding interrupts timing; use manual recording if you cannot safely operate the phone.</p>';}
@@ -144,7 +194,12 @@ function progress(){if(!app){$("progress-panel").innerHTML="<p>Records appear af
  const holds=app.history.logs.filter(l=>l.warning||l.pain);if(holds.length)html+='<div class="panel safety" id="safety-review" tabindex="-1"><h3>Returning after a safety pause</h3><p>Stop and seek appropriate assessment before resuming the affected activity. For emergency symptoms, call emergency services immediately. Your safety report remains in your history.</p><p>If a qualified healthcare professional has assessed you and given you an individualized return plan, follow their activity, intensity, duration and stop instructions instead of this guide’s automated workouts. Ask what to do if symptoms recur and when to reassess.</p><p>You can record activity you have already completed under their guidance using the outside activity record below. It does not remove the pause, unlock an automated workout or count as readiness evidence. Do not enter medical documents or diagnoses here.</p><p><a href="https://professional.heart.org/en/science-news/exercise-related-acute-cardiovascular-events-and-potential-deleterious-adaptations/top-things-to-know">AHA guidance on warning symptoms during exercise</a></p><ul>'+holds.map(l=>'<li>'+esc(date(l.day))+' · '+(l.warning?'Concerning symptoms — automated training paused':'Pain — affected activity paused')+'</li>').join("")+'</ul></div>';
  html+=logs.length?logs.map(l=>'<div class="panel"><strong>'+esc(date(l.day))+' · '+esc(modeNames[l.dose.mode])+'</strong><p>'+esc(statusText[l.status])+' · Recovery: '+esc(l.recovery)+(l.output!==undefined?' · Reported main-work measurement: '+esc(l.output)+' '+esc(l.unit):"")+'</p>'+(!app.active&&l.day<today()?'<form class="recover" data-id="'+esc(l.id)+'"><label>How did you feel the following day?<select name="recovery" required><option value="">Choose</option><option value="normal">Normal</option><option value="extra">More tired than usual</option><option value="limiting">Fatigue limited daily activities</option><option value="unknown">Cannot remember / not sure</option></select></label><button type="submit">'+(l.recovery==="unknown"?"Save recovery":"Correct recovery")+'</button><p class="small">'+(l.recovery!=="unknown"?"Correcting a previous answer removes this workout’s progression credit.":"")+'</p></form>':'')+'</div>').join(""):"<p>No completed activity recorded yet.</p>";
  if(!app.active)html+='<details class="depth"><summary>Record an outside activity already completed</summary><form id="outside"><label>Activity<input name="activity" maxlength="100" required></label><label>Minutes (blank if unknown)<input name="minutes" type="number" min="1" max="1440"></label><label>Effort<select name="intensity"><option value="unknown">Unknown</option><option value="easy">Easy</option><option value="steady">Steady</option><option value="challenging">Challenging</option><option value="hard">Hard</option></select></label>'+(holds.length?'<p class="small">Activity recorded here does not lift any safety pause or replace a scheduled guide workout.</p>':'<label class="check"><input name="replace" type="checkbox"> Covers today’s primary slot, if applicable</label>')+'<button type="submit">Save outside activity</button></form></details>';
- $("progress-panel").innerHTML=html;}
+ $("progress-panel").innerHTML=html;
+ for(const f of $("progress-panel").querySelectorAll("form.recover")){
+  const log=logs.find(l=>l.id===f.dataset.id);
+  if(log&&log.recovery!=="unknown")f.elements.recovery.value=log.recovery;
+ }
+}
 function nextAction(){
  let title="Start here",copy="Choose an activity and a goal. No lessons or previous plan are required.",label="Find my first workout",href="#plan";
  if(app){
@@ -179,7 +234,7 @@ function render(){if(!storageBlocked)stopShared();
  }
  drawCalendar();workout();progress();nextAction();paintConditioningFocus();const q=safetyStatus();if(q.blocked){$("next-title").textContent="Training paused for safety";$("next-copy").textContent="Stop training and follow appropriate healthcare advice.";for(const id of ["hero-next","next-link"]){$(id).textContent="Review safety guidance";$(id).href="#workout";}}form.querySelectorAll("input,select,button").forEach(el=>el.disabled=!!app?.active||q.blocked||storageBlocked);}
 function command(cmd,value){if(cmd==="end"&&["pain","symptoms"].includes(value?.reason)){reportConcern(value.reason==="pain"?"local":"broad");commit(appTimer(app,cmd,today(),Math.floor(performance.now()),{...value,cooldown:false}));}else if(cmd==="hidden"||cmd==="end"){if(safetyStatus().blocked){stopShared();render();return;}commit(appTimer(app,cmd,today(),Math.floor(performance.now()),value));}else{assertTraining();commit(appTimer(app,cmd,today(),Math.floor(performance.now()),value));}render();}
-document.addEventListener("change",e=>{if(e.target.id==="report-cycle")progress();if(e.target.name==="completion"&&$("manual-detail"))$("manual-detail").hidden=e.target.value!=="partial";});
+document.addEventListener("change",e=>{if(e.target.id==="report-cycle"){progress();$("report-cycle")?.focus({preventScroll:true});}if(e.target.name==="completion"&&$("manual-detail"))$("manual-detail").hidden=e.target.value!=="partial";});
 form.addEventListener("change",()=>{updateSetupFields();if(setupStep===3)setupReview();if(setupStep===4)scheduleSummary();});
 $("setup-next").addEventListener("click",()=>{msg("plan-message","");if(validateStep(setupStep))showStep(setupStep+1,true);});
 $("setup-back").addEventListener("click",()=>showStep(setupStep-1,true));
@@ -207,15 +262,21 @@ document.addEventListener("submit",e=>{const f=e.target;if(f===form)return;e.pre
  const r=appStart(app,p,sl.id,today(),settings.budget,"session-"+crypto.randomUUID(),v("method"));
  if(!r.app.active){msg("workout-message",actionText[r.action]??"No suitable workout yet. Review your plan.");$("workout-message").focus?.();return;}decision=rec;commit(r.app);msg("workout-message","");render();focusSection("workout");return;}
  if(f.id==="feedback"){
- const d=app.active.ticket.dose,reason=v("reason"),warning=checked("warning")||reason==="symptoms",pain=checked("pain")||reason==="pain";
+ const d=app.active.ticket.dose,reason=app.active.timer?.reason||v("reason"),warning=checked("warning")||reason==="symptoms",pain=checked("pain")||reason==="pain";
  if(warning||pain)reportConcern(warning?"broad":"local");stopShared();
  let l={...outputRecord(d.mode,v("unit"),v("output")),confirmed:checked("confirmed"),effort:v("effort")===""?null:Number(v("effort")),quality:v("quality")==="true",warning,pain,reason};
  if(app.active.method==="manual"){let actual,status,recoveryExtended=false;if(d.kind==="swim"){const lengths=Number(v("lengths"));actual=lengths?{lengths,swimSeconds:v("swimSeconds")===""?null:Number(v("swimSeconds")),restSeconds:v("restSeconds")===""?null:Number(v("restSeconds"))}:[];status=lengths===0?"skipped":lengths===d.lengths?"full":"shortened";}
  else{const choice=v("completion");if(choice==="full"){if(warning||pain||app.active.safetyInterrupted)throw Error("Use the partial record for a safety interruption.");({actual,status,recoveryExtended}=manualLand(d,phases(d).map(p=>String(p.seconds)),""));}else if(choice==="none"){({actual,status,recoveryExtended}=manualLand(d,phases(d).map(()=>""),""));}else{({actual,status,recoveryExtended}=manualLand(d,phases(d).map((_,i)=>v("phase"+i)),v("earlyCooldown")));}}
  l={...l,status,actual,recoveryExtended};if(status==="skipped"){l.effort=null;delete l.output;delete l.unit;}
  }
- commit(appSave(app,l,today()));decision=null;msg("workout-message",warning||pain?"Record saved. Follow the safety guidance before returning.":"Workout saved. Complete your recovery check the following day before reviewing the next workout.");render();focusSection("next-action");return;}
- if(f.classList.contains("recover")){commit(appRecovery(app,f.dataset.id,v("recovery"),today()));render();msg("storage-message","Recovery report saved. Review the next step suggested by the guide.");focusSection("next-action");return;}
+ const savedId=app.active.ticket.id;
+ commit(appSave(app,l,today()));decision=null;
+ const saved=app.history.logs.find(record=>record.id===savedId);
+ msg("workout-message",saved?.warning||saved?.pain?"Record saved. Follow the safety guidance before returning.":saved?.status==="skipped"?"Visit saved as skipped. No recovery check is needed.":"Workout saved. Complete your recovery check the following day before reviewing the next workout.");render();focusSection("next-action");return;}
+ if(f.classList.contains("recover")){
+ const previous=app.history.logs.find(l=>l.id===f.dataset.id)?.recovery;
+ if(previous&&previous!=="unknown"&&previous!==v("recovery")&&!confirm("Change the saved recovery answer? The workout will remain in your log but will no longer count toward progression.")){f.elements.recovery.value=previous;f.elements.recovery.focus();return;}
+ commit(appRecovery(app,f.dataset.id,v("recovery"),today()));render();msg("storage-message","Recovery report saved. Review the next step suggested by the guide.");focusSection("next-action");return;}
  if(f.id==="outside"){const id="outside-"+crypto.randomUUID(),sl=due();let n=appOutside(app,{id,day:today(),activity:v("activity").trim(),minutes:v("minutes")===""?null:Number(v("minutes")),intensity:v("intensity")},today());if(checked("replace")&&canTrain()&&sl?.kind==="primary"&&!app.history.logs.some(l=>l.warning||l.pain))n=appCalendarEdit(n,"replace",sl.id,id,today());commit(n);render();}
  });});
 $("export").addEventListener("click",()=>guard(()=>{if(!app)throw Error("No saved plan yet.");const url=URL.createObjectURL(new Blob([pack(app,settings)],{type:"application/json"}));const link=document.createElement("a");link.href=url;link.download="bfit-conditioning.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},"storage-message"));

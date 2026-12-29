@@ -392,7 +392,21 @@ function render(){
  const v=line(r,k),ex=lifts[k],prev=prior(k),card=document.createElement('article');card.className='bfit-journey-exercise';card.setAttribute('data-bfit-journey-target','');
  if(!hasSets(v)&&v.weight==='')v.unit=state.unit;
  card.innerHTML='<small class="bfit-focus-overview-only">'+(i===2?'Optional · 1–2 sets':'Main lift · 2 sets')+'</small><h3>'+ex[0]+'</h3><label>Choose your exercise<select></select></label><p class="swap"></p><p class="cue"></p><p class="demo"></p><p class="last"></p><fieldset><legend>Log your sets</legend><div class="row"><label>Weight<input type="number" min="0" step="any"></label><label>Unit<select><option>lb</option><option>kg</option></select></label></div><div class="row"><label>Set 1 reps<input type="number" min="1" step="1"></label><label>Set 2 reps<input type="number" min="1" step="1"></label></div></fieldset><label class="check"><input type="checkbox">My reps felt controlled</label><label>How did the last reps feel?<select class="set-effort"><option value="">Choose if you know</option><option value="room">I could do a few more with good form</option><option value="hard">I could barely finish</option></select></label><p class="tip"></p>';
- const [sel,unit,effort]=card.querySelectorAll('select');for(const choice of choices)sel.add(new Option(lifts[choice][0],choice));sel.value=k;sel.onchange=()=>{if(blockedTraining())return;r.selected[i]=sel.value;r.done=false;r.shortened=false;render();save()};
+ const [sel,unit,effort]=card.querySelectorAll('select');for(const choice of choices)sel.add(new Option(lifts[choice][0],choice));sel.value=k;
+ function restoreControl(which){
+  const target=$('cards').querySelectorAll('article')[i]?.querySelectorAll('select')[which];
+  if(target&&!target.disabled){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}
+ }
+ function invalidEntry(){
+  const bad=$('cards').querySelector('input:invalid');
+  if(!bad)return false;
+  bad.focus();bad.reportValidity();return true;
+ }
+ sel.onchange=()=>{
+  if(blockedTraining()||invalidEntry()){sel.value=k;return;}
+  r.selected[i]=sel.value;r.done=false;r.shortened=false;
+  const saved=save();render();if(saved)restoreControl(0);
+ };
  const swaps={thrust:'Machine taken? Choose Floor bridge.',split:'Balance getting in the way? Choose Chair stand.',reverse:'Want both feet on the ground? Choose Chair stand.',abduction:'Machine taken? Choose Side-lying leg raise.',press:'Leg press taken? Choose Goblet squat.',rdl:'Dumbbells in use? Choose Cable pull-through.',pullthrough:'Cable station taken? Choose Dumbbell Romanian deadlift.',kick:'Cable station taken? Choose Hands-and-knees hip extension.'};
  card.querySelector('.swap').textContent=swaps[k]||'';
  card.querySelector('legend').textContent='Log your sets';
@@ -411,7 +425,11 @@ function render(){
  const update=()=>{card.querySelector('.tip').textContent=blocked?'':v.reps.some(Boolean)?target({...v,safetyOutcome:r.interrupted?'pain':r.outcome||'unknown'},min,max,'Next time',i===2,k):''};
  for(const [field,label] of [[weight,'Weight'],[unit,'Unit'],[one,'Set 1 reps'],[two,'Set 2 reps'],[check,'My reps felt controlled'],[sel,'Choose your exercise']])field.setAttribute('aria-label',ex[0]+': '+label);
  const edit=()=>{if(blockedTraining())return;if([weight,one,two].some(x=>!x.validity.valid)){[weight,one,two].find(x=>!x.validity.valid).reportValidity();return}Object.assign(v,{weight:weight.value,unit:unit.value,reps:[one.value,two.value],steady:check.checked,effort:effort.value});r.done=false;r.shortened=false;$('status').textContent='';update();status();review();if(!save())render()};
- for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{if(blockedTraining())return;state.unit=unit.value;edit();render();save()};update();const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#gluteSafety';safetyLink.textContent='Stop / report a safety concern';card.querySelector('.cue').after(safetyLink);const instructions=document.createElement('details');instructions.className='bfit-focus-instructions';const summary=document.createElement('summary');summary.textContent='Instructions and demonstrations';instructions.append(summary,card.querySelector('.cue'),card.querySelector('.demo'));card.append(instructions);instructions.open=journeyFocus===null;const warmup=document.createElement('p');warmup.className='bfit-focus-meta';warmup.dataset.focusOnly='';warmup.textContent='Warm up with easy movement; try a light practice set.';card.querySelector('h3').after(warmup);$('cards').append(card);
+ for(const input of [weight,one,two])input.oninput=edit;check.onchange=edit;effort.onchange=edit;unit.onchange=()=>{
+  if(blockedTraining()||invalidEntry()){unit.value=v.unit;return;}
+  if(+weight.value>0&&!confirm('Change this entry from '+weight.value+' '+v.unit+' to '+weight.value+' '+unit.value+'? This changes the unit without converting the number.')){unit.value=v.unit;unit.focus();return;}
+  state.unit=unit.value;edit();if(!storageConflict){render();restoreControl(1);}
+ };update();const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#gluteSafety';safetyLink.textContent='Stop / report a safety concern';card.querySelector('.cue').after(safetyLink);const instructions=document.createElement('details');instructions.className='bfit-focus-instructions';const summary=document.createElement('summary');summary.textContent='Instructions and demonstrations';instructions.append(summary,card.querySelector('.cue'),card.querySelector('.demo'));card.append(instructions);instructions.open=journeyFocus===null;const warmup=document.createElement('p');warmup.className='bfit-focus-meta';warmup.dataset.focusOnly='';warmup.textContent='Warm up with easy movement; try a light practice set.';card.querySelector('h3').after(warmup);$('cards').append(card);
  });
  for(const field of $('cards').querySelectorAll('input,select'))field.disabled=!!r.skipped||!!r.interrupted||blocked;
  if(storageConflict){

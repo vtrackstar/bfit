@@ -276,6 +276,11 @@ function renderPlan(){
 
  var note='Your starting schedule includes '+count+' strength sessions and '+state.days+' planned activity days. Build cardio time gradually as your comfort and recovery allow.';
  el('planSummary').innerHTML='<h3>Your starting week</h3><p><strong>'+(cardioChosen?'Cardio you selected:':'Suggested cardio:')+'</strong> '+main+' · <strong>Strength:</strong> '+(state.strengthStyle==='home'?'At home':state.strengthStyle==='machines'?'Gym machines':'Dumbbells or kettlebells')+' · <strong>Time:</strong> '+state.minutes+' minutes available per session.</p><p>'+note+'</p><p><strong>Mobility:</strong> '+mobilityNames[mobilityChoice()]+'; keep it within your selected time. Gentle movement is not automatically moderate cardio.</p><p><strong>Safety:</strong> '+caution+'</p>';
+ if(state.activities.includes('swimming')){
+  const notice=document.createElement('p');
+  notice.textContent='Swimming is excluded from self-guided use. The exercise library requires a capable swimmer, a lifeguarded pool, active supervision and an appropriate buddy. Follow your supervisor’s instructions.';
+  el('planSummary').append(notice);
+ }
  el('weekPlan').innerHTML=html;
  var list=strength[state.strengthStyle].items.map(function(x){return '<li>'+x+'</li>';}).join('');
  var priority=state.goals.length?'<p><strong>Your everyday priorities:</strong> '+state.goals.map(function(x){return goals[x].name;}).join(', ')+'</p>':'';
