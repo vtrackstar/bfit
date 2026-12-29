@@ -10,12 +10,12 @@ const add=(parent,...nodes)=>{for(const n of nodes.flat())if(n)parent.append(n);
 const p=(t)=>el("p",t),h=(t)=>el("h3",t),card=()=>el("div",null,{class:"card"}),notice=t=>el("p",t,{class:"notice"}),link=(t,url,cls="button")=>el("a",t,{href:url,class:cls});
 const actions=(parent,...nodes)=>add(parent,add(el("div",null,{class:"actions"}),...nodes));
 const say=t=>{message.textContent=t||"";};
-let journal=null,state=null,stored=null,storageIssue="",busy=false,blocked=false,preview=null;
+let journal=null,state=null,stored=null,storageIssue="",busy=false,blocked=false,preview=null,recoveryRaw=null;
 let adapter,ledger=null;const ledgerSource="first-pistol-squat";try{ledger=window.BFitSafetyLedger.createStore(window.localStorage);}catch{}
 const ledgerStatus=()=>ledger?ledger.inspect(ledgerSource):{ok:false,blocked:true};
 const foreignHold=q=>!q.ok||q.active.some(h=>h.source!==ledgerSource);
 function persistConcern(scope){const q=ledgerStatus();if(q.ok&&q.active.some(h=>h.source===ledgerSource&&h.scope===scope&&h.day===today()))return true;const v=ledger?.report(ledgerSource,scope);if(!v?.ok){say("Stop training. The safety report could not be saved on this device. Follow healthcare advice before returning.");return false;}return true;}
-try{adapter=J.storageAdapter(window.localStorage,navigator.locks?.request?(key,fn)=>navigator.locks.request(key,{mode:"exclusive"},fn):null);const q=adapter.read(today());if(q.ok){journal=q.journal;stored=q.journal;state=q.state;}else{storageIssue=q.error;blocked=true;}}catch(e){storageIssue="Local storage unavailable.";}
+try{adapter=J.storageAdapter(window.localStorage,navigator.locks?.request?(key,fn)=>navigator.locks.request(key,{mode:"exclusive"},fn):null);const q=adapter.read(today());if(q.ok){journal=q.journal;stored=q.journal;state=q.state;}else{storageIssue=q.error;blocked=true;try{recoveryRaw=window.localStorage.getItem(J.KEY);}catch{}}}catch(e){storageIssue="Local storage unavailable.";blocked=true;}
 function button(t,fn,primary=false){const b=el("button",t,{type:"button",class:primary?"primary":""});b.addEventListener("click",async()=>{if(busy)return;try{await fn();}catch(e){say(e.message||"Unable to complete this step.");}});return b;}
 function route(id){if(location.hash==="#"+id)render();else location.hash=id;}
 let fieldSeq=0;
@@ -35,15 +35,33 @@ function statusFields(parent,which=sides){const fields={};for(const s of which){
  add(parent,consequences);
  return ()=>{const stopping=hasSymptoms();return Object.fromEntries(which.map(s=>{const f=fields[s],sym=stopping?f.sym.value:choice(f.sym,"Choose current symptoms for "+s+".");return [s,{pain:sym==="pain",unsure:sym==="unsure",urgent:sym==="urgent",emergency:sym==="emergency",recovery:stopping?"unknown":choice(f.rec,"Choose recovery for "+s+"."),safeExit:stopping?false:choice(f.exit,"Confirm safe entry and exit for "+s+".")==="yes",safeSupported:f.support.checked,safeWithOtherPaused:f.other.checked}];}));};}
 function symptomList(status){return sides.filter(s=>status[s]&&(status[s].pain||status[s].unsure||status[s].urgent||status[s].emergency));}
+function failRecord(reason){
+ blocked=true;storageIssue=reason||"Saving on this device is unavailable.";
+ try{recoveryRaw=window.localStorage.getItem(J.KEY);}catch{}
+ render();say(storageIssue+" Training and editing are paused. Download recovery copies before reloading.");
+ return false;
+}
 async function install(q,success,routeTo,{safety=false}={}){
  if(!safety&&ledgerStatus().blocked){say("Training stays paused. Follow the safety return steps before changing your routine.");return false;}
- if(blocked){say("Your saved records need review. Download a backup or reopen the records before changing your routine.");return false;}
- if(!q.ok){say(q.error);return false;}journal=q.journal;state=q.state;preview=null;
- let saved=false;busy=true;
- try{if(adapter&&!blocked){const r=await adapter.commit(stored,journal,today());if(r.ok){stored=r.journal;saved=true;storageIssue="";}else{storageIssue=r.error;if(/another session|changed|corrupt/i.test(r.error))blocked=true;}}}finally{busy=false;}
+ if(blocked||busy){say("Your saved records need review before changing your routine.");return false;}
+ if(!q.ok){say(q.error);return false;}
+ journal=q.journal;state=q.state;preview=null;
+ let result=null;busy=true;
+ try{if(adapter)result=await adapter.commit(stored,journal,today());}catch{result={ok:false,error:"The browser could not confirm the save."};}finally{busy=false;}
+ if(!result?.ok||blocked)return failRecord(blocked?storageIssue:result?.error);
+ stored=result.journal;storageIssue="";
  if(routeTo&&location.hash!=="#"+routeTo)location.hash=routeTo;else render();
- say([q.guidance,success,saved?"Saved on this device.":"Not saved on this device. "+(storageIssue||"Saving on this device is unavailable.")+" Export a backup before leaving."].filter(Boolean).join(" "));
+ say([q.guidance,success,"Saved on this device."].filter(Boolean).join(" "));
  return true;
+}
+function recordRecovery(){
+ title("Review your saved progress");
+ add(root,notice(storageIssue||"Saved records could not be checked."),p("Training and editing are paused. Save recovery copies before reloading. The current working copy can contain unconfirmed sessions or achievements; it is not a verified restore file. Do not clear browser data."));
+ if(recoveryRaw!==null||stored!==null)add(root,button("Download available stored record",()=>{const raw=recoveryRaw??JSON.stringify(stored,null,2);download(raw,"bfit-pistol-stored-recovery.txt","text/plain;charset=utf-8");}));
+ if(journal!==null)add(root,button("Download current working copy (text)",()=>download("UNCONFIRMED WORKING COPY — not a verified restore file.\n"+storageIssue+"\n\n"+JSON.stringify(journal,null,2),"bfit-pistol-working-recovery.txt","text/plain;charset=utf-8")));
+ add(root,p("Contact BFit for help if the record cannot be opened. Stop for pain or uncertain symptoms and follow appropriate healthcare advice."));
+ actions(root,link("Read the guide","#learn"),link("Exercise instructions","#reference"));
+ root.querySelector("h2")?.setAttribute("tabindex","-1");root.querySelector("h2")?.focus({preventScroll:true});
 }
 async function transact(method,args,success,routeTo){
  const status=method==="reportSafety"?[args[2]]:method==="begin"?Object.values(args[2]||{}):method==="finish"?Object.values(args[0]||{}):method==="recordAttempt"?Object.values(args[1]?.status||{}):method==="logSet"?[args[0]]:[];
@@ -55,7 +73,7 @@ async function transact(method,args,success,routeTo){
  if(health.blocked&&method==="finish"){args=[args[0],{...args[1],savePartial:true,forceIncomplete:true}];}
  if(!journal&&method==="reportSafety"){if(!broad)persistConcern("local");render();say("Stop training and contact a qualified healthcare professional before returning.");return true;}
  if(!journal){say("Start and confirm a routine first.");return false;}
- if(blocked){say("Your saved records need review. Reopen them or download a backup of your current data before continuing.");return false;}
+ if(blocked){say("Your saved records need review. Download recovery copies before reloading.");return false;}
  const v=J.dispatch(journal,method,args,today());const ok=await install(v,success,routeTo,{safety:safetyAction});if(ok&&method==="resumeAfterReferral"&&state&&!sides.some(x=>state.legProgress[x].referralRequired)){const health=ledgerStatus();if(health.ok&&!foreignHold(health))for(const h of health.active){const result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){say("Keep training stopped today. Confirm return on a later day.");break;}}render();}return ok;
 }
 async function report(status,date=today()){const affected=symptomList(status);if(!affected.length)return false;
@@ -208,7 +226,7 @@ function techniqueVoucher(parent){
  const c=card();add(c,h("Your free technique-review voucher"),p("Your voucher has no expiration date. Completing this guide earns you one free review of a weight-room exercise or athletic movement."),p("Reviews are currently paused while I finish setting up intake. Keep your certificate and check the Training Hub for updates. One free technique review per person across the guides."),link("Back to BFit Training Hub","https://vtrackstar.github.io/bfit/","button"));add(parent,c);
 }
 
-function backup(){title("Save or Restore Progress");add(root,p("Records are stored locally when browser storage and exclusive access are available. A backup contains your training actions, not medical records. Keep a copy somewhere you control."));if(state)recordDownloads(root);if(journal)add(root,button("Download JSON backup",()=>{const q=J.encode(journal,today());if(q.ok)download(q.text,"bfit-pistol-squat-backup.json");else say(q.error);},true));const c=card(),file=input(c,"Choose a JSON backup","file","",{accept:".json,application/json"}),out=el("div");add(c,button("Preview backup",async()=>{if(!file.files?.[0]){say("Choose a backup file.");return;}if(file.files[0].size>4000000){say("Backup is too large.");return;}const raw=await file.files[0].text(),q=J.previewRestore(journal,raw,today());out.replaceChildren();if(!q.ok){add(out,notice(q.error));return;}add(out,p("Workouts: "+q.summary.workouts+" · Checks: "+q.summary.checks),p("Referral pauses: "+sides.filter(s=>q.summary.referrals[s]).join(", ")),button("Cancel restore",()=>{out.replaceChildren();say("Restore cancelled. Current records unchanged.");}),button("Confirm restore",async()=>{const v=J.confirmRestore(journal,raw,today(),{explicitChoice:true,token:q.token});if(v.ok)await install(v,"Backup restored.","progress");else say(v.error);},true));}),out);add(root,c);if(blocked)add(root,notice("Existing local records could not be safely changed. Do not erase them to bypass a referral or attempt restriction."));}
+function backup(){if(blocked){recordRecovery();return;}title("Save or Restore Progress");add(root,p("Records are stored locally when browser storage and exclusive access are available. A backup contains your training actions, not medical records. Keep a copy somewhere you control."));if(state)recordDownloads(root);if(journal)add(root,button("Download JSON backup",()=>{const q=J.encode(journal,today());if(q.ok)download(q.text,"bfit-pistol-squat-backup.json");else say(q.error);},true));const c=card(),file=input(c,"Choose a JSON backup","file","",{accept:".json,application/json"}),out=el("div");add(c,button("Preview backup",async()=>{if(!file.files?.[0]){say("Choose a backup file.");return;}if(file.files[0].size>4000000){say("Backup is too large.");return;}const raw=await file.files[0].text(),q=J.previewRestore(journal,raw,today());out.replaceChildren();if(!q.ok){add(out,notice(q.error));return;}add(out,p("Workouts: "+q.summary.workouts+" · Checks: "+q.summary.checks),p("Referral pauses: "+sides.filter(s=>q.summary.referrals[s]).join(", ")),button("Cancel restore",()=>{out.replaceChildren();say("Restore cancelled. Current records unchanged.");}),button("Confirm restore",async()=>{const v=J.confirmRestore(journal,raw,today(),{explicitChoice:true,token:q.token});if(v.ok)await install(v,"Backup restored.","progress");else say(v.error);},true));}),out);add(root,c);if(blocked)add(root,notice("Existing local records could not be safely changed. Do not erase them to bypass a referral or attempt restriction."));}
 function references(){title("Exercise instructions");add(root,p("Written cues first. Optional external searches are specific to the movement. Use the instructions for your assigned movement and the support you can control."));for(const r of R.entries.filter(x=>x.id)){const d=el("details");add(d,el("summary",r.name));renderReference(d,r.key);add(root,d);}}
 function help(){title("Help with My Movement");add(root,p("Find the part of your movement you want to understand. Reading these options does not change your training routine."));
  for(const [label,body,key] of [
@@ -225,7 +243,7 @@ function sharedHoldPanel(){
  if(foreign)globalThis.BFitSafetyLedger?.mountOriginReturn?.(root,ledger,ledgerSource,()=>{render();say('Your return for this concern is recorded. Other safety concerns or required return steps may still keep training paused.');});
  if(q.ok&&!foreign){
   if(state&&sides.some(x=>state.legProgress[x].referralRequired)){actions(root,link("Review your healthcare referral","#return-check"));if(state.activeSession)actions(root,link("Save interrupted workout","#workout"));return;}
-  const c=card(),advice=tick(c,"I consulted a qualified healthcare professional and returning is consistent with their advice."),safe=tick(c,"I have no concerning symptoms now.");add(c,button("Confirm appropriate return",async()=>{if(!advice.checked||!safe.checked){say("Confirm both statements before returning.");return;}if(state?.activeSession){say("Save your interrupted workout before returning.");return;}const health=ledgerStatus();if(foreignHold(health))return;for(const h of health.active){const result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){say("Keep practice stopped today. Return on a later day in line with professional advice.");return;}}render();},true));add(root,c);
+  const c=card(),advice=tick(c,"I consulted a qualified healthcare professional and returning is consistent with their advice."),safe=tick(c,"I have no concerning symptoms now.");add(c,button("Confirm appropriate return",async()=>{if(blocked){recordRecovery();return;}if(!advice.checked||!safe.checked){say("Confirm both statements before returning.");return;}if(state?.activeSession){say("Save your interrupted workout before returning.");return;}const health=ledgerStatus();if(foreignHold(health))return;for(const h of health.active){const result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){say("Keep practice stopped today. Return on a later day in line with professional advice.");return;}}render();},true));add(root,c);
  }
  actions(root,link("Read the guide","#learn"),link("Save your records","#backup"));
 }
@@ -233,7 +251,7 @@ async function interruptForForeignHold(){
  const health=ledgerStatus();if(!foreignHold(health)||!journal||busy||blocked||!state?.activeSession||state.activeSession.interrupted)return;
  const q=J.dispatch(journal,"reportSafety",[state.activeSession.date,sides,{unsure:true}],today());if(q.ok)await install(q,"Current workout interrupted; actual recorded work kept.",null,{safety:true});
 }
-function render(){delete document.querySelector("main").dataset.focusView;delete root.dataset.pistolSingle;const id=location.hash.slice(1)||"learn",health=ledgerStatus();const entry=document.getElementById("journey-assess-build");if(entry){entry.textContent=health.blocked?"Review Safety Guidance":state?.activeSession?"Resume Workout":state?"My Workout":"Start My Training";entry.href=health.blocked||state?"#workout":"#assessment";}if(health.blocked&&["assessment","workout","log","return-check"].includes(id)){
+function render(){delete document.querySelector("main").dataset.focusView;delete root.dataset.pistolSingle;const id=location.hash.slice(1)||"learn",health=ledgerStatus();const entry=document.getElementById("journey-assess-build");if(entry){entry.textContent=blocked?"Review saved progress":health.blocked?"Review Safety Guidance":state?.activeSession?"Resume Workout":state?"My Workout":"Start My Training";entry.href=blocked?"#backup":health.blocked||state?"#workout":"#assessment";}if(blocked&&!["learn","skills","sample","reference","help"].includes(id)){recordRecovery();return;}if(health.blocked&&["assessment","workout","log","return-check"].includes(id)){
  const own=health.ok&&!foreignHold(health),localReferral=state&&sides.some(x=>state.legProgress[x].referralRequired);
  if(!(own&&localReferral&&(id==="return-check"||((id==="workout"||id==="log")&&state.activeSession?.interrupted)))){sharedHoldPanel();if(foreignHold(health))void interruptForForeignHold();return;}
  }switch(id){case "learn":case "skills":education(id);break;case "assessment":intake();break;case "sample":sample();break;case "workout":case "log":workout();break;case "progress":progress();break;case "milestone":case "after":milestone();break;case "backup":backup();break;case "reference":references();break;case "return-check":returning();break;case "help":help();break;default:education("learn");}
@@ -254,5 +272,5 @@ function focusPistolSets(){
  }
  paint();
 }
- document.getElementById("back-top").addEventListener("click",e=>{e.preventDefault();window.scrollTo({top:0,behavior:"auto"});document.getElementById("journey-learn").focus({preventScroll:true});});window.addEventListener("hashchange",()=>{say("");render();root.focus({preventScroll:true});root.scrollIntoView({block:"start",behavior:"instant"});});window.addEventListener("storage",ev=>{if(ev.key===J.KEY){blocked=true;storageIssue="Saved records changed in another tab. Reload before making changes.";say(storageIssue);}if(ev.key===null||ev.key?.startsWith("bfit-safety-v1:")){void interruptForForeignHold();render();}});render();if(storageIssue)say(storageIssue);
+ document.getElementById("back-top").addEventListener("click",e=>{e.preventDefault();window.scrollTo({top:0,behavior:"auto"});document.getElementById("journey-learn").focus({preventScroll:true});});window.addEventListener("hashchange",()=>{say("");render();root.focus({preventScroll:true});root.scrollIntoView({block:"start",behavior:"instant"});});window.addEventListener("storage",ev=>{if(ev.key===J.KEY||ev.key===null){failRecord("Saved records changed or were removed in another tab.");}if(ev.key===null||ev.key?.startsWith("bfit-safety-v1:")){void interruptForForeignHold();render();}});render();if(storageIssue)say(storageIssue);
 })();
