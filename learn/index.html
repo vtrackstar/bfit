@@ -266,7 +266,7 @@ for(const id of ["guides","your-first"]){
  const button=section?.querySelector(".bfit-view-all");
  if(!row||!button)continue;
  const prior=saved?.[id];
- const valid=prior&&typeof prior==="object";
+ const valid=!!prior&&typeof prior==="object"&&!Array.isArray(prior);
  let scroll=valid&&Number.isFinite(prior.scroll)?Math.max(0,prior.scroll):0;
  let expanded=valid&&prior.expanded===true;
  let pending=valid;
