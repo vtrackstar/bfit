@@ -1,3 +1,9 @@
+## 2026-12-29 — Independent Free website improvements published
+
+- GitHub Pages successfully published the updated Training Hub, free guides and programs, milestone recovery flows, library navigation and responsive fixes at `2998990e008ea6a65ccf52d9b6574a49ca41e1d4`. [Deployment record](https://github.com/vtrackstar/bfit/actions/runs/52594442951).
+- App landing and storefront updates remain deferred; no new app, account, billing or paid-product admission. A later six-file supervised-water-activity correction is prepared but not published. The inherited app-generator fingerprint conflict still fails site smoke; no all-green release claim.
+- [Exact publication and reconciliation evidence](docs/release-prep/FREE-WEBSITE-PUBLICATION-2026-12-29.md).
+
 ## 2026-12-22 — Personal guest beta and infrastructure release (verified)
 
 - Personal closed beta now includes workout import and review, expanded Exercise Library discovery, Nutrition and unified Progress, offline use and supported encrypted backup/explicit insert-only restoration. Existing guest records remain local; no accounts, cloud sync, paid entitlements, Coach or Team activation. Physical-device acceptance remains pending.

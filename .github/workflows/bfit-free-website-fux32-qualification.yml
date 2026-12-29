@@ -1,4 +1,4 @@
-name: BFIT Free website targeted navigation and read-only evidence (no publication)
+name: BFIT Free website FUX-35 reconciliation and published readback (no deployment)
 on:
   push:
     branches: [qualification/free-website-fux32]
@@ -9,11 +9,66 @@ concurrency:
   group: bfit-free-website-fux32-qualification
   cancel-in-progress: false
 env:
-  BFIT_CANDIDATE: '237ec2985366cd680f423a95b79ca52d1338c662'
-  BFIT_TREE: 'a8771543377fe9d84100dba2dce8563e8ce3adc7'
-  BFIT_BASELINE: '4fa32d1bf74ba86530a781630a4adaab21bb98f8'
+  BFIT_CANDIDATE: 'd6c7c828e338757d9522d7dddb229c52bea5fa48'
+  BFIT_TREE: '06eb9c0a7ae87713d8849634938161439838b7b7'
+  BFIT_PUBLISHED: '2998990e008ea6a65ccf52d9b6574a49ca41e1d4'
+  BFIT_OLD_BASE: '4fa32d1bf74ba86530a781630a4adaab21bb98f8'
 jobs:
-  navigation:
+  hosted-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '${{ env.BFIT_CANDIDATE }}'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Read-only HTTPS comparison to actual published revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BFIT_CANDIDATE"
+          test "$(git rev-parse HEAD^{tree})" = "$BFIT_TREE"
+          mkdir -p qualification-logs
+          node --input-type=module <<'NODE' | tee qualification-logs/hosted-readback.json
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          const sha=process.env.BFIT_PUBLISHED,base=process.env.BFIT_OLD_BASE;
+          const root=new URL('https://vtrackstar.github.io/bfit/');
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const paths=execFileSync('git',['diff','--name-only',base,sha],{encoding:'utf8'}).trim().split('\n').filter(p=>/^(index\.html$|learn\/|start\/|guides\/|milestones\/|exercise-library\/|shared\/|services\/)/.test(p)&&/\.(html|js|mjs|css|json)$/.test(p));
+          const all=[...new Set([...paths,'app-guide/index.html','exercise-library/catalog.json','shared/safety-ledger.js'])];
+          const rows=[];
+          for(let i=0;i<all.length;i+=4)await Promise.all(all.slice(i,i+4).map(async path=>{
+            const expected=execFileSync('git',['show',sha+':'+path],{maxBuffer:12*1024*1024});
+            const url=new URL(path.endsWith('/index.html')?path.slice(0,-10):path==='index.html'?'':path,root);
+            try{
+              let r=await fetch(url,{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(20000)});
+              if([301,302,303,307,308].includes(r.status)){
+                const to=new URL(r.headers.get('location')??'',url);
+                assert.equal(to.origin,root.origin);assert(to.pathname.startsWith(root.pathname));
+                r=await fetch(to,{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(20000)});
+              }
+              const got=Buffer.from(await r.arrayBuffer());
+              rows.push({path,status:r.status,expected:hash(expected),observed:hash(got),match:r.status===200&&expected.equals(got)});
+            }catch(e){rows.push({path,match:false,error:e.message});}
+          }));
+          const report={published:sha,files:rows.length,matched:rows.filter(r=>r.match).length,rows:rows.sort((a,b)=>a.path.localeCompare(b.path)),deployment:false};
+          console.log(JSON.stringify(report));assert.equal(report.matched,report.files);
+          NODE
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fux35-hosted-readback
+          path: qualification-logs/
+          retention-days: 7
+          if-no-files-found: warn
+  affected-qualification:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -26,16 +81,17 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Install pinned site QA dependencies
+      - name: Install pinned QA dependencies
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$BFIT_CANDIDATE"
           test "$(git rev-parse HEAD^{tree})" = "$BFIT_TREE"
+          test ! -e package.json && test ! -e package-lock.json
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           npm audit --audit-level=high --registry=https://registry.npmjs.org
-          npx --no-install playwright install --with-deps chromium firefox webkit
-      - name: Targeted navigation and readability evidence
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Verify exact boundary and affected guide journeys
         shell: bash
         run: |
           set -euo pipefail
@@ -50,83 +106,27 @@ jobs:
               printf '%s FAIL\n' "$name" | tee -a qualification-logs/results.txt
               failed=1
             fi
-            tail -n 55 "qualification-logs/$name.log"
+            tail -n 45 "qualification-logs/$name.log"
             echo "::endgroup::"
           }
-          git diff --exit-code "$BFIT_BASELINE" HEAD -- app-guide/index.html config/bfit-app-guide.json scripts/sync-bfit-app-guide.mjs scripts/prepare-bfit-app-release.mjs .github/workflows/site-smoke-tests.yml exercise-library/catalog.json shared/safety-ledger.js
-          runcheck audit-site node scripts/audit-site.mjs
+          test "$(git diff --name-only "$BFIT_PUBLISHED" HEAD | wc -l)" -eq 9
+          git diff --exit-code "$BFIT_PUBLISHED" HEAD -- app-guide/ config/ scripts/ .github/ exercise-library/ shared/ services/ milestones/ index.html start/ learn/
+          for f in audit-site audit-exercise-library editorial-smoke audit-free-programming-scenarios audit-program-data; do
+            runcheck "$f" node "scripts/$f.mjs"
+          done
           runcheck shared-design node scripts/sync-bfit-design.mjs --check
-          runcheck bfit-design-browser node scripts/bfit-design-browser.mjs
-          runcheck guide-navigation-probes node scripts/guide-navigation-probes.mjs
+          runcheck 50plus-flows node scripts/50plus-flows.mjs
           runcheck purpose-closeout-flows node scripts/purpose-closeout-flows.mjs
-          runcheck beginner-entry-flows node scripts/beginner-entry-flows.mjs
-          git worktree add --detach "$RUNNER_TEMP/fux-reading-baseline" "$BFIT_BASELINE"
-          # This historical probe expects exact text from an earlier design pass.
-          # Collect real baseline and candidate measurements independently;
-          # report changed text separately and fail on new/worsened overflow.
-          runcheck reading-baseline node scripts/inclusive-reading-probes.mjs "$RUNNER_TEMP/fux-reading-baseline" fux-baseline all
-          runcheck reading-candidate node scripts/inclusive-reading-probes.mjs . fux-current all
-          runcheck reading-overflow node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const read=x=>JSON.parse(fs.readFileSync("inclusive-reading-qa/"+x+"/audit.json"));const a=read("fux-baseline"),b=read("fux-current");const baseline=new Map(a.chapters.map(x=>[x.route+x.hash,x]));const regressions=[],existing=[],changed=[];for(const x of b.chapters){const old=baseline.get(x.route+x.hash);if(!old){if(x.normal>392||x.enlarged>322)regressions.push({route:x.route,hash:x.hash,normal:x.normal,enlarged:x.enlarged});continue;}if(x.normal>Math.max(392,old.normal)||x.enlarged>Math.max(322,old.enlarged))regressions.push({route:x.route,hash:x.hash,before:[old.normal,old.enlarged],after:[x.normal,x.enlarged]});if(x.normal>392||x.enlarged>322)existing.push({route:x.route,hash:x.hash,normal:x.normal,enlarged:x.enlarged});if(x.text!==old.text)changed.push(x.route+x.hash);}const report={baselineErrors:a.errors,candidateErrors:b.errors,chapters:b.chapters.length,regressions,remainingOverflow:existing,changedText:changed};fs.writeFileSync("qualification-logs/reading-comparison.json",JSON.stringify(report,null,2));console.log(JSON.stringify(report));assert.equal(a.errors.length,0);assert.equal(b.errors.length,0);assert.equal(regressions.length,0);'
-          git worktree remove "$RUNNER_TEMP/fux-reading-baseline"
+          runcheck conditioning-chromium env BFIT_BROWSER=chromium node scripts/conditioning-release-flow.mjs
+          runcheck conditioning-webkit env BFIT_BROWSER=webkit node scripts/conditioning-release-flow.mjs
+          runcheck app-release-contract node scripts/prepare-bfit-app-release.mjs --check
+          runcheck app-generator-candidate node scripts/sync-bfit-app-guide.mjs --check
           cat qualification-logs/results.txt >> "$GITHUB_STEP_SUMMARY"
           exit "$failed"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: fux34-navigation-evidence
-          path: |
-            qualification-logs/
-            artifacts/bfit-visual-audit.json
-            inclusive-reading-qa/*/audit.json
-          retention-days: 7
-          if-no-files-found: warn
-  app-evidence-read-only:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - name: Verify exact publicly served v32 package (no admission or deploy)
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p qualification-logs
-          node --input-type=module <<'NODE' | tee qualification-logs/live-package.json
-          import assert from 'node:assert/strict';
-          import {createHash} from 'node:crypto';
-          const root='https://bfit-app.trainwithbfit.workers.dev/bfit/app/';
-          const seal='16bbd81c2369e9702668b7bb687bcd646169de7c1597e5a2a0f068097a692c97';
-          const hash=b=>createHash('sha256').update(b).digest('hex');
-          async function get(path){
-            assert(typeof path==='string'&&/^[A-Za-z0-9_./-]+$/.test(path)&&!path.startsWith('/')&&!path.split('/').some(v=>v==='..'||v==='.'));
-            const url=new URL(path,root);
-            assert(url.href.startsWith(root));
-            let r=await fetch(url,{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(20000)});
-            if([301,302,303,307,308].includes(r.status)){
-              const to=new URL(r.headers.get('location')??'',url);assert(to.href.startsWith(root));r=await fetch(to,{cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(20000)});
-            }
-            assert.equal(r.status,200,path);return Buffer.from(await r.arrayBuffer());
-          }
-          const path='app/package-inventory.json',raw=await get(path),observed=hash(raw);
-          console.log(JSON.stringify({kind:'observed-live-inventory',observed,expected:seal}));
-          assert.equal(observed,seal,'Live seal differs from recorded v32; do not repin');
-          const inv=JSON.parse(raw);
-          assert.equal(inv.entries.length,301);assert.equal(new Set(inv.entries.map(e=>e.path)).size,301);
-          const errors=[];let verified=0;
-          for(let i=0;i<inv.entries.length;i+=8)await Promise.all(inv.entries.slice(i,i+8).map(async e=>{
-            try{const bytes=await get(e.path);assert.equal(bytes.length,e.bytes,e.path);assert.equal(hash(bytes),e.sha256,e.path);verified++;}
-            catch(error){errors.push({path:e.path,error:error.message});}
-          }));
-          assert.equal(hash(await get(path)),seal,'Inventory changed during readback');
-          const result={kind:'read-only-live-package-integrity',seal,verified,expected:301,errors,releaseAdmission:false,deploy:false};
-          console.log(JSON.stringify(result));assert.equal(errors.length,0);assert.equal(verified,301);
-          NODE
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: fux34-live-package-readback
+          name: fux35-targeted-qualification
           path: qualification-logs/
           retention-days: 7
           if-no-files-found: warn
