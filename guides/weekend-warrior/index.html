@@ -220,8 +220,8 @@ for(const id of ['a','b','g','o','t','w']){
   pauseClock();
   data[id]=value;
   updateDayChoices();
-  const adjustedOptional=previousOptional!==data.o;
-  if(!save()){data[id]=previous;data.o=previousOptional;el(id).value=previous;el('o').value=previousOptional;updateDayChoices();render();return;}
+  const adjustedOptional=id!=='o'&&previousOptional!==data.o&&data.o==='auto';
+  if(!save()){data[id]=previous;data.o=previousOptional;el(id).value=previous;el('o').value=previousOptional;updateDayChoices();render();el('schedule-feedback').textContent='Schedule not saved. Your previous settings remain in this tab.';return;}
   if(id==='w')resetClock();
   render();
   el('schedule-feedback').textContent=adjustedOptional?'Schedule saved. The optional movement day is now chosen automatically.':'Schedule saved.';
