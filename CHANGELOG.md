@@ -1,6 +1,6 @@
 ## 2026-12-29 — Independent Free website improvements published
 
-- GitHub Pages successfully published the updated Training Hub, free guides and programs, milestone recovery flows, library navigation and responsive fixes at `2998990e008ea6a65ccf52d9b6574a49ca41e1d4`. [Deployment record](https://github.com/vtrackstar/bfit/actions/runs/52594442951).
+- GitHub Pages successfully published the updated Training Hub, free guides and programs, milestone recovery flows, library navigation and responsive fixes at `2998990e008ea6a65ccf52d9b6574a49ca41e1d4`. [Deployment record](https://github.com/vtrackstar/bfit/actions/runs/52594442951). [Independent HTTPS readback](https://github.com/vtrackstar/bfit/actions/runs/52598281941/job/162757226565) verified 34/34 changed or protected files.
 - App landing and storefront updates remain deferred; no new app, account, billing or paid-product admission. A later six-file supervised-water-activity correction is prepared but not published. The inherited app-generator fingerprint conflict still fails site smoke; no all-green release claim.
 - [Exact publication and reconciliation evidence](docs/release-prep/FREE-WEBSITE-PUBLICATION-2026-12-29.md).
 
