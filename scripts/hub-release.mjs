@@ -41,7 +41,7 @@ try{
         assert.match(await page.title(),/BFit Training Hub/);
         assert.equal(await page.locator('nav a[href="learn/"]').count(),1);
         assert.equal(await page.locator('nav a[href="services/"]').count(),1);
-        assert.equal(await page.locator('nav a[href="#training-app"]').count(),1);
+        assert.equal(await page.locator('nav a[href="app-guide/"]').count(),1);
         assert.equal(await page.locator('nav a[href="#coaching"]').count(),1);
         assert.equal(await page.locator('#why-coaching').isVisible(),true);
         assert.equal(await page.locator('#coaching').isVisible(),true);
@@ -59,7 +59,7 @@ try{
         assert.equal(await app.count(),1);
         assert.equal(await app.getAttribute('data-app-guide'),appLive?'available':'coming-soon');
         if(appLive)assert.equal(await app.getAttribute('href'),'app-guide/');
-        assert.equal(await app.locator('#upcoming-title').innerText(),'The BFit App');
+        assert.equal(await app.locator('#upcoming-title').innerText(),'BFIT Personal');
         const prompt=page.locator('.hero-actions .start-discovery');
         const promptBox=await prompt.boundingBox();
         assert.ok(promptBox&&promptBox.width<=Math.min(380,screen.width)&&promptBox.height<130,'Start prompt should be compact ('+(promptBox?.width??'no-box')+'x'+(promptBox?.height??'no-box')+')');
@@ -136,7 +136,7 @@ try{
     const page=await browser.newPage({viewport:{width:390,height:844}});
     try{
       await page.goto(host+'/services/');
-      assert.equal(await page.locator('.service').count(),3);
+      assert.equal(await page.locator('.service').count(),6);
       assert.equal(await page.locator('#training-programs a[href="'+storefront+'#programs"]').count(),1);
       assert.equal(await page.locator('#video-reviews a[href="'+storefront+'#video-reviews"]').count(),1);
       assert.equal(await page.locator('#individual-coaching a[href="'+storefront+'#coaching"]').count(),1);

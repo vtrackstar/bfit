@@ -291,7 +291,20 @@ function makeButton(label,handler){
 }
 function focusTitle(){title.focus({preventScroll:true});title.scrollIntoView({block:"nearest",behavior:"instant"});}
 const historyKey="bfitGuidedStartV1";
-function remember(choice=null){try{const prior=history.state;if(prior!==null&&(typeof prior!=="object"||Array.isArray(prior)))return;history.replaceState({...prior,[historyKey]:{path:selected,index:choice===null?null:paths[selected].choices.indexOf(choice)}},"");}catch{/* Navigation state may be unavailable; the wizard still works. */}}
+// Some WebKit back navigations return a null history state. Keep only
+// the selected menu indexes for this tab, never workout or account data.
+function remember(choice=null){
+ const step={path:selected,index:choice===null?null:paths[selected].choices.indexOf(choice)};
+ try{
+  if(selected)sessionStorage.setItem(historyKey,JSON.stringify(step));
+  else sessionStorage.removeItem(historyKey);
+ }catch{}
+ try{
+  const prior=history.state;
+  if(prior!==null&&(typeof prior!=="object"||Array.isArray(prior)))return;
+  history.replaceState({...prior,[historyKey]:step},"");
+ }catch{}
+}
 function renderFirst(shouldFocus=false){
  state="first";selected=null;progress.textContent="Question 1 of 2";title.textContent="What would you like help with?";copy.textContent="Choose the closest fit. I’ll point you to a useful next step.";
  options.replaceChildren(
@@ -317,6 +330,11 @@ function renderResult(choice,shouldFocus=true){
 back.addEventListener("click",()=>state==="result"?renderSecond():renderFirst(true));
 reset.addEventListener("click",()=>renderFirst(true));
 let restored=null;try{restored=history.state?.[historyKey];}catch{}
+try{
+ if(!restored&&performance.getEntriesByType("navigation")[0]?.type==="back_forward"){
+  restored=JSON.parse(sessionStorage.getItem(historyKey));
+ }
+}catch{}
 if(restored&&typeof restored.path==="string"&&Object.hasOwn(paths,restored.path)){selected=restored.path;const choices=paths[selected].choices;if(Number.isInteger(restored.index)&&restored.index>=0&&restored.index<choices.length)renderResult(choices[restored.index],false);else renderSecond(false);}else renderFirst();
 function openBrowseFromHash(){
  const id=location.hash.slice(1);

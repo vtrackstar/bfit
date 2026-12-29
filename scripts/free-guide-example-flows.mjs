@@ -72,6 +72,12 @@ try {
     const readingWorkout=page.locator('[data-book-toolbar] .foundation-editorial-workout');
     await page.locator('#learn').evaluate(el=>el.scrollIntoView({block:'end'}));
     assert.ok(await readingWorkout.isVisible());
+    const compact=await page.evaluate(()=>matchMedia('(max-width:600px), (max-height:480px)').matches);
+    if(compact){
+     assert.equal(await readingWorkout.evaluate(el=>getComputedStyle(el.closest('[data-book-toolbar]')).position),'static');
+     await readingWorkout.focus();
+     assert.ok(await readingWorkout.evaluate(el=>document.activeElement===el));
+    }
     const bounds=await readingWorkout.boundingBox();assert.ok(bounds&&bounds.y>=-1&&bounds.y+bounds.height<=844,'workout shortcut reachable in scrolled chapter');
     await readingWorkout.click();await page.locator('#book-chapter-3').waitFor({state:'visible'});
     assert.equal(await page.locator('#book-chapter-3 > section:visible').count(),0,'opens existing example choices, does not start a workout');
@@ -254,14 +260,14 @@ try {
   const d=p.locator('#calorie-estimate');await p.locator('#calorie-estimate[open]').waitFor({state:'visible'});assert.equal(await d.getAttribute('open'),'');
   assert.equal(await p.locator('#energy-fields').isEnabled(),true);
   const before=await p.evaluate(()=>JSON.stringify({...localStorage}));
-  await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/Check the guidelines above and your entries/);
+  await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/Confirm that you meet the guidelines above/);
   await p.locator('#energy-age').fill('40');await p.locator('#energy-sex').selectOption('female');
   await p.locator('#energy-weight').fill('70');await p.locator('#energy-height').fill('170');await p.locator('#energy-activity').selectOption('1.6');
   await p.locator('#energy-eligible').check();await p.locator('#energy-calculate').click();
   assert.match(await p.locator('#energy-result').innerText(),/1400 kcal\/day/);assert.match(await p.locator('#energy-result').innerText(),/2250 kcal\/day/);
-  await p.locator('#energy-units').selectOption('imperial');assert.equal(await p.locator('#energy-weight').inputValue(),'');assert.equal(await p.locator('#energy-height').inputValue(),'');assert.equal(await p.locator('#energy-result').innerText(),'');
+  await p.locator('#energy-units').selectOption('imperial');assert.equal(await p.locator('#energy-weight').inputValue(),'');assert.equal(await p.locator('#energy-height').inputValue(),'');assert.equal(await p.locator('#energy-result').innerText(),'Units changed. Re-enter your weight and height in the selected units.');
   await p.locator('#energy-weight').fill('154.3236');await p.locator('#energy-height').fill('66.92913');await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/2250 kcal\/day/);
-  await p.locator('#energy-age').fill('17');await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/Check the guidelines above and your entries/);
+  await p.locator('#energy-age').fill('17');await p.locator('#energy-calculate').click();assert.match(await p.locator('#energy-result').innerText(),/Enter a whole-number age from 19 to 78 years/);
   await p.locator('#energy-clear').click();assert.equal(await p.locator('#energy-age').inputValue(),'');assert.equal(await p.locator('#energy-eligible').isChecked(),false);
   assert.equal(await p.evaluate(()=>JSON.stringify({...localStorage})),before,'calculator writes no local records');
   await p.locator('#calorie-estimate summary').click();assert.equal(await d.getAttribute('open'),null);
