@@ -93,7 +93,7 @@ try{
    assert.equal(await appPath.evaluate(el=>el===document.activeElement),true);
    await p.keyboard.press('Enter');
    await p.waitForURL('**/app-guide/');
-   assert.equal(await p.locator('h1').innerText(),'The BFit App');
+   assert.equal(await p.locator('h1').innerText(),'BFIT Personal');
    await p.goBack();
    assert.ok(p.url().includes('/start/'));
   }
