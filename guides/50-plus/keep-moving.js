@@ -55,7 +55,56 @@ function choose(selector){return Array.from(document.querySelectorAll(selector+'
 function validValue(value,values,fallback){return values.indexOf(String(value))!==-1?String(value):fallback;}
 function defaultState(){return {level:'new',ageGroup:'50-64',days:'4',minutes:'20',confidence:'steady',reviewRequired:false,mobilityStyle:'none',mainCardio:'walking',strengthStyle:'machines',activities:['walking'],goals:[],tries:[],reviews:{}};}
 var state=defaultState();
-try{storedRaw=localStorage.getItem(key);var old=JSON.parse(storedRaw||'null');if(old && typeof old==='object') state=normalize(old);}catch(e){}
+
+function recordNotice(message,original){
+ let panel=document.getElementById('record-notice');
+ if(!panel){
+  panel=document.createElement('section');panel.id='record-notice';panel.setAttribute('role','alert');panel.tabIndex=-1;
+  const heading=document.createElement('h2');heading.textContent='Check your saved record';
+  panel.append(heading,document.createElement('p'));document.getElementById('main').prepend(panel);
+ }
+ panel.querySelector('p').textContent=message;
+ if(typeof original==='string'&&!panel.querySelector('button')){
+  const button=document.createElement('button');button.type='button';button.textContent='Download original record';
+  button.onclick=()=>{const link=document.createElement('a'),url=URL.createObjectURL(new Blob([original],{type:'text/plain;charset=utf-8'}));link.href=url;link.download='keep-moving-original.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+  panel.append(button);
+ }
+}
+
+function check(ok){if(!ok)throw Error('Unsupported record');}
+function fields(obj,keys){check(obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).every(k=>keys.includes(k)));}
+function list(v,allowed,max){check(Array.isArray(v)&&new Set(v).size===v.length&&v.length<=max&&v.every(x=>allowed.includes(x)));}
+function readAnswers(o){
+ fields(o,Object.keys(defaultState()));check(Object.keys(o).length);
+ const n=normalize(o);
+ for(const k of ['level','ageGroup','days','minutes','confidence','mobilityStyle','strengthStyle']){
+  if(k in o)check((typeof o[k]==='string'||(['minutes','days'].includes(k)&&Number.isInteger(o[k])))&&String(o[k])===n[k]);
+ }
+ if('reviewRequired' in o)check(typeof o.reviewRequired==='boolean');
+ if('mainCardio' in o)check(['walking','cycling','swimming','dance'].includes(o.mainCardio));
+ for(const k of ['activities','tries','goals'])if(k in o)list(o[k],k==='goals'?allowedGoals:allowedTry,3);
+ if(!('activities' in o)&&o.tries)check(o.tries.every(x=>n.activities.includes(x)));
+ if('reviews' in o){
+  fields(o.reviews,['1','2','3','4']);
+  for(const r of Object.values(o.reviews)){
+   fields(r,['checks','sessions','rating','movement']);
+   if('checks' in r)list(r.checks,['tried','strength','schedule','confidence'],4);
+   if('sessions' in r)list(r.sessions,['strength','cardio','balance','mobility','explore'],5);
+   if('rating' in r)check(['','1','2','3','4','5'].includes(r.rating));
+   if('movement' in r)check(['','easier','same','harder','not-tried'].includes(r.movement));
+  }
+ }
+ return n;
+}
+function lockChoices(damaged=false){
+ conflict=true;
+ const message=damaged?'Training and saving are paused. The saved record could not be opened. Keep a private copy before seeking help.':'Saving is paused. Another tab changed your choices or browser storage is unavailable. Reload to check the saved version before continuing.';
+ recordNotice(message,damaged?storedRaw:null);
+ if(el('saveStatus'))el('saveStatus').textContent=message;
+ document.querySelectorAll('main input,main select,#saveReview,#savePlan,#printPlan,#confirmSafetyReturn').forEach(x=>x.disabled=true);
+ if(damaged&&el('backup'))el('backup').disabled=true;
+}
+try{storedRaw=localStorage.getItem(key);if(storedRaw!==null)state=readAnswers(JSON.parse(storedRaw));}catch(e){lockChoices(storedRaw!==null);}
 function cardioOptions(selected){return selected.filter(function(id){return ['walking','cycling','swimming','dance'].includes(id);});}
 function preferredCardio(selected,preferred){
  var options=cardioOptions(selected);
@@ -75,13 +124,18 @@ function apply(){
  document.querySelectorAll('[data-activity]').forEach(function(x){x.checked=state.activities.indexOf(x.value)!==-1;});
 }
 function persist(){
- try{if(localStorage.getItem(key)!==storedRaw){conflict=true;if(el('saveStatus'))el('saveStatus').textContent='Your choices changed in another tab. Reload before continuing.';return false;}var raw=JSON.stringify(state);localStorage.setItem(key,raw);storedRaw=raw;return true;}
- catch(e){if(el('saveStatus'))el('saveStatus').textContent='Your browser could not save these choices. Download a backup if you want to keep them.';}
+ if(conflict)return false;
+ try{
+  if(localStorage.getItem(key)!==storedRaw)throw Error('Changed');
+  const raw=JSON.stringify(state);localStorage.setItem(key,raw);
+  if(localStorage.getItem(key)!==raw)throw Error('Unconfirmed');
+  storedRaw=raw;return true;
+ }catch(e){lockChoices();return false;}
 }
-function update(){
+function update(readOnly){
  ['level','ageGroup','days','minutes','confidence','strengthStyle','mobilityStyle'].forEach(function(k){if(el(k))state[k]=el(k).value;});
  if(state.confidence==='review')state.reviewRequired=true;
- if(localReviewRequired()&&(el('confidence')||el('weekPlan')))preserveReview();
+ if(!conflict&&localReviewRequired()&&(el('confidence')||el('weekPlan')))preserveReview();
  var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=!foreignConcern(health);el('sharedSafetyNote').textContent=health.ok?'Another BFit guide has a safety concern. Stop training and follow professional advice. Confirm an appropriate return in the guide where you reported it.':'Safety records cannot be checked. Reload with browser storage available before starting a personalized routine.';}
  if(el('returnSafety'))el('returnSafety').hidden=foreignConcern(health)||conflict||!localReviewRequired()&&!health.blocked;
  var note=el('sharedSafetyNote'),originPanel=el('keepMovingOriginReturn');if(!originPanel&&note?.ownerDocument){originPanel=document.createElement('div');originPanel.id='keepMovingOriginReturn';note.after(originPanel);}if(originPanel){originPanel.replaceChildren();globalThis.BFitSafetyLedger?.mountOriginReturn?.(originPanel,ledger,ledgerSource,function(){update();});}
@@ -105,7 +159,7 @@ function update(){
  if(el('movementSafety'))el('movementSafety').hidden=!reviewRequired();
  if(el('goalMessage'))el('goalMessage').textContent=state.goals.length+' of 3 priorities selected.';
  if(el('selectionSummary'))el('selectionSummary').textContent='Activity: '+(names[state.mainCardio]||'Walking')+' · Priorities: '+(state.goals.length?state.goals.map(function(x){return goals[x].name;}).join(', '):'None chosen yet')+'. Change these on page 2 if you want.';
- persist();renderGoals();renderStrength();renderMobility();renderPlan();
+ const saved=readOnly===true||persist();renderGoals();renderStrength();renderMobility();renderPlan();return saved;
 }
 function renderGoals(){
  if(!el('goalResults'))return;
@@ -187,7 +241,7 @@ function renderPlan(){
  var main=names[state.mainCardio];
  var secondary=state.tries.length?names[state.tries[0]]:main;
  if(reviewRequired()){
-   var health=safetyStatus();if(foreignConcern(health)||conflict){el('planSummary').innerHTML='<h3>Training paused for safety</h3><p>Stop your workout and follow healthcare advice. Resolve the recorded safety concern in the guide where you reported it, or reload if saved records changed.</p>';el('weekPlan').innerHTML='<article class="day"><strong>Review safety before returning</strong><p>Seek emergency care for emergency symptoms. You can still read the guide.</p></article>';el('planExerciseDetails').innerHTML='<h3>Wait for a suitable return</h3><p>Choose a starting routine only after appropriate advice.</p>';return;}
+   var health=safetyStatus();if(conflict&&!health.blocked){el('planSummary').textContent='Review the saved record notice above before continuing.';el('weekPlan').replaceChildren();el('planExerciseDetails').replaceChildren();return;}if(foreignConcern(health)||conflict){el('planSummary').innerHTML='<h3>Training paused for safety</h3><p>Stop your workout and follow healthcare advice. Resolve the recorded safety concern in the guide where you reported it, or reload if saved records changed.</p>';el('weekPlan').innerHTML='<article class="day"><strong>Review safety before returning</strong><p>Seek emergency care for emergency symptoms. You can still read the guide.</p></article>';el('planExerciseDetails').innerHTML='<h3>Wait for a suitable return</h3><p>Choose a starting routine only after appropriate advice.</p>';return;}
    var requested=state.activities.map(function(x){return names[x];}).join(', ');
    el('planSummary').innerHTML='<h3>Your next step: discuss a safe starting plan</h3><p>You reported recent or repeated falls or unexplained dizziness. Start with a healthcare professional or physical therapist who can help you choose safe activity. If you feel dizzy now, stop exercising and seek medical guidance.</p><p><strong>Activities you might enjoy later:</strong> '+requested+'.</p>';
    el('weekPlan').innerHTML='<article class="day"><span class="day-name">First</span><strong>Ask about your falls or dizziness</strong><p>Bring up any recent falls, faintness, medications, and activities that feel unsafe. A professional can advise whether an evaluation or supervision is needed.</p></article><article class="day"><span class="day-name">After guidance</span><strong>Ask about seated or supported options</strong><p>Examples to discuss: seated marching, ankle movements, gentle sit-to-stands with help, or supported weight shifts. Follow the specific recommendations you receive.</p></article>';
@@ -270,13 +324,22 @@ if(el('restore'))el('restore').addEventListener('change',function(e){
  var file=e.target.files&&e.target.files[0];if(!file)return;
  if(file.size>100000){el('saveStatus').textContent='This file is too large for a guide backup.';return;}
  var reader=new FileReader();
- reader.onload=function(){try{var o=JSON.parse(reader.result);if(!o||o.version!==1||!o.answers||typeof o.answers!=='object')throw Error('Invalid format');var required=reviewRequired();state=normalize(o.answers);if(required)state.reviewRequired=true;apply();update();updateReview();el('saveStatus').textContent='Your choices and reviews are restored.';}catch(err){el('saveStatus').textContent='That backup did not work. Try a JSON file downloaded from this guide.';}};
- reader.readAsText(file);e.target.value='';
+ reader.onload=function(){try{var o=JSON.parse(reader.result);if(!o||o.version!==1||!o.answers||typeof o.answers!=='object')throw Error('Invalid format');if(conflict)return;
+ const restored=readAnswers(o.answers);
+ if(storedRaw!==null&&!confirm('Replace the choices and weekly reviews saved here with this backup? Cancel to download your current backup first.')){el('saveStatus').textContent='Restore canceled. Your saved choices are unchanged.';return;}
+ if(reviewRequired())restored.reviewRequired=true;
+ const before=state;state=restored;
+ if(!persist()){state=before;renderGoals();renderStrength();renderMobility();renderPlan();return;}
+ apply();update(true);updateReview();el('saveStatus').textContent='Your choices and reviews are restored.';}catch(err){el('saveStatus').textContent='That backup did not work. Try a JSON file downloaded from this guide.';}};
+ reader.onerror=()=>{el('saveStatus').textContent='Unable to read the backup. Choose the file again.';};reader.readAsText(file);e.target.value='';
 });
 if(el('weekReview'))el('weekReview').addEventListener('change',updateReview);
 if(el('saveReview'))el('saveReview').addEventListener('click',function(){
  var w=el('weekReview').value,checks=choose('#reviewChecks input'),rating=el('confidenceRating').value,sessions=choose('#sessionChecks input');
- state.reviews[w]={checks:checks,rating:rating,sessions:sessions,movement:el('movementRating')?el('movementRating').value:''};persist();
+ const previous=state.reviews[w];state.reviews[w]={checks:checks,rating:rating,sessions:sessions,movement:el('movementRating')?el('movementRating').value:''};if(!persist()){
+  if(previous)state.reviews[w]=previous;else delete state.reviews[w];
+  el('reviewStatus').textContent='Save not confirmed. Keep your answers before reloading.';return;
+ }
  el('reviewStatus').textContent='Week '+w+' saved in this browser. Download a backup if you want to transfer it.';
 });
 if(el('printProgress'))el('printProgress').addEventListener('click',function(){window.print();});
@@ -293,8 +356,8 @@ if(el('confirmSafetyReturn'))el('confirmSafetyReturn').addEventListener('click',
  var health=safetyStatus();if(conflict||foreignConcern(health)){el('returnSafetyStatus').textContent='Resolve the other safety concern in the guide where it was reported or reload your saved choices.';return;}
  if(!el('professionalAdvice').checked||!el('currentSafe').checked||state.confidence==='review'){el('returnSafetyStatus').textContent='Confirm both statements and update your current steadiness answer first. If the concern remains, follow your healthcare professional’s advice.';return;}
  for(var h of health.active){var result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){el('returnSafetyStatus').textContent='Keep training stopped today. Confirm an appropriate return on a later day.';return;}}
- state.reviewRequired=false;el('professionalAdvice').checked=false;el('currentSafe').checked=false;update();el('returnSafetyStatus').textContent='Return status recorded. Follow your professional’s activity and support recommendations.';
+ state.reviewRequired=false;el('professionalAdvice').checked=false;el('currentSafe').checked=false;if(!update()){state.reviewRequired=true;el('returnSafetyStatus').textContent='Return was not confirmed. Stay paused and reload.';return;}el('returnSafetyStatus').textContent='Return status recorded. Follow your professional’s activity and support recommendations.';
 });
-window.addEventListener?.('storage',function(e){if(e.key===key||e.key===null){conflict=true;}if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:')){var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=health.ok&&!health.blocked&&!conflict;el('sharedSafetyNote').textContent='Safety or saved choices changed. Reload to review your current routine.';}if(el('returnSafety'))el('returnSafety').hidden=true;var originPanel=el('keepMovingOriginReturn');if(originPanel){originPanel.replaceChildren();globalThis.BFitSafetyLedger?.mountOriginReturn?.(originPanel,ledger,ledgerSource,function(){update();});}renderGoals();renderStrength();renderMobility();renderPlan();}});
-apply();update();updateReview();
+window.addEventListener?.('storage',function(e){if(e.key===key||e.key===null){lockChoices();}if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:')){var health=safetyStatus();if(el('sharedSafetyNote')){el('sharedSafetyNote').hidden=health.ok&&!health.blocked&&!conflict;el('sharedSafetyNote').textContent='Safety or saved choices changed. Reload to review your current routine.';}if(el('returnSafety'))el('returnSafety').hidden=true;var originPanel=el('keepMovingOriginReturn');if(originPanel){originPanel.replaceChildren();globalThis.BFitSafetyLedger?.mountOriginReturn?.(originPanel,ledger,ledgerSource,function(){update();});}renderGoals();renderStrength();renderMobility();renderPlan();}});
+apply();update(true);updateReview();
 })();
