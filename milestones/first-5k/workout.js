@@ -2,27 +2,46 @@
 (function(){
 const E=globalThis.BFit5K,F=globalThis.BFit5KCore,C=globalThis.BFitRunningCalculator,$=id=>document.getElementById(id);
 const key="bfit-first-5k-dev-v1",day=()=>Math.floor(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())/86400000);
-let data={version:1,state:null,active:null,pending:null},running=false,lastTick=0,handle=null,blockedRaw=null,storedRaw=null,unconfirmedRaw=null;
+let data={version:1,state:null,active:null,pending:null},running=false,lastTick=0,handle=null,blockedRaw=null,storedRaw=null,unconfirmedRaw=null,recordBlocked=false,storageIssue='';
 const ledgerSource="first-5k";let ledger=null;try{ledger=globalThis.BFitSafetyLedger.createStore(localStorage);}catch{}
 const ledgerStatus=()=>ledger?ledger.inspect(ledgerSource):{ok:false,blocked:true,reason:"storage-unavailable"};
 const foreignHold=q=>!q.ok||q.active.some(h=>h.source!==ledgerSource);
 const msg=t=>{$("status").textContent=t;},show=(id,v)=>{$(id).hidden=!v;},val=id=>$(id).value,num=id=>val(id)===""?null:Number(val(id)),fmt=n=>C.format(Math.max(0,n));
-function currentRecord(){if(blockedRaw!==null)return false;try{const raw=localStorage.getItem(key);if(raw!==storedRaw){blockedRaw=raw??JSON.stringify(data);if(running)stop();msg('Another tab changed your progress. Reload before continuing. Your saved record has not been replaced.');return false;}return true;}catch{msg('Saved progress could not be checked. Reload before continuing.');return false;}}
+function blockRecord(reason,raw=null){
+ if(recordBlocked)return false;
+ recordBlocked=true;storageIssue=reason;blockedRaw=raw??storedRaw;
+ unconfirmedRaw=JSON.stringify(data);
+ if(running)stop();
+ msg(storageIssue+" Keep recovery copies before reloading.");
+ return false;
+}
+function currentRecord(){
+ if(recordBlocked)return false;
+ try{const raw=localStorage.getItem(key);
+ if(raw!==storedRaw)return blockRecord("Another tab changed or removed your saved record. Your work in this tab may be unsaved.",raw);
+ return true;
+ }catch{return blockRecord("Saved progress could not be checked.");}
+}
+function recoveryControls(){
+ $("exportOriginal").hidden=blockedRaw===null;
+ $("exportOriginal").textContent="Download available stored record";
+ let b=$("exportUnconfirmed");
+ if(!b){b=document.createElement("button");b.id="exportUnconfirmed";b.type="button";b.textContent="Download current working copy (text)";$("backupReview").append(b);
+ b.onclick=()=>{const u=URL.createObjectURL(new Blob(["UNCONFIRMED WORKING COPY — not a verified restore file.\n"+storageIssue+"\n\n"+(unconfirmedRaw??JSON.stringify(data,null,2))],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="bfit-5k-working-recovery.txt";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};}
+}
 function holdUnconfirmed(raw){
-  if(unconfirmedRaw===null)unconfirmedRaw=raw;
-  if(blockedRaw===null){try{blockedRaw=localStorage.getItem(key)??storedRaw??"null";}catch{blockedRaw=storedRaw??"null";}}
-  if(running)stop();render();
-  let b=$("exportUnconfirmed");if(!b){b=document.createElement("button");b.id="exportUnconfirmed";b.type="button";b.textContent="Download unconfirmed action";$("backupReview").append(b);b.onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({kind:"bfit-unconfirmed-5k-review",snapshot:JSON.parse(unconfirmedRaw)})],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="bfit-5k-unconfirmed-review.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};}
-  $("exportOriginal").textContent="Download last observed backup";
-  msg("Save outcome needs review. The timer is stopped. Keep both records and do not repeat this workout until you review them.");
- }
- function save(){
-  const raw=JSON.stringify(data);
-  if(unconfirmedRaw!==null)return false;
-  if(!currentRecord()){holdUnconfirmed(raw);return false;}
-  try{localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw Error("Readback unavailable");storedRaw=raw;return true;}
-  catch(e){holdUnconfirmed(raw);return false;}
- }
+ if(!recordBlocked){let observed=null;try{observed=localStorage.getItem(key);}catch{}
+ blockRecord("Save outcome needs review. Your latest entries may be unsaved.",observed);}
+ if(unconfirmedRaw===null)unconfirmedRaw=raw;
+ if(running)stop();render();
+}
+function save(){
+ const raw=JSON.stringify(data);
+ if(recordBlocked)return false;
+ if(!currentRecord()){holdUnconfirmed(raw);return false;}
+ try{localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw Error("Readback unavailable");storedRaw=raw;return true;}
+ catch(e){holdUnconfirmed(raw);return false;}
+}
 function validateSnapshot(x,today){
  const fail=()=>{throw Error("This progress file is incomplete, inconsistent or from an unsupported version.");};
  const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
@@ -52,7 +71,7 @@ function historyEntry(){
  }
  records.sort((a,b)=>a.day-b.day);if(new Set(records.map(r=>r.day)).size!==records.length)throw Error("Enter only one recent session per day.");return records;
 }
-try{const raw=localStorage.getItem(key);storedRaw=raw;if(raw){blockedRaw=raw;data=validateSnapshot(JSON.parse(raw),day());blockedRaw=null;}}catch(e){msg("Saved progress could not be loaded. Keep your backup file and contact BFit before replacing it.");}
+try{const raw=localStorage.getItem(key);storedRaw=raw;if(raw!==null){data=validateSnapshot(JSON.parse(raw),day());}}catch(e){recordBlocked=true;blockedRaw=storedRaw;storageIssue="Saved progress could not be loaded or checked.";unconfirmedRaw=JSON.stringify(data);}
 function phases(d){
  const p=d.workout,list=[],add=(kind,sec,bout=null)=>{if(sec>0)list.push({kind,sec,bout});};
  if(p.runSec)add("Warm-up walk",300);
@@ -74,7 +93,7 @@ function releaseAwake(){wakeVersion++;const lock=wake;wake=null;if(lock)lock.rel
 function describeWorkout(a){const p=a.decision.workout,walk=p.mainSec-p.runSec;const groups=[];for(const phase of a.phases){const last=groups.at(-1);if(last&&last.kind===phase.kind&&last.sec===phase.sec)last.count++;else groups.push({kind:phase.kind,sec:phase.sec,count:1});}return groups.map(x=>(x.count>1?x.count+" × ":"")+x.kind+" for "+fmt(x.sec)).join("; ")+". Total time: "+fmt(p.totalSec)+".";}
 function paintTimer(){const a=data.active;if(!a)return;const p=a.phases[a.index];const text=p?phaseText[p.kind]??[p.kind,""] : ["Workout timer finished","Nice work. Tell me how it went."];if($("phase").textContent!==text[0])$("phase").textContent=text[0];$("phaseCue").textContent=text[1];$("phaseCount").textContent=p?"Step "+(a.index+1)+" of "+a.phases.length:"All steps complete";$("upNext").textContent=a.phases[a.index+1]?"Up next: "+a.phases[a.index+1].kind+" ("+fmt(a.phases[a.index+1].sec)+")":p?"Last step":"";$("timerProgress").value=Math.min(100,100*totals(a).totalSec/a.decision.workout.totalSec);$("clock").textContent=fmt(p?Math.ceil(p.sec-(a.actual[a.index]??0)):0);$("timerState").textContent=!p?"Workout finished":running?"Timer running":totals(a).totalSec>0?"Timer paused. Tap Start or resume when ready.":"Ready to start";$("start").disabled=running||!p;$("pause").disabled=!running;$("discard").hidden=running||totals(a).totalSec>0;}
 function stop(){running=false;releaseAwake();clearInterval(handle);handle=null;paintTimer();}
-function tick(){if(!running||!data.active)return blockedRaw===null;if(!currentRecord()||ledgerStatus().blocked||data.state?.paused){stop();render();return false;}const a=data.active,oldIndex=a.index,now=performance.now();let delta=Math.max(0,(now-lastTick)/1000);lastTick=now;
+function tick(){if(!running||!data.active)return !recordBlocked;if(!currentRecord()||ledgerStatus().blocked||data.state?.paused){stop();render();return false;}const a=data.active,oldIndex=a.index,now=performance.now();let delta=Math.max(0,(now-lastTick)/1000);lastTick=now;
  if(delta>5){stop();if(!save())return false;msg("Your timer paused while this page was inactive. Keep the screen on and tap Start or resume when ready.");return true;}
  while(delta>0&&a.index<a.phases.length){const p=a.phases[a.index],used=a.actual[a.index]??0,n=Math.min(delta,p.sec-used);a.actual[a.index]=used+n;delta-=n;if(a.actual[a.index]>=p.sec-.00001){a.actual[a.index]=p.sec;a.index++;}}
  const finished=a.index>=a.phases.length;if(finished){a.finished=true;stop();}
@@ -83,11 +102,11 @@ function tick(){if(!running||!data.active)return blockedRaw===null;if(!currentRe
  }
 function nextPanel(){const s=data.state;if(!s)return "setup";if(s.paused)return s.safetyAcknowledged===true?"returnPanel":"painConfirm";if(data.pending)return "pending";if(data.active)return data.active.finished?"logging":"workout";if(s.paused)return s.safetyAcknowledged===true?"returnPanel":"painConfirm";if(s.reentryNeeded)return "reentryPanel";if(s.completed)return "celebration";return "checkin";}
 let focusRunRequested=false;
-function paintRunFocus(){const main=document.querySelector("main"),destination=nextPanel();delete main.dataset.focusView;if(!focusRunRequested||blockedRaw!==null||ledgerStatus().blocked||!data.active||!["workout","logging"].includes(destination)){focusRunRequested=false;return;}main.dataset.focusView=destination==="logging"?"review":"exercise";$("focus-run-context").textContent=destination==="logging"?"Review workout":"Current workout";}
+function paintRunFocus(){const main=document.querySelector("main"),destination=nextPanel();delete main.dataset.focusView;if(!focusRunRequested||recordBlocked||ledgerStatus().blocked||!data.active||!["workout","logging"].includes(destination)){focusRunRequested=false;return;}main.dataset.focusView=destination==="logging"?"review":"exercise";$("focus-run-context").textContent=destination==="logging"?"Review workout":"Current workout";}
 $("focus-run-overview").onclick=()=>{if(running)$("pause").click();if(running)return;focusRunRequested=false;paintRunFocus();$("jumpNext").focus({preventScroll:true});$("jumpNext").scrollIntoView({block:"center",behavior:"instant"});};
 function goNext(){const destination=nextPanel(),panel=$(destination);if(!panel||panel.hidden||panel.closest("[hidden]"))return;focusRunRequested=["workout","logging"].includes(destination);paintRunFocus();const timer=destination==="workout"?$("timerJourney"):null;const el=timer&&!timer.hidden&&timer.getClientRects().length?timer:panel;el.setAttribute("tabindex","-1");el.focus({preventScroll:true});if(focusRunRequested)window.scrollTo({top:0,behavior:"instant"});else el.scrollIntoView({block:"start",behavior:"instant"});}
 $("jumpNext").onclick=goNext;
-function render(){delete document.querySelector("main").dataset.focusView;currentRecord();const health=ledgerStatus(),external=foreignHold(health)||health.blocked&&!data.state?.paused;
+function render(){delete document.querySelector("main").dataset.focusView;currentRecord();if(recordBlocked){focusRunRequested=false;show("setup",false);show("dashboard",false);show("sharedSafety",false);show("backupReview",true);recoveryControls();msg(storageIssue+" Training and editing are paused. Save recovery copies before reloading. Do not clear browser data.");return;}const health=ledgerStatus(),external=foreignHold(health)||health.blocked&&!data.state?.paused;
  show("sharedSafety",external);if(external){
   if(running)stop();
   const other=health.ok?health.active.find(h=>h.source!==ledgerSource):null;
@@ -97,9 +116,9 @@ function render(){delete document.querySelector("main").dataset.focusView;curren
    const previous=data.state.symptomUnfinished;
    data.state={...data.state,reentryNeeded:true,symptomUnfinished:{active:data.active,pending:data.pending,symptoms:"shared-safety",...(previous?{previous}: {})}};data.active=null;data.pending=null;save();
   }else if(health.ok&&data.state&&!data.state.paused&&!data.state.completed&&!data.state.reentryNeeded&&currentRecord()){data.state.reentryNeeded=true;save();}
-  focusRunRequested=false;show("setup",false);show("dashboard",false);show("backupReview",blockedRaw!==null);return;
+  focusRunRequested=false;show("setup",false);show("dashboard",false);show("backupReview",recordBlocked);return;
  }
- if(blockedRaw!==null){focusRunRequested=false;show("setup",false);show("dashboard",false);show("backupReview",true);msg("Your saved record needs review before practice can resume. Download the original backup and contact BFit for help restoring it.");return;}show("backupReview",false);const s=data.state,a=data.active,p=data.pending;show("setup",!s);show("dashboard",!!s);if(!s){focusRunRequested=false;return;}
+ show("backupReview",false);const s=data.state,a=data.active,p=data.pending;show("setup",!s);show("dashboard",!!s);if(!s){focusRunRequested=false;return;}
 $("nextAction").textContent=({pending:"Your workout is saved. Check in after you recover.",logging:"Tell me how your workout went.",workout:"Your next workout is ready. Start when you are ready.",painConfirm:"Stop exercise and review what happens next.",returnPanel:"Take care of your symptoms before returning to training.",reentryPanel:"Let’s find a starting point after your break.",celebration:"You reached your goal! Review your result and next steps.",checkin:"Tell me how you feel today to get your next workout."})[nextPanel()]??"";
 $("summary").textContent=(s.walkMin!==null?"Walking foundation":"Training phase "+(s.level+1))+" · "+s.days+" days per week · "+(s.goal==="continuous"?"Run continuously":"Run and walk")+(s.paused?" · Training paused":"")+(s.completed?" · 5K completed":"");
 $("scheduleText").textContent=s.requestedDays>s.days?"You asked for "+s.requestedDays+" days. We’ll begin with "+s.days+" and consider adding another day as you build consistency and recover well.":"Your current plan uses "+s.days+" running days per week (requested: "+s.requestedDays+").";$("scheduleExample").textContent=(s.days===3?"Example: Tuesday, Thursday and Saturday.":"Example: Tuesday and Saturday.")+" Choose days that leave a rest day between runs, and avoid hard leg training right before a longer workout.";
@@ -138,9 +157,9 @@ bind("reentryForm",()=>{const s=data.state;if(!s?.reentryNeeded||s.paused||data.
 bind("returnForm",()=>{const s=data.state;if(!s?.paused||s.safetyAcknowledged!==true||data.active||data.pending||!$("cleared").checked||!$("symptomFree").checked)throw Error("Confirm medical advice and that concerning symptoms have resolved.");const fresh=E.start({goal:s.goal,days:s.requestedDays,walkMin:Number(val("returnWalk")),goalTimeSec:s.goalTimeSec},[],day());if(fresh.action!=="start"){msg(fresh.reason);return;}const health=ledgerStatus();if(foreignHold(health))throw Error("Resolve the other safety concern first.");for(const h of health.active){const done=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!done.ok)throw Error("Keep training stopped today. Confirm return on a later day, consistent with professional advice.");}data.state={...fresh,history:s.history,lastDay:s.lastDay,returnEpoch:day(),goalRevision:s.goalRevision+1,ack:null,clearanceSelfReported:true,clearanceDay:day(),recoveryRemaining:0,...(s.symptomUnfinished?{symptomUnfinished:s.symptomUnfinished}:{}),...(s.completed&&s.completion?{completed:true,completion:s.completion}:{})};save();render();msg("Your plan has been reassessed from a conservative starting point. Follow your healthcare professional's advice.");});
 $("certificate").onclick=()=>{const r=data.state?.completion;if(!data.state?.completed||!r)return;const w=window.open("","_blank");if(!w){msg("Allow popups to print your certificate.");return;}const title=w.document.createElement("h1"),name=w.document.createElement("h2"),body=w.document.createElement("p");title.textContent="BFit · Your First 5K";name.textContent=$("certificateName").value.trim()||"Congratulations!";body.textContent=(r.strategy==="continuous"?"Continuous 5K":"Run–walk 5K")+" · "+fmt(r.mainSec)+" · "+new Date(r.day*86400000).toISOString().slice(0,10);w.document.body.append(title,name,body);w.document.title="BFit completion certificate";w.print();};
 $("saveWorkout").onclick=()=>{const a=data.active;if(!a)return;const text="BFit | Your First 5K\nToday’s workout\n"+describeWorkout(a)+"\n\nRun at a comfortable effort. Stop for concerning symptoms. Keep a rest day between runs. Use the BFit timer and check-in to record progress.\n";const url=URL.createObjectURL(new Blob([text],{type:"text/plain"})),link=document.createElement("a");link.href=url;link.download="bfit-first-5k-workout.txt";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$("export").onclick=$("exportOriginal").onclick=()=>{const url=URL.createObjectURL(new Blob([blockedRaw??JSON.stringify(data,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="bfit-first-5k-progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$("import").onclick=async()=>{try{if(ledgerStatus().blocked)throw Error("Import cannot clear a recorded safety concern.");if(blockedRaw!==null)throw Error("Download your original backup and contact BFit for help restoring it before replacing progress.");if(running||data.active||data.pending)throw Error("Finish and log the current workout before importing.");if(data.state?.paused)throw Error("Import cannot replace a current health hold.");const file=$("importFile").files?.[0];if(!file||file.size>2000000)throw Error("Choose a BFit JSON file under 2 MB.");if(data.state&&!$("replaceConfirm").checked)throw Error("Confirm that you want to replace saved progress.");const incoming=validateSnapshot(JSON.parse(await file.text()),day());if((trainingHistory(incoming.state).some(r=>["pause","urgent"].includes(F.check(r.check)))||incoming.state.reentrySelfReported&&incoming.state.history.some(r=>["pause","urgent"].includes(F.check(r.check))&&r.day>=(incoming.state.clearanceDay??-Infinity)))&&!incoming.state.paused)throw Error("This file contains unresolved symptom history.");if(running||data.active||data.pending||data.state?.paused)throw Error("Current training state changed; import cancelled.");if(!currentRecord()||ledgerStatus().blocked)throw Error("Saved progress or safety status changed. Reload before importing.");if(storedRaw!==null||localStorage.getItem(key)!==null)throw Error("Your current workout record has not been replaced. Keep both backups for review.");data=incoming;const expected=JSON.stringify(data);if(!save()||localStorage.getItem(key)!==expected)throw Error("Import could not be verified. Keep your backup and reload.");$("replaceConfirm").checked=false;render();msg("Progress imported. Review your saved workout before continuing.");}catch(e){msg(e.message);}};
-$("sharedReturnButton").onclick=()=>{const health=ledgerStatus();if(!health.ok||!health.active.some(h=>h.source===ledgerSource)||!$("sharedAdvice").checked||!$("sharedSafeNow").checked){msg("Confirm professional advice and current safe status in the guide where the concern was reported.");return;}for(const h of health.active.filter(h=>h.source===ledgerSource)){const result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){msg("Keep training stopped today. Confirm return on a later day, consistent with professional advice.");return;}}if(data.state&&currentRecord()){data.state.reentryNeeded=true;save();}render();};
+$("export").onclick=$("exportOriginal").onclick=()=>{if(recordBlocked&&blockedRaw===null)return;const url=URL.createObjectURL(new Blob([recordBlocked?blockedRaw:JSON.stringify(data,null,2)],{type:recordBlocked?"text/plain;charset=utf-8":"application/json"})),a=document.createElement("a");a.href=url;a.download=recordBlocked?"bfit-5k-stored-recovery.txt":"bfit-first-5k-progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$("import").onclick=async()=>{try{if(ledgerStatus().blocked)throw Error("Import cannot clear a recorded safety concern.");if(!currentRecord())throw Error("Download recovery copies and contact BFit for help before replacing progress.");if(running||data.active||data.pending)throw Error("Finish and log the current workout before importing.");if(data.state?.paused)throw Error("Import cannot replace a current health hold.");const file=$("importFile").files?.[0];if(!file||file.size>2000000)throw Error("Choose a BFit JSON file under 2 MB.");if(data.state&&!$("replaceConfirm").checked)throw Error("Confirm that you want to replace saved progress.");const incoming=validateSnapshot(JSON.parse(await file.text()),day());if((trainingHistory(incoming.state).some(r=>["pause","urgent"].includes(F.check(r.check)))||incoming.state.reentrySelfReported&&incoming.state.history.some(r=>["pause","urgent"].includes(F.check(r.check))&&r.day>=(incoming.state.clearanceDay??-Infinity)))&&!incoming.state.paused)throw Error("This file contains unresolved symptom history.");if(running||data.active||data.pending||data.state?.paused)throw Error("Current training state changed; import cancelled.");if(!currentRecord()||ledgerStatus().blocked)throw Error("Saved progress or safety status changed. Reload before importing.");if(storedRaw!==null||localStorage.getItem(key)!==null)throw Error("Your current workout record has not been replaced. Keep both backups for review.");data=incoming;const expected=JSON.stringify(data);if(!save()||localStorage.getItem(key)!==expected)throw Error("Import could not be verified. Keep your backup and reload.");$("replaceConfirm").checked=false;render();msg("Progress imported. Review your saved workout before continuing.");}catch(e){msg(e.message);}};
+$("sharedReturnButton").onclick=()=>{if(!currentRecord()){render();return;}const health=ledgerStatus();if(!health.ok||!health.active.some(h=>h.source===ledgerSource)||!$("sharedAdvice").checked||!$("sharedSafeNow").checked){msg("Confirm professional advice and current safe status in the guide where the concern was reported.");return;}for(const h of health.active.filter(h=>h.source===ledgerSource)){const result=ledger.resolve(ledgerSource,h.id,{advice:true,safeNow:true});if(!result.ok){msg("Keep training stopped today. Confirm return on a later day, consistent with professional advice.");return;}}if(data.state&&currentRecord()){data.state.reentryNeeded=true;save();}render();};
 window.addEventListener?.('storage',e=>{if(e.key===key||e.key===null){if(!currentRecord())render();}if(e.key===null||e.key?.startsWith("bfit-safety-v1:"))render();});
 render();
 })();
