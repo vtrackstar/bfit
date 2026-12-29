@@ -69,6 +69,9 @@ function taskNavigation(){
   const link=event.target instanceof Element?event.target.closest('a[href^="#"]'):null;
   if(!link||!nav.contains(link)||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.target||link.hasAttribute('download'))return;
   const id=decode(link.hash);
+  // Reveal the authored overview target before native fragment navigation.
+  // Keep the native hash/history change and defer focus until the URL agrees.
+  reveal(id);
   requestAnimationFrame(()=>{if(decode(location.hash)===id)reveal(id,true);});
  });
  function restore(){const hash=location.hash;requestAnimationFrame(()=>{if(location.hash===hash&&hash)reveal(decode(hash));});}
