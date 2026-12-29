@@ -262,6 +262,12 @@ function renderPlan(){
  if((kind==='strength'||kind==='combo')&&mobilityChoice()!=='none')desc+=' Use one or two movements from '+mobilityNames[mobilityChoice()]+' during your usual warm-up, within this time.';
  if(kind==='balance'&&mobilityChoice()!=='none')desc+=' If time remains after supported balance practice, try one or two movements from '+mobilityNames[mobilityChoice()]+'.';
  if(kind==='recovery'&&mobilityChoice()!=='none')desc+=' If you choose to move today, try '+mobilityNames[mobilityChoice()]+' for up to 5–10 comfortable minutes, or less.';
+ // Water selections are retained for planning and review, not a self-guided water prescription.
+ var waterDay=((kind==='cardio'||kind==='combo')&&state.mainCardio==='swimming')||(kind==='explore'&&(state.tries.length?state.tries[0]:state.mainCardio)==='swimming');
+ if(waterDay){
+  title=kind==='combo'?'Full-body strength + supervised water activity':'Supervised water activity';
+  desc=(kind==='combo'?'Complete suitable land-based strength and supported balance practice within your available time. Arrange any water activity separately. ':'')+'Swimming is excluded from self-guided use. Follow your supervisor’s instructions; record actual activity afterward. The time available is not a swimming target.';
+ }
  var priorityTip='';
  if((kind==='strength'||kind==='combo') && state.goals.length){
    var choices=state.goals.filter(function(id,i){return i%count===strengthDay;});
@@ -278,7 +284,7 @@ function renderPlan(){
  el('planSummary').innerHTML='<h3>Your starting week</h3><p><strong>'+(cardioChosen?'Cardio you selected:':'Suggested cardio:')+'</strong> '+main+' · <strong>Strength:</strong> '+(state.strengthStyle==='home'?'At home':state.strengthStyle==='machines'?'Gym machines':'Dumbbells or kettlebells')+' · <strong>Time:</strong> '+state.minutes+' minutes available per session.</p><p>'+note+'</p><p><strong>Mobility:</strong> '+mobilityNames[mobilityChoice()]+'; keep it within your selected time. Gentle movement is not automatically moderate cardio.</p><p><strong>Safety:</strong> '+caution+'</p>';
  if(state.activities.includes('swimming')){
   const notice=document.createElement('p');
-  notice.textContent='Swimming is excluded from self-guided use. The exercise library requires a capable swimmer, a lifeguarded pool, active supervision and an appropriate buddy. Follow your supervisor’s instructions.';
+  notice.textContent='Swimming is excluded from self-guided use. The exercise library requires a capable swimmer, a lifeguarded pool, active supervision and an appropriate buddy. Arrange water activity separately and follow your supervisor’s instructions. This plan does not prescribe water exercise or swimming time.';
   el('planSummary').append(notice);
  }
  el('weekPlan').innerHTML=html;

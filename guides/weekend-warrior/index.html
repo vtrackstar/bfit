@@ -464,14 +464,13 @@ function paintClock(){
  };
 }
 function steadyCard(mode){
+ if(mode==='Swimming')return '<aside class="swim-boundary"><strong>Swimming is excluded from self-guided use.</strong> The library requires a capable swimmer, a lifeguarded pool, active supervision and an appropriate buddy. Follow your supervisor’s instructions. The displayed time is not a swimming target.</aside><ol><li>Arrange supervised activity separately. This guide does not prescribe a swimming workout.</li><li>After leaving the water, record the actual activity and time in your session log.</li></ol>';
  const cues={
   Cardio:['Walk or march easily.','Walk briskly or alternate marching and side steps. Pick a pace where you can still talk.','Slow to an easy walk.'],
-  Biking:['Pedal easily on a stationary bike or a familiar route.','Settle into a steady pace you could keep while talking.','Ease off and pedal slowly.'],
-  Swimming:['Once at the pool, start with easy swimming in a stroke you know.','Swim comfortable lengths. Rest at the wall whenever you need to. Those breaks count toward your time.','Finish with easy lengths and rest at the wall.']
+  Biking:['Pedal easily on a stationary bike or a familiar route.','Settle into a steady pace you could keep while talking.','Ease off and pedal slowly.']
  };
  const [start,main,finish]=cues[mode]||cues.Cardio;
- const restriction=mode==='Swimming'?'<aside class="swim-boundary"><strong>Swimming is excluded from self-guided use.</strong> The library requires a capable swimmer, a lifeguarded pool, active supervision and an appropriate buddy. Follow your supervisor’s instructions. You can still record what you did here.</aside>':'';
- return restriction+`<ol><li>2 min · ${start}</li><li>${Number(data.t)-5} min · ${main}</li><li>2 min · ${finish}</li><li>1 min · Log your activity and time.</li></ol>`;
+ return `<ol><li>2 min · ${start}</li><li>${Number(data.t)-5} min · ${main}</li><li>2 min · ${finish}</li><li>1 min · Log your activity and time.</li></ol>`;
 }
 function hiitCard(){
  const warmup=data.t==='20'?'8 minutes':'3 minutes';
@@ -498,7 +497,7 @@ let focusPreparation=[];
 function restorePreparation(){for(const {marker,node} of focusPreparation){if(marker.parentNode)marker.replaceWith(node);}focusPreparation=[];for(const e of el('cards').querySelectorAll('[data-focus-preparation]'))e.remove();}
 function compactPreparation(body,list){
  const i=focusedSession,mode=i===1?entry(1).mode:null;
- const text=mode==='Swimming'?'Supervised swimming only. Follow the restrictions below.':i===0?'Practice 3 easy reps each. Complete 2 rounds; rest as needed and about 1 minute between rounds. Both sides count as one set.':i===2?'Warm up 5 min. Try 8 light practice reps at each station. Work: 2 × 8–10; rest 90–120 sec.':mode==='HIIT'?'Warm up '+(data.t==='20'?'8':'3')+' min before starting. Move 40 sec, rest 20 sec; 9 min total. Cool down 2 min.':mode==='Strength'?'Complete 2 rounds. Rest as needed and about 1 minute between rounds. Both sides count as one set.':'Follow the activity steps at a comfortable pace; stop for pain or uncertainty.';
+ const text=mode==='Swimming'?'Supervised activity log only. Follow the restrictions below; no swimming workout is prescribed.':i===0?'Practice 3 easy reps each. Complete 2 rounds; rest as needed and about 1 minute between rounds. Both sides count as one set.':i===2?'Warm up 5 min. Try 8 light practice reps at each station. Work: 2 × 8–10; rest 90–120 sec.':mode==='HIIT'?'Warm up '+(data.t==='20'?'8':'3')+' min before starting. Move 40 sec, rest 20 sec; 9 min total. Cool down 2 min.':mode==='Strength'?'Complete 2 rounds. Rest as needed and about 1 minute between rounds. Both sides count as one set.':'Follow the activity steps at a comfortable pace; stop for pain or uncertainty.';
  const prep=document.createElement('p');prep.className='bfit-focus-dose';prep.dataset.focusPreparation='';prep.textContent=text;
  const original=document.createElement('details');original.dataset.focusPreparation='';const summary=document.createElement('summary');summary.textContent='Full workout instructions';original.append(summary);
  const nodes=[...body.querySelectorAll(':scope > p, :scope > .choice > p')].filter(p=>Boolean(p.compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING));
@@ -579,7 +578,7 @@ function render(){if(!canTrain())interruptClock();manualSafety.mount(el('manual-
  card.innerHTML='<h2><button aria-controls="panel'+i+'">'+name+'</button></h2><div class="panel" id="panel'+i+'"><div class="body"></div></div>';
  const d=card.querySelector('.panel');setCardOpen(card,openCards.has(card.id));
  card.querySelector('h2 button').onclick=()=>{if(focusedSession===i){leaveFocusedSession(true);return;}setCardOpen(card,d.hidden);};
- const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#manual-safety';safetyLink.textContent='Stop / report a safety concern';d.insertBefore(safetyLink,d.firstChild);const body=d.querySelector('.body');if(i===1){body.innerHTML='<p>Walking is the simplest place to start. If you have a bike, use the same time for a ride. Swimming is excluded from self-guided use. For timed intervals, choose my nine-station circuit.</p><label>Choose this session<select><optgroup label="Steady cardio"><option value="Cardio">Walk or march</option><option>Biking</option><option value="Swimming">Swimming · supervised only</option></optgroup><option value="HIIT">9-minute cardio circuit</option><option>Strength</option></select></label><div class="choice"></div>';const select=body.querySelector('select');select.value=e.mode;const show=()=>{body.querySelector('.choice').innerHTML=e.mode==='Strength'?strength+extraRound('regular two-leg bridges'):e.mode==='HIIT'?hiitCard():steadyCard(e.mode)};select.disabled=!canTrain()||!!e.interrupted||e.done;select.onchange=()=>{
+ const safetyLink=document.createElement('a');safetyLink.className='bfit-journey-safety';safetyLink.href='#manual-safety';safetyLink.textContent='Stop / report a safety concern';d.insertBefore(safetyLink,d.firstChild);const body=d.querySelector('.body');if(i===1){body.innerHTML='<p>Walking is the simplest place to start. If you have a bike, use the same time for a ride. Swimming is excluded from self-guided use. For timed intervals, choose my nine-station circuit.</p><label>Choose this session<select><optgroup label="Steady cardio"><option value="Cardio">Walk or march</option><option>Biking</option><option value="Swimming">Swimming · supervised activity log only</option></optgroup><option value="HIIT">9-minute cardio circuit</option><option>Strength</option></select></label><div class="choice"></div>';const select=body.querySelector('select');select.value=e.mode;const show=()=>{body.querySelector('.choice').innerHTML=e.mode==='Strength'?strength+extraRound('regular two-leg bridges'):e.mode==='HIIT'?hiitCard():steadyCard(e.mode)};select.disabled=!canTrain()||!!e.interrupted||e.done;select.onchange=()=>{
  if(!canTrain()||e.interrupted||e.done){select.value=e.mode;return;}
  const next=select.value,previous=e.mode;
  if(next===previous)return;
