@@ -25,7 +25,7 @@ p{color:#c0cbd0;max-width:680px}.eyebrow{color:#a3d3a0;font-weight:700;letter-sp
 .site-nav-links a{min-height:44px;display:inline-flex;align-items:center}
 nav a:focus-visible,.card:focus-visible,.about a:focus-visible,.library-link a:focus-visible{outline:3px solid #a7e3aa;outline-offset:4px}
 @media(max-width:600px){nav{flex-direction:column;align-items:flex-start;gap:10px}.site-nav-links{gap:16px}.site-nav-links a{min-height:44px}.connect,.about{padding:22px}}
-@media(max-width:350px){.site-nav-links{width:100%;gap:6px;flex-wrap:nowrap;justify-content:space-between}.site-nav-links a{font-size:13px;white-space:nowrap}.connect-links a{width:100%;justify-content:center}}
+@media(max-width:350px){.site-nav-links{width:100%;gap:6px 12px;flex-wrap:wrap;justify-content:flex-start}.site-nav-links a{font-size:14px;white-space:normal;min-width:44px}.connect-links a{width:100%;justify-content:center}}
 
 .upcoming{margin-top:38px}.upcoming h2{margin-bottom:8px}.upcoming>p{margin:0 0 18px}
 .card--coming{appearance:none;width:100%;font:inherit;text-align:left;color:#f7f7f4;cursor:not-allowed;background:#17232b;border:1px dashed #657179;opacity:1}
@@ -159,8 +159,9 @@ html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center
 
 <style id="guided-start-styles">
 .guided-start{margin:10px 0 30px;padding:22px;border:2px solid #75938b;border-radius:18px;background:#182a2c}
-.guided-meta{display:flex;justify-content:space-between;gap:12px;color:#a7e3aa;font-size:.85rem;font-weight:750;letter-spacing:.04em}
+.guided-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;color:#a7e3aa;font-size:.85rem;font-weight:750;letter-spacing:.04em}
 .guided-start h2{margin:12px 0 8px;color:#b8ddf2;font-size:clamp(1.45rem,4vw,2rem)}
+.guided-start h2{scroll-margin-block:16px}
 .guided-start h2:focus{outline:2px solid #b8ddf2;outline-offset:5px;border-radius:2px}
 .guided-start>p{margin:0 0 16px}
 .guided-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -185,7 +186,7 @@ html[data-bfit-resource] .bfit-nav-chip{justify-content:center;text-align:center
 @media(max-width:600px){.guided-start{padding:18px}.guided-options{grid-template-columns:1fr}.guided-meta{font-size:.8rem}.guided-result-links{flex-direction:column}.guided-result-links a{width:100%}.browse-directory>.category-links{gap:8px}.browse-directory>section,.browse-directory>.combine-guides{margin-inline:10px}}
 @media(prefers-reduced-motion:reduce){.guided-choice,.guided-controls button{transition:none}}
 </style>
-</head><body><a class="skip-to-content" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><nav aria-label="Site"><strong>BFit Training Hub</strong><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">BFit Hub</a></nav><header><div class="eyebrow">Getting started</div><h1>Don’t know where to start?</h1><p>Answer two questions to find a starting point, or browse the topics below.</p></header>
+</head><body><a class="skip-to-content" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><nav aria-label="Training Hub navigation"><strong>BFit Training Hub</strong><div class="site-nav-links"><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">Home</a><a href="./" aria-current="page">Get Started</a><a href="../learn/">Learn</a><a href="../app-guide/">Train</a><a href="../services/">Services</a><a href="../#coaching">About</a></div></nav><header><div class="eyebrow">Getting started</div><h1>Don’t know where to start?</h1><p>Answer two questions to find a starting point, or browse the topics below.</p></header>
 <section class="guided-start" id="guided-start" aria-labelledby="guided-start-title">
   <div class="guided-meta"><span>Quick start</span><span id="guided-progress">Question 1 of 2</span></div>
   <h2 id="guided-start-title" tabindex="-1" aria-live="polite">What would you like help with?</h2>
@@ -263,20 +264,22 @@ let selected=null,state="first";
 function makeButton(label,handler){
  const button=document.createElement("button");button.type="button";button.className="guided-choice";button.textContent=label;button.addEventListener("click",handler);return button;
 }
-function focusTitle(){title.focus({preventScroll:true});}
+function focusTitle(){title.focus({preventScroll:true});title.scrollIntoView({block:"nearest",behavior:"instant"});}
+const historyKey="bfitGuidedStartV1";
+function remember(choice=null){try{const prior=history.state;if(prior!==null&&(typeof prior!=="object"||Array.isArray(prior)))return;history.replaceState({...prior,[historyKey]:{path:selected,index:choice===null?null:paths[selected].choices.indexOf(choice)}},"");}catch{/* Navigation state may be unavailable; the wizard still works. */}}
 function renderFirst(shouldFocus=false){
  state="first";selected=null;progress.textContent="Question 1 of 2";title.textContent="What would you like help with?";copy.textContent="Choose the closest fit. I’ll point you to a useful next step.";
  options.replaceChildren(
   ...[["learn","I want to learn about fitness"],["train","I want a workout routine"],["goals","I have a specific goal"],["exercise","I need help with an exercise or term"]].map(([key,label])=>makeButton(label,()=>{selected=key;renderSecond();}))
  );
- result.hidden=true;result.replaceChildren();controls.hidden=true;if(shouldFocus)focusTitle();
+ result.hidden=true;result.replaceChildren();controls.hidden=true;remember();if(shouldFocus)focusTitle();
 }
-function renderSecond(){
+function renderSecond(shouldFocus=true){
  state="second";const path=paths[selected];progress.textContent="Question 2 of 2";title.textContent=path.question;copy.textContent="Choose the one that sounds closest. You can go back and change your answer.";
  options.replaceChildren(...path.choices.map(choice=>makeButton(choice.label,()=>renderResult(choice))));
- result.hidden=true;result.replaceChildren();controls.hidden=false;back.textContent="Back";focusTitle();
+ result.hidden=true;result.replaceChildren();controls.hidden=false;back.textContent="Back";remember();if(shouldFocus)focusTitle();
 }
-function renderResult(choice){
+function renderResult(choice,shouldFocus=true){
  state="result";progress.textContent="Your next step";title.textContent="Here’s a good place to start";copy.textContent="You can go back and choose another option at any time.";
  options.replaceChildren();result.hidden=false;result.replaceChildren();
  const heading=document.createElement("h3");heading.textContent=choice.title;
@@ -284,11 +287,12 @@ function renderResult(choice){
  const links=document.createElement("div");links.className="guided-result-links";
  const primary=document.createElement("a");primary.href=choice.href;primary.textContent=choice.action;links.append(primary);
  if(choice.secondaryHref){const secondary=document.createElement("a");secondary.href=choice.secondaryHref;secondary.textContent=choice.secondaryAction;links.append(secondary);}
- result.append(heading,description,links);controls.hidden=false;back.textContent="Back to choices";focusTitle();
+ result.append(heading,description,links);controls.hidden=false;back.textContent="Back to choices";remember(choice);if(shouldFocus)focusTitle();
 }
 back.addEventListener("click",()=>state==="result"?renderSecond():renderFirst(true));
 reset.addEventListener("click",()=>renderFirst(true));
-renderFirst();
+let restored=null;try{restored=history.state?.[historyKey];}catch{}
+if(restored&&typeof restored.path==="string"&&Object.hasOwn(paths,restored.path)){selected=restored.path;const choices=paths[selected].choices;if(Number.isInteger(restored.index)&&restored.index>=0&&restored.index<choices.length)renderResult(choices[restored.index],false);else renderSecond(false);}else renderFirst();
 function openBrowseFromHash(){
  const id=location.hash.slice(1);
  if(browse&&["learn","train","goals","exercise"].includes(id))browse.open=true;
