@@ -164,7 +164,7 @@ html[data-bfit-resource] :is(.actions,.timer){overflow-wrap:anywhere}
 @media screen {
 .site-nav-links{min-width:0;max-width:100%;gap:8px 12px;justify-content:flex-start;flex-wrap:wrap}
 .site-nav-links a{min-width:44px;max-width:100%;min-height:44px;padding:4px 6px;white-space:normal;overflow-wrap:anywhere}
-.site-nav-links a[aria-current="page"]{font-weight:750;text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:5px}
+html[data-bfit-resource="hub"] .site-nav-links a[aria-current="page"]{font-weight:750;text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:5px}
 html:has(.back-to-top.is-floating){scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 body:has(:focus-visible:not(.back-to-top)) .back-to-top.is-floating{position:static;box-shadow:none}
 }
