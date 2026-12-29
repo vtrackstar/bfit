@@ -1,0 +1,157 @@
+name: BFIT Free website FUX-32 qualification (no publication)
+on:
+  push:
+    branches: [qualification/free-website-fux32]
+    paths: ['.github/workflows/bfit-free-website-fux32-qualification.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bfit-free-website-fux32-qualification
+  cancel-in-progress: false
+env:
+  BFIT_CANDIDATE: '8e82de7571d85565fcf90fab7477b8ff42e73e93'
+  BFIT_TREE: 'c50c14741b5b4f6dc2780d0abad84d458c7a1f21'
+  BFIT_BASELINE: '4fa32d1bf74ba86530a781630a4adaab21bb98f8'
+jobs:
+  source-and-guards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '${{ env.BFIT_CANDIDATE }}'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Exact source and release safeguards (collect every result)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BFIT_CANDIDATE"
+          test "$(git rev-parse HEAD^{tree})" = "$BFIT_TREE"
+          mkdir -p qualification-logs
+          echo "candidate=$BFIT_CANDIDATE tree=$BFIT_TREE" | tee qualification-logs/source.txt
+          failed=0
+          runcheck() {
+            name="$1"; shift
+            echo "::group::$name"
+            if timeout 180 "$@" >"qualification-logs/$name.log" 2>&1; then
+              printf '%s PASS\n' "$name" | tee -a qualification-logs/results.txt
+            else
+              printf '%s FAIL\n' "$name" | tee -a qualification-logs/results.txt
+              failed=1
+            fi
+            tail -n 35 "qualification-logs/$name.log"
+            echo "::endgroup::"
+          }
+          git diff --exit-code "$BFIT_BASELINE" HEAD -- app-guide/index.html config/bfit-app-guide.json scripts/sync-bfit-app-guide.mjs scripts/prepare-bfit-app-release.mjs .github/workflows/site-smoke-tests.yml exercise-library/catalog.json shared/safety-ledger.js
+          for f in audit-site audit-exercise-library check-purpose-journey-inventory audit-journey-contracts editorial-smoke audit-milestones audit-free-programming-scenarios audit-program-data; do
+            runcheck "$f" node "scripts/$f.mjs"
+          done
+          runcheck shared-design node scripts/sync-bfit-design.mjs --check
+          runcheck app-generator-candidate node scripts/sync-bfit-app-guide.mjs --check
+          runcheck app-fingerprint-candidate node scripts/sync-bfit-app-guide.mjs --fingerprint
+          runcheck app-release-contract node scripts/prepare-bfit-app-release.mjs --check
+          runcheck private-publication-boundary node technical/workout-import/private-app-publication-boundary.test.mjs
+          runcheck pull-up node milestones/first-pull-up/test-engine.cjs
+          runcheck first-5k node milestones/first-5k/test-interface-flow.cjs
+          runcheck pistol-engine node milestones/first-pistol-squat/test-engine.cjs
+          runcheck pistol-adaptive node milestones/first-pistol-squat/test-adaptive-state.cjs
+          runcheck pistol-journal node milestones/first-pistol-squat/test-journal.cjs
+          runcheck pistol-interface node milestones/first-pistol-squat/test-preview-dom.cjs
+          git worktree add --detach "$RUNNER_TEMP/fux-baseline" "$BFIT_BASELINE"
+          runcheck app-generator-baseline bash -c 'cd "$RUNNER_TEMP/fux-baseline" && node scripts/sync-bfit-app-guide.mjs --check'
+          runcheck app-fingerprint-baseline bash -c 'cd "$RUNNER_TEMP/fux-baseline" && node scripts/sync-bfit-app-guide.mjs --fingerprint'
+          git worktree remove "$RUNNER_TEMP/fux-baseline"
+          cat qualification-logs/results.txt >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fux32-source-and-guards
+          path: qualification-logs/
+          retention-days: 7
+          if-no-files-found: warn
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [navigation, programs, milestones]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '${{ env.BFIT_CANDIDATE }}'
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install pinned site QA dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BFIT_CANDIDATE"
+          test "$(git rev-parse HEAD^{tree})" = "$BFIT_TREE"
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npm audit --audit-level=high --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium webkit
+      - name: Run affected real-browser and remaining acceptance suites
+        shell: bash
+        env:
+          SUITE: '${{ matrix.suite }}'
+        run: |
+          set -euo pipefail
+          mkdir -p qualification-logs
+          failed=0
+          runcheck() {
+            name="$1"; shift
+            echo "::group::$name"
+            if timeout 300 "$@" >"qualification-logs/$name.log" 2>&1; then
+              printf '%s PASS\n' "$name" | tee -a qualification-logs/results.txt
+            else
+              printf '%s FAIL\n' "$name" | tee -a qualification-logs/results.txt
+              failed=1
+            fi
+            tail -n 40 "qualification-logs/$name.log"
+            echo "::endgroup::"
+          }
+          case "$SUITE" in
+            navigation)
+              for f in bfit-design-browser guide-navigation-probes purpose-closeout-flows inclusive-reading-probes app-guide-browser; do
+                runcheck "$f" node "scripts/$f.mjs"
+              done
+              python3 -m http.server 8081 --bind 127.0.0.1 >qualification-logs/local-server.log 2>&1 &
+              server=$!
+              trap 'kill "$server" 2>/dev/null || true' EXIT
+              for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8081/ -o /dev/null && break; sleep 1; done
+              runcheck library env BFIT_TEST_URL=http://127.0.0.1:8081 node scripts/exercise-library-browser-test.mjs
+              ;;
+            programs)
+              for f in 50plus-flows core-flows free-guide-example-flows bfit-focused-guide-browser; do
+                runcheck "$f" node "scripts/$f.mjs"
+              done
+              runcheck conditioning-chromium env BFIT_BROWSER=chromium node scripts/conditioning-release-flow.mjs
+              runcheck conditioning-webkit env BFIT_BROWSER=webkit node scripts/conditioning-release-flow.mjs
+              ;;
+            milestones)
+              for f in first-pistol-squat-preview-flows first-5k-flows purpose-journey-flows; do
+                runcheck "$f" node "scripts/$f.mjs"
+              done
+              ;;
+            *) exit 2 ;;
+          esac
+          cat qualification-logs/results.txt >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fux32-browser-${{ matrix.suite }}
+          path: qualification-logs/
+          retention-days: 7
+          if-no-files-found: warn
