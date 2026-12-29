@@ -13,6 +13,18 @@ function section(){
  let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return "";}
  return sectionPattern.test(id)&&(document.getElementById(id)||(["first-push-up","first-pull-up"].includes(current)&&["start","setup","check","workout","progress","milestone","complete","completionDraft"].includes(id)))?id:"";
 }
+// Use the authored reading section, not a broad full-guide fragment.
+function originSection(a){
+ const option=a.closest('[data-book-option][id]');
+ const chapter=a.closest('[data-book-chapter][id]');
+ const part=chapter?[...chapter.querySelectorAll(':scope > section[id]')].find(s=>s.contains(a)):null;
+ const article=a.closest('article.movement[id]');
+ const reading=a.closest('section[id]');
+ for(const node of [option,part,chapter,article,reading]){
+  if(node&&sectionPattern.test(node.id)&&document.getElementById(node.id)===node)return node.id;
+ }
+ return section();
+}
 function returnContext(){
  const params=new URLSearchParams(location.search);
  if(params.getAll("bfit_from").length!==1||params.getAll("bfit_section").length>1)return null;
@@ -29,6 +41,25 @@ style.textContent=".bfit-guide-return{display:flex;flex-wrap:wrap;align-items:ce
 document.head.append(style);
 let back=null,returnBox=null;
 const main=document.querySelector("main")||document.body;
+function availableHost(node){
+ if(!node||!node.isConnected||!node.getClientRects().length)return false;
+ for(let n=node;n&&n!==main;n=n.parentElement){
+  if(n.hidden||n.hasAttribute('data-book-hide')||n.tagName==='DETAILS'&&!n.open)return false;
+ }
+ return true;
+}
+function returnHost(dest){
+ // Glossary deep links use ?term=, not a URL fragment. Do not add or retain a search term in return context.
+ if(current==='library'&&!dest){
+  const term=new URLSearchParams(location.search).get('term');
+  const glossary=document.querySelector('[data-bfit-glossary]');
+  const entry=term&&sectionPattern.test(term)?document.getElementById('term-'+term):null;
+  if(entry&&glossary?.contains(entry)&&availableHost(entry))return entry;
+  if(term&&availableHost(glossary))return glossary;
+ }
+ const host=dest?.closest('article.movement,[data-book-chapter],section[id]');
+ return availableHost(host)?host:main;
+}
 function update(){
  const id=section(),dest=id?document.getElementById(id):null;
  const toolbar=document.querySelector("[data-book-toolbar]");
@@ -70,8 +101,11 @@ function update(){
  if(context){
    if(!returnBox){returnBox=document.createElement("nav");returnBox.className="bfit-guide-return";returnBox.dataset.bfitConnectorReturn="true";returnBox.setAttribute("aria-label","Return to originating guide");returnBox.append(makeLink(context.label,context.url.href));}
    // Anchor near the actual destination, not above a deep-linked exercise.
-   const host=training.has(current)?main:dest?.closest("article.movement,[data-book-chapter],section[id]")||main;
-   if(returnBox.parentNode!==host)host.prepend(returnBox);
+   const host=returnHost(dest);
+   if(returnBox.parentNode!==host){
+    const summary=host.tagName==='DETAILS'?host.querySelector(':scope > summary'):null;
+    if(summary)summary.after(returnBox);else host.prepend(returnBox);
+   }
  }
 }
 function annotate(a){
@@ -85,12 +119,14 @@ function annotate(a){
  // Preserve existing deep link, search term and target. Only two bounded public navigation fields.
  dest.searchParams.delete("bfit_from");dest.searchParams.delete("bfit_section");
  dest.searchParams.set("bfit_from",current);
- const here=section();if(here)dest.searchParams.set("bfit_section",here);
+ const here=originSection(a);if(here)dest.searchParams.set("bfit_section",here);
  if(a.href!==dest.href)a.href=dest.href;
 }
 for(const event of ["pointerdown","focusin","click","auxclick","contextmenu"])document.addEventListener(event,e=>{if(e.target instanceof Element)annotate(e.target.closest("a[href]"));},true);
 window.addEventListener("hashchange",update);
 window.addEventListener("pageshow",update);
+// A collapsed glossary must not trap the return action in hidden content.
+if(context)document.addEventListener('toggle',update,true);
 new MutationObserver(update).observe(main,{childList:true,subtree:true});
 update();
 })();
