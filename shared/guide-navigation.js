@@ -41,6 +41,41 @@ style.textContent=".bfit-guide-return{display:flex;flex-wrap:wrap;align-items:ce
 document.head.append(style);
 let back=null,returnBox=null;
 const main=document.querySelector("main")||document.body;
+// Overview section shortcuts only. No training, safety, timer or storage writes.
+function taskNavigation(){
+ const nav=main.querySelector('[data-bfit-task-contents]');
+ if(!nav)return;
+ function decode(hash){try{return decodeURIComponent(hash.slice(1));}catch{return "";}}
+ function reveal(id,moveFocus=false){
+  if(main.hasAttribute('data-focus-view')||!sectionPattern.test(id))return;
+  const link=[...nav.querySelectorAll('a[href^="#"]')].find(a=>decode(a.hash)===id);
+  const target=link&&document.getElementById(id);
+  if(!target||!main.contains(target)||target.closest('[hidden],[inert]'))return;
+  let opened=false;
+  for(let node=target;node&&node!==main;node=node.parentElement){
+   if(node.tagName==='DETAILS'&&!node.open){node.open=true;opened=true;}
+  }
+  if(!target.getClientRects().length)return;
+  if(moveFocus){
+   const heading=target.matches('details')?target.querySelector(':scope > summary'):target.matches('h1,h2,h3,h4')?target:target.querySelector('h2,h3,h4')||target;
+   if(!heading||!heading.getClientRects().length)return;
+   if(!heading.matches('summary,button,a[href],input,select,textarea'))heading.tabIndex=-1;
+   heading.focus({preventScroll:true});
+  }
+  // Do not override native history scroll restoration when already visible.
+  if(moveFocus||opened)target.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ nav.addEventListener('click',event=>{
+  const link=event.target instanceof Element?event.target.closest('a[href^="#"]'):null;
+  if(!link||!nav.contains(link)||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.target||link.hasAttribute('download'))return;
+  const id=decode(link.hash);
+  requestAnimationFrame(()=>{if(decode(location.hash)===id)reveal(id,true);});
+ });
+ function restore(){const hash=location.hash;requestAnimationFrame(()=>{if(location.hash===hash&&hash)reveal(decode(hash));});}
+ window.addEventListener('hashchange',restore);
+ restore();
+}
+if(['weekend-warrior','glutes','first-mobility'].includes(current))taskNavigation();
 function availableHost(node){
  if(!node||!node.isConnected||!node.getClientRects().length)return false;
  for(let n=node;n&&n!==main;n=n.parentElement){

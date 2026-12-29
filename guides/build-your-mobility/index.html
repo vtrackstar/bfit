@@ -213,12 +213,4 @@ function focusRoutine(){const w=document.querySelector('#workout'),first=cards.q
 form.onsubmit=e=>{e.preventDefault();applyLedgerStop();if(!currentRecord()||safetyStatus().blocked||safetyHold){status.textContent='Your workout stays paused. Follow the safety return steps before changing it. You can still read the guide.';return;}if(plan.length&&!confirm('Update your routine? Your past practice and paused movements will be kept.'))return;save();const d=new FormData(form);const next={mode:d.get('mode'),area:d.get('area'),difficulty:d.get('mode')==='general'?'active':d.get('difficulty'),side:d.get('mode')==='general'?'both':d.get('side'),minutes:Number(d.get('minutes')),flexible:d.get('mode')!=='general'&&d.has('flexible'),strength:d.get('mode')!=='general'&&d.has('strength'),movement:d.get('movement')||'all',existing:d.getAll('existing'),structure:d.get('structure'),started:settings?.structure===d.get('structure')?settings.started:new Date().toISOString()};plan=buildPlan({...next,previous:archive});settings=next;save();render();focusRoutine();};document.querySelector('#resume').onclick=()=>{focusRoutine();};window.addEventListener('storage',e=>{if(e.key===key||e.key===null)currentRecord();if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:'))render();});render();
 for(const id of ['build-routine-link','saved-routine-link'])document.getElementById(id).addEventListener('click',e=>{e.preventDefault();const target=document.querySelector(e.currentTarget.hash);if(!target)return;history.pushState(null,'',e.currentTarget.hash);if(target.id==='workout'){focusRoutine();return;}target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});});
 </script><script src="../../exercise-library/glossary.js" defer></script>
-<script id="bfit-task-contents-navigation">
-// These shortcuts expose existing sections, without changing workout or saved state.
-document.querySelector('[data-bfit-task-contents]')?.addEventListener('click',event=>{
- const link=event.target.closest('a[href^="#"]');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
- const target=document.getElementById(link.hash.slice(1));if(!target)return;
- for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
-});
-</script>
 <script src="../../shared/guide-navigation.js" defer></script></body></html>

@@ -437,12 +437,4 @@ $('basics').open=state.basicsOpen??false;
 $('basics').ontoggle=()=>{state.basicsOpen=$('basics').open;save()};window.addEventListener('storage',e=>{if(e.key===key||e.key===null)currentRecord();if(e.key===key||e.key===null||e.key?.startsWith('bfit-safety-v1:'))render();});
 render();
 </script><script src="../../exercise-library/glossary.js" defer></script>
-<script id="bfit-task-contents-navigation">
-// These shortcuts expose existing sections, without changing workout or saved state.
-document.querySelector('[data-bfit-task-contents]')?.addEventListener('click',event=>{
- const link=event.target.closest('a[href^="#"]');if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
- const target=document.getElementById(link.hash.slice(1));if(!target)return;
- for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
-});
-</script>
 <script src="../../shared/guide-navigation.js" defer></script></body></html>
