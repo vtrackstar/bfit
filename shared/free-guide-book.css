@@ -197,7 +197,7 @@ html[data-bfit-resource] [data-book-pager] a.primary{background:var(--bfit-actio
  html[data-book-ready] [data-book-toolbar] a{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
  html[data-book-ready] .book-chapter :is(a[href],button,input,select,textarea,summary):focus-visible{scroll-margin-block-start:155px}
 }
-@media screen and (max-height:480px),screen and (max-width:360px){
+@media screen and (max-height:480px),screen and (max-width:600px){
  html[data-book-ready] [data-book-toolbar]{position:static}
  html[data-book-ready] .book-chapter [id],html[data-book-ready] .book-chapter :is(a[href],button,input,select,textarea,summary):focus-visible{scroll-margin-block-start:16px}
 }
