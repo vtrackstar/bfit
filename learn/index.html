@@ -178,6 +178,17 @@ body:has(:focus-visible:not(.back-to-top)) .back-to-top.is-floating{position:sta
 html[data-bfit-resource="hub"] .row-tools .bfit-view-all{margin-left:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 }
 </style>
+<style id="bfit-disclosure-clarity">
+:is(.hub-collection,.browse-directory)>summary{gap:12px;list-style:none}
+:is(.hub-collection,.browse-directory)>summary::-webkit-details-marker{display:none}
+:is(.hub-collection,.browse-directory)>summary::marker{content:""}
+:is(.hub-collection,.browse-directory)>summary::after{content:"";width:10px;height:10px;flex:none;margin-left:auto;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);align-self:center}
+:is(.hub-collection,.browse-directory)[open]>summary::after{transform:rotate(225deg)}
+</style>
+<noscript><style>
+#guides-content .cards,#your-first-content .cards{grid-auto-flow:row;grid-auto-columns:initial;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;scroll-snap-type:none}
+@media(max-width:680px){#guides-content .cards,#your-first-content .cards{grid-template-columns:minmax(0,1fr)}}
+</style></noscript>
 </head>
 <body><a class="skip-to-content" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><nav aria-label="Training Hub navigation"><strong>BFit Training Hub</strong><div class="site-nav-links"><a class="bfit-common-hub" href="../">Home</a><a href="../start/">Get Started</a><a href="./" aria-current="page">Learn</a><a href="../app-guide/">Train</a><a href="../services/">Services</a><a href="../#coaching">About</a></div></nav><header class="learn-page-header"><div class="eyebrow">FREE TRAINING EDUCATION</div><h1>Learn at your own pace.</h1><p>Learn how to train, try a workout that fits your experience and understand how to make progress on your own.</p><div class="library-link"><a class="library-cta" href="../">← Back to Home</a><a class="library-cta" href="../services/">Explore Personalized Services →</a></div></header><section class="free-mission" aria-labelledby="why-free">
 <h2 id="why-free">Why are the guides free?</h2>

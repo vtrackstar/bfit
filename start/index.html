@@ -203,8 +203,16 @@ body:has(:focus-visible:not(.back-to-top)) .back-to-top.is-floating{position:sta
 html[data-bfit-resource="hub"] .row-tools .bfit-view-all{margin-left:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 }
 </style>
+<style id="bfit-disclosure-clarity">
+:is(.hub-collection,.browse-directory)>summary{gap:12px;list-style:none}
+:is(.hub-collection,.browse-directory)>summary::-webkit-details-marker{display:none}
+:is(.hub-collection,.browse-directory)>summary::marker{content:""}
+:is(.hub-collection,.browse-directory)>summary::after{content:"";width:10px;height:10px;flex:none;margin-left:auto;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);align-self:center}
+:is(.hub-collection,.browse-directory)[open]>summary::after{transform:rotate(225deg)}
+</style>
 </head><body><a class="skip-to-content" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><nav aria-label="Training Hub navigation"><strong>BFit Training Hub</strong><div class="site-nav-links"><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">Home</a><a href="./" aria-current="page">Get Started</a><a href="../learn/">Learn</a><a href="../app-guide/">Train</a><a href="../services/">Services</a><a href="../#coaching">About</a></div></nav><header><div class="eyebrow">Getting started</div><h1>Don’t know where to start?</h1><p>Answer two questions to find a starting point, or browse the topics below.</p></header>
-<section class="guided-start" id="guided-start" aria-labelledby="guided-start-title">
+<p id="guided-fallback">You can <a href="#browse-directory">browse all recommendations by topic</a> if the guided questions are unavailable.</p>
+<section class="guided-start" id="guided-start" aria-labelledby="guided-start-title" hidden>
   <div class="guided-meta"><span>Quick start</span><span id="guided-progress">Question 1 of 2</span></div>
   <h2 id="guided-start-title" tabindex="-1" aria-live="polite">What would you like help with?</h2>
   <p id="guided-start-copy">Choose the closest fit. I’ll point you to a useful next step.</p>
@@ -315,6 +323,8 @@ function openBrowseFromHash(){
  if(browse&&["learn","train","goals","exercise"].includes(id))browse.open=true;
 }
 openBrowseFromHash();window.addEventListener("hashchange",openBrowseFromHash);
+root.hidden=false;
+const fallback=document.getElementById("guided-fallback");if(fallback)fallback.hidden=true;
 })();
 </script>
 </body></html>
