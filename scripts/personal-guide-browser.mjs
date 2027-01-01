@@ -39,7 +39,12 @@ try{
   }
   const plans=p.locator('#plans');assert.match(await plans.innerText(),/\$4\.99 every 30 days/);
   assert.match(await plans.innerText(),/Enabled in Insights and PDF\/Excel reports; signed-in verification pending/);
-  assert.match(await plans.innerText(),/written assessments is temporarily unavailable/);
+  assert.match(await plans.innerText(),/Written assessment checkout is enabled for public and eligible Plus purchases, subject to shared slot availability/);
+  assert.match(await plans.innerText(),/\$79\.99.*\$71\.99/);
+  assert.match(await plans.innerText(),/Both prices use the same available assessment slot/);
+  assert.equal(await plans.getByRole('link',{name:'public checkout',exact:true}).getAttribute('href'),'https://bfit-app.trainwithbfit.workers.dev/bfit/app/assessment/written-assessment.html');
+  assert.equal(record.assessmentActivation.sharedCheckoutEnabled,true);
+  assert.equal(record.assessmentActivation.paidCheckoutVerified,false);
   assert.match(await plans.innerText(),/10%/);
   assert.match(await p.locator('#records').innerText(),/encrypted/i);
   assert.match(await p.locator('#install').innerText(),/physical-device testing/);
