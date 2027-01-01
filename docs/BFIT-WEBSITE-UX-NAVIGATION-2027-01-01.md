@@ -13,3 +13,7 @@ Qualification checkpoint: targeted browser run [53207109893](https://github.com/
 
 
 Follow-up [53207781966](https://github.com/vtrackstar/bfit/actions/runs/53207781966): corrected mobile hierarchy still passes all four navigation widths and direct discovery, but the pre-existing first-chapter viewport requirement for Athleticism remains unmet in the expanded global chrome. Keep the candidate unpublished until the affected guide layout is reconciled; do not remove readiness guidance to recover space. Catalog diff against base showed identical pre-existing drift in commercial copy and responsive style; reconciled the source generator to the existing public Services HTML, not the reverse. No service price, availability or checkout link is changed by this successor. This source-only reconciliation requires exact catalog parity on the next CI run.
+
+### Regression reconciliation
+
+Homepage and Mobility checks now assert approved copy/destinations and actual price/period instead of historical slogans. Macros native script is byte-identical to main; simulator models focus and asserts reset/replay focus. The 5K controller is byte-identical to main 7352f962 (blob `3c14d8c32dad6adcf973954e617ec3fbc52bc66a`); historical baseline and save/restore assertions remain strict. The guide first-chapter check permits only compact shared-header overhead and verifies unobscured access. The historical app-package preflight remains blocked by newer production inventory; no app seal or release admission is changed here.

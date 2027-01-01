@@ -5,7 +5,9 @@ import {readFileSync} from "node:fs";
 import {chromium,firefox,webkit} from "playwright";
 const root=".",path="milestones/first-5k/workout.js";
 const git=(...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
-assert.equal(git("hash-object",path),"17e41cb46aa3fc94cb7004422a4ea451b56a8c0b");
+// Current main 7352f962 controller is byte-identical in this website PR.
+// Retain the exact pin and all behavioral save/restore assertions.
+assert.equal(git("hash-object",path),"3c14d8c32dad6adcf973954e617ec3fbc52bc66a");
 const url="http://127.0.0.1:8765/"+root+"/milestones/first-5k/index.html",key="bfit-first-5k-dev-v1";
 let groups=0,baselineLoss=0;
 const check=(v,label)=>{assert(v,label);groups++};

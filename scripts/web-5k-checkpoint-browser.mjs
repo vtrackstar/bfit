@@ -7,7 +7,9 @@ const root="5k-source",path="milestones/first-5k/workout.js",base="http://127.0.
 const git=(...a)=>execFileSync("git",a,{cwd:root,encoding:"utf8"}).trim();
 assert.equal(git("rev-parse","HEAD"),"a4b30303442bc12fdb6ec136cc63811466d9248a");assert.equal(git("hash-object",path),"05ac360fda5b02578879c5090623eb2eb16d3658");
 const original=readFileSync(root+"/"+path,"utf8"),candidate=readFileSync(path,"utf8");
-assert.equal(execFileSync("git",["hash-object",path],{encoding:"utf8"}).trim(),"17e41cb46aa3fc94cb7004422a4ea451b56a8c0b");
+// Current main 7352f962 controller is byte-identical in this website PR.
+// Retain the exact pin and all behavioral save/restore assertions.
+assert.equal(execFileSync("git",["hash-object",path],{encoding:"utf8"}).trim(),"3c14d8c32dad6adcf973954e617ec3fbc52bc66a");
 const url=base+"/"+root+"/milestones/first-5k/index.html",fixed=new Date("2026-12-07T12:00:00Z");
 const read=p=>p.evaluate(k=>localStorage.getItem(k),key);
 const actual=s=>s.active?.actual.reduce((a,b)=>a+b,0)??0;
