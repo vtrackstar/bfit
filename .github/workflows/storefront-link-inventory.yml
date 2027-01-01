@@ -45,7 +45,7 @@ jobs:
               found=set(re.findall(r'https://bfit-storefront\.pages\.dev/(?:#[A-Za-z0-9_-]+)?',s))
               prefix='https://bfit-storefront.pages.dev/#group-'
               if prefix in found:
-                  assert p.as_posix()=='learn/index.html',p
+                  assert p.as_posix() in ('index.html','learn/index.html'),p
                   groups=['general-fitness','physical-development','athletic-development','sports-performance']
                   assert all('"'+g+'"' in s for g in groups)
                   found.remove(prefix)
