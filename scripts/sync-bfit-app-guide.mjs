@@ -198,12 +198,17 @@ if(process.argv.includes('--check-personal-review')){
 }
 const cfg=JSON.parse(read(configPath));
 if(process.argv.includes('--fingerprint')){console.log(fingerprint());process.exit(0);}
+const legacyContractOnly=process.argv.includes('--check-legacy-contract');
+// Current Personal is an independently sealed hosted projection. Keep the legacy
+// fingerprint/generation admission intact; its fixture contract can run separately.
+if(!legacyContractOnly){
 validate(cfg,cfg.release.status==='available'?fingerprint():null);
 const contact=supportPath(read('index.html'),fs.existsSync('about/index.html')?read('about/index.html'):'');
 const page=render(cfg,read('assets/bfit-design.css'),read('assets/bfit-interaction.css'),read('assets/bfit-visual-navigation.css'),contact);
 const outputs=[['app-guide/index.html',page],['index.html',teaser(read('index.html'),cfg)],['start/index.html',startAppPath(read('start/index.html'),cfg)]];
 for(const [p,content] of outputs){if(process.argv.includes('--check'))assert.equal(read(p),content,'Stale generated app guide or teaser: '+p);else{fs.mkdirSync(p.split('/').slice(0,-1).join('/')||'.',{recursive:true});fs.writeFileSync(p,content);}}
-if(process.argv.includes('--check')){
+}
+if(process.argv.includes('--check')||legacyContractOnly){
  const sample=prelaunchFixture(cfg),future=launchFixture(cfg);validate(sample,null);validate(future,'b'.repeat(64));
  for(const field of ['ownerApproval','privacyVerification','supportVerification','installVerification'])assert.throws(()=>validate({...future,release:{...future.release,[field]:null}},'b'.repeat(64)));
  assert.throws(()=>validate(future,'c'.repeat(64)));assert.throws(()=>validate({...future,reviewedCandidate:'d'.repeat(40)},'b'.repeat(64)));assert.throws(()=>validate({...future,release:{...future.release,url:'https://example.invalid/app-rehearsal/'}},'b'.repeat(64)));
