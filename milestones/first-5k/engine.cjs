@@ -6,6 +6,7 @@ const createEngine = function createEngine(){
   // These are review-candidate rules, not validated injury thresholds.
   const sum=a=>a.reduce((x,y)=>x+y,0), num=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0, pos=x=>num(x)&&x>0, max=(a,k)=>Math.max(0,...a.map(x=>x[k]??0));
   const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+  // Keep running time, main-session time and total elapsed prescription distinct; running workouts include 480 seconds of warm-up/cool-down.
   function workout(id,runs,rests,tail=0,extras={}){
     if(!id||!Array.isArray(runs)||!Array.isArray(rests)||runs.some(x=>!pos(x))||rests.some(x=>!num(x))||!num(tail)||!(rests.length===runs.length||rests.length===Math.max(0,runs.length-1)))throw Error("Invalid prescription: "+id);
     const runSec=sum(runs), mainSec=runSec+sum(rests)+tail;
@@ -14,6 +15,7 @@ const createEngine = function createEngine(){
     if(!num(out.fasterSec)||out.fasterSec>runSec||!(out.distanceGoal===null||pos(out.distanceGoal)))throw Error("Invalid extra dose");
     return out;
   }
+  // The between flag distinguishes recovery after every bout from recovery only between bouts.
   const repeat=(id,n,r,w,between=false)=>workout(id,Array(n).fill(r),Array(between?n-1:n).fill(w),0,{pattern:{run:r,walk:w}});
   const continuous=(id,s,extras={})=>workout(id,[s],[],0,extras);
   const walk=(id,s,extras={})=>workout(id,[],[],s,extras);
@@ -24,6 +26,7 @@ const createEngine = function createEngine(){
     repeat("C1",2,540,180,true),repeat("C2",2,600,180,true),workout("C3",[720,480],[180]),workout("C4",[900,300],[180]),continuous("C5",1080),continuous("C6",1200),continuous("C7",1320),continuous("C8",1500),continuous("C9",1680),continuous("C10",1800)
   ];
   const library=[...W,...P], byId=id=>library.find(p=>p.id===id);
+  // Safety and recovery checks classify an exposure independently of its numerical dose.
   const successCheck={effort:"comfortable",recovery:"normal",symptoms:"none"};
   const check=c=>{
     if(c?.symptoms==="urgent")return "urgent";
@@ -33,17 +36,21 @@ const createEngine = function createEngine(){
     if(c.effort==="hardLate"||c.recovery==="unknown")return "repeat";
     return "success";
   };
+  // Actual records must satisfy nested time/distance relationships and the declared running strategy; an elapsed session is not necessarily continuous running.
   function validRecord(r){
     return !!r&&Number.isInteger(r.day)&&[r.runSec,r.mainSec,r.totalSec,r.longestBout,r.fasterSec].every(num)&&r.longestBout<=r.runSec&&r.runSec<=r.mainSec&&r.mainSec<=r.totalSec&&r.fasterSec<=r.runSec&&[r.mainDistanceM,r.runningDistanceM,r.continuousDistanceM].every(x=>x==null||num(x))&&(r.runningDistanceM==null||r.mainDistanceM==null||r.runningDistanceM<=r.mainDistanceM)&&(r.continuousDistanceM==null||r.runningDistanceM==null||r.continuousDistanceM<=r.runningDistanceM)&&(r.runSec>0||!r.runningDistanceM&&!r.continuousDistanceM)&&["walk","runwalk","continuous"].includes(r.strategy)&&(![r.mainDistanceM,r.runningDistanceM,r.continuousDistanceM].some(pos)||r.mainSec>0)&&(r.strategy==="walk"?r.runSec===0&&r.longestBout===0:r.strategy==="continuous"?r.runSec>0&&Math.abs(r.runSec-r.mainSec)<.001&&Math.abs(r.longestBout-r.runSec)<.001:r.runSec>0&&r.longestBout>0&&r.runSec<r.mainSec);
   }
+  // Recent valid exposure includes incomplete work; good exposure additionally requires completion and a successful recovery/symptom check.
   const recent=(h,d,n=30)=>h.filter(r=>validRecord(r)&&r.day<=d&&r.day>d-n);
   const good=(h,d,n=30)=>recent(h,d,n).filter(r=>r.completed===true&&check(r.check)==="success"&&!r.unresolved);
   const distinctDays=h=>new Set(h.map(r=>r.day)).size;
   const total=(h,k)=>sum(h.map(r=>r[k]));
+  // Individual tolerated maxima and rolling actual weekly totals serve different purposes; do not equate them.
   function bounds(h,d){
     const g=good(h,d),w=recent(h,d,7);
     return {runSec:max(g,"runSec"),mainSec:max(g,"mainSec"),totalSec:max(g,"totalSec"),longestBout:max(g,"longestBout"),mainDistanceM:max(g,"mainDistanceM"),runningDistanceM:max(g,"runningDistanceM"),continuousDistanceM:max(g,"continuousDistanceM"),weekRunSec:total(w,"runSec"),weekTotalSec:total(w,"totalSec"),weekFasterSec:total(w,"fasterSec")};
   }
+  // A candidate must fit all four recorded time dimensions, not just total running seconds.
   function supported(p,r){return p.runSec<=r.runSec&&p.longestBout<=r.longestBout&&p.mainSec<=r.mainSec&&p.totalSec<=r.totalSec;}
   function initial(intake,h=[],day=0){
     if(!["runwalk","continuous"].includes(intake.goal)||!num(intake.walkMin)||![2,3].includes(intake.days))throw Error("Invalid intake");
@@ -57,6 +64,7 @@ const createEngine = function createEngine(){
       p=byId("A1");
     }else{
       if(intake.days===3&&distinctDays(previous.filter(r=>r.runSec>0))>=3&&distinctDays(current.filter(r=>r.runSec>0))>=3)days=3;
+      // Use the lower of the two observed weekly totals rather than assuming the higher week is repeatable.
       const weeklyMin=Math.min(total(previous,"runSec"),total(current,"runSec"));
       const timeMin=Math.min(total(previous,"totalSec"),total(current,"totalSec"));
       const supportedSet=P.filter(x=>running.some(r=>supported(x,r)));
@@ -87,6 +95,7 @@ const createEngine = function createEngine(){
       if(days===2&&7-b+a>=2)sets.push([a,b]);
       if(days===3)for(let c=b+2;c<7;c++)if(7-c+a>=2)sets.push([a,b,c]);
     }
+    // Penalize hard lower-body work on the same day more strongly than adjacent days while retaining explicit spacing constraints.
     const cost=arr=>sum(arr.map(d=>sum(hardLegDays.map(l=>d===l?10:((d-l+7)%7===1||(l-d+7)%7===1)?1:0))));
     const pref=Array.isArray(preferred)?sets.find(x=>x.every((n,i)=>n===preferred[i])&&x.length===preferred.length):null;
     const best=sets.sort((a,b)=>cost(a)-cost(b)||Math.abs(a[0]-1)-Math.abs(b[0]-1)||Math.abs(a.at(-1)-5)-Math.abs(b.at(-1)-5))[0];
@@ -100,6 +109,7 @@ const createEngine = function createEngine(){
     const sessions=lanes.map((lane,i)=>({...state[lane],lane,day:s.days[i]}));
     return {sessions,runSec:total(sessions,"runSec"),totalSec:total(sessions,"totalSec"),fasterSec:total(sessions,"fasterSec"),schedule:s};
   }
+  // Re-entry decisions distinguish unresolved health concerns from ordinary gaps; day bands are coaching rules, not medical clearance.
   function gap(days,reason="life",resolved=true){
     if(!Number.isInteger(days)||days<0)throw Error("Invalid gap");
     if(!resolved||["pain","concerning illness"].includes(reason))return "pause";
@@ -110,6 +120,7 @@ const createEngine = function createEngine(){
     if(days<=27)return "return";
     return "reassess";
   }
+  // Reduce familiar running bouts while retaining recovery intervals; do not compensate for missed sessions by increasing intensity.
   function reduced(p){
     if(p.runSec===0)return walk("return-walk-"+Math.max(60,Math.floor(p.mainSec*.75)),Math.max(60,Math.floor(p.mainSec*.75)));
     if(p.longestBout<=15&&p.runSec<=90)return walk("return-walk-600",600);
@@ -121,6 +132,7 @@ const createEngine = function createEngine(){
     const action=gap(days,reason,resolved);
     return {action,workout:["reduce","return"].includes(action)?reduced(p):["normal","repeat"].includes(action)?p:null,holdProgression:action!=="normal"};
   }
+  // This comparison is a review flag against observed distance, not a universal safe-increase or injury-prediction rule.
   const distanceCaution=(proposed,previous)=>!pos(proposed)||!pos(previous)?"unknown":proposed>previous*1.10+1e-8?"review":"within-reference";
   function achieved(r,p){
     if(!validRecord(r)||r.completed!==true||check(r.check)!=="success"||r.prescriptionId!==p.id)return false;
@@ -166,6 +178,7 @@ const createEngine = function createEngine(){
     return workout(id,runs,rests,0,{pattern:{run,walk:rest},...extras});
   }
   const strategy=p=>p.runSec===0?"walk":p.runs.length===1&&p.rests.every(x=>x===0)&&p.tail===0?"continuous":"runwalk";
+  // Estimate a representative main-session pace from recent comparable measured outings, rather than interpreting planned time as measured distance.
   function measuredPace(records){
     const p=records.filter(r=>pos(r.mainDistanceM)&&pos(r.mainSec)&&r.comparable!==false).slice().sort((a,b)=>b.day-a.day).slice(0,3).map(r=>r.mainSec*1000/r.mainDistanceM).sort((a,b)=>a-b);
     if(p.length<2)return null;
@@ -249,6 +262,7 @@ const createEngine = function createEngine(){
     const fourWeeks=[0,1,2,3].every(i=>distinctDays(g.filter(r=>r.runSec>0&&r.day>d-7*(i+1)&&r.day<=d-7*i))>=2);
     const ref=g.filter(r=>r.representative===true&&r.comparable!==false&&r.strategy==="continuous"&&r.mainDistanceM>=3000&&r.longestBout===r.mainSec&&pos(r.mainSec)&&r.check.recovery==="normal").sort((a,b)=>b.day-a.day)[0];
     if(!fourWeeks||!ref)return {eligible:false,reason:"Need four consistent weeks and a recent representative continuous effort; do not prescribe a maximal test just to qualify."};
+    // Goal pace is seconds per kilometer; a smaller value is faster, so faster-than-demonstrated targets are held.
     const goalPace=goalTimeSec/5,demonstrated=ref.mainSec*1000/ref.mainDistanceM;
     if(goalPace<demonstrated)return {eligible:false,goalPace,demonstrated,reason:"Requested pace is faster than the demonstrated reference; keep current-fitness training."};
     const candidate={...repeat("goal-pace",3,180,120,true),fasterSec:540,goalPace},old=plan.sessions.find(p=>p.lane==="practice");
@@ -260,11 +274,13 @@ const createEngine = function createEngine(){
     if(!consistent)return {ready:false,reason:"Build recent consistency."};
     const near=g.filter(r=>r.lane==="long"&&r.day>d-14&&r.comparable!==false&&r.mainDistanceM>=4500&&r.mainDistanceM<5000&&r.runSec>0&&(goal!=="continuous"||r.strategy==="continuous"&&r.continuousDistanceM>=4500&&r.longestBout===r.mainSec)).sort((a,b)=>b.day-a.day)[0];
     if(!near)return {ready:false,reason:"Need a recent comfortable measured outing near 5 km using the chosen strategy."};
+    // Estimate time to cover 5 km at the observed near-distance pace, then compare against the duration cap; this is not a race prediction.
     const expected=Math.ceil(near.mainSec*5000/near.mainDistanceM),cap=near.mainSec+durationIncrement(near.mainSec);
     if(expected>cap)return {ready:false,expected,cap,reason:"Build duration further before attempting the distance."};
     if(goal==="continuous"&&near.longestBout+durationIncrement(near.longestBout)<expected)return {ready:false,reason:"Build continuous duration."};
     return {ready:true,expected,cap,reason:"Optional 5K attempt replaces the longer outing; stop early if symptoms or effort require it."};
   }
+  // Completion requires an actual measured 5 km, valid strategy and successful symptom/recovery check; time trained alone is insufficient.
   function achievement(r){
     if(!validRecord(r)||!pos(r.mainDistanceM)||r.mainDistanceM<5000||r.mainDistanceM/r.mainSec*3.6>40||r.completed!==true||check(r.check)!=="success"||r.unresolved)return {distance:false,runwalk:false,continuous:false,walk:false};
     return {distance:true,runwalk:r.runSec>0&&["runwalk","continuous"].includes(r.strategy),continuous:r.strategy==="continuous"&&r.continuousDistanceM>=5000&&r.longestBout===r.mainSec,walk:r.strategy==="walk"&&r.runSec===0};
