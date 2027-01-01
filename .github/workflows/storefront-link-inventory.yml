@@ -40,7 +40,17 @@ jobs:
           for p in files:
               s=p.read_text()
               assert 'bfittraining.tiiny.site' not in s,p
-              urls.update(re.findall(r'https://bfit-storefront\.pages\.dev/(?:#[A-Za-z0-9_-]+)?',s))
+              # Learn builds category links from a fixed group array; expand the
+              # dynamic fragment rather than treating its prefix as a URL.
+              found=set(re.findall(r'https://bfit-storefront\.pages\.dev/(?:#[A-Za-z0-9_-]+)?',s))
+              prefix='https://bfit-storefront.pages.dev/#group-'
+              if prefix in found:
+                  assert p.as_posix()=='learn/index.html',p
+                  groups=['general-fitness','physical-development','athletic-development','sports-performance']
+                  assert all('"'+g+'"' in s for g in groups)
+                  found.remove(prefix)
+                  found.update(prefix+g for g in groups)
+              urls.update(found)
           for url in sorted(urls):
               assert '#' not in url or url.split('#',1)[1] in a.ids,url
           print('PASS',len(urls),'active storefront destinations and zero retired-host links')
