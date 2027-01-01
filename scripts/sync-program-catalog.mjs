@@ -1,3 +1,4 @@
+import {renderHubNavigation} from './sync-bfit-hub-navigation.mjs';
 // Regenerate only marked catalog regions; preserve education, coaching and release gates.
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=new URL('../',import.meta.url);
@@ -190,7 +191,9 @@ function renderCatalog(catalog,hub,source){
  hub=replaceRegion(hub,"paid-hub",newHub);
  source=replaceRegion(source,"paid-home",homeCards);
  source=replaceRegion(source,"paid-details",details);
- return {hub,source,services:servicesPage};
+ // Services is generated in full, so use the same canonical header renderer.
+ // Catalog values and service copy are not modified by the navigation projection.
+ return {hub,source,services:renderHubNavigation(servicesPage,'services/index.html')};
 }
 const read=p=>readFileSync(new URL(p,root),'utf8');
 const files={hub:'index.html',source:'docs/paid-catalog-preview/index.html',services:'services/index.html'};
