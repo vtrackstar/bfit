@@ -14,6 +14,15 @@ const url=base+"/"+root+"/milestones/first-5k/index.html",fixed=new Date("2026-1
 const read=p=>p.evaluate(k=>localStorage.getItem(k),key);
 const actual=s=>s.active?.actual.reduce((a,b)=>a+b,0)??0;
 const failWrite=p=>p.evaluate(k=>{const put=Storage.prototype.setItem;Storage.prototype.setItem=function(name,value){if(name===k)throw new DOMException("Synthetic quota failure","QuotaExceededError");return put.call(this,name,value);};},key);
+// Current controller deliberately exports a labeled text working copy, not an
+// importable recovery JSON file. Validate that boundary and parse its evidence.
+async function readWorkingCopy(download){
+ const raw=readFileSync(await download.path(),"utf8");
+ assert.ok(raw.startsWith("UNCONFIRMED WORKING COPY — not a verified restore file.\n"));
+ assert.ok(download.suggestedFilename().endsWith(".txt"));
+ const separator=raw.indexOf("\n\n");assert.ok(separator>0);
+ return JSON.parse(raw.slice(separator+2));
+}
 let checks=0,baselineFailures=0;const check=(v,label)=>{assert(v,label);checks++};
 for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch();
@@ -40,8 +49,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    }else{
     await p.locator("#backupReview").waitFor();check(await p.locator("#dashboard").isHidden(),label+" candidate stops and holds training");
     check((await p.locator("#status").textContent()).includes("Save outcome needs review"),label+" accurate uncertainty");
-    const [d]=await Promise.all([p.waitForEvent("download"),p.getByRole("button",{name:"Download unconfirmed action",exact:true}).click()]);
-    const u=JSON.parse(readFileSync(await d.path(),"utf8"));check(u.kind==="bfit-unconfirmed-5k-review"&&actual(u.snapshot)>actual(JSON.parse(checkpoint)),label+" unconfirmed elapsed evidence separated");
+    const [d]=await Promise.all([p.waitForEvent("download"),p.locator("#exportUnconfirmed").click()]);
+    const u=await readWorkingCopy(d);check(actual(u)>actual(JSON.parse(checkpoint)),label+" unconfirmed elapsed evidence separated");
    }
   }else{
    // Simulated suspension does not count an unobserved gap.
@@ -65,8 +74,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
      check(await p.locator("#pending").isHidden()&&await p.locator("#backupReview").isHidden(),label+" baseline displays advanced state without confirmed save");baselineFailures++;
     }else{
      await p.locator("#backupReview").waitFor();check(await p.locator("#dashboard").isHidden(),label+" candidate blocks unconfirmed recovery");
-     const [d]=await Promise.all([p.waitForEvent("download"),p.getByRole("button",{name:"Download unconfirmed action",exact:true}).click()]);
-     const u=JSON.parse(readFileSync(await d.path(),"utf8"));check(u.snapshot.pending===null&&u.snapshot.state.history.length===1,label+" unconfirmed recovery evidence separate");
+     const [d]=await Promise.all([p.waitForEvent("download"),p.locator("#exportUnconfirmed").click()]);
+     const u=await readWorkingCopy(d);check(u.pending===null&&u.state.history.length===1,label+" unconfirmed recovery evidence separate");
     }
    }
   }

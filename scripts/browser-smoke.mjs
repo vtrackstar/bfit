@@ -67,7 +67,8 @@ try {
         });
         if(ui.text < 130) throw Error('Page has too little readable content: '+ui.text);
         if(guide.name!=='Hub'){
-          const hubLink=page.locator(guide.name==='Learn'?'a[href="../"]':'a[href="https://vtrackstar.github.io/bfit/"]').first();
+          // Use the first canonical Hub control in the new header, not a later legacy link.
+          const hubLink=page.locator('.bfit-ecosystem-brand').first();
           let reached=false;
           for(let i=0;i<18;i++){
             await page.keyboard.press('Tab');
