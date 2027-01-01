@@ -1,3 +1,7 @@
+## January 1, 2027 — first-time Personal welcome
+
+Personal v52 is deployed at 100% traffic. The first-visit instruction now matches the Get started button. Historical screenshots and their alt descriptions remain unchanged. No plan, price or other public guide changes.
+
 ## January 1, 2027 — owner-directed Plus comparison copy
 
 The owner directed that the two enabled historical-training capabilities (connected history saving and comparison with new training) use the ordinary Included checkmarks, with issues addressed as reported. Only those two public table cells changed; the generated page, projection assertion and browser assertion remain aligned. Deployment evidence and unverified signed-in acceptance flags remain unchanged. Exact template-to-output parity and both checkmark rows verified locally in the connector session. No app, billing, or data change; no manually dispatched workflow. Base `29e2247ddc4519bcf4c59455a859fc41ca5bc521`. Rollback: revert this copy-only change.
