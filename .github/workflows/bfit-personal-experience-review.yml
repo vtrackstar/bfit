@@ -1,0 +1,148 @@
+name: BFIT Personal experience isolated review
+on:
+  pull_request:
+    paths:
+      - 'technical/personal-experience/**'
+      - '.github/workflows/bfit-personal-experience-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked QA dependencies
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Exercise isolated preview
+        env:
+          BFIT_PREVIEW_BROWSER: ${{ matrix.browser }}
+        run: node technical/personal-experience/experience-preview.playwright.mjs
+      - name: Qualify actual Plus report layout and candidate PDF export
+        env:
+          BFIT_PREVIEW_BROWSER: ${{ matrix.browser }}
+        run: node technical/personal-experience/plus-report-visual.playwright.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-experience-preview-${{ matrix.browser }}
+          path: |
+            technical/personal-experience/experience-preview.html
+            artifacts/experience-preview/
+            artifacts/plus-report-visual/
+          if-no-files-found: error
+          retention-days: 7
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Authenticate retained release and extract read-only baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745 > evidence/run.json
+          gh api repos/vtrackstar/bfit/actions/runs/51270559745/jobs > evidence/jobs.json
+          for id in 17636037339 17636281818 17636127456; do
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id" > "evidence/$id.json"
+            gh api "repos/vtrackstar/bfit/actions/artifacts/$id/zip" > "evidence/$id.zip"
+          done
+          python -I technical/post-release/verify-personal-retained-review.py evidence
+          python -I technical/personal-experience/extract-retained-baseline.py evidence artifacts/experience-baseline "$RUNNER_TEMP/bfit-entry-exact-parent" "$RUNNER_TEMP/bfit-entry-v22-reference"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked QA dependencies for exact-shell seam
+        run: |
+          test ! -e package.json && test ! -e package-lock.json
+          cp .github/qa-locks/coaching/package.json .github/qa-locks/coaching/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install --with-deps chromium
+      - name: Exercise isolated welcome component against exact retained guest shell
+        run: node technical/personal-experience/welcome-shell-seam.playwright.mjs "$RUNNER_TEMP/bfit-entry-exact-parent"
+      - name: Validate comprehensive reports against authenticated retained source
+        run: node technical/personal-experience/plus-comprehensive-source.test.mjs "$RUNNER_TEMP/bfit-entry-exact-parent"
+      - name: Build sealed private shell presentation candidate
+        run: node technical/personal-experience/build-shell-presentation-review.mjs "$RUNNER_TEMP/bfit-entry-exact-parent" "$RUNNER_TEMP/bfit-presentation-review"
+      - name: Exercise compact runner and optional detail persistence
+        run: node technical/personal-experience/welcome-shell-seam.playwright.mjs "$RUNNER_TEMP/bfit-presentation-review/normal" "$RUNNER_TEMP/bfit-presentation-review/review.json"
+      - name: Audit actual presentation candidate in Chromium
+        env:
+          BFIT_UX_BROWSER: chromium
+          BFIT_UX_ROOT: ${{ runner.temp }}/bfit-presentation-review/normal
+          BFIT_UX_PERSONAL_REFINEMENTS: '1'
+          BFIT_UX_REQUIRE_CLEAN: '1'
+        run: |
+          export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
+          node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - name: Qualify service-worker offline training and nutrition compatibility
+        env:
+          BFIT_OFFLINE_REVIEW_ROOT: ${{ runner.temp }}/bfit-presentation-review/normal
+          BFIT_OFFLINE_REFERENCE_ROOT: ${{ runner.temp }}/bfit-entry-v22-reference
+        run: |
+          export BFIT_OFFLINE_REVIEW_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
+          node technical/nutrition/sealed-personal-offline.test.mjs
+      - name: Rehearse existing download update and rollback
+        run: node technical/personal-experience/cache-transition.playwright.mjs "$RUNNER_TEMP/bfit-entry-exact-parent" "$RUNNER_TEMP/bfit-presentation-review/normal" "$RUNNER_TEMP/bfit-presentation-review/review.json"
+      - name: Qualify positive foreground welcome under real controlling worker
+        run: node technical/personal-experience/welcome-foreground-real.playwright.mjs "$RUNNER_TEMP/bfit-presentation-review/normal" "$RUNNER_TEMP/bfit-presentation-review/review.json"
+      - name: Install WebKit for actual presentation review
+        run: npx --no-install playwright install --with-deps webkit
+      - name: Audit actual presentation candidate in WebKit
+        env:
+          BFIT_UX_BROWSER: webkit
+          BFIT_UX_ROOT: ${{ runner.temp }}/bfit-presentation-review/normal
+          BFIT_UX_PERSONAL_REFINEMENTS: '1'
+          BFIT_UX_REQUIRE_CLEAN: '1'
+        run: |
+          export BFIT_INTEGRATED_RESTORE_SEAL="$(node -p 'require(process.env.RUNNER_TEMP+"/bfit-presentation-review/review.json").candidateSeal')"
+          node technical/post-release/integrated-personal-ux-audit.playwright.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-experience-sealed-presentation-evidence
+          path: |
+            ${{ runner.temp }}/bfit-presentation-review/review.json
+            artifacts/integrated-ux/
+            artifacts/experience-runner-candidate/
+            artifacts/nutrition-sealed-evidence/
+            artifacts/experience-cache-transition/
+            artifacts/experience-foreground/
+            artifacts/plus-comprehensive-source/
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-experience-shell-seam
+          path: artifacts/experience-shell-seam/
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: personal-experience-exact-baseline
+          path: artifacts/experience-baseline/
+          if-no-files-found: error
+          retention-days: 7
