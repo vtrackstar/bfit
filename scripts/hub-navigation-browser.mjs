@@ -34,10 +34,14 @@ try{
  }
  const p=await browser.newPage({viewport:{width:390,height:844}});
  await p.goto(host+'/start/');await p.getByRole('link',{name:'I’m an athlete →'}).click();
+ // Hashchange is delivered asynchronously; wait for the user-visible goal link.
+ await p.locator('#athlete-goals[open]').waitFor();
  assert.equal(await p.locator('#athlete-goals').getAttribute('open')!==null,true);
  await p.getByRole('link',{name:'Get faster',exact:true}).click();
+ await p.waitForURL('**/guides/athleticism/example-week.html#book-chapter-2');
  assert.ok(p.url().endsWith('#book-chapter-2'));
  await p.goto(host+'/start/');await p.getByRole('link',{name:'Choose a Free Guide →',exact:true}).click();
+ await p.waitForURL('**/learn/#guides');await p.locator('#guides[open]').waitFor();
  assert.ok(p.url().endsWith('/learn/#guides'));assert.equal(await p.locator('#guides').getAttribute('open')!==null,true);
  const nojs=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:700}});
  await nojs.goto(host+'/');assert.equal(await nojs.locator('.bfit-ecosystem-links').isVisible(),true);
