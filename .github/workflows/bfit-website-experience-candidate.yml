@@ -4,7 +4,7 @@ on:
     branches: [ux/website-experience-2027-01-01]
     paths: ['scripts/apply-bfit-website-feedback.mjs','.github/workflows/bfit-website-experience-candidate.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   prepare:
     runs-on: ubuntu-24.04
@@ -15,19 +15,10 @@ jobs:
         with:
           node-version: "22"
           package-manager-cache: false
-      - name: Apply approved source migration and generate navigation snapshots
+      - name: Check generated navigation and guide parity
         run: |
-          node scripts/apply-bfit-website-feedback.mjs
-          node scripts/sync-bfit-hub-navigation.mjs
           node scripts/sync-bfit-hub-navigation.mjs --check
           node scripts/sync-bfit-app-guide.mjs --check-personal-review
-          git diff --stat
-          git diff --check
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- .
-          git commit -m "Apply approved website copy, discovery and shared navigation"
-          git push origin HEAD:$GITHUB_REF_NAME
       - name: Existing targeted static checks
         run: |
           node scripts/audit-site.mjs
