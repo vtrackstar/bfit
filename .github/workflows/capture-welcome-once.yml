@@ -1,0 +1,34 @@
+name: Capture public BFIT welcome once
+on:
+  push:
+    branches: ['capture/welcome-v52-da36bd5']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture a clean public visit
+        run: |
+          git grep -ilE 'mobile-00-local-start|Start saving workouts on this device|app-guide/media/' -- '*.html' '*.md' '*.mjs' | head -100 > references.txt
+          git ls-files -s app-guide/media >> references.txt
+          npm install --prefix "$RUNNER_TEMP/shot" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/shot/node_modules/.bin/playwright" install chromium --only-shell
+          NODE_PATH="$RUNNER_TEMP/shot/node_modules" node capture-welcome.cjs
+          convert welcome.png -quality 93 welcome.webp
+          identify welcome.webp >> summary.txt
+      - name: Preserve only the public capture and verification evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for f in references.txt summary.txt welcome.png welcome.webp; do if test -f "$f"; then git add -f "$f"; fi; done
+          git commit -m 'Preserve public capture and usage check [skip ci]'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/capture/welcome-v52-da36bd5
