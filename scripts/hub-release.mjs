@@ -23,6 +23,8 @@ const server=spawn('python3',['-m','http.server','8788','--bind','127.0.0.1'],{s
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function ready(){for(let i=0;i<60;i++){try{if((await fetch(host+'/')).ok)return;}catch{}await sleep(200);}throw Error('Static server failed to start');}
 async function check(name,fn){try{await fn();console.log('PASS '+name);}catch(e){failures.push(name+': '+e.message);console.error('FAIL '+name+': '+(e.stack||e.message));}}
+// Open the responsive global menu only when its mobile control is visible.
+async function revealHubMenu(page){const toggle=page.locator(".bfit-ecosystem-toggle");if(await toggle.isVisible()&&await toggle.getAttribute("aria-expanded")==="false")await toggle.click();}
 async function openDetails(page,id){const el=page.locator('#'+id);if(!(await el.evaluate(node=>node.open)))await el.locator(':scope > summary').click();}
 try{
   await ready();
@@ -65,6 +67,7 @@ try{
         assert.ok(promptBox&&promptBox.width<=Math.min(380,screen.width)&&promptBox.height<130,'Start prompt should be compact ('+(promptBox?.width??'no-box')+'x'+(promptBox?.height??'no-box')+')');
         assert.equal(await prompt.evaluate(el=>getComputedStyle(el).textAlign),'center');
         assert.equal(await prompt.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(32, 51, 47)');
+        await revealHubMenu(page);
         const metrics=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,nav:[...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON())}));
         assert.ok(metrics.overflow<=2,'Unexpected horizontal overflow: '+metrics.overflow);
         if(screen.width<=390)for(const item of metrics.nav)assert.ok(item.height>=44&&item.left>=0&&item.right<=screen.width+1,'Mobile nav target clipped or too small');
@@ -89,6 +92,7 @@ try{
         assert.equal(await page.locator('footer a[href="../"]').count(),1);
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('why-free').compareDocumentPosition(document.getElementById('guides'))&Node.DOCUMENT_POSITION_FOLLOWING)));
         assert.ok(await page.evaluate(()=>Boolean(document.getElementById('guides').compareDocumentPosition(document.getElementById('your-first'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+        await revealHubMenu(page);
         const metrics=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,nav:[...document.querySelectorAll('.site-nav-links a')].map(a=>a.getBoundingClientRect().toJSON())}));
         assert.ok(metrics.overflow<=2,'Learn page horizontal overflow: '+metrics.overflow);
         if(screen.width<=390)for(const item of metrics.nav)assert.ok(item.height>=44&&item.left>=0&&item.right<=screen.width+1,'Learn mobile nav clipped or too small');
@@ -101,9 +105,9 @@ try{
     try{
       await page.goto(host+'/');
       await page.locator('.discovery-paths a[data-pathway="learn"]').click();await page.waitForURL(host+'/learn/');
-      await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
+      await revealHubMenu(page);await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
       await page.locator('.discovery-paths a.personalized-discovery').click();await page.waitForURL(host+'/services/');
-      await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
+      await revealHubMenu(page);await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
     }finally{await page.close();}
   });
   await check('Learn guide carousels, keyboard controls and service link',async()=>{
@@ -142,7 +146,7 @@ try{
       assert.equal(await page.locator('#individual-coaching a[href="'+storefront+'#coaching"]').count(),1);
       assert.equal(await page.locator('nav a[href="../learn/"]').count(),1);
       assert.equal(await page.locator('nav a[href="../learn/#your-first"]').count(),1);
-      await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
+      await revealHubMenu(page);await page.locator('nav a[href="../"]').click();await page.waitForURL(host+'/');
     }finally{await page.close();}
   });
   await check('Accessibility on Home, Learn and Services',async()=>{

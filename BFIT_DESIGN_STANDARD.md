@@ -17,3 +17,8 @@ Require shared design contract, responsive and navigation checks, full smoke, mo
 ## Brand identity and external design handoff — December 16, 2026
 
 This file defines the existing interface visual system; it is not a complete corporate brand identity. For an external identity project, use [the BFit graphic designer brief](docs/BFIT-GRAPHIC-DESIGNER-BRIEF.md) as the consolidated scope. Audit the current tokens and resource accents before proposing changes. A new logo, palette change, or ecosystem lockup requires owner approval and must be reconciled with the shared CSS, manifest, contrast, safety/status colors, responsive layouts, and offline snapshots before implementation.
+
+
+## January 1, 2027 — coordinated public website navigation candidate
+
+See [website UX and navigation checkpoint](docs/BFIT-WEBSITE-UX-NAVIGATION-2027-01-01.md) for the owner-approved shared hierarchy, progressive responsive menu, athlete shortcuts, sales copy, canonical sources and acceptance. This candidate extends earlier purpose-specific navigation standards without replacing local guide controls. Not yet a verified publication.

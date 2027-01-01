@@ -46,7 +46,14 @@ try {
    const firstCard=page.locator('nav[aria-label="Contents"] a').first();
    const geometry=await firstCard.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,viewport:innerHeight}));
    assert.equal(geometry.columns,3,item.slug+' chapter arrow must retain its own grid column');
-   if(width<=390)assert.ok(geometry.bottom<=geometry.viewport,item.slug+' first chapter should fit in initial phone viewport');
+   if(width<=390){
+    // A compact global header may add one short scroll; the chapter must
+    // remain near the initial viewport and accessible without obstruction.
+    const header=await page.locator('.bfit-ecosystem-header').boundingBox();
+    assert.ok(geometry.bottom<=geometry.viewport+(header?.height||0),item.slug+' first chapter within compact header allowance');
+    await firstCard.scrollIntoViewIfNeeded();
+    assert.ok(await firstCard.evaluate(el=>{const r=el.getBoundingClientRect(),h=document.querySelector('.bfit-ecosystem-header').getBoundingClientRect();return r.top>=h.bottom-1&&r.bottom<=innerHeight+1}),item.slug+' first chapter unobscured');
+   }
    for(const button of await page.locator('[data-book-print]').all())assert.ok(await button.evaluate(el=>Boolean(el.closest('#guide-contents'))),item.slug+' print utility follows reading choices');
    if(collapsible){
     await contentsDisclosure.locator('summary').click();

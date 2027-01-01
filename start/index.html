@@ -211,7 +211,77 @@ html[data-bfit-resource="hub"] .row-tools .bfit-view-all{margin-left:0;max-width
 :is(.hub-collection,.browse-directory)[open]>summary::after{transform:rotate(225deg)}
 </style>
 <style>@media screen and (max-width: 48rem){#browse-directory,#browse-directory summary,.guided-choice,h1,h2{overflow-wrap:anywhere;min-inline-size:0}}</style>
-</head><body><a class="skip-to-content" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><nav aria-label="Training Hub navigation"><strong>BFit Training Hub</strong><div class="site-nav-links"><a class="bfit-common-hub" href="https://vtrackstar.github.io/bfit/">Home</a><a href="./" aria-current="page">Get Started</a><a href="../learn/">Learn</a><a href="../app-guide/">Train</a><a href="../services/">Services</a><a href="../#coaching">About</a></div></nav><header><div class="eyebrow">Getting started</div><h1>Don’t know where to start?</h1><p>Answer two questions to find a starting point, or browse the topics below.</p></header>
+<style id="bfit-ecosystem-navigation">/* Shared public-site navigation only. Inline snapshots keep downloaded HTML usable.
+   The Hub is distinct from the app and guide-local workout/navigation controls. */
+body .bfit-ecosystem-header{position:sticky;top:0;z-index:80;background:var(--bfit-bg,#101820);color:var(--bfit-text,#f7f7f4);border-bottom:1px solid var(--bfit-line,#394551);padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));box-sizing:border-box;width:100%;font:inherit;text-align:left}
+body .bfit-ecosystem-header .bfit-ecosystem-inner{max-width:1060px;margin:auto;display:flex;align-items:center;gap:12px;min-height:60px;justify-content:space-between;position:relative}
+body .bfit-ecosystem-header .bfit-ecosystem-identity{min-width:0;display:flex;flex-direction:column;justify-content:center}
+body .bfit-ecosystem-header .bfit-ecosystem-brand{display:flex;align-items:center;min-height:44px;padding:4px 0;color:var(--bfit-heading,#b8ddf2);font-weight:750;text-decoration:none;font-size:16px;line-height:1.2;white-space:normal}
+body .bfit-ecosystem-header .bfit-ecosystem-location{font-size:12px;line-height:1.25;color:var(--bfit-muted,#c0cbd0);overflow-wrap:anywhere;margin:0 0 6px}
+body .bfit-ecosystem-header nav.bfit-ecosystem-links{display:flex;gap:4px;flex-wrap:wrap;align-items:center;justify-content:flex-end;position:static;background:transparent;border:0;padding:0;margin:0;height:auto;min-width:0}
+body .bfit-ecosystem-header nav.bfit-ecosystem-links a{display:flex;min-height:44px;align-items:center;justify-content:center;color:var(--bfit-text,#f7f7f4);padding:6px 10px;border:1px solid transparent;border-radius:8px;font-size:14px;font-weight:600;line-height:1.25;text-decoration:none;white-space:normal}
+body .bfit-ecosystem-header nav.bfit-ecosystem-links a[aria-current]{background:var(--bfit-card,#1b2832);color:var(--bfit-heading,#b8ddf2);border-color:var(--bfit-line,#394551);font-weight:750;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+body .bfit-ecosystem-header .bfit-ecosystem-toggle{display:none;min-height:44px;min-width:70px;align-items:center;justify-content:center;gap:6px;margin:0;padding:8px 12px;color:var(--bfit-text,#f7f7f4);background:var(--bfit-card,#1b2832);border:1px solid var(--bfit-line,#394551);border-radius:8px;font:inherit;font-weight:700;cursor:pointer;flex:none}
+body .bfit-ecosystem-header :is(a,button):focus-visible,.bfit-ecosystem-breadcrumb a:focus-visible{outline:3px solid var(--bfit-action,#a7e3aa);outline-offset:2px}
+.bfit-ecosystem-breadcrumb{max-width:1060px;margin:12px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;line-height:1.45;color:var(--bfit-muted,#c0cbd0)}
+.bfit-ecosystem-breadcrumb a{color:var(--bfit-heading,#b8ddf2);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+.bfit-ecosystem-breadcrumb [aria-current]{font-weight:700;color:var(--bfit-text,#f7f7f4)}
+html{scroll-padding-top:calc(var(--bfit-ecosystem-height,0px) + 12px)}
+/* Retain existing sticky local controls below the global bar; focused sessions
+   intentionally hide the ecosystem chrome to preserve usable workout space. */
+body[data-bfit-ecosystem-page="run-strong"] .topbar,body[data-bfit-ecosystem-page="gamer-fit"] .topbar,body[data-bfit-ecosystem-page="first-push-up"] main>nav{top:var(--bfit-ecosystem-height,0px)}
+body[data-bfit-ecosystem-page="run-strong"] .sidebar{top:calc(100px + var(--bfit-ecosystem-height,0px))}
+body[data-bfit-ecosystem-page="gamer-fit"] .sidebar{top:calc(64px + var(--bfit-ecosystem-height,0px))}
+body:has(main[data-focus-view])>.bfit-ecosystem-header,body:has(main[data-focus-view])>.bfit-ecosystem-breadcrumb{display:none!important}
+@media(max-width:900px){
+ body .bfit-ecosystem-header:not([data-enhanced]){position:static}
+ body .bfit-ecosystem-header:not([data-enhanced]) .bfit-ecosystem-inner{flex-wrap:wrap;padding:6px 0}
+ body .bfit-ecosystem-header:not([data-enhanced]) nav.bfit-ecosystem-links{width:100%;justify-content:flex-start}
+ body .bfit-ecosystem-header[data-enhanced] .bfit-ecosystem-toggle{display:inline-flex}
+ body .bfit-ecosystem-header[data-enhanced] nav.bfit-ecosystem-links{display:none}
+ body .bfit-ecosystem-header[data-enhanced][data-open] nav.bfit-ecosystem-links{display:grid;grid-template-columns:1fr;position:absolute;top:100%;right:0;width:min(320px,100%);max-height:calc(100dvh - 82px);overflow:auto;background:var(--bfit-bg,#101820);border:1px solid var(--bfit-line,#394551);border-radius:0 0 12px 12px;padding:8px;box-shadow:0 12px 24px #0004}
+ body .bfit-ecosystem-header nav.bfit-ecosystem-links a{justify-content:flex-start}
+ body[data-bfit-ecosystem-page="run-strong"] .sidebar{top:calc(64px + var(--bfit-ecosystem-height,0px))}
+ body[data-bfit-ecosystem-page="gamer-fit"] .sidebar{top:calc(60px + var(--bfit-ecosystem-height,0px))}
+}
+@media print{body .bfit-ecosystem-header,.bfit-ecosystem-breadcrumb{display:none!important}}
+/* Shared discovery and conversion actions use existing design tokens. */
+.bfit-discovery-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.bfit-discovery-actions a,.bfit-athlete-goals a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid var(--bfit-line);border-radius:var(--bfit-control-radius,10px);color:var(--bfit-heading);background:var(--bfit-card);font-weight:700;text-decoration:none}
+.bfit-discovery-actions a.bfit-service-primary{background:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+.bfit-athlete-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;margin:12px 0}
+.bfit-athlete-shortcut{padding:16px;border:1px solid var(--bfit-line);border-radius:var(--bfit-radius,12px);margin:16px 0;background:var(--bfit-card)}
+.bfit-athlete-shortcut summary{min-height:44px;cursor:pointer;font-weight:750;color:var(--bfit-heading)}
+
+/* Phones already have the persistent hierarchy label and six-link menu.
+   Avoid a second in-flow breadcrumb row consuming the first chapter viewport.
+   The desktop breadcrumb remains a linked hierarchy; local guide links stay intact. */
+@media(max-width:900px){.bfit-ecosystem-breadcrumb{display:none}}
+</style></head><body data-bfit-ecosystem-page="hub"><a class="skip-to-content" href="#main-content">Skip to main content</a><!-- BFIT ECOSYSTEM NAV START --><div class="bfit-ecosystem-header" data-section="Get Started"><div class="bfit-ecosystem-inner"><div class="bfit-ecosystem-identity"><a class="bfit-ecosystem-brand bfit-common-hub" href="../">BFit Training Hub</a><p class="bfit-ecosystem-location">Get Started</p></div><button class="bfit-ecosystem-toggle" type="button" aria-controls="bfit-ecosystem-links" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button><nav id="bfit-ecosystem-links" class="site-nav-links bfit-ecosystem-links" aria-label="Training Hub navigation"><a href="../">Home</a><a href="./" aria-current="page">Get Started</a><a href="../learn/">Learn</a><a href="../app-guide/">Train</a><a href="../services/">Services</a><a href="../#coaching">About</a></nav></div></div><script id="bfit-ecosystem-nav-controller">/* Progressive enhancement: the six links remain visible if JS is disabled.
+   No account, training state, analytics or storage is accessed. */
+(()=>{
+ const bar=document.querySelector('.bfit-ecosystem-header');if(!bar)return;
+ const button=bar.querySelector('.bfit-ecosystem-toggle'),links=bar.querySelector('.bfit-ecosystem-links');
+ const small=matchMedia('(max-width:900px)');
+ function setOpen(open,restoreFocus=false){
+  bar.toggleAttribute('data-open',open);button.setAttribute('aria-expanded',String(open));
+  if(restoreFocus)button.focus();
+ }
+ // The mobile menu overlays rather than expanding the sticky bar. Measure
+ // only the bar itself so local sticky navigation and anchor offsets remain usable.
+ function measure(){document.documentElement.style.setProperty('--bfit-ecosystem-height',Math.ceil(bar.getBoundingClientRect().height)+'px')}
+ bar.setAttribute('data-enhanced','');setOpen(false);measure();
+ if(typeof ResizeObserver==='function')new ResizeObserver(measure).observe(bar);
+ window.addEventListener('resize',()=>{if(!small.matches)setOpen(false);measure()});
+ button.addEventListener('click',()=>setOpen(!bar.hasAttribute('data-open')));
+ bar.addEventListener('keydown',event=>{if(event.key==='Escape'&&bar.hasAttribute('data-open')){event.preventDefault();setOpen(false,true)}});
+ document.addEventListener('pointerdown',event=>{if(!bar.contains(event.target))setOpen(false)});
+ links.addEventListener('click',event=>{if(event.target.closest('a'))setOpen(false)});
+ // About is an in-page destination on Home, not a separate generated route.
+ function updateHome(){if(bar.dataset.section!=='Home')return;const current=location.hash==='#coaching'?'About':'Home';for(const link of links.querySelectorAll('a')){if(link.textContent===current)link.setAttribute('aria-current',current==='Home'?'page':'location');else link.removeAttribute('aria-current')}bar.querySelector('.bfit-ecosystem-location').textContent=current}
+ updateHome();window.addEventListener('hashchange',updateHome);
+})();
+</script><!-- BFIT ECOSYSTEM NAV END --><main id="main-content" tabindex="-1"><header><div class="eyebrow">Getting started</div><h1>Don’t know where to start?</h1><p>Choose the path that fits you. Answer two quick questions, go straight to an athletic goal or browse the free guides.</p></header><div class="bfit-discovery-actions" aria-label="Direct starting points"><a href="#athlete-goals">I’m an athlete →</a><a href="../learn/#guides">Choose a Free Guide →</a><a href="../services/">Get personalized help →</a></div><details class="bfit-athlete-shortcut" id="athlete-goals"><summary>Choose your athletic goal</summary><p>Already training? Go directly to a guide that fits what you want to improve. Follow the guide’s readiness and safety instructions.</p><div class="bfit-athlete-goals"><a href="../guides/athleticism/example-week.html#book-chapter-2">Get faster</a><a href="../guides/athleticism/example-week.html#book-chapter-3">Jump higher / power</a><a href="../guides/athleticism/example-week.html#book-chapter-4">Field or court movement</a><a href="../guides/foundation/example-week.html">Build strength</a><a href="../guides/conditioning/example-week.html">Improve sports conditioning</a><a href="../guides/run-strong/example-week.html">Improve running performance</a><a href="../guides/mobility/example-week.html">Improve mobility</a></div></details>
 <p id="guided-fallback">You can <a href="#browse-directory">browse all recommendations by topic</a> if the guided questions are unavailable.</p>
 <section class="guided-start" id="guided-start" aria-labelledby="guided-start-title" hidden>
   <div class="guided-meta"><span>Quick start</span><span id="guided-progress">Question 1 of 2</span></div>
@@ -337,9 +407,11 @@ try{
  }
 }catch{}
 if(restored&&typeof restored.path==="string"&&Object.hasOwn(paths,restored.path)){selected=restored.path;const choices=paths[selected].choices;if(Number.isInteger(restored.index)&&restored.index>=0&&restored.index<choices.length)renderResult(choices[restored.index],false);else renderSecond(false);}else renderFirst();
+// Direct goal links open the native disclosure without changing questionnaire state.
 function openBrowseFromHash(){
  const id=location.hash.slice(1);
  if(browse&&["learn","train","goals","exercise"].includes(id))browse.open=true;
+ if(id==="athlete-goals")document.getElementById("athlete-goals").open=true;
 }
 openBrowseFromHash();window.addEventListener("hashchange",openBrowseFromHash);
 root.hidden=false;

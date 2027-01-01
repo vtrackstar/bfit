@@ -1,3 +1,4 @@
+import {renderHubNavigation} from './sync-bfit-hub-navigation.mjs';
 // Regenerate only marked catalog regions; preserve education, coaching and release gates.
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=new URL('../',import.meta.url);
@@ -15,6 +16,8 @@ function renderCatalog(catalog,hub,source){
  // Public storefront pricing is independent of the historical closed preview catalog.
  const minimum="$59.99";
  const newHub=`<div class="legacy-service-anchors" hidden><span class="legacy-service-anchor" id="guides"></span><span class="legacy-service-anchor" id="your-first"></span><span class="legacy-service-anchor" id="exercise-library"></span><span class="legacy-service-anchor" id="video-reviews"></span><span class="legacy-service-anchor" id="individual-coaching"></span>${catalog.groups.map(g=>'<span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'"></span><span class="legacy-service-anchor" id="hub-'+esc(g.slug)+'-title"></span>').join("")}</div>`;
+ // Preserve already-published Personal/Plus checkout and assessment copy in the source;
+ // regeneration must not restore the obsolete prelaunch wording or routes.
  const servicesPage=`<!doctype html>
 <html lang="en" data-bfit-resource="hub" data-bfit-surface="dark">
 <head>
@@ -41,6 +44,7 @@ function renderCatalog(catalog,hub,source){
 @media(max-width:760px){.chooser-grid,.service-grid,.steps{grid-template-columns:1fr}main{padding:16px 14px 36px}header{margin:22px auto}.choice,.service{padding:17px}.section{margin:34px 0}.nav{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<style>@media screen and (max-width: 48rem){main,header,section,.service,.compare-wrap,h1,h2,h3,.bubble{overflow-wrap:anywhere;min-inline-size:0}.compare-wrap{max-width:100%}}</style>
 </head>
 <body>
 <a class="skip" href="#main-content">Skip to main content</a>
@@ -110,7 +114,7 @@ function renderCatalog(catalog,hub,source){
 <p>I review up to eight weeks of your training records, explain what they can tell us and suggest what to work on next. You receive a private written report and can ask one clarification question within seven calendar days. No Plus subscription or appointment needed.</p>
 <p class="price">$79.99</p>
 <p class="meta">One-time price · Check current availability</p>
-<a class="bubble" href="${shop}#assessment">Explore the written assessment</a>
+<a class="bubble primary" href="https://bfit-app.trainwithbfit.workers.dev/bfit/app/assessment/written-assessment.html">Check availability · $79.99</a><a class="bubble" href="https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/account.html">Active Plus · $71.99</a>
 </article>
 <article class="service" id="individual-coaching">
 <p class="eyebrow">Ongoing support from Coach Bryan</p>
@@ -124,7 +128,7 @@ function renderCatalog(catalog,hub,source){
 </div>
 </section>
 
-<section class="section" id="app-plans" aria-labelledby="app-plans-title"><h2 id="app-plans-title">BFIT Personal: Free or Plus</h2><p>Start with Free or compare the Plus launch plan. Coaching and written assessments are separate services.</p><div class="service-grid"><article class="service"><h3>Personal Free</h3><p class="price">$0</p><p>Workouts, nutrition and habit tracking, basic progress, local backups and raw exports. Guest use needs no account.</p><a class="bubble primary" href="../app-guide/#plans">Explore the free app</a></article><article class="service"><h3>Personal Plus</h3><p class="price">$4.99 every 30 days</p><p class="meta">Applicable tax included · checkout not yet open</p><p>Plus includes cloud backup and cross-device sync, advanced performance insights, historical workout imports, training comparisons and comprehensive automated reports when subscriptions and connected features open.</p><a class="bubble" href="../app-guide/#plans">Compare Free and Plus</a></article></div><div class="detail-box faq"><details><summary>10% Plus member benefit</summary><p>Once Plus is active, verified members receive 10% off eligible one-time personalized training programs and written assessments. Contact BFIT before payment to confirm membership and arrange the discount. Video reviews, recurring coaching and Plus subscriptions are excluded.</p></details><details><summary>What is a written assessment?</summary><p>Written Progress Report Assessment: $79.99 for a private review of up to eight weeks of training records. Check the storefront for available assessment slots. Plus automated reports do not include a coach-led written assessment.</p><p><a href="${shop}#assessment">Explore assessment options</a>.</p></details></div></section>
+<section class="section" id="app-plans" aria-labelledby="app-plans-title"><h2 id="app-plans-title">BFIT Personal: Free or Plus</h2><p>Start with Free or compare the Plus launch plan. Coaching and written assessments are separate services.</p><div class="service-grid"><article class="service"><h3>Personal Free</h3><p class="price">$0</p><p>Workouts, nutrition and habit tracking, basic progress, local backups and raw exports. Guest use needs no account.</p><a class="bubble primary" href="../app-guide/#plans">Explore the free app</a></article><article class="service"><h3>Personal Plus</h3><p class="price">$4.99 every 30 days</p><p class="meta">Applicable tax included · checkout open</p><p>Plus includes cloud backup and cross-device sync, advanced performance insights, historical workout imports, training comparisons and comprehensive automated reports for eligible connected accounts. Historical saving and comparison results remain under signed-in verification.</p><a class="bubble" href="../app-guide/#plans">Compare Free and Plus</a></article></div><div class="detail-box faq"><details><summary>10% Plus member benefit</summary><p>Active Plus members receive 10% off eligible one-time personalized training programs and written assessments through Account and Plus. Check the displayed member price before paying. Video reviews, recurring coaching and Plus subscriptions are excluded.</p></details><details><summary>What is a written assessment?</summary><p>Written Progress Report Assessment: $79.99 for a private review of up to eight weeks of training records. Check the storefront for available assessment slots. Plus automated reports do not include a coach-led written assessment.</p><p><a href="https://bfit-app.trainwithbfit.workers.dev/bfit/app/assessment/written-assessment.html">Check public assessment availability</a>.</p></details></div></section>
 <section class="section" aria-labelledby="program-detail-title">
 <h2 id="program-detail-title">What happens with individual coaching?</h2>
 <p class="section-intro">I work directly with you. Your plan starts with your goals, experience, schedule and equipment. We review how training is going and make changes when they’re needed.</p>
@@ -160,7 +164,7 @@ function renderCatalog(catalog,hub,source){
 <div class="steps">
 <div class="step"><strong>Personalized programs</strong>Choose the program you want in the storefront, complete your purchase, then fill out the questionnaire so I can build your plan.</div>
 <div class="step"><strong>Video reviews</strong>Choose a review package in the storefront and request availability. I’ll confirm the schedule and terms before sending payment instructions.</div>
-<div class="step"><strong>Written progress assessment</strong>When a slot is available, purchase through Stripe, complete the questionnaire immediately after checkout or through the confirmation email, then share agreed training records privately.</div>
+<div class="step"><strong>Written progress assessment</strong>Check availability. Public purchasers verify their email before opening Stripe; active Plus members use Account and Plus. After payment, complete the emailed questionnaire and share agreed training records privately.</div>
 <div class="step"><strong>Individual coaching</strong>Start with the inquiry form. I’ll review your goals and availability, then follow up with the next steps before you pay.</div>
 </div>
 </section>
@@ -169,7 +173,7 @@ function renderCatalog(catalog,hub,source){
 <h2 id="questions-title">A few things you might be wondering</h2>
 <details><summary>Do I need to buy coaching to use the free guides?</summary><p>No. The free training guides and milestones are available to use on their own. Personalized services are there when you want help built around your situation.</p></details>
 <details><summary>Which option should I choose if I’m not sure?</summary><p>If you want a plan to follow independently, start with a personalized program. If you mainly want feedback on a movement, choose a video review. If you want a coach to interpret your existing training records, explore the written assessment. If you want regular check-ins and adjustments, send an individual coaching inquiry.</p></details>
-<details><summary>Do I need Personal Plus to buy a written assessment?</summary><p>No. A written assessment is a separate one-time service. You can share a BFIT progress report or other readable training records. Check the storefront for current availability. It does not include ongoing coaching. The planned 10% eligible member benefit is not active.</p></details>
+<details><summary>Do I need Personal Plus to buy a written assessment?</summary><p>No. A written assessment is a separate one-time service. You can share a BFIT progress report or other readable training records. Check the storefront for current availability. It does not include ongoing coaching. Active Plus members pay $71.99 when the shared assessment slot is available.</p></details>
 <details><summary>Can I ask about coaching before paying?</summary><p>Yes. Start with the inquiry form. I’ll review your goals and availability and discuss the next steps with you before payment.</p></details>
 </section>
 
@@ -190,7 +194,9 @@ function renderCatalog(catalog,hub,source){
  hub=replaceRegion(hub,"paid-hub",newHub);
  source=replaceRegion(source,"paid-home",homeCards);
  source=replaceRegion(source,"paid-details",details);
- return {hub,source,services:servicesPage};
+ // Services is generated in full, so use the same canonical header renderer.
+ // Catalog values and service copy are not modified by the navigation projection.
+ return {hub,source,services:renderHubNavigation(servicesPage,'services/index.html')};
 }
 const read=p=>readFileSync(new URL(p,root),'utf8');
 const files={hub:'index.html',source:'docs/paid-catalog-preview/index.html',services:'services/index.html'};

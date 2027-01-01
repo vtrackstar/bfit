@@ -141,3 +141,15 @@ select,.progress select{min-height:48px}
 
 /* Current step labels must remain readable on the dark selected tab. */
 .page-nav a[aria-current="page"] small{color:#fff;opacity:1}
+
+/* The global Hub bar adds height on narrow phones. Reclaim local spacing,
+   not text or touch targets: all four step links and safety content remain. */
+@media(max-width:360px){
+ body[data-bfit-ecosystem-page="50-plus"] .top-in{padding-block:4px;gap:4px}
+ body[data-bfit-ecosystem-page="50-plus"] .top-links{gap:4px 10px}
+ body[data-bfit-ecosystem-page="50-plus"] main .page-nav{margin-top:8px;gap:6px}
+ body[data-bfit-ecosystem-page="50-plus"] main .page-nav a{padding-block:6px;min-height:61px}
+ body[data-bfit-ecosystem-page="50-plus"] main header.hero--inner{padding-top:10px}
+ body[data-bfit-ecosystem-page="50-plus"] main header.hero--inner h1{margin-block:6px 10px}
+ body[data-bfit-ecosystem-page="50-plus"] main .quick-path{margin-block:8px 12px}
+}

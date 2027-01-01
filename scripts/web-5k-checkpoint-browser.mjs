@@ -7,11 +7,22 @@ const root="5k-source",path="milestones/first-5k/workout.js",base="http://127.0.
 const git=(...a)=>execFileSync("git",a,{cwd:root,encoding:"utf8"}).trim();
 assert.equal(git("rev-parse","HEAD"),"a4b30303442bc12fdb6ec136cc63811466d9248a");assert.equal(git("hash-object",path),"05ac360fda5b02578879c5090623eb2eb16d3658");
 const original=readFileSync(root+"/"+path,"utf8"),candidate=readFileSync(path,"utf8");
-assert.equal(execFileSync("git",["hash-object",path],{encoding:"utf8"}).trim(),"17e41cb46aa3fc94cb7004422a4ea451b56a8c0b");
+// Current main 7352f962 controller is byte-identical in this website PR.
+// Retain the exact pin and all behavioral save/restore assertions.
+assert.equal(execFileSync("git",["hash-object",path],{encoding:"utf8"}).trim(),"3c14d8c32dad6adcf973954e617ec3fbc52bc66a");
 const url=base+"/"+root+"/milestones/first-5k/index.html",fixed=new Date("2026-12-07T12:00:00Z");
 const read=p=>p.evaluate(k=>localStorage.getItem(k),key);
 const actual=s=>s.active?.actual.reduce((a,b)=>a+b,0)??0;
 const failWrite=p=>p.evaluate(k=>{const put=Storage.prototype.setItem;Storage.prototype.setItem=function(name,value){if(name===k)throw new DOMException("Synthetic quota failure","QuotaExceededError");return put.call(this,name,value);};},key);
+// Current controller deliberately exports a labeled text working copy, not an
+// importable recovery JSON file. Validate that boundary and parse its evidence.
+async function readWorkingCopy(download){
+ const raw=readFileSync(await download.path(),"utf8");
+ assert.ok(raw.startsWith("UNCONFIRMED WORKING COPY — not a verified restore file.\n"));
+ assert.ok(download.suggestedFilename().endsWith(".txt"));
+ const separator=raw.indexOf("\n\n");assert.ok(separator>0);
+ return JSON.parse(raw.slice(separator+2));
+}
 let checks=0,baselineFailures=0;const check=(v,label)=>{assert(v,label);checks++};
 for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
  const browser=await type.launch();
@@ -38,8 +49,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
    }else{
     await p.locator("#backupReview").waitFor();check(await p.locator("#dashboard").isHidden(),label+" candidate stops and holds training");
     check((await p.locator("#status").textContent()).includes("Save outcome needs review"),label+" accurate uncertainty");
-    const [d]=await Promise.all([p.waitForEvent("download"),p.getByRole("button",{name:"Download unconfirmed action",exact:true}).click()]);
-    const u=JSON.parse(readFileSync(await d.path(),"utf8"));check(u.kind==="bfit-unconfirmed-5k-review"&&actual(u.snapshot)>actual(JSON.parse(checkpoint)),label+" unconfirmed elapsed evidence separated");
+    const [d]=await Promise.all([p.waitForEvent("download"),p.locator("#exportUnconfirmed").click()]);
+    const u=await readWorkingCopy(d);check(actual(u)>actual(JSON.parse(checkpoint)),label+" unconfirmed elapsed evidence separated");
    }
   }else{
    // Simulated suspension does not count an unobserved gap.
@@ -63,8 +74,8 @@ for(const [engine,type] of Object.entries({chromium,firefox,webkit})){
      check(await p.locator("#pending").isHidden()&&await p.locator("#backupReview").isHidden(),label+" baseline displays advanced state without confirmed save");baselineFailures++;
     }else{
      await p.locator("#backupReview").waitFor();check(await p.locator("#dashboard").isHidden(),label+" candidate blocks unconfirmed recovery");
-     const [d]=await Promise.all([p.waitForEvent("download"),p.getByRole("button",{name:"Download unconfirmed action",exact:true}).click()]);
-     const u=JSON.parse(readFileSync(await d.path(),"utf8"));check(u.snapshot.pending===null&&u.snapshot.state.history.length===1,label+" unconfirmed recovery evidence separate");
+     const [d]=await Promise.all([p.waitForEvent("download"),p.locator("#exportUnconfirmed").click()]);
+     const u=await readWorkingCopy(d);check(u.pending===null&&u.state.history.length===1,label+" unconfirmed recovery evidence separate");
     }
    }
   }

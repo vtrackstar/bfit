@@ -199,7 +199,9 @@ for(const width of [320,390,1366]){
  assert.equal(await hubPage.locator('header .learn-discovery').getAttribute('href'),'learn/');
  assert.equal(await hubPage.locator('#training-app').getAttribute('href'),'app-guide/');
  assert.equal(await hubPage.locator('#training-app').getAttribute('data-app-guide'),'available');
- assert.match(await hubPage.locator('#training-app').innerText(),/Free available · Plus launch pricing/);
+ // Assert published availability and billing facts, not the old launch slogan.
+ const appText=await hubPage.locator('#training-app').innerText();
+ assert.match(appText,/\bFree\b/i);assert.match(appText,/\bPlus\b/i);assert.match(appText,/\$4\.99 every 30 days/);
  assert.equal(await hubPage.locator('header .personalized-discovery').getAttribute('href'),'services/');
  assert.equal(await hubPage.locator('nav[aria-label="Training Hub navigation"] a[href="start/"]').count(),1);
  assert.equal(await hubPage.locator('nav[aria-label="Training Hub navigation"] a[href="learn/"]').count(),1);

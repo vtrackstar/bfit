@@ -17,7 +17,10 @@ for(const [path,html] of Object.entries(pages)){
 const services=fs.readFileSync('services/index.html','utf8');
 assert.ok(services.includes('href="../coaching/"')&&services.includes('Start with the inquiry form.')&&services.includes('before you pay.')&&services.includes('https://bfittraining.tiiny.site/#coaching'),'Services page must retain coaching access and direct visitors to an inquiry before payment');
 assert.ok(services.includes('complete your purchase, then fill out the questionnaire')&&services.includes('request availability')&&services.includes('before sending payment instructions')&&services.includes('paid in advance every 30 days'),'Services page must distinguish one-time program checkout and inquiry-first video reviews from recurring coaching');
-assert.ok(hub.includes('Why pay for coaching if the guides are free?')&&hub.includes('explore personalized services')&&!hub.includes('data-paid-program='),'Home must keep the Coach Bryan / Why pay for coaching section concise and together');
+// Preserve approved content and reachable destinations; CTA wording can evolve.
+const coachingSection=hub.match(/<section\b[^>]*\bid="coaching"[^>]*>[\s\S]*?<\/section>/i)?.[0]||'';
+assert.ok(coachingSection.includes('Why pay for coaching if the guides are free?')&&coachingSection.includes('If the free guides are helping you make progress on your own, keep using them.')&&!hub.includes('data-paid-program='),'Home coaching section and approved opening');
+for(const href of ['services/','https://bfittraining.tiiny.site/','learn/#why-free','learn/#guides','learn/#your-first'])assert.ok(coachingSection.includes('href="'+href+'"'),'Home coaching destination: '+href);
 assert.ok(!hub.includes('See the questionnaire for check-in schedules'), 'stale hub questionnaire invitation');
 const inquiryPage=fs.readFileSync('coaching/index.html','utf8');
 assert.ok(inquiryPage.includes('accepting individual coaching inquiries'), 'coaching page does not clarify inquiry availability');
