@@ -100,3 +100,8 @@ Follow-up to merged #249. In the browser/offline beta, selecting a topic or an i
 The source remains scripts/sync-bfit-app-guide.mjs. Regenerate app-guide/index.html and run scripts/app-guide-browser.mjs. The nested-jump checks exercise 320, 390 and 1366 px Chromium layouts. Check hardware Back and safe-area clearance on phones during device review.
 
 Personal development preview only (#264). Installation is unchanged. With a linked exercise, open Exercise guide and close it to return to your set. Workout overview separates completed and skipped work. Quick Timer is separate from training history. Keep the app visible for cues. Locked-screen alerts and iPhone vibration are not guaranteed. Verify download, encrypted recovery and real phone use before updating public instructions.
+
+
+## January 1, 2027 — live v52 welcome screenshot
+
+Replaced only `app-guide/media/mobile-00-local-start.webp` with an actual live v52 capture from a clean emulated mobile Chromium browser (390 × 844 CSS pixels, 780 × 1688 image), [capture run 53183011907](https://github.com/vtrackstar/bfit/actions/runs/53183011907). SHA-256: `b1866980571cbe21e9b4541c5b327cdf919106c020a86993ce11d790835dadb4`. The live browser confirmed Welcome to BFIT Personal, Get started, the Today dashboard helper, sign-in/recovery, and hidden navigation. Updated the matching caption, alt text and capture-date attribution in the template and generated guide; December 27 illustrative screenshots remain unchanged. No app, commercial terms, feature, or layout change. This is not a physical-device install or account-transfer acceptance record.
