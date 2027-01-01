@@ -230,3 +230,8 @@ These are acceptance criteria for the documentation system; this authoring pass 
 - [ECAS](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md)
 
 **Maintenance rule:** review this map after a material architecture, source-location, provider, workflow, ownership or release-boundary change. Keep the dated current-state index as the only live status ledger.
+
+
+## January 1, 2027 — coordinated public website navigation candidate
+
+See [website UX and navigation checkpoint](../BFIT-WEBSITE-UX-NAVIGATION-2027-01-01.md) for the owner-approved shared hierarchy, progressive responsive menu, athlete shortcuts, sales copy, canonical sources and acceptance. This candidate extends earlier purpose-specific navigation standards without replacing local guide controls. Not yet a verified publication.

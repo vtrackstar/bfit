@@ -1,0 +1,41 @@
+/* Shared public-site navigation only. Inline snapshots keep downloaded HTML usable.
+   The Hub is distinct from the app and guide-local workout/navigation controls. */
+body .bfit-ecosystem-header{position:sticky;top:0;z-index:80;background:var(--bfit-bg,#101820);color:var(--bfit-text,#f7f7f4);border-bottom:1px solid var(--bfit-line,#394551);padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));box-sizing:border-box;width:100%;font:inherit;text-align:left}
+body .bfit-ecosystem-header .bfit-ecosystem-inner{max-width:1060px;margin:auto;display:flex;align-items:center;gap:12px;min-height:60px;justify-content:space-between;position:relative}
+body .bfit-ecosystem-header .bfit-ecosystem-identity{min-width:0;display:flex;flex-direction:column;justify-content:center}
+body .bfit-ecosystem-header .bfit-ecosystem-brand{display:flex;align-items:center;min-height:44px;padding:4px 0;color:var(--bfit-heading,#b8ddf2);font-weight:750;text-decoration:none;font-size:16px;line-height:1.2;white-space:normal}
+body .bfit-ecosystem-header .bfit-ecosystem-location{font-size:12px;line-height:1.25;color:var(--bfit-muted,#c0cbd0);overflow-wrap:anywhere;margin:0 0 6px}
+body .bfit-ecosystem-header nav.bfit-ecosystem-links{display:flex;gap:4px;flex-wrap:wrap;align-items:center;justify-content:flex-end;position:static;background:transparent;border:0;padding:0;margin:0;height:auto;min-width:0}
+body .bfit-ecosystem-header nav.bfit-ecosystem-links a{display:flex;min-height:44px;align-items:center;justify-content:center;color:var(--bfit-text,#f7f7f4);padding:6px 10px;border:1px solid transparent;border-radius:8px;font-size:14px;font-weight:600;line-height:1.25;text-decoration:none;white-space:normal}
+body .bfit-ecosystem-header nav.bfit-ecosystem-links a[aria-current]{background:var(--bfit-card,#1b2832);color:var(--bfit-heading,#b8ddf2);border-color:var(--bfit-line,#394551);font-weight:750;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+body .bfit-ecosystem-header .bfit-ecosystem-toggle{display:none;min-height:44px;min-width:70px;align-items:center;justify-content:center;gap:6px;margin:0;padding:8px 12px;color:var(--bfit-text,#f7f7f4);background:var(--bfit-card,#1b2832);border:1px solid var(--bfit-line,#394551);border-radius:8px;font:inherit;font-weight:700;cursor:pointer;flex:none}
+body .bfit-ecosystem-header :is(a,button):focus-visible,.bfit-ecosystem-breadcrumb a:focus-visible{outline:3px solid var(--bfit-action,#a7e3aa);outline-offset:2px}
+.bfit-ecosystem-breadcrumb{max-width:1060px;margin:12px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;line-height:1.45;color:var(--bfit-muted,#c0cbd0)}
+.bfit-ecosystem-breadcrumb a{color:var(--bfit-heading,#b8ddf2);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+.bfit-ecosystem-breadcrumb [aria-current]{font-weight:700;color:var(--bfit-text,#f7f7f4)}
+html{scroll-padding-top:calc(var(--bfit-ecosystem-height,0px) + 12px)}
+/* Retain existing sticky local controls below the global bar; focused sessions
+   intentionally hide the ecosystem chrome to preserve usable workout space. */
+body[data-bfit-ecosystem-page="run-strong"] .topbar,body[data-bfit-ecosystem-page="gamer-fit"] .topbar,body[data-bfit-ecosystem-page="first-push-up"] main>nav{top:var(--bfit-ecosystem-height,0px)}
+body[data-bfit-ecosystem-page="run-strong"] .sidebar{top:calc(100px + var(--bfit-ecosystem-height,0px))}
+body[data-bfit-ecosystem-page="gamer-fit"] .sidebar{top:calc(64px + var(--bfit-ecosystem-height,0px))}
+body:has(main[data-focus-view])>.bfit-ecosystem-header,body:has(main[data-focus-view])>.bfit-ecosystem-breadcrumb{display:none!important}
+@media(max-width:900px){
+ body .bfit-ecosystem-header:not([data-enhanced]){position:static}
+ body .bfit-ecosystem-header:not([data-enhanced]) .bfit-ecosystem-inner{flex-wrap:wrap;padding:6px 0}
+ body .bfit-ecosystem-header:not([data-enhanced]) nav.bfit-ecosystem-links{width:100%;justify-content:flex-start}
+ body .bfit-ecosystem-header[data-enhanced] .bfit-ecosystem-toggle{display:inline-flex}
+ body .bfit-ecosystem-header[data-enhanced] nav.bfit-ecosystem-links{display:none}
+ body .bfit-ecosystem-header[data-enhanced][data-open] nav.bfit-ecosystem-links{display:grid;grid-template-columns:1fr;position:absolute;top:100%;right:0;width:min(320px,100%);max-height:calc(100dvh - 82px);overflow:auto;background:var(--bfit-bg,#101820);border:1px solid var(--bfit-line,#394551);border-radius:0 0 12px 12px;padding:8px;box-shadow:0 12px 24px #0004}
+ body .bfit-ecosystem-header nav.bfit-ecosystem-links a{justify-content:flex-start}
+ body[data-bfit-ecosystem-page="run-strong"] .sidebar{top:calc(64px + var(--bfit-ecosystem-height,0px))}
+ body[data-bfit-ecosystem-page="gamer-fit"] .sidebar{top:calc(60px + var(--bfit-ecosystem-height,0px))}
+}
+@media print{body .bfit-ecosystem-header,.bfit-ecosystem-breadcrumb{display:none!important}}
+/* Shared discovery and conversion actions use existing design tokens. */
+.bfit-discovery-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.bfit-discovery-actions a,.bfit-athlete-goals a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid var(--bfit-line);border-radius:var(--bfit-control-radius,10px);color:var(--bfit-heading);background:var(--bfit-card);font-weight:700;text-decoration:none}
+.bfit-discovery-actions a.bfit-service-primary{background:var(--bfit-action);color:var(--bfit-action-ink);border-color:var(--bfit-action)}
+.bfit-athlete-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;margin:12px 0}
+.bfit-athlete-shortcut{padding:16px;border:1px solid var(--bfit-line);border-radius:var(--bfit-radius,12px);margin:16px 0;background:var(--bfit-card)}
+.bfit-athlete-shortcut summary{min-height:44px;cursor:pointer;font-weight:750;color:var(--bfit-heading)}

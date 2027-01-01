@@ -1,0 +1,44 @@
+name: Prepare website experience candidate
+on:
+  push:
+    branches: [ux/website-experience-2027-01-01]
+    paths: ['scripts/apply-bfit-website-feedback.mjs','.github/workflows/bfit-website-experience-candidate.yml']
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Apply approved source migration and generate navigation snapshots
+        run: |
+          node scripts/apply-bfit-website-feedback.mjs
+          node scripts/sync-bfit-hub-navigation.mjs
+          node scripts/sync-bfit-hub-navigation.mjs --check
+          node scripts/sync-bfit-app-guide.mjs --check-personal-review
+          git diff --stat
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- .
+          git commit -m "Apply approved website copy, discovery and shared navigation"
+          git push origin HEAD:$GITHUB_REF_NAME
+      - name: Existing targeted static checks
+        run: |
+          node scripts/audit-site.mjs
+          node scripts/sync-bfit-design.mjs --check
+      - name: Install locked browser QA
+        run: |
+          cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          npx --no-install playwright install chromium
+      - name: Verify website journeys
+        run: |
+          node scripts/hub-navigation-browser.mjs
+          node scripts/hub-release.mjs
+          node scripts/personal-guide-browser.mjs
