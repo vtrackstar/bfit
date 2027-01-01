@@ -61,5 +61,21 @@
     "assetsVerified": 333,
     "insightsMounted": true,
     "signedInAcceptance": false
+  },
+  "assessmentActivation": {
+    "deploymentVersion": 47,
+    "workerVersionId": "cda04c9b-73a9-44af-adc7-97b686c90067",
+    "deploymentId": "c4f4a814-0772-450c-a758-6dfe00f74314",
+    "trafficPercent": 100,
+    "backendVersion": 83,
+    "inventorySha256": "054f7ac8975ae5eb317d98de1e4d1de697a7714943ffba8a6625bb513fea0368",
+    "readbackRun": 53147754410,
+    "activationCommit": "a842065f6c612e53582012fa1f22b41974b4bc95",
+    "readinessRequest": 231,
+    "sharedCheckoutEnabled": true,
+    "legacyActive": false,
+    "paidCheckoutVerified": false,
+    "publicCents": 7999,
+    "plusCents": 7199
   }
 }

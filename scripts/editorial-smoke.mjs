@@ -48,3 +48,5 @@ assert.ok(coachingPage.includes('$249 every 30 days')&&coachingPage.includes('$5
 assert.equal((coachingPage.match(/data-billing-option="/g)||[]).length,2);
 assert.ok(!/data-billing-option="[^"]+_[136]m"|Three- and six-month plans/.test(coachingPage));
 console.log('PASS coaching nutrition sequence, example anchors and prices');
+
+assert.ok(services.includes('https://bfit-app.trainwithbfit.workers.dev/bfit/app/assessment/written-assessment.html')&&services.includes('Active Plus · $71.99')&&!services.includes('checkout not yet open')&&!services.includes('planned 10% eligible member benefit is not active'),'Shared assessment and current Plus service copy must match activation');
