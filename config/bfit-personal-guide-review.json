@@ -25,5 +25,15 @@
     "taxIncluded": true,
     "eligibleDiscountPercent": 10
   },
-  "publicationAdmission": false
+  "publicationAdmission": false,
+  "historicalImportActivation": {
+    "deploymentVersion": 41,
+    "workerVersionId": "cbf8a2a8-3a15-493a-b47e-78d5794fd2c4",
+    "deploymentId": "6b0931d4-c5c6-43a7-a844-aebb45c62161",
+    "trafficPercent": 100,
+    "observedDeploymentAt": "2027-01-01T02:21:55.307882Z",
+    "backendVersion": 73,
+    "signedInSaveVerified": false,
+    "historyComparisonVerified": false
+  }
 }

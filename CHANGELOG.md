@@ -1,3 +1,7 @@
+## December 31, 2026 — BFIT Personal public release v41
+
+Cloudflare deployment `6b0931d4-c5c6-43a7-a844-aebb45c62161` activated Worker version `cbf8a2a8-3a15-493a-b47e-78d5794fd2c4` at 100% traffic at 9:21 p.m. ET (January 1, 2027 02:21 UTC). The release message records historical import activation; the integration handoff reports Supabase v73, two successful PostgreSQL qualification runs, HTTP 200 for the importer and HTTP 401 for an unsigned history request. Signed-in production saving, retrieval and historical comparisons remain unverified. Written assessment member checkout and actual purchase fulfillment remain pending. No live payment or customer record was created in this documentation update.
+
 ## December 31, 2026 — BFIT Personal public release v40
 
 Cloudflare version `6ced4b40-fc87-4bcc-bcae-3fab80919b0c` serves [BFIT Personal](https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html). Public storage now accepts the deployed origin. The browser retained device setup after reload. Train separates workout plans from local review of completed results. Account includes password and backup visibility controls. All ten changed public files matched the release. The 333-file package retains 221 offline entries.

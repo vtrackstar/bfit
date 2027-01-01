@@ -8,16 +8,26 @@
     "inlineScriptsPreserved": true,
     "noStaleClosedSubscription": true,
     "noAccidentalPublish": true,
-    "noHistoryPromotion": true,
     "noAssessmentPromotion": true,
     "noPricingDrift": true,
     "noFakeEvidence": true,
-    "noRegistrationMismatch": true
+    "noRegistrationMismatch": true,
+    "historyActivationSeparatedFromAcceptance": true
   },
   "reviewOnly": true,
   "originalGuardPreserved": true,
-  "browserAcceptance": "v40 projection: Chromium 320, 390, 1366 CSS pixels. Disclosure open, keyboard close, no horizontal overflow, no missing fragment destinations. All seven pre-existing live images HTTP 200.",
+  "browserAcceptance": "v40 projection: Chromium 320, 390, 1366 CSS pixels; disclosure, keyboard close, no horizontal overflow, fragments and image readback passed. v41 copy-only successor projection checked; no fresh browser or authenticated acceptance claimed.",
   "publication": false,
   "workerVersion": 40,
-  "publicationNote": "Generation alone has no publishing authority. Check Pages for actual deployment."
+  "publicationNote": "Review projection only. v40 inventory remains the reviewed baseline; v41 activation is separate. No publication or signed-in save implied.",
+  "successorActivation": {
+    "deploymentVersion": 41,
+    "workerVersionId": "cbf8a2a8-3a15-493a-b47e-78d5794fd2c4",
+    "deploymentId": "6b0931d4-c5c6-43a7-a844-aebb45c62161",
+    "trafficPercent": 100,
+    "observedDeploymentAt": "2027-01-01T02:21:55.307882Z",
+    "backendVersion": 73,
+    "signedInSaveVerified": false,
+    "historyComparisonVerified": false
+  }
 }
