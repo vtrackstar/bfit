@@ -16,6 +16,8 @@
   },
   "reviewOnly": true,
   "originalGuardPreserved": true,
-  "browserAcceptance": "not run: browser access unavailable in current session",
-  "publication": false
+  "browserAcceptance": "v40 projection: Chromium 320, 390, 1366 CSS pixels. Disclosure open, keyboard close, no horizontal overflow, no missing fragment destinations. All seven pre-existing live images HTTP 200.",
+  "publication": false,
+  "workerVersion": 40,
+  "publicationNote": "Generation alone has no publishing authority. Check Pages for actual deployment."
 }

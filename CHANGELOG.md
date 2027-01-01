@@ -1,3 +1,9 @@
+## December 31, 2026 — BFIT Personal public release v40
+
+Cloudflare version `6ced4b40-fc87-4bcc-bcae-3fab80919b0c` serves [BFIT Personal](https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html). Public storage now accepts the deployed origin. The browser retained device setup after reload. Train separates workout plans from local review of completed results. Account includes password and backup visibility controls. All ten changed public files matched the release. The 333-file package retains 221 offline entries.
+
+Registration, recovery, account sync, reports and Plus checkout are enabled. Authenticated production acceptance and purchase fulfillment still need verification. Saving imported history and member checkout for written assessments remain unavailable. No live test purchase was made.
+
 ## 2026-12-22 — Personal guest beta and infrastructure release (verified)
 
 - Personal closed beta now includes workout import and review, expanded Exercise Library discovery, Nutrition and unified Progress, offline use and supported encrypted backup/explicit insert-only restoration. Existing guest records remain local; no accounts, cloud sync, paid entitlements, Coach or Team activation. Physical-device acceptance remains pending.

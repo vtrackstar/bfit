@@ -1,3 +1,5 @@
+**December 31, 2026 update.** For the public Personal v40 guide use the [current release record](../BFIT-CURRENT-STATE.md) and [guide publication notes](../BFIT-APP-GUIDE-PUBLICATION.md). The legacy guest generator targets the earlier guest app. Preserve the Personal template and verify its rendered output separately.
+
 # BFit technical onboarding and change map
 
 **Reviewed:** December 16, 2026  

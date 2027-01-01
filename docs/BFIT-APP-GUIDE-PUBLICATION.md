@@ -1,3 +1,11 @@
+## December 31, 2026 — BFIT Personal public release v40
+
+Cloudflare version `6ced4b40-fc87-4bcc-bcae-3fab80919b0c` serves [BFIT Personal](https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html). Public storage now accepts the deployed origin. The browser retained device setup after reload. Train separates workout plans from local review of completed results. Account includes password and backup visibility controls. All ten changed public files matched the release. The 333-file package retains 221 offline entries.
+
+Registration, recovery, account sync, reports and Plus checkout are enabled. Authenticated production acceptance and purchase fulfillment still need verification. Saving imported history and member checkout for written assessments remain unavailable. No live test purchase was made.
+
+The public guide uses `scripts/templates/bfit-personal-guide.html` and the three shared design files. Verify with `node scripts/sync-bfit-app-guide.mjs --check-personal-review`. The review projection does not authorize deployments. Use the verified public Worker for current feature status. Earlier guest-only release records below are historical.
+
 ## December 23 — verified Personal successor guide reconciliation
 
 The [protected release](https://github.com/vtrackstar/bfit/actions/runs/51348055873) passed, including exact 241-file HTTPS readback and provider verification for Worker `7b9af264-6604-46fd-a530-e8b4c907a13b`. The guide manifest now identifies the approved main revision `fecf5610d3c81d310e25305ec87724802f89ca16` and the verified candidate/browser evidence. Published-feature copy and new release note cover grouped workouts, per-set targets, timers, exercise references and eligible temporary substitutions. Historical notes retained. The explicit revision guard keeps encrypted-restoration instructions and clearly labels the old December 22 captures. No new screenshots or physical install certification; no account/cloud-sync claim. Guide publication remains subject to generator fingerprint, browser, site and Pages checks plus public readback. No Worker or storage mutation in this closeout.

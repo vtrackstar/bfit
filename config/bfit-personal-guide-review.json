@@ -3,8 +3,8 @@
   "status": "review-only",
   "guideTitle": "BFIT Personal",
   "appUrl": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
-  "inventorySha256": "5afd059cbbec4e1d870cdcfbc8b876489bd80973a0187e34f9a181b7d0d4f03f",
-  "deploymentVersion": 39,
+  "inventorySha256": "48ee43baa2a17f9d8804dee494c971b435d12335aff1ee107b7a90871cfa7bb3",
+  "deploymentVersion": 40,
   "releaseDate": "2026-12-31",
   "features": {
     "registration": true,
@@ -17,7 +17,7 @@
     "historicalImport": false,
     "writtenAssessmentCheckout": false
   },
-  "verification": "Existing hosted v39 release record: five changed files and three critical files matched; full fresh 332-asset hosted readback and final browser acceptance not performed in this session.",
+  "verification": "Cloudflare v40, 100% traffic. All ten changed files matched public readback. Guest storage persisted after reload. Train shows both import paths. Completed results can be reviewed locally only. Full live purchase and signed-in acceptance pending.",
   "screenCaptureDate": "2026-12-27",
   "price": {
     "usdCents": 499,
