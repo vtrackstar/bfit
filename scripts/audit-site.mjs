@@ -158,7 +158,9 @@ const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(
 const freeEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery"')&&s.includes('href="start/"')).map(s=>[s]);
 const serviceEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery personalized-discovery"')&&s.includes('href="services/"')).map(s=>[s]);
 // Homepage now offers the Hub service explanation and preserves a direct commercial route.
-const coachingStoreEntry=hubMarkup.includes('href="https://bfittraining.tiiny.site/">View programs and prices →</a>')&&hubMarkup.includes('href="services/">Explore Personalized Services →</a>');
+// Preserve both destinations within the coaching section regardless of CTA wording.
+const coachingSection=hubMarkup.match(/<section\b[^>]*\bid="coaching"[^>]*>[\s\S]*?<\/section>/i)?.[0]||'';
+const coachingStoreEntry=/<a\b[^>]*href="https:\/\/bfittraining\.tiiny\.site\/"[^>]*>/.test(coachingSection)&&/<a\b[^>]*href="services\/"[^>]*>/.test(coachingSection);
 if(freeEntry.length!==1||!freeEntry[0][0].includes('Get started'))add('index.html','missing free internal starting-point action');
 if(serviceEntry.length!==1)add('index.html','homepage Personalized Services pathway must open the dedicated Services screen');
 if(!coachingStoreEntry)add('index.html','existing homepage coaching section must retain its storefront link');
