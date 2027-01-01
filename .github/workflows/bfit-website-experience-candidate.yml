@@ -2,7 +2,7 @@ name: Prepare website experience candidate
 on:
   push:
     branches: [ux/website-experience-2027-01-01]
-    paths: ['scripts/apply-bfit-website-feedback.mjs','.github/workflows/bfit-website-experience-candidate.yml']
+    paths: ['scripts/**','assets/bfit-ecosystem-navigation.css','shared/bfit-ecosystem-navigation.js','.github/workflows/bfit-website-experience-candidate.yml']
 permissions:
   contents: read
 jobs:
