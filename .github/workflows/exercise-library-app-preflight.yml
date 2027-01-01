@@ -13,7 +13,26 @@ on:
 permissions:
   contents: read
 jobs:
+  classify-library-scope:
+    runs-on: ubuntu-24.04
+    outputs:
+      app_preflight: ${{ steps.scope.outputs.app_preflight }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Distinguish public navigation overlay from app library changes
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/classify-library-release-scope.mjs
   inspect-sealed-guest-library:
+    needs: classify-library-scope
+    # This remains mandatory for app integration or any library content/code change.
+    if: needs.classify-library-scope.outputs.app_preflight == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
