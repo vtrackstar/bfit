@@ -28,6 +28,7 @@ jobs:
           node scripts/audit-site.mjs
           node scripts/audit-exercise-library.mjs
           node scripts/sync-bfit-design.mjs --check
+          node scripts/sync-bfit-hub-navigation.mjs --check
           node scripts/sync-bfit-app-guide.mjs --check-personal-review
           node scripts/sync-bfit-app-guide.mjs --check-legacy-contract
           node scripts/prepare-bfit-app-release.mjs --check
@@ -60,6 +61,7 @@ jobs:
       - name: Test hub release readiness (responsive, navigation, keyboard, accessibility)
         run: |
           node scripts/hub-release.mjs
+          node scripts/hub-navigation-browser.mjs
           node scripts/app-guide-browser.mjs --legacy-fixtures
           node scripts/personal-guide-browser.mjs
       - name: Test video review preview journeys and responsive layouts
