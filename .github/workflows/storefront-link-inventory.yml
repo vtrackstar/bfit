@@ -1,27 +1,47 @@
-name: Inventory storefront dependencies
+name: Storefront link migration verification
 on:
   push:
     branches: [audit/storefront-link-migration-2027-01-01]
 permissions:
   contents: read
 jobs:
-  inventory:
+  verify:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Find active and historical storefront references
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify canonical generators and existing website contracts
         run: |
+          node scripts/audit-site.mjs
+          node scripts/editorial-smoke.mjs
+          node scripts/sync-program-catalog.mjs --check
+          node scripts/sync-bfit-hub-navigation.mjs --check
+      - name: Verify active storefront fragments against the new public site
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 'https://bfit-storefront.pages.dev/' -o /tmp/bfit-storefront.html
           python3 - <<'PY'
-          import subprocess, pathlib,re,json
-          paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
-          for p in paths:
-              if not p:continue
-              f=pathlib.Path(p)
-              if not f.is_file():continue
-              try:s=f.read_text()
-              except (UnicodeError,OSError):continue
-              matches=list(re.finditer(r'bfittraining\.tiiny\.site|tiiny\.site',s,re.I))
-              if matches:print('REFERENCE '+json.dumps({'path':p,'count':len(matches),'samples':[s[max(0,m.start()-100):m.end()+95] for m in matches[:2]]},ensure_ascii=False))
+          import pathlib,re
+          from html.parser import HTMLParser
+          class IDs(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.ids=set()
+              def handle_starttag(self,tag,attrs):
+                  d=dict(attrs)
+                  if 'id' in d:self.ids.add(d['id'])
+          a=IDs();a.feed(pathlib.Path('/tmp/bfit-storefront.html').read_text())
+          files=[pathlib.Path('index.html'),pathlib.Path('start/index.html'),pathlib.Path('learn/index.html'),pathlib.Path('services/index.html'),*pathlib.Path('guides').rglob('*.html')]
+          urls=set()
+          for p in files:
+              s=p.read_text()
+              assert 'bfittraining.tiiny.site' not in s,p
+              urls.update(re.findall(r'https://bfit-storefront\.pages\.dev/(?:#[A-Za-z0-9_-]+)?',s))
+          for url in sorted(urls):
+              assert '#' not in url or url.split('#',1)[1] in a.ids,url
+          print('PASS',len(urls),'active storefront destinations and zero retired-host links')
           PY

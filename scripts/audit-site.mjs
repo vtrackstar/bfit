@@ -75,7 +75,7 @@ for (const [path, html] of pages) {
   ]) {
     if (!html.includes(required)) add(path, 'missing shared social, community or coaching destination: '+required);
   }
-  if(path==='services/index.html'){for(const required of ['href="../coaching/"','href="../learn/"','https://bfittraining.tiiny.site/#programs','https://bfittraining.tiiny.site/#video-reviews','https://bfittraining.tiiny.site/#coaching'])if(!html.includes(required))add(path,'missing personalized services destination: '+required);}
+  if(path==='services/index.html'){for(const required of ['href="../coaching/"','href="../learn/"','https://bfit-storefront.pages.dev/#programs','https://bfit-storefront.pages.dev/#video-reviews','https://bfit-storefront.pages.dev/#coaching'])if(!html.includes(required))add(path,'missing personalized services destination: '+required);}
 if(path==='learn/index.html'){for(const required of ['Why are the guides free?','id="guides-content"','id="your-first-content"','id="exercise-library"','href="../services/"'])if(!html.includes(required))add(path,'missing Learn page content or Personalized Services link: '+required);}
   if (path !== 'coaching/index.html' && /coaching inquiries are paused|(?:coaching )?applications reopen|coaching inquiries reopen|(?:coaching )?intake is paused/i.test(html))
     add(path, 'duplicated or stale coaching availability; direct readers to the coaching page');
