@@ -2,7 +2,6 @@ name: Prepare website experience candidate
 on:
   push:
     branches: [ux/website-experience-2027-01-01]
-    paths: ['scripts/**','assets/bfit-ecosystem-navigation.css','shared/bfit-ecosystem-navigation.js','.github/workflows/bfit-website-experience-candidate.yml']
 permissions:
   contents: read
 jobs:
@@ -15,7 +14,7 @@ jobs:
         with:
           node-version: "22"
           package-manager-cache: false
-      - name: Check generated navigation and guide parity
+      - name: Verify generated navigation and Personal guide parity
         run: |
           node scripts/sync-bfit-hub-navigation.mjs --check
           node scripts/sync-bfit-app-guide.mjs --check-personal-review
