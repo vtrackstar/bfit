@@ -38,7 +38,9 @@ jobs:
             await page.screenshot({path:'welcome.png',animations:'disabled',fullPage:false});
           } finally { await browser.close(); }
           JS
-          python3 - <<'PY'
+          python3 -m venv "$RUNNER_TEMP/capture-venv"
+          "$RUNNER_TEMP/capture-venv/bin/pip" install --disable-pip-version-check --quiet --only-binary=:all: Pillow==12.0.0
+          "$RUNNER_TEMP/capture-venv/bin/python" - <<'PY'
           from PIL import Image
           import base64,hashlib,json
           im=Image.open('welcome.png').convert('RGB')
