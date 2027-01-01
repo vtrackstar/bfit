@@ -56,7 +56,8 @@ try{
   const section=page.locator('#video-reviews');
   await section.waitFor({state:'visible'});
   const serviceCopy=await section.innerText();
-  assert.match(serviceCopy,/Share a video of a movement you’re working on and get feedback from me/i);
+  assert.match(serviceCopy,/Send me a video of a familiar movement/i);
+  assert.match(serviceCopy,/what you’re doing well and what to work on next/i);
   assert.match(serviceCopy,/Individual reviews and review packages/i);
   assert.match(serviceCopy,/From \$35/);
   const reviewLink=section.getByRole('link',{name:'View video review options'});
