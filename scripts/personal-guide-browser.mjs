@@ -9,7 +9,8 @@ const record=JSON.parse(read('config/bfit-personal-guide-review.json'));
 const html=read('app-guide/index.html'),styles=['assets/bfit-design.css','assets/bfit-interaction.css','assets/bfit-visual-navigation.css'].map(read);
 assert.equal(html,renderPersonalGuideReview(read('scripts/templates/bfit-personal-guide.html'),styles,record));
 assert.equal(record.insightsActivation.signedInAcceptance,false);
-const sections=['plans','first-visit','tour','use','workflows','install','records','help','updates'];
+const groups=['install','getting-started','features','plans','support'];
+const children={'getting-started':['first-visit','tour'],features:['use','workflows'],support:['records','help','updates']};
 const browser=await chromium.launch();mkdirSync('qa-screenshots/app-guide',{recursive:true});
 try{
  for(const width of [320,390,768,1366])for(const js of [false,true]){
@@ -29,13 +30,18 @@ try{
   assert.equal(await p.getByRole('heading',{level:1}).innerText(),'BFIT Personal');
   assert.equal(await p.locator('meta[name=robots]').getAttribute('content'),'index,follow');
   assert.equal(await p.locator('.open-app').first().getAttribute('href'),record.appUrl);
-  for(const id of sections){
+  assert.deepEqual(await p.locator('main > section.app-guide-topic').evaluateAll(nodes=>nodes.map(n=>n.id)),groups);
+  assert.equal(await p.locator('nav[aria-label="On this page"] a').count(),5);
+  assert.notEqual(await p.locator('#install > details').getAttribute('open'),null);
+  assert.equal(await p.locator('#getting-started > details').getAttribute('open'),null);
+  for(const id of groups){
    const section=p.locator('#'+id),summary=section.locator(':scope > details > summary');
    await p.locator('nav[aria-label="On this page"] a[href="#'+id+'"]').click();
    assert.equal(new URL(p.url()).hash,'#'+id);
    if(await summary.locator('..').getAttribute('open')===null){await summary.focus();await p.keyboard.press('Enter');}
    assert.notEqual(await summary.locator('..').getAttribute('open'),null);
-   assert.ok(await section.locator('.app-topic-body').isVisible());
+   assert.ok(await section.locator(':scope > details > .app-topic-body').isVisible());
+   for(const nested of children[id]||[]){const sub=p.locator('#'+nested+' > details');if(await sub.getAttribute('open')===null)await sub.locator(':scope > summary').click();assert.notEqual(await sub.getAttribute('open'),null);}
   }
   const plans=p.locator('#plans');assert.match(await plans.innerText(),/\$4\.99 every 30 days/);
   assert.match(await plans.innerText(),/Enabled in Insights and PDF\/Excel reports; signed-in verification pending/);
@@ -57,6 +63,7 @@ try{
    const results=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
    assert.deepEqual(results.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),[]);
   }
+  if(js){await p.goto(url+'#tour');assert.notEqual(await p.locator('#getting-started > details').getAttribute('open'),null);assert.notEqual(await p.locator('#tour > details').getAttribute('open'),null);await p.goto(url+'#records');assert.notEqual(await p.locator('#support > details').getAttribute('open'),null);assert.notEqual(await p.locator('#records > details').getAttribute('open'),null);}
   await p.goto(url);await p.screenshot({path:'qa-screenshots/app-guide/personal-current-'+width+'-'+js+'.png',fullPage:true});
   assert.equal(appRequests,0);
   await Promise.all([p.waitForURL(record.appUrl),p.locator('.open-app').first().click()]);
