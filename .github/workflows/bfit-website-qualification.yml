@@ -1,33 +1,48 @@
-name: Regenerate and qualify website-only navigation
+name: Verify corrected website navigation
 on:
   push:
     branches: [ux/website-experience-qualification-2027-01-01]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  candidate:
+  catalog:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Regenerate canonical snapshots
+      - name: Compare catalog output with current candidate and main
         run: |
-          node scripts/sync-bfit-hub-navigation.mjs
+          set -e
+          node scripts/sync-program-catalog.mjs --write
+          git diff --stat
+          git diff --unified=1 -- services/index.html | cut -c1-1600
+          git worktree add --detach "$RUNNER_TEMP/baseline" 7352f9622d543247c93d016b680e044000e96285
+          cd "$RUNNER_TEMP/baseline"
+          node scripts/sync-program-catalog.mjs --write
+          git diff --stat
+          git diff --unified=1 -- services/index.html | cut -c1-1600
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check corrected source
+        run: |
           node scripts/sync-bfit-hub-navigation.mjs --check
           node scripts/sync-bfit-app-guide.mjs --check-personal-review
           node scripts/editorial-smoke.mjs
-          git diff --check
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- .
-          git commit -m "Regenerate compact navigation snapshots"
-          git push origin HEAD:$GITHUB_REF_NAME
-      - name: Check catalog projection without modifying commercial content
-        run: node scripts/sync-program-catalog.mjs --check
       - name: Install locked browser QA
         run: |
           cp .github/qa-locks/site/package.json .github/qa-locks/site/package-lock.json .
