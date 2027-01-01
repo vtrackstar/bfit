@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
 const read=p=>fs.readFileSync(p,'utf8');
 const design=JSON.parse(read('assets/bfit-design-manifest.json'));
 const css=read('assets/bfit-ecosystem-navigation.css'),js=read('shared/bfit-ecosystem-navigation.js');
@@ -36,7 +37,7 @@ function markup(p){
  const crumbs=d.deep?'<div class="bfit-ecosystem-breadcrumb" role="navigation" aria-label="Breadcrumb"><a href="'+href(p,'index.html')+'">Home</a><span aria-hidden="true">›</span><a href="'+href(p,sections.find(x=>x[0]===d.section)[1])+'">'+d.section+'</a><span aria-hidden="true">›</span>'+(d.parent?'<a href="'+href(p,d.parent[0])+'">'+esc(d.parent[1])+'</a><span aria-hidden="true">›</span>':'')+'<span aria-current="page">'+esc(d.sub||d.label)+'</span></div>':'';
  return '<!-- BFIT ECOSYSTEM NAV START -->'+bar+crumbs+'<script id="bfit-ecosystem-nav-controller">'+js+'</script><!-- BFIT ECOSYSTEM NAV END -->';
 }
-function render(html,p){
+export function renderHubNavigation(html,p){
  const d=describe(p);
  const style='<style id="bfit-ecosystem-navigation">'+css+'</style>';
  const existing=/<style id="bfit-ecosystem-navigation">[\s\S]*?<\/style>/;
@@ -58,9 +59,13 @@ function render(html,p){
  assert.ok(body.test(html),'No body: '+p);
  return html.replace(body,(match,skip='')=>match.slice(0,match.length-skip.length).replace(/>$/,' data-bfit-ecosystem-page="'+d.key+'">')+skip+markup(p));
 }
+// Other generators may import the same renderer without rewriting unrelated pages.
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 for(const file of [...paths,template]){
- const p=file===template?'app-guide/index.html':file,old=read(file),next=render(old,p);
+ const p=file===template?'app-guide/index.html':file,old=read(file),next=renderHubNavigation(old,p);
  if(process.argv.includes('--check'))assert.equal(old,next,'Stale navigation snapshot: '+file);
  else if(old!==next)fs.writeFileSync(file,next);
 }
 console.log('PASS ecosystem navigation snapshots: '+paths.length+' public pages plus Personal guide template');
+
+}
