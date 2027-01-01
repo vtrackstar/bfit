@@ -16,10 +16,10 @@
   },
   "reviewOnly": true,
   "originalGuardPreserved": true,
-  "browserAcceptance": "v40 projection: Chromium 320, 390, 1366 CSS pixels; disclosure, keyboard close, no horizontal overflow, fragments and image readback passed. v41 copy-only successor projection checked; no fresh browser or authenticated acceptance claimed.",
+  "browserAcceptance": "v40 projection: Chromium 320, 390, 1366 CSS pixels; disclosure, keyboard close, no horizontal overflow, fragments and image readback passed. v41 copy-only successor projection checked; no fresh browser or authenticated acceptance claimed. v74 report-status copy reconciled; no fresh browser or authenticated acceptance claimed.",
   "publication": false,
   "workerVersion": 40,
-  "publicationNote": "Review projection only. v40 inventory remains the reviewed baseline; v41 activation is separate. No publication or signed-in save implied.",
+  "publicationNote": "Review projection only. v40 inventory remains the reviewed baseline; v41 activation is separate. No publication or signed-in save implied. v74 backend deployment and readback are separate from signed-in report acceptance and in-app comparison.",
   "successorActivation": {
     "deploymentVersion": 41,
     "workerVersionId": "cbf8a2a8-3a15-493a-b47e-78d5794fd2c4",
@@ -29,5 +29,17 @@
     "backendVersion": 73,
     "signedInSaveVerified": false,
     "historyComparisonVerified": false
+  },
+  "comparisonActivation": {
+    "backendVersion": 74,
+    "candidateCommit": "6a71343d4079d4b4576762db1c9e2d4fe0f1622f",
+    "focusedChecksPassed": 14,
+    "reportFormats": [
+      "pdf",
+      "xlsx"
+    ],
+    "sourceReadbackVerified": true,
+    "signedInReportVerified": false,
+    "insightsMounted": false
   }
 }

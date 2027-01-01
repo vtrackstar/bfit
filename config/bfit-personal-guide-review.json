@@ -35,5 +35,17 @@
     "backendVersion": 73,
     "signedInSaveVerified": false,
     "historyComparisonVerified": false
+  },
+  "historicalComparisonActivation": {
+    "backendVersion": 74,
+    "candidateCommit": "6a71343d4079d4b4576762db1c9e2d4fe0f1622f",
+    "focusedChecksPassed": 14,
+    "reportFormats": [
+      "pdf",
+      "xlsx"
+    ],
+    "sourceReadbackVerified": true,
+    "signedInReportVerified": false,
+    "insightsMounted": false
   }
 }

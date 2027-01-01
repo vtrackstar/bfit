@@ -1,3 +1,9 @@
+## December 31, 2026 — BFIT Personal Plus historical comparison backend v74
+
+Supabase `bfit-personal-integrated` v74 is active. The existing PDF and Excel report pipeline now includes comparisons of eligible imported and newer recorded resistance-training observations, with source and measurement distinctions retained. Four changed modules matched deployed source readback. Fourteen focused checks passed against the candidate with synthetic native observations; no actual customer report delivery or authenticated history save is claimed. The in-app Insights response remains unchanged until its comparison view is ready. The historical-import gate remains enabled. No new billing or storage schema changes were made.
+
+Private candidate: `6a71343d4079d4b4576762db1c9e2d4fe0f1622f`. Website guide changes describe the activated report capability, not full signed-in acceptance.
+
 ## December 31, 2026 — BFIT Personal public release v41
 
 Cloudflare deployment `6b0931d4-c5c6-43a7-a844-aebb45c62161` activated Worker version `cbf8a2a8-3a15-493a-b47e-78d5794fd2c4` at 100% traffic at 9:21 p.m. ET (January 1, 2027 02:21 UTC). The release message records historical import activation; the integration handoff reports Supabase v73, two successful PostgreSQL qualification runs, HTTP 200 for the importer and HTTP 401 for an unsigned history request. Signed-in production saving, retrieval and historical comparisons remain unverified. Written assessment member checkout and actual purchase fulfillment remain pending. No live payment or customer record was created in this documentation update.
