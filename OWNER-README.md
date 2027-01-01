@@ -6,7 +6,7 @@
 
 Business/operations review: December 6, 2026, through merged Work PR #91, SEO PR #88, the Google ownership verification file on main (03b60c6) and homepage release candidate PR #92 (corrected browser test; release checks pending). The major build is substantially complete; operational integration and launch verification remain separate from the code being ready. This is an orientation guide, not a legal approval or a new source of product terms. Check current records before taking action.
 
-[Open the Hub](https://vtrackstar.github.io/bfit/) · [Open the storefront](https://bfittraining.tiiny.site/) · [Repository home](README.md)
+[Open the Hub](https://vtrackstar.github.io/bfit/) · [Open the storefront](https://bfit-storefront.pages.dev/) · [Repository home](README.md)
 
 ## 1. BFit in two minutes
 
