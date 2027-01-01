@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "status": "review-only",
+  "guideTitle": "BFIT Personal",
+  "appUrl": "https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html",
+  "inventorySha256": "5afd059cbbec4e1d870cdcfbc8b876489bd80973a0187e34f9a181b7d0d4f03f",
+  "deploymentVersion": 39,
+  "releaseDate": "2026-12-31",
+  "features": {
+    "registration": true,
+    "passwordRecovery": true,
+    "plusCheckout": true,
+    "trainingSync": true,
+    "nutritionSync": true,
+    "connectedReporting": true,
+    "memberProgramCheckout": true,
+    "historicalImport": false,
+    "writtenAssessmentCheckout": false
+  },
+  "verification": "Existing hosted v39 release record: five changed files and three critical files matched; full fresh 332-asset hosted readback and final browser acceptance not performed in this session.",
+  "screenCaptureDate": "2026-12-27",
+  "price": {
+    "usdCents": 499,
+    "intervalDays": 30,
+    "taxIncluded": true,
+    "eligibleDiscountPercent": 10
+  },
+  "publicationAdmission": false
+}

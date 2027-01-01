@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "exactProjection": true,
+    "originalSections": true,
+    "screenshotsPreserved": true,
+    "uniqueIds": true,
+    "detailBalance": true,
+    "inlineScriptsPreserved": true,
+    "noStaleClosedSubscription": true,
+    "noAccidentalPublish": true,
+    "noHistoryPromotion": true,
+    "noAssessmentPromotion": true,
+    "noPricingDrift": true,
+    "noFakeEvidence": true,
+    "noRegistrationMismatch": true
+  },
+  "reviewOnly": true,
+  "originalGuardPreserved": true,
+  "browserAcceptance": "not run: browser access unavailable in current session",
+  "publication": false
+}

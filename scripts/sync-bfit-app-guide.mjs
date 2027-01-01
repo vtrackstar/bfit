@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
+import {renderPersonalGuideReview} from './personal-guide-review.mjs';
 const configPath='config/bfit-app-guide.json';
 export function supportPath(home,about){
  if(home.includes('id="connect"'))return "../#connect";
@@ -188,6 +189,13 @@ export const startAppPath=(html,cfg)=>{
 const read=p=>fs.readFileSync(p,'utf8');
 const fingerprint=()=>{const files=execFileSync('git',['ls-files','-z','--','app/','guides/','milestones/','exercise-library/','shared/','assets/','technical/native-reliability/','technical/app-integration/','technical/offline/','technical/production/','technical/backend/']).toString().split('\0').filter(Boolean).sort();const h=createHash('sha256');for(const p of files){h.update(p+'\0');h.update(createHash('sha256').update(fs.readFileSync(p)).digest('hex')+'\0');}return h.digest('hex');};
 export function main(){
+if(process.argv.includes('--check-personal-review')){
+ const review=JSON.parse(read('config/bfit-personal-guide-review.json'));
+ const page=renderPersonalGuideReview(read('scripts/templates/bfit-personal-guide.html'),['assets/bfit-design.css','assets/bfit-interaction.css','assets/bfit-visual-navigation.css'].map(read),review);
+ assert.equal(read('app-guide/index.html'),page,'Stale Personal hosted guide review projection');
+ console.log('PASS Personal guide review projection only; original publication guard is unchanged');
+ return;
+}
 const cfg=JSON.parse(read(configPath));
 if(process.argv.includes('--fingerprint')){console.log(fingerprint());process.exit(0);}
 validate(cfg,cfg.release.status==='available'?fingerprint():null);
