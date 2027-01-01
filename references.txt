@@ -1,0 +1,28 @@
+app-guide/index.html
+docs/release-prep/APP-GUIDE-SCREENSHOTS-2026-12-27.md
+scripts/app-guide-browser.mjs
+scripts/check-bfit-beta-public-entry.mjs
+scripts/exercise-library-app-browser-test.mjs
+scripts/personal-guide-browser.mjs
+scripts/sync-bfit-app-guide.mjs
+scripts/templates/bfit-personal-guide.html
+technical/combined-qualification/athlete-first-shell-candidate.mjs
+technical/combined-qualification/athlete-first-shell-candidate.test.mjs
+technical/combined-qualification/check-athlete-first-private-offline.mjs
+technical/combined-qualification/check-athlete-first-shell.mjs
+technical/library-release/recovery-browser.mjs
+technical/nutrition/check-combined-nutrition-offline-browser.mjs
+technical/nutrition/check-consolidated-nutrition-browser.mjs
+technical/post-release/authority-restore-browser.playwright.mjs
+technical/post-release/qualify-selective-static-routing-browser.mjs
+technical/workout-import/personal-app-ui-audit.playwright.mjs
+100644 2afa0b0f3c5a63d2849a4adc3bd87437d929b782 0	app-guide/media/desktop-03-builder.webp
+100644 0483d591a618daf853f0a78d9e23aecf2d40c6e6 0	app-guide/media/desktop-05-detailed.webp
+100644 b8b3865e9b4e00145a06ffeef902cfc8c133af3b 0	app-guide/media/diary.webp
+100644 b2276dfcd1d2e34541e99d78151720872c6b1470 0	app-guide/media/icon.png
+100644 f1edd54c79c5ed92116c4e4ce183a64f8d6eba9a 0	app-guide/media/mobile-00-local-start.webp
+100644 fd6d01bb06310ff9ae9fb409b9379744edcc19c3 0	app-guide/media/mobile-02-train.webp
+100644 fdebaecd04b7d8009aceba9ede29e99d79f4b742 0	app-guide/media/mobile-03-builder.png
+100644 d50d63f73e18307dc3b11f71f4d6ef1be07dafa5 0	app-guide/media/open.png
+100644 85d40d66b6eb08b1ecae26cc8ded86499b403626 0	app-guide/media/progress.webp
+100644 81dfe69ad17433d5a642c3426ad0871717d88124 0	app-guide/media/set.webp
