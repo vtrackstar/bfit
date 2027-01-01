@@ -3,7 +3,7 @@
   "status": "closed-preview",
   "currency": "USD",
   "purchaseEnabled": false,
-  "storefront": "https://bfittraining.tiiny.site/",
+  "storefront": "https://bfit-storefront.pages.dev/",
   "families": [
     {
       "id": "exercise",

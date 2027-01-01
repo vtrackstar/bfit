@@ -61,7 +61,7 @@ try{
   assert.match(serviceCopy,/Individual reviews and review packages/i);
   assert.match(serviceCopy,/From \$35/);
   const reviewLink=section.getByRole('link',{name:'View video review options'});
-  assert.equal(await reviewLink.getAttribute('href'),'https://bfittraining.tiiny.site/#video-reviews');
+  assert.equal(await reviewLink.getAttribute('href'),'https://bfit-storefront.pages.dev/#video-reviews');
   await reviewLink.focus();
   assert.equal(await reviewLink.evaluate(link=>document.activeElement===link),true);
   assert.equal(await section.locator('form,input,button,a[href*="stripe.com"]').count(),0);

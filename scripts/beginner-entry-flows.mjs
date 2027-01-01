@@ -47,7 +47,7 @@ try{
   await wizard.getByRole('button',{name:'My workweek is busy'}).click();
   assert.equal(await wizard.locator('#guided-result a').count(),2,'Personalized option should remain secondary to a free recommendation');
   assert.equal(await wizard.locator('#guided-result a').first().getAttribute('href'),'../guides/foundation/example-week.html');
-  assert.equal(await wizard.locator('#guided-result a').nth(1).getAttribute('href'),'https://bfittraining.tiiny.site/#weekend_warrior');
+  assert.equal(await wizard.locator('#guided-result a').nth(1).getAttribute('href'),'https://bfit-storefront.pages.dev/#weekend_warrior');
   await wizard.getByRole('button',{name:'Back to choices'}).click();
   await wizard.getByRole('button',{name:'I want to follow workouts and save progress'}).click();
   assert.equal(await wizard.locator('#guided-result').isVisible(),true);

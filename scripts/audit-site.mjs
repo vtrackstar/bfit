@@ -75,7 +75,7 @@ for (const [path, html] of pages) {
   ]) {
     if (!html.includes(required)) add(path, 'missing shared social, community or coaching destination: '+required);
   }
-  if(path==='services/index.html'){for(const required of ['href="../coaching/"','href="../learn/"','https://bfittraining.tiiny.site/#programs','https://bfittraining.tiiny.site/#video-reviews','https://bfittraining.tiiny.site/#coaching'])if(!html.includes(required))add(path,'missing personalized services destination: '+required);}
+  if(path==='services/index.html'){for(const required of ['href="../coaching/"','href="../learn/"','https://bfit-storefront.pages.dev/#programs','https://bfit-storefront.pages.dev/#video-reviews','https://bfit-storefront.pages.dev/#coaching'])if(!html.includes(required))add(path,'missing personalized services destination: '+required);}
 if(path==='learn/index.html'){for(const required of ['Why are the guides free?','id="guides-content"','id="your-first-content"','id="exercise-library"','href="../services/"'])if(!html.includes(required))add(path,'missing Learn page content or Personalized Services link: '+required);}
   if (path !== 'coaching/index.html' && /coaching inquiries are paused|(?:coaching )?applications reopen|coaching inquiries reopen|(?:coaching )?intake is paused/i.test(html))
     add(path, 'duplicated or stale coaching availability; direct readers to the coaching page');
@@ -152,7 +152,7 @@ if(path==='learn/index.html'){for(const required of ['Why are the guides free?',
 }
 // Keep discovery documents synchronized with published homepage cards.
 const hub = pages.get('index.html');
-// Homepage discovery: free starting point remains internal; both explicit paid-service actions use Tiiny.
+// Homepage discovery: free starting point remains internal; both explicit paid-service actions use the canonical storefront.
 const hubMarkup=staticMarkup(hub);
 const discoveryAnchors=[...hubMarkup.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(m=>m[0]);
 const freeEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery"')&&s.includes('href="start/"')).map(s=>[s]);
@@ -160,7 +160,7 @@ const serviceEntry=discoveryAnchors.filter(s=>s.includes('class="start-discovery
 // Homepage now offers the Hub service explanation and preserves a direct commercial route.
 // Preserve both destinations within the coaching section regardless of CTA wording.
 const coachingSection=hubMarkup.match(/<section\b[^>]*\bid="coaching"[^>]*>[\s\S]*?<\/section>/i)?.[0]||'';
-const coachingStoreEntry=/<a\b[^>]*href="https:\/\/bfittraining\.tiiny\.site\/"[^>]*>/.test(coachingSection)&&/<a\b[^>]*href="services\/"[^>]*>/.test(coachingSection);
+const coachingStoreEntry=/<a\b[^>]*href="https:\/\/bfit-storefront\.pages\.dev\/"[^>]*>/.test(coachingSection)&&/<a\b[^>]*href="services\/"[^>]*>/.test(coachingSection);
 if(freeEntry.length!==1||!freeEntry[0][0].includes('Get started'))add('index.html','missing free internal starting-point action');
 if(serviceEntry.length!==1)add('index.html','homepage Personalized Services pathway must open the dedicated Services screen');
 if(!coachingStoreEntry)add('index.html','existing homepage coaching section must retain its storefront link');

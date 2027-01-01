@@ -14,7 +14,7 @@ const screens = [
   {label:'small-laptop',width:1024,height:768},
   {label:'desktop',width:1366,height:900}
 ];
-const storefront='https://bfittraining.tiiny.site/';
+const storefront='https://bfit-storefront.pages.dev/';
 const folder='qa-screenshots';
 fs.mkdirSync(folder,{recursive:true});
 let browser;
