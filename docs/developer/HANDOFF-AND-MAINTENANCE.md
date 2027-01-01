@@ -19,6 +19,7 @@ Current deployed baseline:
 Affected sources, outputs, interfaces and downstream consumers:
 Applicable ECAS domains and accepted decisions:
 Required access (least privilege), time/cost boundary:
+Affected tests/fixtures and dependencies; intended behavior vs protected invariants:
 Acceptance tests incl. unchanged behavior and negative cases:
 Data migration, backup and rollback requirements:
 Release authority and owner-only actions:
@@ -33,6 +34,8 @@ Implementation: not started / partial / complete (evidence)
 Integration: not tested / pass / fail / blocked (environment + evidence)
 Deployment: not deployed / staged / live (exact provider/version)
 Verification: what actually ran, revision, commands, results, limits
+Intentional expectation changes and rationale; failure classification if applicable:
+Generated-source parity and preserved protected invariants:
 Unchanged behavior and data preservation evidence:
 Open defects, dependencies and known limitations:
 Next executable action; owner-only action if required:
@@ -49,12 +52,15 @@ Superseded references (retain historical evidence):
 - Obtain minimum access; use synthetic fixtures, not real records. Show one small isolated test and a reviewed diff.
 - Confirm branch/review/release roles. Owner approval is separate from CI and operational evidence. No direct production experimentation.
 
+## Test maintainability in ordinary development
+Follow [ECAS §5.4](../BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md#54-mandatory-bfit-test-maintainability-and-change-assurance-standard--january-1-2027) and [repository instructions](../../AGENTS.md). Identify affected tests before editing, update stale expectations in the approved change, test semantic behavior and preserve strict protected contracts. Explain non-obvious test assumptions and invariants in source comments. Diagnose failures before changing tests; record exact-head results, scope and limits in the handoff above. Fix brittle tests when encountered, not as an unrelated suite-wide rewrite. Use existing review and release procedures, without extra gates or costs.
+
 ## Clean-room acceptance scenarios (rehearsals; not executed by author)
 A fresh maintainer should be able to complete the following without conversation history. Use isolated fixture/checkouts, do not publish or modify provider/customer data. Record exact SHA, commands, actual results, confusing/missing instruction and corrective doc change.
 
 | Exercise | Acceptance evidence |
 | --- | --- |
-| Shorten a Hub paragraph | Locate actual source and shared dependencies, preserve meaning/anchors, run relevant checks, no app runtime change |
+| Shorten a Hub paragraph | Locate source and dependent checks; update intentionally obsolete copy expectations, preserve meaning/anchors and semantic navigation, run relevant checks, no app runtime change |
 | Add an exercise reference | Locate catalog/ID, validate links/media rights, maintain old IDs, test relevant guide |
 | Change a milestone rule | Identify engine/manifest and owner decision; propose only until coach approval; show old/new synthetic cases and safety gate |
 | Add workout measurement | Find actual writer/contract, version field and fixtures, preserve old and unknown values, offline and duplicate test |

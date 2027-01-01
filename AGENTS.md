@@ -17,4 +17,21 @@ Applies to all new or materially modified hand-authored code across Personal, Pl
 - The change owner checks applicable comments as part of the ordinary PR review and records meaningful verification. Do not add a blanket comment quota, redundant approval gate, additional infrastructure or mandatory full-ecosystem audit for small edits. Existing handoff documents explain architecture and operations; source comments explain local implementation decisions. Keep both accurate without duplicating the canonical current-state ledger.
 - Existing unannotated code is addressed in the dedicated retroactive developer-handoff workstream. Other chats/workstreams apply this standard prospectively and may document code they touch, but must not delay unrelated feature development to annotate the entire legacy codebase. Coordinate overlapping edits with the source owner and keep retroactive comment-only changes separate from behavior changes.
 
+Tests and fixtures are hand-authored code too: document non-obvious assumptions, protected invariants and verification rationale; follow the mandatory test standard below.
+
 Definition of done: a maintainer can identify the purpose, important constraints and relevant verification for changed non-obvious logic from the source and its linked documentation/tests. Existing release, safety, privacy and authorization requirements remain in force.
+
+## Mandatory BFIT Test Maintainability and Change Assurance Standard (owner direction — 2027-01-01)
+
+Applies prospectively to Personal, Plus, Coach, Team, Core, public website, guides, programming engines, backend, database and infrastructure. Integrates into existing ECAS, source documentation and definition of done; no separate approval gate, new infrastructure or added cost.
+
+- Before implementation, identify the intended behavior, affected tests/fixtures, canonical sources, generated outputs and direct/transitive consumers. Coordinate active PRs; use the owning change rather than duplicate implementation.
+- Update obsolete expectations in the same approved implementation change. Prefer user-visible behavior, meaningful outcomes, accessible semantic controls and functional contracts over incidental copy, CSS classes, DOM structure or exact positioning. Assert exact text/structure when itself a protected requirement (e.g. safety disclosures, price, accessibility, public contract or intentional layout requirement).
+- Keep strict positive and negative verification of safety, programming logic, calculations/units, pricing, payments, authorization, privacy, tenant isolation, data integrity and sealed release artifacts. Preserve coverage and required release evidence.
+- Classify failures using evidence: intentional behavior change, stale expectation, defective fixture, environmental failure or genuine regression. Diagnose before editing expectations; do not weaken, delete, bypass or blindly regenerate tests/snapshots just to pass. If replacing a brittle assertion, preserve its meaningful invariant and demonstrate the replacement catches relevant failures. Report unresolved failures accurately.
+- Explain non-obvious test assumptions, fixture meaning, protected invariants and verification rationale under the inline source-comment standard. Update tests/comments with the implementation; regenerate derived content only through the canonical generation process and verify parity. Do not rewrite sealed artifacts or historical evidence.
+- Run proportionate checks for the affected scope, expanding for shared dependencies or protected behavior. Record exact revision, commands/results and unverified limits in the existing PR/change record. Fix brittle tests when encountered or materially affected, not through a mandatory legacy-suite rewrite.
+
+Definition of done: affected behavior and retained invariants are verified with appropriate tests, intentional expectation changes are explained, generated outputs agree with their sources, and unresolved evidence is disclosed. Existing safety, privacy, financial and release controls remain mandatory.
+
+See [ECAS §5.4](docs/BFIT-ECOSYSTEM-CHANGE-ASSURANCE-STANDARD.md#54-mandatory-bfit-test-maintainability-and-change-assurance-standard--january-1-2027) and the [developer handoff](docs/developer/HANDOFF-AND-MAINTENANCE.md).
