@@ -17,3 +17,5 @@ Follow-up [53207781966](https://github.com/vtrackstar/bfit/actions/runs/53207781
 ### Regression reconciliation
 
 Homepage and Mobility checks now assert approved copy/destinations and actual price/period instead of historical slogans. Macros native script is byte-identical to main; simulator models focus and asserts reset/replay focus. The 5K controller is byte-identical to main 7352f962 (blob `3c14d8c32dad6adcf973954e617ec3fbc52bc66a`); historical baseline and save/restore assertions remain strict. The guide first-chapter check permits only compact shared-header overhead and verifies unobscured access. The historical app-package preflight remains blocked by newer production inventory; no app seal or release admission is changed here.
+
+Shared visual tests now validate the actual canonical Hub destination, accessible brand and contrast against the visible ancestor surface, rather than legacy link text or absolute href. Closed storefront packaging excludes only the public Hub navigation snapshot and its marker; keep the independent closed preview, pricing fixture and exact output parity.

@@ -11,7 +11,12 @@ import {singleFileStorefront,checkSingleFile} from './single-file-storefront.mjs
 // The closed commercial preview is a historical fixture, not the live Tiiny catalog.
 // Only closed previews and synthetic packaging tests are available; --build remains disabled.
 // Keep its coaching prices aligned with the legacy closed billing config, independently of public Hub prices.
-const hubCoaching=readFileSync(new URL('../coaching/index.html',import.meta.url),'utf8');
+// The closed storefront has its own local navigation. Remove only the generated
+// public Hub chrome before packaging; relative Hub links are invalid in Tiiny.
+const hubCoaching=readFileSync(new URL('../coaching/index.html',import.meta.url),'utf8')
+ .replace(/<style id="bfit-ecosystem-navigation">[\s\S]*?<\/style>/,'')
+ .replace(/<!-- BFIT ECOSYSTEM NAV START -->[\s\S]*?<!-- BFIT ECOSYSTEM NAV END -->/,'')
+ .replace(' data-bfit-ecosystem-page="hub"','');
 const previewBilling=JSON.parse(readFileSync(new URL('../config/bfit-coaching-billing-options.json',import.meta.url),'utf8'));
 if(previewBilling.productionEnabled!==false||previewBilling.tiers.find(t=>t.key==='coaching_premium')?.monthlyCents!==19900||previewBilling.tiers.find(t=>t.key==='coaching_elite')?.monthlyCents!==49900)throw Error('Review closed coaching price fixture');
 if((hubCoaching.match(/\$249\b/g)||[]).length!==3||(hubCoaching.match(/\$599\b/g)||[]).length!==3)throw Error('Review Hub coaching price projection');
