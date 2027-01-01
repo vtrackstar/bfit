@@ -16,10 +16,10 @@
   },
   "reviewOnly": true,
   "originalGuardPreserved": true,
-  "browserAcceptance": "v40 projection: Chromium 320, 390, 1366 CSS pixels; disclosure, keyboard close, no horizontal overflow, fragments and image readback passed. v41 copy-only successor projection checked; no fresh browser or authenticated acceptance claimed. v74 report-status copy reconciled; no fresh browser or authenticated acceptance claimed.",
+  "browserAcceptance": "v40 projection: Chromium 320, 390, 1366 CSS pixels; disclosure, keyboard close, no horizontal overflow, fragments and image readback passed. v41 copy-only successor projection checked; no fresh browser or authenticated acceptance claimed. v74 report-status copy reconciled; no fresh browser or authenticated acceptance claimed. v42 copy-only successor projection; no fresh signed-in acceptance claimed.",
   "publication": false,
   "workerVersion": 40,
-  "publicationNote": "Review projection only. v40 inventory remains the reviewed baseline; v41 activation is separate. No publication or signed-in save implied. v74 backend deployment and readback are separate from signed-in report acceptance and in-app comparison.",
+  "publicationNote": "Review projection only. v40 inventory remains the reviewed baseline; v41 activation is separate. No publication or signed-in save implied. v74 backend deployment and readback are separate from signed-in report acceptance and in-app comparison. v42 app publication and exact HTTPS readback are separate from website publication and signed-in acceptance.",
   "successorActivation": {
     "deploymentVersion": 41,
     "workerVersionId": "cbf8a2a8-3a15-493a-b47e-78d5794fd2c4",
@@ -41,5 +41,19 @@
     "sourceReadbackVerified": true,
     "signedInReportVerified": false,
     "insightsMounted": false
+  },
+  "insightsActivation": {
+    "deploymentVersion": 42,
+    "workerVersionId": "32a9901a-7843-468a-9fe2-4d60eb365228",
+    "deploymentId": "c049ebce-7b49-404f-86a6-36421019982e",
+    "trafficPercent": 100,
+    "observedDeploymentAt": "2027-01-01T03:07:52.892774Z",
+    "backendVersion": 75,
+    "candidateCommit": "085dc6b1b6fe03d97be5c51ed4dd765f97330795",
+    "inventorySha256": "f5e351a592c2516ac75d92d79f43eceee62103cbbe179132b5ff1bbab062760e",
+    "readbackRun": 53080213649,
+    "assetsVerified": 333,
+    "insightsMounted": true,
+    "signedInAcceptance": false
   }
 }
