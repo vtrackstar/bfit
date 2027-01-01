@@ -1,0 +1,27 @@
+name: Inventory storefront dependencies
+on:
+  push:
+    branches: [audit/storefront-link-migration-2027-01-01]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Find active and historical storefront references
+        run: |
+          python3 - <<'PY'
+          import subprocess, pathlib,re,json
+          paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          for p in paths:
+              if not p:continue
+              f=pathlib.Path(p)
+              if not f.is_file():continue
+              try:s=f.read_text()
+              except (UnicodeError,OSError):continue
+              matches=list(re.finditer(r'bfittraining\.tiiny\.site|tiiny\.site',s,re.I))
+              if matches:print('REFERENCE '+json.dumps({'path':p,'count':len(matches),'samples':[s[max(0,m.start()-100):m.end()+95] for m in matches[:2]]},ensure_ascii=False))
+          PY
