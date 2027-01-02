@@ -12,6 +12,7 @@ const hold=()=>({status:"review-required",...flags()});
 const keys=new Set([...K.native,...K.routines,P,H]),order=([a],[b])=>a<b?-1:a>b?1:0;
 export async function validateScopedSnapshot(v,scope,domain){
  need(exact(v,["accountId","subject","domain","revision","digest","raw"])&&v.accountId===scope.accountId&&v.subject===scope.subject&&v.domain===domain&&Number.isSafeInteger(v.revision)&&v.revision>=1&&hex(v.digest)&&typeof v.raw==="string"&&new TextEncoder().encode(v.raw).length<=8000000&&await sha256(v.raw)===v.digest);
+ // Require the exact serialized row representation and reject duplicate row keys; a matching revision number alone is not evidence.
  const rows=JSON.parse(v.raw);need(Array.isArray(rows)&&rows.length>0&&rows.length<=11&&JSON.stringify(rows)===v.raw);
  const map=new Map();for(const row of rows){need(Array.isArray(row)&&row.length===2&&row.every(x=>typeof x==="string")&&!map.has(row[0])&&JSON.stringify(JSON.parse(row[1]))===row[1]);map.set(...row);}
  if(domain==="nutrition"){
@@ -19,14 +20,18 @@ export async function validateScopedSnapshot(v,scope,domain){
   const bundle=validateNutritionRow(key,map.get(key));need(same(bundle,JSON.parse(map.get(key))));return {map,bundle};
  }
  need([...map.keys()].every(k=>keys.has(k))&&map.has(P)&&map.has(H));
+ // Validate training history against its associated programs before treating a snapshot as mergeable.
  const programs=validatePersonalProgramsRow(P,map.get(P)),history=validatePersonalHistoryRow(H,map.get(H),programs);
+ // Keep active workouts out of this conservative merge path so unfinished execution is not reinterpreted as settled history.
  need(history.attempts.every(a=>a.status!=="active"));
  return {map,programs:programs.programs,attempts:history.attempts};
 }
+// Only independent additions are mergeable here: every original record must remain present and unchanged on both sides.
 function additions(base,local,cloud){
  const b=new Map(base.map(x=>[x.id,x])),l=new Map(local.map(x=>[x.id,x])),c=new Map(cloud.map(x=>[x.id,x]));
  for(const [id,v] of b)need(l.has(id)&&c.has(id)&&same(v,l.get(id))&&same(v,c.get(id)));
  const result=[...cloud];let added=0;
+ // An identical new ID is deduplicated; a differing record with the same ID is a conflict, not last-write-wins.
  for(const [id,v] of l){if(c.has(id)){need(same(v,c.get(id)));}else{result.push(v);added++;}}
  return {records:result,added};
 }
@@ -53,10 +58,12 @@ export async function reviewScopedConflict({enabled=false,readScope,readBase,rea
   need(local.revision===base.revision&&cloud.revision>=base.revision&&(cloud.revision!==base.revision||cloud.digest===base.digest));
   let raw,counts={programsAdded:0,attemptsAdded:0};
   if(domain==="training"){
+   // Other training-side rows must remain unchanged on both devices; this adapter does not merge their internal state.
    const side=m=>[...m].filter(([k])=>k!==P&&k!==H).sort(order);
    need(same(side(b.map),side(l.map))&&same(side(b.map),side(c.map)));
    const p=additions(b.programs,l.programs,c.programs),a=additions(b.attempts,l.attempts,c.attempts);
    const pr=JSON.stringify({schema:1,programs:p.records}),hr=JSON.stringify({schema:1,attempts:a.records});
+   // Revalidate the merged program and attempt inventory together to preserve referential integrity.
    validatePersonalHistoryRow(H,hr,validatePersonalProgramsRow(P,pr));
    raw=JSON.stringify([...side(c.map),[P,pr],[H,hr]].sort(order));counts={programsAdded:p.added,attemptsAdded:a.added};
   }else{
@@ -68,6 +75,7 @@ export async function reviewScopedConflict({enabled=false,readScope,readBase,rea
   }
   need(new TextEncoder().encode(raw).length<=8000000);
   const digest=await sha256(raw);
+  // Reobserve all original snapshots and scope before exposing the private preview; preview stability does not authorize storage changes.
   need(same([base,local,cloud],await read())&&same(scope,await readScope()));
   return {status:digest===cloud.digest?"cloud-already-matches":"merge-preview-reviewed",domain,baseRevision:cloud.revision,baseDigest:cloud.digest,nextDigest:digest,counts,sourcePreserved:true,destinationPreserved:true,...flags(),...(includePrivatePreview===true?{privateRaw:raw}:{})};
  }catch{return hold();}

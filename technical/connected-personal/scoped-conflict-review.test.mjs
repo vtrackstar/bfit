@@ -16,15 +16,22 @@ async function run(b,l,c,domain="training",extra={}){
  return reviewScopedConflict({enabled:true,domain,readScope:async()=>scope,readBase:async()=>b,readLocal:async()=>l,readCloud:async()=>c,includePrivatePreview:true,...extra});
 }
 let n=0;const check=async(name,fn)=>{await fn();n++;console.log("PASS "+name);},held=v=>assert.equal(v.status,"review-required");
+// Use two fictional devices with independent completed attempts derived from the same retained base.
 const b=await envelope(raw(),1),l=await envelope(raw([program],[attempt,extra("attempt_02")]),1),c=await envelope(raw([program],[attempt,extra("attempt_03")]),2);
 await check("default off does not read data",async()=>held(await reviewScopedConflict({readScope:()=>{throw Error("must not read");}})));
+// Verify the merged inventory and unchanged inputs together; the preview must not authorize upload.
 await check("independent completed workouts merge without losing either device",async()=>{const before=JSON.stringify([b,l,c]),v=await run(b,l,c);assert.equal(v.status,"merge-preview-reviewed");assert.equal(v.baseRevision,2);assert.equal(v.counts.attemptsAdded,1);assert.equal(JSON.parse(JSON.parse(v.privateRaw)[1][1]).attempts.length,3);assert.equal(v.uploadAuthorized,false);assert.equal(JSON.stringify([b,l,c]),before);});
+// An identical record added independently is retained once.
 await check("identical new workout not duplicated",async()=>{const v=await run(b,l,await envelope(l.raw,2));assert.equal(v.status,"cloud-already-matches");assert.equal(v.counts.attemptsAdded,0);});
+// A colliding identifier with different measured results is held rather than silently overwritten.
 await check("same new ID with different results held",async()=>{const other=extra("attempt_02");other.entries=[{...attempt.entries[0],reps:6,aboveTarget:true}];held(await run(b,l,await envelope(raw([program],[attempt,other]),2)));});
+// The append-only candidate refuses edits and removals of the original training records.
 await check("existing record edit or removal held",async()=>{for(const changed of [raw([{...program,name:"changed"}]),raw([program],[]),raw([],[])])held(await run(b,await envelope(changed,1),c));});
 await check("active workout and changed guide held",async()=>{const a={...attempt,status:"active",completedAt:null};held(await run(b,await envelope(raw([program],[a]),1),c));const g=JSON.parse(l.raw);g.unshift(["bfit-first-pushup-v1","{}"]);held(await run(b,await envelope(JSON.stringify(g),1),c));});
 await check("wrong account, corrupt digest and unverified base rejected",async()=>{for(const x of [{...c,accountId:subject},{...c,digest:"a".repeat(64)},{...c,revision:1}])held(await run(b,l,x));held(await run(b,{...l,revision:2},c));});
+// Inject a changed cloud head on reobservation to exercise stale-review refusal.
 await check("changed destination during review held",async()=>{let reads=0;held(await run(b,l,c,"training",{readCloud:async()=>++reads===1?c:await envelope(l.raw,3)}));});
+// Private raw records are opt-in for trusted internal callers, not part of the ordinary preview response.
 await check("private records omitted by default",async()=>{const v=await run(b,l,c,"training",{includePrivatePreview:false});assert.equal(v.status,"merge-preview-reviewed");assert(!Object.hasOwn(v,"privateRaw"));});
 const food=emptyBundle(subject),foodRaw=x=>JSON.stringify([["bfit-nutrition-v1:"+subject,encodeBundle(x,subject)]]),add=id=>transition(food,subject,0,{type:"diary",action:{type:"add",entry:{id,date:"2026-12-23",meal:"Lunch",item:note("Fixture meal")}}},{today:"2026-12-23"});
 const nb=await envelope(foodRaw(food),1,"nutrition"),nl=await envelope(foodRaw(add("meal_1")),1,"nutrition"),nc=await envelope(foodRaw(add("meal_2")),2,"nutrition");
