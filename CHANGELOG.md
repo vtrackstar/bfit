@@ -1,3 +1,7 @@
+## January 1, 2027 — public privacy notice hosting correction
+
+- Public privacy notice v6 names current GitHub Pages and Cloudflare hosting. Prior v5 policy preserved; customer service terms and previously recorded acceptances are unchanged. The current policy is [available here](https://vtrackstar.github.io/bfit/policies/privacy/).
+
 ## January 1, 2027 — Personal v1.1.0 Running Progress
 
 Open Progress → Running for recent efforts, recorded time, distance and weekly totals. Average pace pairs measured time and distance from the same continuous effort. Completed continuous Your First 5K runs qualify with actual measurements. Plans and run/walk targets never supply results. Plus can filter by saved tags. Eligible imported measurements appear separately in connected reports.
