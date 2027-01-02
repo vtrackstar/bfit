@@ -2351,6 +2351,7 @@ window.GamerGuideSidebar=Object.assign(window.GamerGuideSidebar||{},{setActiveCh
 /* Gamer Fit release hardening · 2026-10-23: activate reader worksheets and starting assessment. */
 (function(){
   'use strict';
+  // Reader worksheet notes have their own local storage contract, distinct from Skill Tree state.
   const formKey='gamerFitReaderNotesV1';
   let local={};let persisted=true;
   try{local=JSON.parse(localStorage.getItem(formKey)||'{}');if(!local||typeof local!=='object'||Array.isArray(local))local={};}
@@ -2359,8 +2360,10 @@ window.GamerGuideSidebar=Object.assign(window.GamerGuideSidebar||{},{setActiveCh
   function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function norm(s){return String(s||'').trim().replace(/\s+/g,' ');}
   const count={};
+  // Legacy worksheet identities derive from chapter, normalized label and occurrence; changing labels/order can affect restoration.
   function keyFor(el){const group=el.closest('article[data-nav-key]')?.dataset.navKey||'start';const label=norm(el.querySelector('span')?.textContent||el.textContent).slice(0,85).toLowerCase().replace(/[^a-z0-9]+/g,'-');const base=group+':'+label;count[base]=(count[base]||0)+1;return base+':'+count[base];}
   const fields=[];
+  // Restore the field's existing saved value and record new input locally; selecting an option is not completed training.
   function register(input,key){input.dataset.gfReaderKey=key;fields.push(input);const saved=local[key];if(saved!==undefined){if(input.type==='checkbox'||input.type==='radio')input.checked=!!saved;else input.value=String(saved);}input.addEventListener(input.tagName==='TEXTAREA'?'input':'change',()=>{local[key]=input.type==='checkbox'||input.type==='radio'?input.checked:input.value;store();});}
   const assessment=document.getElementById('starting-assessment-fields');
   const questionOptions={
@@ -2389,6 +2392,7 @@ window.GamerGuideSidebar=Object.assign(window.GamerGuideSidebar||{},{setActiveCh
   const goalControls=[...(primary?.querySelectorAll('input[type="radio"]')||[])];
   function selectedGoal(){const x=goalControls.find(x=>x.checked);return norm(x?.closest('label')?.querySelector('span')?.textContent||'');}
   const tree=window.GamerGuideSkillTreeStorage;
+  // Merge only the selected assessment fields into the existing Skill Tree so unrelated planning entries survive.
   const writeTree=(data)=>{if(!tree)return;const previous=tree.read(),updated={...previous,...data};tree.write(updated);window.GamerGuideSkillTreeRefresh?.();document.dispatchEvent(new CustomEvent('gamerGuideSkillTreeUpdated',{detail:{source:'assessment'}}));};
   if(tree){const chosen=tree.read().primary_goal;const matching=goalControls.find(x=>norm(x.closest('label')?.querySelector('span')?.textContent)===chosen);if(matching){goalControls.forEach(x=>x.checked=x===matching);}}
   const selectAt=(q)=>[...(assessment?.querySelectorAll('label.quick-question')||[])].find(x=>norm(x.querySelector('span')?.textContent)===q)?.querySelector('select');
@@ -2409,17 +2413,23 @@ window.GamerGuideSidebar=Object.assign(window.GamerGuideSidebar||{},{setActiveCh
   function update(){
     const days=allDays.filter(x=>x.checked).map(valFor);week.textContent=days.length?'Planned activity days: '+days.join(', ')+'. Choose a schedule you can repeat; you can adjust the program after trying it.':'Select your realistic training days above to see your weekly plan.';
     const concerns=allConcerns.filter(x=>x.checked).map(valFor);const goal=selectedGoal()||({'Exercise consistency':'Start exercising consistently','Stiffness':'Reduce stiffness from sitting','Sleep':'Improve sleep and recovery','Energy':'Improve energy during long sessions'}[concerns[0]]||'');if(summary)summary.textContent=goal||'No starting goal selected yet';
+    // Starting-program guidance uses self-reported equipment and experience, not a validated strength or readiness assessment.
     const gear=equipment?.value||'',newer=!activity?.value||/New|Returning/.test(activity.value);
+    // Select a link to an authored educational program. No individual training prescription, dose or equipment substitution is generated.
     let name='Bodyweight Program',url='#book-iii-build-a-routine-that-lasts-8-bodyweight-program',reason='No equipment is required for the starter session. The full program identifies when safe pulling equipment is needed.';
     if(gear.includes('Full gym')||gear.includes('Mix of gym')){name=newer?'Machines & Cardio Program':'Traditional Strength Program';url='#book-iii-build-a-routine-that-lasts-'+(newer?'9-machines-cardio':'10-traditional-strength')+'-program';reason=newer?'Machines provide a stable starting option in a gym.':'A strength-focused option if free-weight technique and equipment feel familiar.';}
     if(gear.includes('dumbbells')||gear.includes('Home gym')){name='Home-Gym Program';url='#book-iii-build-a-routine-that-lasts-12-home-gym-program';reason='Use the exercises that match your available equipment; the optional conditioning day does not need to be added immediately.';}
+    // The muscle-building split is offered only for the selected goal and gym context; its frequency caveat remains educational guidance.
     if(goal==='Build muscle'&&!newer&&(gear.includes('Full gym')||gear.includes('Mix of gym'))){name='Muscle-Building Program';url='#book-iii-build-a-routine-that-lasts-11-muscle-building-program';reason='Three distinct days cover push, pull, and legs. If you train twice weekly, prefer a full-body plan.';}
     suggestion.querySelector('[data-gf-program-link]').textContent='Review '+name;suggestion.querySelector('[data-gf-program-link]').href=url;
     suggestion.querySelector('[data-gf-program-description]').textContent=(gear?reason:'This is a provisional starting option. Choose equipment to refine it.')+' These suggestions select existing programs; they do not rewrite prescriptions.';
     syncContext();
   }
+  // Limit the assessment to three priorities; the user's concerns are not diagnoses.
   allConcerns.forEach(i=>i.addEventListener('change',()=>{const checked=allConcerns.filter(x=>x.checked);if(checked.length>3){i.checked=false;local[i.dataset.gfReaderKey]=false;store();}update();}));
+  // Treat the explicit no-context choice as mutually exclusive with selected activity contexts.
   contexts.forEach(i=>i.addEventListener('change',()=>{if(!i.checked)return update();const none=contexts.find(x=>valFor(x)==='None of these');if(i===none){contexts.filter(x=>x!==none).forEach(x=>{x.checked=false;local[x.dataset.gfReaderKey]=false;});}else if(none){none.checked=false;local[none.dataset.gfReaderKey]=false;}store();update();}));
+  // Persist a single primary goal in both the worksheet and the Skill Tree, without creating a workout record.
   goalControls.forEach(i=>i.addEventListener('change',()=>{if(!i.checked)return;goalControls.forEach(j=>{local[j.dataset.gfReaderKey]=j===i;});store();writeTree({primary_goal:selectedGoal()});update();}));
   activity?.addEventListener('change',()=>{writeTree({start_activity:activity.value});update();});
   equipment?.addEventListener('change',()=>{writeTree({start_equipment:equipment.value});update();});
@@ -2428,6 +2438,7 @@ window.GamerGuideSidebar=Object.assign(window.GamerGuideSidebar||{},{setActiveCh
   note.querySelector('[data-gf-download-notes]')?.addEventListener('click',()=>{const obj={format:'gamer-fit-reader-notes',version:1,exportedAt:new Date().toISOString(),notes:local};const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Gamer_Fit_Reader_Notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
   const noteImport=note.querySelector('[data-gf-import-file]');
   note.querySelector('[data-gf-import-notes]')?.addEventListener('click',()=>noteImport?.click());
+  // Reader-notes import is a separate replacement operation; it must not clear or overwrite the Skill Tree.
   noteImport?.addEventListener('change',async()=>{
     const file=noteImport.files?.[0];if(!file)return;
     try{const data=JSON.parse(await file.text());if(data?.format!=='gamer-fit-reader-notes'||data.version!==1||!data.notes||typeof data.notes!=='object'||Array.isArray(data.notes))throw Error('Not a compatible Gamer Fit reader notes backup.');
