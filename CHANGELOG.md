@@ -1,3 +1,19 @@
+## January 1, 2027 — BFIT Personal and Plus v55: presentation and usability
+
+- Choose Calories, Macros, Both or Journal in the Nutrition diary. Both plans use one food diary; the display does not change stored foods or nutrient calculations. Journal hides numerical summaries; missing nutrient values remain unknown. Numeric focus is retained within the browser session; visibility uses the existing saved preference.
+- Search for food without an automatic catalog dump. Browse All foods, Recent, Frequent or Favorites when needed, with up to ten results per page. The existing 125-food catalog is unchanged.
+- Build workouts with compact preset grids, accessible plus/minus controls, wider mobile inputs, selected states and the existing Quick/Detailed options. The shared numeric controls preserve prescriptions and workout records.
+- The app and public guide distinguish future workout plans (Free and Plus) from local review of past completed workouts and eligible Plus connected history saving/comparison. Membership pricing, eligibility and Training sync requirements are unchanged.
+
+Cloudflare v55 `45f58e2c-7ac5-4a88-b77e-41359246023e` is live at 100% traffic (deployment `85084c59-01a3-486c-ac99-7fbf833edb67`). [Exact candidate browser qualification](https://github.com/vtrackstar/bfit-core/actions/runs/53229183930) passed the four focused checks at each of 320, 390, 768 and 1366 px. [Production readback](https://github.com/vtrackstar/bfit-core/actions/runs/53230461995) passed all 355 assets and 221 offline installation entries. Worker runtime, bindings and backend are unchanged. No live customer records or payments were changed. Physical-device acceptance and signed-in commercial/history acceptance are separate; neither is established by these checks.
+
+## January 1, 2027 — earlier same-day website and app improvements
+
+- Personal v52: clearer first-time Welcome and Get started screen; live mobile screenshot confirmed by the owner. [Live capture evidence](https://github.com/vtrackstar/bfit/actions/runs/53183011907).
+- Hub: shared responsive navigation, active location, athlete-goal shortcuts and clearer personalized-services copy ([#318](https://github.com/vtrackstar/bfit/pull/318)). App guide grouped around installation, getting started, features, plans and help.
+- Storefront: migrated from Tiiny to [Cloudflare Pages](https://bfit-storefront.pages.dev/), retaining the 36 offerings and program checkout routes. Hub links migrated in [#320](https://github.com/vtrackstar/bfit/pull/320); Personal v53 updated active and new offline reading links. Immutable historical reading releases remain preserved. [v53 production verification](https://github.com/vtrackstar/bfit-core/actions/runs/53219447094).
+- Public Free/Plus comparison clarified in [#322](https://github.com/vtrackstar/bfit/pull/322). No price or entitlement change.
+
 ## December 31, 2026 — BFIT Personal v42 / Plus historical Insights
 
 Cloudflare v42 is live at 100% traffic (10:07 p.m. ET; January 1, 2027 03:07 UTC), deployment `c049ebce-7b49-404f-86a6-36421019982e`, Worker version `32a9901a-7843-468a-9fe2-4d60eb365228`. The Plus historical comparison view is published in Insights; PDF and Excel comparisons remain available through the report pipeline. Backend v75 is the paired release. GitHub Actions verified the baseline, assembled the 333-file package and produced the upload manifest; Cloudflare uploaded only the two Insights files and updated inventory. Worker code, bindings and runtime configuration matched v41. [Production readback](https://github.com/vtrackstar/bfit-core/actions/runs/53080213649) verified all 333 assets and Insights, service-worker and Nutrition security headers. The initial readback used an incorrect Nutrition URL; the corrected run passed. No account or payment records were modified.
