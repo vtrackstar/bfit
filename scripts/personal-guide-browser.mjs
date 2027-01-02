@@ -44,7 +44,10 @@ try{
    for(const nested of children[id]||[]){const sub=p.locator('#'+nested+' > details');if(await sub.getAttribute('open')===null)await sub.locator(':scope > summary').click();assert.notEqual(await sub.getAttribute('open'),null);}
   }
   const plans=p.locator('#plans');assert.match(await plans.innerText(),/\$4\.99 every 30 days/);
-  for(const label of ["Save imported results to connected history","Compare imported and new training"]){
+  const future=plans.getByRole("row").filter({has:p.getByRole("rowheader",{name:"Create and import future workout plans",exact:true})});
+  assert.equal(await future.count(),1);assert.deepEqual(await future.locator(".sr-only").allTextContents(),["Included","Included"]);
+  assert.match(await plans.innerText(),/Two types of importing:/);
+  for(const label of ["Save imported past workout results to connected history","Compare imported past results with new training"]){
    const row=plans.getByRole("row").filter({has:p.getByRole("rowheader",{name:label,exact:true})});
    assert.equal(await row.locator("td").nth(1).locator(".yes").innerText(),"✓");
    assert.equal(await row.locator("td").nth(1).locator(".sr-only").innerText(),"Included");
