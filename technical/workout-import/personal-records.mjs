@@ -164,6 +164,7 @@ const trainingPlanContextErrors = value => {
 };
 const trainingPlanContextOK = value => trainingPlanContextErrors(value).length === 0;
 const ENGINE_KINDS = new Set(["strength","sprint","endurance","jump","plyometric","isometric","mobility","conditioning","throw","skill","circuit","agility","other"]);
+// The embedded typed plan has its own version, ordered sessions and bounded source details; review flags must never confer execution or persistence authority.
 const enginePlanProblem = value => {
   if(!obj(value))return "enginePlan is not an object";
   if(value.schema!=="bfit-workout-engine-plan-v1")return "enginePlan schema";
@@ -195,6 +196,7 @@ const enginePlanProblem = value => {
   return null;
 };
 const enginePlanOK = value => enginePlanProblem(value)===null;
+// Allow only recognized source envelopes and their optional provenance; validate the retained evidence independently of the visible workout.
 const sourceMetadataProblem = source => {
   if(!obj(source))return "source is not an object";
   if(!["kind","sourceRowCount"].every(key=>Object.hasOwn(source,key)))return "source kind/count missing";
@@ -208,6 +210,7 @@ const sourceMetadataProblem = source => {
   return null;
 };
 const sourceMetadataOK = source => sourceMetadataProblem(source)===null;
+// Native movement records are required for training sessions in this validator; other day types preserve source context without executable native movements.
 const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel","dayType","sourceRows","movements"]) &&
   idOK(s.id) && integer(s.order,0,499) && contextOK(s.sourceContext) &&
   (s.sourceSessionLabel === null || text(s.sourceSessionLabel,120)) &&
@@ -216,6 +219,7 @@ const sessionOK = s => keys(s,["id","order","sourceContext","sourceSessionLabel"
   Array.isArray(s.movements) && s.movements.length <= 100 &&
   s.movements.every(movementOK) &&
   (s.dayType === "training" ? s.movements.length > 0 : s.movements.length === 0);
+// Validate a complete proposed record before storage admission; this function itself neither writes nor grants access.
 export function validatePersonalProgramRecord(record) {
   if (!keys(record,["schema","id","name","createdAt","updatedAt","source","sessions"])) throw new Error("Invalid Personal program record shape");
   if (record.schema !== 1 || !idOK(record.id) || !text(record.name,100)) throw new Error("Invalid Personal program identity");
@@ -237,8 +241,10 @@ export function validatePersonalProgramRecord(record) {
     };
     throw new Error("Invalid Personal program session at index "+i+": "+JSON.stringify(diagnostics));
   }
+  // Program, session and movement identities must be distinct within a record so references cannot resolve ambiguously.
   const ids = [record.id,...record.sessions.flatMap(s => [s.id,...s.movements.map(m => m.id)])];
   if (new Set(ids).size !== ids.length) throw new Error("Duplicate Personal program/session/movement ID");
+  // Track retained source identities across sessions and blank rows, not just executable movements.
   const sourceRowIds=[];
   for (const session of record.sessions) {
     if (session.movements.some((m,i) => m.order !== i)) throw new Error("Movement order is not contiguous");
@@ -249,7 +255,9 @@ export function validatePersonalProgramRecord(record) {
   if(blankRows.some((r,i)=>i&&r.sourceRow<=blankRows[i-1].sourceRow)) throw new Error("Blank source rows are not in order");
   sourceRowIds.push(...blankRows.map(r=>r.sourceRow));
   if(new Set(sourceRowIds).size!==sourceRowIds.length) throw new Error("Duplicate source row provenance");
+  // A matching provenance count protects against silently dropping source-only or blank rows.
   if(record.source.sourceRowCount!==sourceRowIds.length) throw new Error("Source row count does not match retained provenance");
+  // Specialized training-plan metadata must refer to retained detail rows and master-schedule dates.
   if(record.source.trainingPlan){
     const detailRows=new Map();
     for(const session of record.sessions)for(const row of session.sourceRows)detailRows.set(row.sourceRow,{date:session.sourceContext.date,cells:row.cells});
@@ -262,12 +270,14 @@ export function validatePersonalProgramRecord(record) {
   }
   return record;
 }
+// History is validated against the supplied program inventory; shape alone cannot establish referential integrity.
 export function validatePersonalHistoryRecord(record, programsRecord) {
   if (!keys(record,["schema","attempts"]) || record.schema !== 1 ||
       !Array.isArray(record.attempts) || record.attempts.length > 10000) throw new Error("Invalid Personal history record");
   const attempts = new Set();
   for (const a of record.attempts) {
     const baseKeys=["id","programId","sessionId","startedAt","completedAt","status","entries","skipped","remainingMovementIds"];
+    // Recognize the existing legacy and typed history envelopes, including optional substitution history, without guessing missing fields.
     const typedKeys=[...baseKeys,"engineEntries"], substitutionKeys=[...baseKeys,"engineSubstitutions"], bothKeys=[...baseKeys,"engineEntries","engineSubstitutions"];
     if ((!keys(a,baseKeys)&&!keys(a,typedKeys)&&!keys(a,substitutionKeys)&&!keys(a,bothKeys)) ||
         !idOK(a.id) || attempts.has(a.id) || !idOK(a.programId) || !idOK(a.sessionId) ||
@@ -289,9 +299,11 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       throw new Error("Invalid Personal session attempt");
     }
     attempts.add(a.id);
+    // Resolve attempt identities within the selected program before validating native or typed observations.
     const program=programsRecord.programs.find(p=>p.id===a.programId);
     const session=program?.sessions.find(s=>s.id===a.sessionId);
     const engineSession=program?.source?.enginePlan?.sessions?.[session?.order];
+    // Typed sessions may rely on an engine plan rather than a native movement projection.
     const hasEngineHistory=Array.isArray(a.engineEntries), hasEngineSubstitutions=Array.isArray(a.engineSubstitutions);
     if(!session||(session.dayType!=="training"&&!((hasEngineHistory||hasEngineSubstitutions)&&engineSession))) {
       throw new Error("Attempt references an unknown or non-training session");
@@ -300,6 +312,7 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       throw new Error("Typed workout history has no matching reviewed engine session");
     }
     if(hasEngineHistory){
+      // Reject duplicate typed work-item identities; this structural check does not replace full ordered execution replay.
       const workIndexes=new Set();
       for(const entry of a.engineEntries){
         if(!keys(entry,["workIndex","movementIndex","setIndex","measure","target","actual","status","recordedAt","belowTarget","aboveTarget","effort","notes","context"])||
@@ -317,12 +330,14 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
         workIndexes.add(entry.workIndex);
       }
     }
+    // Legacy actuals and skips share a movement/set identity namespace.
     const movementIds=new Set(session.movements.map(m=>m.id)), seenSets=new Set();
     for(const e of a.entries){
       if(!keys(e,["movementId","setIndex","reps","recordedAt","belowTarget","aboveTarget","load","loadUnit","loadBasis","sideBasis"])||
         !movementIds.has(e.movementId)||!integer(e.setIndex,0,100)||!integer(e.reps,1,10000)||
         !timeOK(e.recordedAt)||typeof e.belowTarget!=="boolean"||typeof e.aboveTarget!=="boolean")throw new Error("Invalid set entry");
       const movement=session.movements.find(m=>m.id===e.movementId);
+      // Preserve the saved load unit and measurement bases; repetition-only entries must not carry inferred weight.
       if(movement.executionMetric==="loaded-repetitions"){
         if(!Number.isFinite(e.load)||e.load<0||e.loadUnit!==movement.target.load.unit||
           e.loadBasis!==movement.target.loadBasis||e.sideBasis!==movement.target.sideBasis)throw new Error("Invalid loaded set basis");
@@ -336,9 +351,11 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       const key=skipped.movementId+":"+skipped.setIndex;if(seenSets.has(key))throw new Error("Duplicate set completion/skip");seenSets.add(key);
     }
     if(a.remainingMovementIds.some(id=>!movementIds.has(id))||new Set(a.remainingMovementIds).size!==a.remainingMovementIds.length)throw new Error("Invalid remaining movement references");
+    // An unfinished attempt has no completion timestamp; finalized attempts require one.
     if(a.status==="active"&&a.completedAt!==null)throw new Error("Active attempt cannot have completion time");
     if(a.status!=="active"&&a.completedAt===null)throw new Error("Completed attempt needs completion time");
     if(a.status==="completed"&&(a.skipped.length||a.remainingMovementIds.length))throw new Error("Clean completion cannot contain skips or remaining movements");
+    // Clean native completion requires the minimum recorded sets for every movement, not just a final status label.
     if(a.status==="completed"&&!hasEngineHistory){
       for(const movement of session.movements){
         const completedSets=a.entries.filter(entry=>entry.movementId===movement.id).length;
@@ -346,12 +363,14 @@ export function validatePersonalHistoryRecord(record, programsRecord) {
       }
     }
     if(a.status==="completed"&&hasEngineHistory&&a.engineEntries.some(entry=>entry.status==="skipped"))throw new Error("Clean typed workout completion cannot contain skipped work");
+    // Partial completion must retain an explicit skip or remaining-work representation.
     if(a.status==="completed-with-skips"&&!a.skipped.length&&!a.remainingMovementIds.length&&!(a.engineEntries??[]).some(entry=>entry.status==="skipped")) {
       throw new Error("Partial completion needs an explicit skip or remaining movement");
     }
   }
   return record;
 }
+// Enforce the known storage key, bounded serialized row and unique program identities before returning decoded records.
 export function validatePersonalProgramsRow(key,value) {
   if (key !== "bfit-personal-programs-v1" || typeof value !== "string" || value.length > 7_000_000) throw new Error("Invalid Personal program row");
   const record = JSON.parse(value);
@@ -364,6 +383,7 @@ export function validatePersonalProgramsRow(key,value) {
   }
   return record;
 }
+// Decode the history row only within its own storage contract and recheck its program references.
 export function validatePersonalHistoryRow(key,value,programsRecord) {
   if (key !== "bfit-personal-session-history-v1" || typeof value !== "string" || value.length > 7_000_000) throw new Error("Invalid Personal history row");
   return validatePersonalHistoryRecord(JSON.parse(value),programsRecord);
