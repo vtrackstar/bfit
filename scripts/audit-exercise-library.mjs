@@ -10,6 +10,7 @@ const snapshot=JSON.parse(fs.readFileSync(base+'catalog.json','utf8'));
 const embedded=html.match(/<script type="application\/json" id="catalog">([\s\S]*?)<\/script>/);
 assert.ok(embedded,'Missing embedded offline catalog');
 const inline=JSON.parse(embedded[1]);
+// Strict equality protects canonical JSON/offline snapshot parity; this is a release invariant, not incidental formatting.
 assert.deepEqual(inline,snapshot,'Embedded and machine-readable catalog snapshots differ');
 assert.equal(snapshot.schema_version,'1.1');
 // Preserve the existing catalog baseline and explicitly track the staged variation additions.
@@ -28,11 +29,13 @@ for(const record of variationStaging.records){
  assert.ok(!entry.readiness.includes("Use the guide's readiness requirements"),'Generic readiness placeholder remains '+record.id);
  assert.ok(!entry.purpose.includes('Practice comfortable controlled movement.')&&!entry.purpose.includes('Practice the strength movement assigned by your guide.'),'Generic purpose placeholder remains '+record.id);
 }
+// Preserve the explicit self-guided safety boundary in both the catalog and its rendering.
 const withheldSwimming=snapshot.entries.find(entry=>entry.id==='BFIT-00265');
 assert.match(withheldSwimming.readiness,/WITHHELD from self-guided beta/);
 assert.match(withheldSwimming.steps,/withheld from self-guided use/i);
 assert.equal(snapshot.entries.filter(entry=>/^WITHHELD from self-guided beta/i.test(entry.readiness)).length,1,'Only the swimming entry may be withheld in this beta catalog');
 assert.equal(withheldSwimming.id,'BFIT-00265');
+// These existing source-string checks are proxies for visible warning/semantic status behavior; prefer browser assertions when this rendering is materially changed.
 const withheldUiSource=fs.readFileSync(base+'app.js','utf8');
 assert.ok(withheldUiSource.includes("'WITHHELD · NOT FOR SELF-GUIDED USE'"),'Withheld entry needs a visible status label');
 assert.ok(withheldUiSource.includes("'data-publication-status':withheld?'withheld':'listed'"),'Withheld state must be exposed to browser tests and assistive technology');
@@ -43,6 +46,7 @@ const tailoredSafetyRevisions={'BFIT-00005':/manufacturer-approved|approved by i
 for(const [id,pattern] of Object.entries(tailoredSafetyRevisions)){const entry=snapshot.entries.find(item=>item.id===id);assert.ok(entry&&pattern.test(entry.safety),'Missing movement-specific safety guidance on '+id);}
 const progressionRevisions={'BFIT-00016':/heel stays down/i,'BFIT-00024':/trunk begins to sway/i,'BFIT-00032':/one component at a time/i,'BFIT-00053':/contacts become heavy/i,'BFIT-00070':/thigh stays still/i,'BFIT-00079':/hips steady/i,'BFIT-00090':/landings become loud/i,'BFIT-00125':/step, turn and return/i,'BFIT-00203':/opposite-arm timing/i};
 for(const [id,pattern] of Object.entries(progressionRevisions)){const entry=snapshot.entries.find(item=>item.id===id);assert.ok(entry&&pattern.test(entry.harder),'Missing clearer progression cue on '+id);}
+// Guide references must resolve to stable approved catalog identifiers; do not silently substitute a different movement.
 const knownIds=new Set(snapshot.entries.map(e=>e.id));
 for(const file of ['guides/build-your-glutes/index.html','guides/conditioning/preview.mjs','guides/50-plus/keep-moving.js','guides/weekend-warrior/index.html']){
  for(const match of fs.readFileSync(file,'utf8').matchAll(/BFIT-\d{5}/g))assert.ok(knownIds.has(match[0]),'Unknown exercise reference '+match[0]+' in '+file);
@@ -62,6 +66,7 @@ for(const p of pages)assert.ok(!/bfit-exercise-movement-library\.[\w-]+\.chatgpt
 console.log('PASS Exercise Library: '+snapshot.entries.length+' unique IDs, snapshot integrity, scripts, hub and guide links');
 
 const workout=fs.readFileSync('guides/build-your-mobility/index.html','utf8');
+// The exact inline reference-map parser is coupled to the current source representation; maintain the semantic mapping contract if its format changes.
 const refMatch=workout.match(/^const exerciseReferences=(\{[^\n]*\});$/m);assert.ok(refMatch,'Missing exact Mobility reference map');const refs=JSON.parse(refMatch[1]);
 assert.equal(Object.keys(refs).length,18);
 for(const [key,ref] of Object.entries(refs))assert.ok(snapshot.entries.some(e=>e.id===ref[0]),'Missing catalog reference '+key);
@@ -69,6 +74,7 @@ assert.ok(!snapshot.entries.some(e=>['BFIT-00194','BFIT-00202'].includes(e.id)),
 assert.ok(fs.readFileSync(base+'feed-config.js','utf8').includes('new URL("catalog.json", document.baseURI)'),'Public refresh must use reviewed repository JSON');
 console.log('PASS all 18 Mobility Workout reference mappings and repository feed configuration');
 
+// The source-level filter/label checks below supplement browser discovery tests; they do not by themselves establish working filters.
 const libraryApp=fs.readFileSync(base+'app.js','utf8');
 for(const id of ['equipment-filter','area-filter'])assert.ok(html.includes('id="'+id+'"'),'Missing beginner discovery filter '+id);
 for(const id of ['muscle-filter','pattern-filter'])assert.ok(html.includes('id="'+id+'"'),'Missing exercise discovery filter '+id);
