@@ -6,6 +6,7 @@ const searchKey=value=>typeof value==="string"?value.normalize("NFC").toLowerCas
 const catalogId=value=>typeof value==="string"&&/^BFIT-\d{5}$/.test(value);
 const selectionOK=(selection,name)=>selection&&Object.keys(selection).length===2&&catalogId(selection.id)&&typeof selection.name==="string"&&selection.name===name.trim();
 const repetitionUnits=new Set(["reps, sets","reps per side, sets","reps per side","repetitions, sets; per side where applicable","repetitions per side, sets","repetitions; per side where assigned"]);
+// The 264-entry check is a pinned catalog admission condition for this candidate; update it with qualified catalog revisions, not to admit partial feeds.
 export function manualLibraryEntries(catalog,{all=false}={}){
   if(!catalog||!Array.isArray(catalog.entries)||catalog.entries.length!==264)throw Error("Exercise library unavailable");
   const ids=new Set();
@@ -13,6 +14,7 @@ export function manualLibraryEntries(catalog,{all=false}={}){
     if(!catalogId(e?.id)||ids.has(e.id)||typeof e.name!=="string"||!e.name.trim()||e.name.length>120||!Array.isArray(e.aliases)||!e.aliases.every(a=>typeof a==="string")||typeof e.units!=="string"||typeof e.domain!=="string")throw Error("Exercise library unavailable");
     ids.add(e.id);
   }
+  // Withheld movements are excluded from discovery even when the caller requests every tracking category.
   return catalog.entries.filter(e=>e.id!=="BFIT-00265"&&!/^withheld\b/i.test(e.readiness??"")&&(all||repetitionUnits.has(e.units)))
     .map(e=>({id:e.id,name:e.name,aliases:e.aliases,domain:e.domain,equipment:typeof e.equipment==="string"?e.equipment:"",units:e.units}));
 }
@@ -21,6 +23,7 @@ export function manualLibrarySuggestions(entries,query){
   const tokens=q.split(" ");
   return entries.map(e=>{
     const names=[e.name,...e.aliases].map(searchKey),canonical=names[0];
+    // Search rank favors canonical exact matches, then aliases and prefixes; ranking does not establish a selected identity.
     const rank=canonical===q?0:names.includes(q)?1:canonical.startsWith(q)?2:names.some(n=>n.startsWith(q))?3:names.some(n=>tokens.every(t=>n.includes(t)))?4:Infinity;
     return {e,rank};
   }).filter(x=>Number.isFinite(x.rank)).sort((a,b)=>a.rank-b.rank||a.e.name.localeCompare(b.e.name)||a.e.id.localeCompare(b.e.id)).slice(0,6).map(x=>x.e);
@@ -50,16 +53,19 @@ export function similarLibraryExercises(catalog,{name,link=null,unavailable=""}=
  if(!q||!ALTERNATIVE_EQUIPMENT_FILTERS.some(([value])=>value===unavailable))return [];
  const all=catalog.entries;
  const hits=all.filter(e=>[e.name,...e.aliases].some(n=>searchKey(n)===q));
+ // An explicit reference takes precedence over name matching; ambiguous names do not establish an original movement.
  const original=link?referenceEntry(catalog,link):hits.length===1?hits[0]:null;
  if(!original||(link&&searchKey(original.name)!==q)||!eligible.some(e=>e.id===original.id)||!original.family||!original.laterality||!Array.isArray(original.muscles_primary)||!original.muscles_primary.length)return [];
  const muscles=new Set(original.muscles_primary.map(searchKey));
  const allowed=new Set(uniqueLibraryNames(eligible,catalog).map(e=>e.id));
+ // Related suggestions require matching domain, family and laterality, known equipment and shared primary muscle metadata. This is discovery, not equivalent stimulus.
  return all.filter(e=>allowed.has(e.id)&&e.id!==original.id&&e.domain===original.domain&&searchKey(e.family)===searchKey(original.family)&&searchKey(e.laterality)===searchKey(original.laterality)&&Array.isArray(e.muscles_primary)&&Array.isArray(e.equipment_required)&&e.equipment_required.length&&e.equipment_required.every(x=>typeof x==="string"&&x.trim())&&!requiresListedEquipment(e,unavailable))
  .map(e=>({entry:e,overlap:new Set(e.muscles_primary.map(searchKey).filter(x=>muscles.has(x))).size}))
  .filter(x=>x.overlap>0)
  .sort((a,b)=>b.overlap-a.overlap||a.entry.name.localeCompare(b.entry.name)||a.entry.id.localeCompare(b.entry.id))
  .slice(0,6).map(({entry:e})=>({id:e.id,name:e.name,equipment:e.equipment,required:e.equipment_required.slice(),family:e.family,readiness:e.readiness}));
 }
+// Share the local catalog request across picker interactions rather than repeatedly loading the same reviewed asset.
 let manualCatalogPromise=null;
 function loadManualCatalog(){
   if(!manualCatalogPromise)manualCatalogPromise=fetch("../exercise-library/catalog.json",{credentials:"same-origin"}).then(response=>{
@@ -160,6 +166,7 @@ export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear
     if(!query||selection||input.disabled||!isEnabled()){if(!selection)message.textContent="";return;}
     try{
       const {catalog,entries}=await loadManualCatalog();
+      // Discard stale asynchronous results after input, enabled state or panel lifetime changes.
       if(token!==request||!panel.isConnected||input.value.trim()!==query||input.disabled||!isEnabled())return;
       const compatible=manualEntriesForMetric(entries,getMetric());
       const pool=uniqueOnly?uniqueLibraryNames(compatible,catalog):compatible;
@@ -183,6 +190,7 @@ export function attachExerciseLibraryPicker(panel,input,{onSelect=()=>{},onClear
       message.textContent="Exercise library is unavailable. You can still enter your own exercise name.";
     }
   };
+  // Editing the name invalidates the prior explicit library selection; preserve custom names as unlinked.
   input.addEventListener("input",()=>{selection=null;onClear();void refresh();});
   input.addEventListener("bfit-mapping-reset",()=>{selection=null;dismiss();message.textContent="";});
   input.addEventListener("focus",()=>{if(!selection)void refresh();});
@@ -212,6 +220,7 @@ export const MANUAL_TRACKING_PROFILES=Object.freeze({
 export function manualWorkoutDefaultMetric(type){
  return ({running:"run-distance",speed:"sprint-distance","speed-power":"contacts",power:"contacts",conditioning:"interval",mobility:"mobility-reps",isometrics:"hold",agility:"agility-time",throws:"throw-distance"})[type]??"repetitions";
 }
+// Filter by the selected measurement contract using authored catalog units and domain, not by an inferred exercise prescription.
 export function manualEntriesForMetric(entries,metric){
  const profile=MANUAL_TRACKING_PROFILES[metric];if(!profile)return [];
  // Discover by reviewed units and domain; never infer a safe replacement.
@@ -233,15 +242,18 @@ const hold=reason=>({status:"HOLD",reason,candidate:null,authority:"none",execut
 const positive=(v,max)=>Number.isFinite(v)&&v>0&&v<=max;
 export function createManualWorkoutProgramCandidate({name,workoutType,movements}={}){
  if(typeof name!=="string"||!name.trim()||name.trim().length>100||!workoutTypes.has(workoutType)||!Array.isArray(movements)||movements.length<1||movements.length>30)return hold("A workout name, supported workout type and 1–30 items are required.");
+ // Manual authoring produces the same review candidate shape as import, with synthetic source-row identities preserving the entered fields.
  const sourceRows=[],sessionMovements=[],executionMetricBySourceRow={};
  for(let index=0;index<movements.length;index++){
   const item=movements[index],sourceRow=index+2,profile=Object.hasOwn(MANUAL_TRACKING_PROFILES,item?.metric??"")?MANUAL_TRACKING_PROFILES[item.metric]:null;
   const invalid=reason=>hold("Workout item "+(index+1)+": "+reason);
   if(!item||!profile||typeof item.name!=="string"||!item.name.trim()||item.name.trim().length>120||!Number.isSafeInteger(item.sets)||item.sets<1||item.sets>100||(item.restSeconds!=null&&(!Number.isFinite(item.restSeconds)||item.restSeconds<0||item.restSeconds>7200)))return invalid("enter a valid name, tracking method, count and recovery.");
+  // A selected library ID and canonical label must stay paired; typing a different name requires a new selection or custom entry.
   if(item.librarySelection!=null&&!selectionOK(item.librarySelection,item.name))return invalid("choose the exercise library selection again or use a custom name.");
   const cells=[{column:1,header:"exercise",raw:item.name.trim()},{column:2,header:profile.countLabel.toLowerCase(),raw:String(item.sets)},{column:3,header:"tracking",raw:item.metric}];
   const add=(header,value)=>cells.push({column:cells.length+1,header,raw:String(value)});
   const prescription={sets:item.sets};
+  // Zero is explicit no recovery; omitted recovery remains unspecified.
   if(item.restSeconds!=null){prescription.rest={value:item.restSeconds,unit:"s"};add("rest seconds",item.restSeconds);}
   if(profile.measure==="reps"){
    if(!Number.isSafeInteger(item.reps)||item.reps<1||item.reps>10000)return invalid("enter whole-number repetitions.");
@@ -250,10 +262,12 @@ export function createManualWorkoutProgramCandidate({name,workoutType,movements}
    if(item.tempo?.trim()){prescription.tempo=item.tempo.trim();add("tempo",prescription.tempo);}
    if(item.metric==="loaded-repetitions"){
     if(!Number.isFinite(item.load)||item.load<0||item.load>100000||!["lb","kg"].includes(item.unit))return invalid("enter a valid weight and unit.");
+    // This manual loaded-repetition profile uses combined load and total side basis explicitly; no unit conversion or inferred per-implement weight.
     Object.assign(prescription,{load:{value:item.load,unit:item.unit},loadBasis:"combined",sideBasis:"total"});add("load",item.load);add("unit",item.unit);
    }
    executionMetricBySourceRow[String(sourceRow)]=item.metric==="loaded-repetitions"?"loaded-repetitions":"repetitions";
   }
+  // Distance and time remain separate typed quantities even when a movement tracks both.
   if(["distance","distance-and-time"].includes(profile.measure)){
    if(!positive(item.distance,1000000)||!["m","km","mi","yd"].includes(item.distanceUnit))return invalid("enter a positive distance and unit.");
    prescription.distance={value:item.distance,unit:item.distanceUnit};add("distance",item.distance);add("distance unit",item.distanceUnit);
@@ -266,15 +280,18 @@ export function createManualWorkoutProgramCandidate({name,workoutType,movements}
    if(!Number.isSafeInteger(item.contacts)||item.contacts<1||item.contacts>10000)return invalid("enter whole-number jump contacts per set.");
    prescription.contacts=item.contacts;add("contacts",item.contacts);
   }
+  // Interval count, work and recovery form one protocol; do not also add the same recovery as ordinary set rest.
   if(profile.measure==="interval"){
    if(item.restSeconds==null)return invalid("enter recovery seconds (zero is allowed).");
    prescription.intervals=item.sets;prescription.recovery={value:item.restSeconds,unit:"s"};delete prescription.rest;
   }
   sourceRows.push({sourceRow,sourceId:null,source:cells,dayType:"training"});
+  // Retain deliberately selected library provenance separately from the display name.
   const sourceDetails=item.librarySelection?{section:null,sourceLabel:null,plannedPrescription:null,keyCue:null,purpose:null,lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{bfitLibrarySelection:{id:item.librarySelection.id,name:item.librarySelection.name}}}:null;
   sessionMovements.push({sourceRow,exercise:item.name.trim(),metric:null,role:"main",kind:profile.kind,group:null,dayType:"training",prescription,sourceDetails});
  }
  const draft={version:"bfit-import-draft-v1",requiresReview:true,requiresSessionBoundaryReview:false,unassignedRows:[],blankRows:[],sourceKind:"manual",sourceNotes:[],sessions:[{sourceContext:{phase:null,week:null,day:"One workout",date:null},sourceSessionLabel:"Workout",dayType:"training",sourceRows,movements:sessionMovements}]};
+ // Submit the authored draft through the shared review contract; a valid draft grants no save or execution permission.
  const result=createProgramContractCandidate(draft,{name:name.trim()});
  if(result.status!=="REVIEW_REQUIRED"||!result.candidate)return hold(result.reason??"Workout needs correction before saving.");
  return {status:"REVIEW_REQUIRED",candidate:result.candidate,authority:"none",executionMetricBySourceRow,saveAuthorized:false,executionAuthorized:false};
@@ -285,6 +302,7 @@ export function createManualWorkoutProgramCandidate({name,workoutType,movements}
 export function canStartFlexibleRepetitionSession(program,session,attempts=[],{reviewLoaded=false}={}){
  try{
   if(program?.source?.kind!=="manual"||session?.dayType!=="training"||!session.movements.length||!Array.isArray(attempts)||attempts.some(a=>a.programId===program.id&&a.sessionId===session.id&&a.status==="active"))return false;
+  // Compare the stored native targets with the original typed plan before offering flexible repetition execution.
   const original=program.source.enginePlan?.sessions?.[session.order]?.movements;
   if(!Array.isArray(original)||original.length!==session.movements.length)return false;
   const expected=[];
@@ -300,6 +318,7 @@ export function canStartFlexibleRepetitionSession(program,session,attempts=[],{r
    }else if(t.load!=null||p.load!=null)return false;
    for(let set=0;set<t.sets.max;set++)expected.push({movementIndex:i,setIndex:set,movementName:m.name,target:t.reps.max,rest:seconds(t.rest),tempo:t.tempo??null,load:loaded?t.load:null,loadBasis:loaded?t.loadBasis:null});
   }
+  // Require item-by-item parity of count, order, target, recovery, tempo and load basis; similar exercise names alone are not equivalent execution.
   const queue=buildPersonalEngineSessionQueue(program,session);
   if(queue.items.length!==expected.length)return false;
   return queue.items.every((item,i)=>{
