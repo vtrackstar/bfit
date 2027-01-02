@@ -14,6 +14,7 @@ def iso(x):
     except ValueError: return False
 
 @dataclass(frozen=True)
+# A decision version retains evidence directness, alternatives, limitations, test reference and revision trigger together.
 class Decision:
     decision_id:str
     version:str
@@ -37,6 +38,7 @@ def database():
     db.executescript((ROOT/"technical/sql/012_coach_registry.sql").read_text())
     return db
 
+# Only synthetic decision IDs can enter this registry; fixture approval is test metadata, not actual owner authorization.
 def register(db,d,*,fictional=False):
     if fictional is not True or not nonblank(d.decision_id) or not d.decision_id.startswith("SYN-"):
         raise ValueError("fictional registry only")
@@ -45,9 +47,11 @@ def register(db,d,*,fictional=False):
         raise ValueError("incomplete decision record")
     if d.status not in ("provisional","fixture_approved","retired") or (d.status!="provisional" and not iso(d.review_date)):
         raise ValueError("invalid fictional review status")
+    # Persist the complete versioned decision; the registry schema enforces immutable records.
     with db: db.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?)",(d.decision_id,d.version,d.population,d.quality,d.status,json.dumps(asdict(d),sort_keys=True)))
     return digest(asdict(d))
 
+# A reviewed decision is scoped to the exact version, population and quality; no fallback to another rule.
 def rule_review(db,decision_id,version,population,quality):
     row=db.execute("SELECT * FROM decisions WHERE decision_id=? AND version=?",(decision_id,version)).fetchone()
     out=dict(actual_owner_approved=False,auto_apply=False)
@@ -74,14 +78,17 @@ def compare(a,b,*,fictional=False):
     out=dict(environment="synthetic",change=None,percent_change=None,causal_claim=False,auto_progress=False)
     if fictional is not True or not nonblank(a.case_id) or not a.case_id.startswith("SYN-") or a.case_id!=b.case_id:
         return out|{"status":"hold_case"}
+    # Compare outcomes only under matching measurement protocol, context, metric, unit and direction.
     fields=("protocol_id","protocol_version","context","metric","unit","direction")
     if any(not nonblank(getattr(a,k)) or getattr(a,k)!=getattr(b,k) for k in fields) or a.direction not in ("higher","lower","descriptive"):
         return out|{"status":"hold_noncomparable"}
     if not iso(a.day) or not iso(b.day) or a.day>=b.day or a.valid is not True or b.valid is not True:
         return out|{"status":"hold_invalid_or_unverified_observation"}
+    # Use decimal arithmetic on supplied measurements; missing or non-finite observations cannot become zero.
     try: x,y=Decimal(a.value),Decimal(b.value)
     except (TypeError,InvalidOperation,ValueError): return out|{"status":"hold_missing_measurement"}
     if not x.is_finite() or not y.is_finite() or x<0 or y<0: return out|{"status":"hold_invalid_measurement"}
+    # Report signed observed change in the original unit. A zero baseline has no defined percentage change; neither result establishes causation.
     delta=y-x
     return out|dict(status="comparable_observations_for_review",change=str(delta),
                     percent_change=str(round(100*delta/x,2)) if x else None,

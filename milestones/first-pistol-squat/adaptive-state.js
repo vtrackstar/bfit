@@ -8,15 +8,19 @@ const sides=["left","right"], clone=x=>JSON.parse(JSON.stringify(x)), obj=x=>x!=
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
 const err=error=>({ok:false,error}), ok=(state,extra={})=>({ok:true,state,...extra});
 const involves=(r,s)=>r.side===s||r.side==="both";
+// Use validated calendar-day indices for spacing and history; reject impossible dates rather than normalizing them.
 const dateNumber=d=>{if(typeof d!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;const t=Date.parse(d+"T00:00:00Z");return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===d?t/86400000:null;};
 const weekday=d=>(dateNumber(d)+3)%7; // Monday = 0, for supported modern dates.
+// Pain, uncertainty and urgent/emergency reports are distinct from ordinary training fatigue.
 const symptom=s=>obj(s)&&(s.pain===true||s.unsure===true||s.urgent===true||s.emergency===true);
 const safe=s=>obj(s)&&s.pain===false&&s.unsure===false&&!symptom(s)&&s.recovery==="normal"&&s.safeExit===true;
 const SAFETY_COPY=Object.freeze({referral:"Stop your workout if you experience pain or are unsure what you are feeling. Contact a qualified healthcare professional before returning to the affected exercise.",recovery:"If you feel unusually tired or sore, postpone this session or choose easier work when recovered.",urgent:"Seek prompt medical attention for severe symptoms or inability to bear weight.",emergency:"Seek emergency medical care now if you have emergency symptoms."});
 const observed=s=>obj(s)&&typeof s.pain==="boolean"&&typeof s.unsure==="boolean"&&["normal","unusual","unknown"].includes(s.recovery)&&typeof s.safeExit==="boolean"&&["urgent","emergency"].every(k=>s[k]===undefined||typeof s[k]==="boolean");
 const clean=r=>r&&r.pain===false&&r.unsure===false&&["controlled","easy"].includes(r.quality)&&r.controlled===r.attempted&&r.controlled>0;
+// Maintain independent readiness and progression state for each limb; achievements are stored separately.
 const emptyLeg=()=>({paused:false,referralRequired:false,needsCheck:false,lastExposure:null,streak:0,readyDate:null,earlyDate:null,setupKey:null,best:null,noGain:0,proposal:null});
 const invalidate=(l,reason)=>({...l,streak:0,readyDate:null,earlyDate:null,needsCheck:true,proposal:null,reason});
+// Comparability includes movement, limb, assistance, depth, equipment dimensions, free-leg position and tempo.
 const key=x=>JSON.stringify([x.exercise,x.side,x.support,x.depth,x.seatCm,x.wedgeCm,x.weightKg,x.freeLeg,x.tempoSeconds]);
 function validSetup(x,row){
  if(!obj(x)||x.exercise!==row.exercise||x.side!==row.side||!["two-hands","one-hand","light-touch","none"].includes(x.support)||typeof x.depth!=="string"||!x.depth.trim()||x.depth.length>80||!["bent","near-straight","not-applicable"].includes(x.freeLeg)||x.tempoSeconds!==row.tempoSeconds)return false;
@@ -28,6 +32,7 @@ function validSetup(x,row){
  if(row.exercise==="pistol"&&x.support!=="none")return false;
  return true;
 }
+// Create adaptive state from the validated planner contract, not from an assumed workout template.
 function create(profile){
  const p=E.buildPlan(profile);if(!p.ok)return err(p.errors.join("; "));
  return ok({schemaVersion:1,profile:clone(profile),plan:p.plan,activeSession:null,history:[],legProgress:Object.fromEntries(sides.map(s=>[s,{...emptyLeg(),paused:profile.legs[s].pain||profile.legs[s].unsure,needsCheck:profile.legs[s].pain||profile.legs[s].unsure,referralRequired:profile.legs[s].pain||profile.legs[s].unsure}])),safetyEvents:[],planChanges:[],reviewEvents:[],review:{primarySince:null,foundationSince:null,lightSince:null},dailyChecks:[],achievements:{left:null,right:null}});
@@ -51,6 +56,7 @@ function reportSafety(st,date,affected,status){
  safetyEvent(n,date,affected,level,"reported-symptom");
  return ok(n,{stopped:true,referralRequired:true,guidance:SAFETY_COPY[level]});
 }
+// Return after a referral is explicit and conditional on current safety and healthcare advice; it is not automatic clearance.
 function resumeAfterReferral(st,date,side,confirmation,status){
  if(st.activeSession||!currentDate(st,date)||!sides.includes(side))return err("Finish the active workout first or select a valid side/date.");
  const l=st.legProgress[side];if(!l.referralRequired||!l.paused)return err("No active referral pause on this side.");
@@ -61,12 +67,15 @@ function resumeAfterReferral(st,date,side,confirmation,status){
  return ok(n,{requiresReduced:true,requiresPlanReview:!n.plan.sessions.some(q=>q.sets.some(r=>r.kind==="skill"&&r.side===side))});
 }
 function symptomToday(st,date){return st.safetyEvents.some(e=>e.date===date&&["referral","urgent","emergency"].includes(e.level));}
+// Count reserved checks by date and limb, including pending attempts, rather than only successful results.
 function checkCount(st,date,side){const today=st.dailyChecks.filter(x=>x.date===date);return {total:today.length,side:today.filter(x=>x.side===side).length};}
 function checkAllowed(st,date,side){const c=checkCount(st,date,side);return c.total<3&&c.side<2;}
+// Reserve a unique check identity and bind a training check to the active session and assigned slot.
 function reserve(n,date,side,mode,slotId=null){
  const item={id:date+"|check|"+(checkCount(n,date,side).total+1),date,side,mode,slotId,sessionId:n.activeSession?.id||null,status:"pending",outcome:null,criteria:null};
  n.dailyChecks.push(item);return item;
 }
+// Opening a session must re-evaluate current safety, schedule, workload and prior exposure; a plan is not proof of attendance.
 function begin(st,date,sessionId,status,{confirmReduced=false}={}){
  if(st.activeSession)return err("Finish or leave the current workout first.");
  if(st.dailyChecks.some(c=>c.status==="pending"))return err("Resolve the open formal check before starting a workout.");
@@ -80,6 +89,7 @@ function begin(st,date,sessionId,status,{confirmReduced=false}={}){
  if(symptomToday(n,date))return ok(n,{started:false,stopped:true,guidance:SAFETY_COPY.referral});
  if(sides.some(s=>n.legProgress[s].voluntaryPause))return ok(n,{started:false,reason:"Your routine is paused. Confirm when you are ready to return."});
  const affected=sides.filter(s=>n.legProgress[s].paused||n.legProgress[s].referralRequired);
+ // Urgent/emergency events remain broad holds until return confirmation covers the affected limbs.
  const broadHold=n.safetyEvents.some((e,i)=>["urgent","emergency"].includes(e.level)&&sides.some(s=>!n.safetyEvents.slice(i+1).some(r=>r.level==="return-confirmed"&&r.sides.includes(s))));
  if(broadHold)return ok(n,{started:false,stopped:true,referralRequired:true,guidance:"Resolve the urgent or emergency safety concern with an appropriate healthcare professional before returning to any practice."});
  for(const s of sides){
@@ -99,8 +109,10 @@ function begin(st,date,sessionId,status,{confirmReduced=false}={}){
  const monday=dateNumber(date)-weekday(date),weekHistory=st.history.filter(h=>dateNumber(h.date)>=monday&&dateNumber(h.date)<monday+7);
  for(const side of sides){const past=weekHistory.reduce((n,h)=>n+h.sets.filter(r=>E.demand(r)&&involves(r,side)&&h.records.some(x=>x.setId===r.id&&x.attempted>0)).length,0);
   let room=Math.max(0,8-past);rows=rows.filter(r=>!E.demand(r)||!involves(r,side)||room-->0);}
+ // Count actual demanding exposures from recorded attempts, including interrupted sessions.
  const demandingDates=new Set(weekHistory.filter(h=>h.sets.some(r=>E.demand(r)&&h.records.some(x=>x.setId===r.id&&x.attempted>0))).map(h=>h.date));
  if(demandingDates.size>=2)rows=rows.filter(r=>!E.demand(r));
+ // Recheck eligibility is limb-specific after a gap or invalidated setup/readiness state.
  const reduced=sides.filter(s=>rows.some(r=>r.kind==="skill"&&involves(r,s))&&(n.legProgress[s].needsCheck||n.legProgress[s].lastExposure!==null&&dateNumber(date)-dateNumber(n.legProgress[s].lastExposure)>=14));
  for(const s of reduced)n.legProgress[s]=invalidate(n.legProgress[s],"return-check");
  if(reduced.length&&!confirmReduced)return ok(n,{started:false,requiresReduced:reduced});
@@ -129,24 +141,30 @@ function begin(st,date,sessionId,status,{confirmReduced=false}={}){
 function logSet(st,input){
  const a=st.activeSession;
  if(!a||!obj(input))return err("No active workout or invalid set.");
+ // Bind actual performance to an existing prescribed set; arbitrary rows cannot earn progression credit.
  const row=a.sets.find(r=>r.id===input.setId);
  if(!row)return err("Unknown set.");
  if(typeof input.pain!=="boolean"||typeof input.unsure!=="boolean")return err("Report current pain or uncertainty.");
  // Safety feedback is immediate even if other fields are missing.
  if(symptom(input)){const n=clone(st),level=input.emergency===true?"emergency":input.urgent===true?"urgent":"referral";safetyEvent(n,a.date,sides.filter(s=>involves(row,s)),level,"during-workout");n.activeSession.safetyEvent.setId=row.id;return ok(n,{stopped:true,referralRequired:true,guidance:SAFETY_COPY[level]});}
  if(a.interrupted)return err("Workout stopped. Save the work already recorded.");
+ // Prevent duplicate set records, while the earlier safety path still accepts new symptom reports.
  if(a.records.some(r=>r.setId===row.id))return err("Set already recorded.");
  if(st.dailyChecks.some(c=>c.sessionId===a.id&&c.status==="pending"&&["training-attempt","comparison"].includes(c.mode)))return err("Record the result of your open check first.");
  if(sides.some(s=>involves(row,s)&&st.legProgress[s].paused))return err("Affected leg is paused.");
  if(st.dailyChecks.some(c=>c.date===a.date&&c.mode==="training-attempt"&&c.side===row.side&&c.status==="recorded"&&c.outcome!=="met")&&E.demand(row)&&!row.afterFailedCheck)return err("Use the confirmed easier option or save the remaining work as incomplete.");
+ // A confirmed setup is part of the prescription contract; changed setups require review rather than silent equivalence.
  if(row.confirmedSetup&&(!obj(input.setup)||key(input.setup)!==key(row.confirmedSetup)))return err("Record the confirmed setup, or stop and review the changed movement.");
+ // Attempted and controlled counts are bounded by the assigned target and must agree with the qualitative report.
  if(!int(input.attempted,0,row.target)||!int(input.controlled,0,input.attempted)||!["easy","controlled","early-loss","late-loss","unable"].includes(input.quality)||!validSetup(input.setup,row))return err("Enter actual performance and the setup used.");
  if(["easy","controlled"].includes(input.quality)&&input.controlled!==input.attempted||input.quality==="unable"&&input.controlled!==0)return err("Conflicting rep and technique report.");
  const flags=["full","minimal","flat","clear","up","freeKneeStraight","safeExit"];
  if(input.readiness!==undefined&&(!obj(input.readiness)||!flags.every(k=>typeof input.readiness[k]==="boolean")))return err("Readiness observations are incomplete.");
  const n=clone(st);n.activeSession.records.push({setId:row.id,attempted:input.attempted,controlled:input.controlled,quality:input.quality,pain:false,unsure:false,setup:clone(input.setup),readiness:input.readiness?clone(input.readiness):null});return ok(n);
 }
+// Completion checks depend on the prescribed row type; formal attempts and ordinary practice use distinct evidence.
 function completedRow(row,r){return r?.formalAttempt===true?r.safeRecorded===true:clean(r)&&r.controlled===row.target&&(row.kind!=="light"||r.quality==="easy");}
+// Readiness requires actual full assisted practice with light touch, no added aids, and explicit technique/exit criteria.
 function eligibleAssisted(row,r){return row.kind==="skill"&&row.exercise==="assisted-full"&&completedRow(row,r)&&r.setup.support==="light-touch"&&r.setup.wedgeCm===null&&r.setup.weightKg===null&&r.setup.seatCm===null&&r.setup.freeLeg==="near-straight"&&["full","minimal","flat","clear","up","freeKneeStraight","safeExit"].every(k=>r.readiness?.[k]===true);}
 function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
  const a=st.activeSession;if(!a)return err("No active workout.");
@@ -162,6 +180,7 @@ function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
   c.status=c.mode==="reduced-return"&&complete&&completedRow(a.sets.find(r=>r.id===c.slotId),rec[c.slotId])?"recorded":"abandoned";
   c.outcome=c.status==="recorded"?"recheck-completed":"incomplete";
  }
+ // Only a complete, unreduced primary skill date earns primary-review credit, once per day.
  const qualifies=complete&&a.kind==="primary"&&a.reduced.length===0&&required.some(r=>r.kind==="skill")&&!n.history.some(h=>h.date===a.date&&h.qualified);
  const history={id:a.id,date:a.date,kind:a.kind,complete,qualified:qualifies,sets:clone(a.sets),removed:clone(a.removed),records:clone(a.records),recovery:clone(recovery),reduced:clone(a.reduced),safetyEvent:n.activeSession.safetyEvent||null,checkIds:n.dailyChecks.filter(c=>c.sessionId===a.id).map(c=>c.id)};
  for(const s of sides){
@@ -177,6 +196,7 @@ function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
   if(rows.some(r=>rec[r.id]?.formalAttempt)){n.legProgress[s]={...invalidate(l,"attempt-recorded"),needsCheck:false,lastExposure:a.date,best:null,noGain:0,setupKey:null};continue;}
   if(a.reduced.includes(s)){n.legProgress[s]={...invalidate(l,"reduced-return"),needsCheck:false,lastExposure:a.date,best:null,noGain:0,setupKey:null};continue;}
   if(rows.some(r=>r.comparisonCheckId)){n.legProgress[s]={...invalidate(l,"comparison-recorded"),needsCheck:false,lastExposure:a.date,best:null,noGain:0,setupKey:null};continue;}
+  // Multiple actual setups within a limb's session invalidate comparison and readiness accumulation.
   const keys=rows.map(r=>key(rec[r.id].setup));
   const comparable=keys.every(k=>k===keys[0]);
   if(!comparable){n.legProgress[s]={...invalidate(l,"mixed-setups"),lastExposure:a.date};continue;}
@@ -186,9 +206,11 @@ function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
   const improved=comparison&&actual>l.best.total;
   const noGain=comparison?(improved?0:l.noGain+1):0;
   const best={count:rows.length,total:comparison?Math.max(actual,l.best.total):actual};
+  // Readiness credit carries across comparable exposures only within the stated gap and without a recheck requirement.
   const consecutive=same&&l.lastExposure!==null&&dateNumber(a.date)-dateNumber(l.lastExposure)<14&&!l.needsCheck;
   const eligible=rows.every(r=>eligibleAssisted(r,rec[r.id]));
   const streak=eligible?(consecutive?l.streak+1:1):0;
+  // Offer review or one small change; proposals do not directly rewrite the prescribed plan.
   let proposal=null;
   if(noGain>=3)proposal={type:"review",reason:"Review what is limiting the movement."};
   else if(rows.every(r=>rec[r.id].quality==="easy"))proposal={type:"choose-one-change",reason:"The current setup is comfortable; keep it or try one small change."};
@@ -207,6 +229,7 @@ function finish(st,recovery,{savePartial=false,forceIncomplete=false}={}){
  n.history.push(history);n.activeSession=null;
  return ok(n,{record:history,review:reviewStatus(n)});
 }
+// Count distinct completed dates separately by session type; primary reviews additionally require qualification.
 function reviewStatus(st){
  const count=(kind,since)=>new Set(st.history.filter(h=>h.kind===kind&&h.complete&&(kind!=="primary"||h.qualified)&&(!since||dateNumber(h.date)>dateNumber(since))).map(h=>h.date)).size;
  const primary=count("primary",st.review.primarySince),foundation=count("foundation",st.review.foundationSince),light=count("light",st.review.lightSince);

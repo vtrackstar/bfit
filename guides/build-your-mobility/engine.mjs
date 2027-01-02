@@ -1,4 +1,5 @@
 // Development draft: goal-specific progression, independent of Gamer Fit state.
+// Stable movement keys link selection and history; side-specific practice is tracked separately.
 export const movements=[
 {key:'reach',area:'shoulders',name:'Reach overhead',side:true,steps:['Sit on a stable chair or stand comfortably. Raise the assigned arm a short distance in front of you, then lower it. Use the other hand to assist lightly if needed.','Sit or stand tall. Raise the assigned arm forward and upward as far as comfortable, then lower it. Let your shoulder blade move naturally without leaning back.','Hold your arm near the end of your comfortable reach for 3 seconds, then lower slowly.','Take about 4 seconds to raise your arm and another 4 seconds to lower it.']},
 {key:'turn',area:'upper-back',name:'Turn your chest',side:true,steps:['Sit on a stable chair with feet planted and hands on thighs. Turn your chest a little toward the assigned side, then return to center.','Sit with feet planted, cross your arms comfortably and turn your chest toward the assigned side while your hips face forward, then return to center.','Pause for 3 seconds at a comfortable turn, then return.','Return slowly over 4 seconds without leaning.']},
@@ -21,6 +22,7 @@ export const movements=[
 {key:'wrist-load',area:'hands',name:'Supported wall hand pressure',side:false,strength:true,steps:['Place palms on a wall at a comfortable height and stand close. Gently shift a little weight toward your hands.','Stand close to a stable wall with palms at a comfortable height. Gently shift a little weight toward your hands, then return. Keep both feet grounded and choose a comfortable wrist angle.','Hold light pressure for 3 seconds, then release.','Gradually release pressure over 4 seconds. Avoid painful wrist positions.']}
 
 ];
+// Each coaching tuple supplies purpose, expected sensation, easier option and stop signal, in that order.
 export const coaching={
   "reach": [
     "Practice reaching a shelf or raising an arm overhead.",
@@ -133,26 +135,34 @@ export const coaching={
 };
 export const modes=['general','targeted','control','complement'];
 export const identity=item=>item.key+':'+item.side;
+// Time budget is an estimate: fixed per-item overhead plus repetition time according to the control level.
 export const estimateSeconds=item=>(movements.find(m=>m.key===item.key)?.strength?90:45)+item.reps*(item.level===3?8:item.level===2?7:4);
 export function buildPlan({mode='general',area='hips',difficulty='active',minutes=10,side='both',flexible=false,existing=[],previous=[],strength=false,movement='all',now=new Date().toISOString()}={}){
  if(!modes.includes(mode))throw Error('Unknown mode');
+ // General movement practice uses a fixed cross-area roster; strength work is opt-in outside that mode.
  let list=mode==='general'?['foot','hinge','reach','turn','ankle','knee-lift'].map(k=>movements.find(m=>m.key===k)):movements.filter(m=>m.area===area&&(!m.strength||strength));
  if(mode!=='general'&&movement!=='all')list=list.filter(m=>m.key===movement);
  if(mode!=='general'&&strength&&movement==='all')list=[...list.filter(m=>m.strength),...list.filter(m=>!m.strength)];
+ // Existing exercises are excluded by movement key to avoid adding duplicate practice.
  if(mode==='complement')list=list.filter(m=>!existing.includes(m.key));
+ // Difficulty is a requested control goal; newly selected strength movements still start at level zero.
  const level=({assisted:0,active:1,hold:2,return:3,awareness:0,maintain:1}[difficulty]??1);
  const budget=Math.max(5,Math.min(25,Number(minutes)||10))*60;
  let spent=0,plan=[];
  for(const m of list){
+ // Keep a bilateral movement as a single item and unilateral sides as distinct history identities.
  const sides=m.side?(side==='both'?['left','right']:[side==='left'?'left':'right']):['both'];
  const group=sides.map(s=>{
+ // Rebuild from prior state only when both movement key and side match.
  const prior=previous.find(i=>i.key===m.key&&i.side===s);
  const controlOnly=flexible||mode==='control';
  if(!prior)return {key:m.key,side:s,level:m.strength?0:level,reps:4,streak:0,paused:false,maintain:difficulty==='maintain',goalDifficulty:difficulty,goalLevel:level,controlOnly,history:[]};
  const last=prior.history.at(-1);
  const gap=last?(Date.parse(now)-Date.parse(last.date))/86400000:0;
+ // Retain achieved maintenance unless the goal changes; gaps and changed practice conditions reset progression credit.
  const changedGoal=prior.goalDifficulty!=null&&prior.goalDifficulty!==difficulty; const maintain=difficulty==='maintain'||(!changedGoal&&!!prior.maintain); return {...prior,budgetDeferred:false,maintain,goalDifficulty:difficulty,goalLevel:level,controlOnly,streak:gap>=7||prior.maintain!==maintain||prior.controlOnly!==controlOnly||changedGoal?0:prior.streak,recheck:prior.recheck||gap>=14};
  });
+ // Include a whole selected movement group only if its estimated cost fits; do not silently drop one assigned side.
  const cost=group.reduce((a,i)=>a+(i.paused?0:estimateSeconds(i)),0);
  if(spent+cost>budget)continue;
  plan.push(...group);spent+=cost;
@@ -160,19 +170,26 @@ export function buildPlan({mode='general',area='hips',difficulty='active',minute
  return plan;
 }
 export function feedback(item,result,recovered=true,goalMet=false,date=new Date().toISOString()){
+ // A paused movement cannot progress from ordinary feedback; resumption uses the session-level confirmation path.
  if(item.paused)return item;
  if(!['pain','comfortable','challenging','help','uncontrolled'].includes(result))throw Error('Unknown feedback');
+ // Same-date repeat feedback does not earn extra progression credit; pain can still interrupt the session.
  if(item.history.some(h=>h.date.slice(0,10)===date.slice(0,10))&&result!=='pain')return item;
+ // Record the level and reps practiced before any next-session adjustment.
  const next={...item,recheck:false,history:[...item.history,{date,result,recovered,level:item.level,reps:item.reps}]};
  if(result==='pain'){next.paused=true;next.streak=0;return next;}
+ // An achieved goal becomes maintenance only after comfortable, recovered practice.
  if(goalMet&&result==='comfortable'&&recovered){next.maintain=true;next.streak=0;return next;}
+ // Reduce control demand first, then repetitions at the lowest level; never progress on poor control.
  if(result==='help'||result==='uncontrolled'){next.level=Math.max(0,item.level-1);if(item.level===0)next.reps=Math.max(2,item.reps-1);next.streak=0;return next;}
  if(result!=='comfortable'||!recovered||item.maintain){next.streak=0;return next;}
  const last=item.history.at(-1);
  const gap=last?(Date.parse(date)-Date.parse(last.date))/86400000:0;
+ // After a longer gap or explicit recheck, the return exposure does not count toward the next advancement.
  if(gap>=14||item.recheck){next.streak=0;return next;}
  if(gap>=7){next.streak=0;return next;}
  next.streak=item.streak+1;
+ // Two qualifying exposures trigger one level or repetition change; the streak resets after the adjustment.
  if(next.streak>=2){
  if(item.level===0||item.level===1||(item.level===2&&item.goalLevel===3)){next.level=item.level+1;}
  else if(item.reps<8){next.reps=item.reps+1;}
@@ -186,6 +203,7 @@ export function sessionFeedback(plan,hold,index,result,recovered=false,goalMet=f
  const item=plan[index];if(!item)return {plan,hold:null,accepted:false};
  const updated=feedback(item,result==='unsure'?'pain':result,recovered,goalMet,date);
  if(result!=='pain'&&result!=='unsure')return {plan:plan.map((p,i)=>i===index?updated:p),hold:null,accepted:updated!==item};
+ // Symptom interruption restores same-day starting dose across the roster and marks that day's history as interrupted.
  const day=date.slice(0,10),next=plan.map((p,i)=>{
   const q=i===index?updated:p,first=q.history.find(h=>h.date.slice(0,10)===day);
   return {...q,streak:0,recheck:true,...(first?{level:first.level,reps:first.reps,maintain:false}:{}),history:q.history.map(h=>h.date.slice(0,10)===day?{...h,interrupted:true}:h)};
@@ -197,6 +215,7 @@ export function budgetedSessionFeedback(plan,hold,index,result,recovered=false,g
  const q=sessionFeedback(plan,hold,index,result,recovered,goalMet,date);
  if(!q.accepted||q.hold)return q;
  const old=plan[index],next=q.plan[index];
+ // Defer only an advancement that would exceed the session time budget, retaining the recorded practice.
  const advanced=next.level>old.level||next.reps>old.reps;
  const total=q.plan.reduce((a,i)=>a+(i.paused?0:estimateSeconds(i)),0);
  if(advanced&&Number.isFinite(budgetSeconds)&&budgetSeconds>0&&total>budgetSeconds){
@@ -204,15 +223,18 @@ export function budgetedSessionFeedback(plan,hold,index,result,recovered=false,g
  }
  return {...q,plan:q.plan.map((i,j)=>j===index?{...i,budgetDeferred:false}:i)};
 }
+// External safety interruption applies the same day-level rollback to every movement, not just the selected item.
 export function interruptSession(plan,hold,date=new Date().toISOString()){
  if(hold)return {plan,hold,accepted:false};
  const day=date.slice(0,10);
  return {plan:plan.map(p=>{const first=p.history.find(h=>h.date.slice(0,10)===day);return {...p,streak:0,recheck:true,...(first?{level:first.level,reps:first.reps,maintain:false}:{}),history:p.history.map(h=>h.date.slice(0,10)===day?{...h,interrupted:true}:h)};}),hold:{date,reason:'shared-safety'},accepted:true};
 }
 export function resumeSession(plan,hold,confirmation,date=new Date().toISOString()){
+ // Resume requires both confirmations and a later calendar date; the next practice is deliberately easier and rechecked.
  if(!hold||confirmation?.advice!==true||confirmation?.safeNow!==true||date.slice(0,10)<=hold.date.slice(0,10))return {plan,hold,accepted:false};
  return {plan:plan.map(p=>({...p,paused:false,budgetDeferred:false,streak:0,recheck:true,level:Math.max(0,p.level-1),reps:Math.max(2,Math.min(p.reps,4))})),hold:null,accepted:true};
 }
+// Hold and slow-return instructions build on the active movement instruction; control-only practice must not seek extra range.
 export function instruction(item){const m=movements.find(m=>m.key===item.key);if(!m)return '';const base=item.level>=2?m.steps[1]+' '+m.steps[item.level]:m.steps[item.level];return base+(item.controlOnly?' Stay within your familiar comfortable range; do not aim for extra depth.':'');}
 export function needsRecheck(item,now=new Date().toISOString()){const last=item.history.at(-1);return !!item.recheck||!!last&&(Date.parse(now)-Date.parse(last.date))/86400000>=14;}
 

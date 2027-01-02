@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import * as M from '../guides/build-your-mobility/engine.mjs';
 import * as C from '../guides/conditioning/engine.mjs';
 const iso=d=>'2026-12-'+String(d).padStart(2,'0')+'T12:00:00Z';
+// Use the same public estimate contract for routine budget checks, excluding paused items.
 const cost=p=>p.reduce((a,i)=>a+(i.paused?0:M.estimateSeconds(i)),0);
 let scenarios=0,deferred=0;
 for(const mode of ['general','targeted','control','complement'])
@@ -14,12 +15,14 @@ for(const mode of ['general','targeted','control','complement'])
    for(const minutes of [5,10,15,25]){
     let plan=M.buildPlan({mode,area,difficulty,minutes,strength:true,now:iso(1)});
     if(!plan.length)continue;
+    // Preserve movement/side identities across advancement attempts; fitting time must not remove practice items.
     const roster=plan.map(M.identity);
     scenarios++;
     for(let day=1;day<=8;day++){
      for(let i=0;i<plan.length;i++){
       const q=M.budgetedSessionFeedback(plan,null,i,'comfortable',true,false,iso(day),minutes*60);
       assert.equal(q.accepted,true);
+      // Deferred advancement preserves the previous level and reps while recording accepted practice.
       if(q.budgetDeferred){deferred++;assert.equal(q.plan[i].budgetDeferred,true);assert.equal(q.plan[i].level,plan[i].level);assert.equal(q.plan[i].reps,plan[i].reps);}
       plan=q.plan;
      }
@@ -31,6 +34,7 @@ for(const mode of ['general','targeted','control','complement'])
 let plan=M.buildPlan({mode:'general',minutes:5,now:iso(1)});
 let q=M.budgetedSessionFeedback(plan,null,0,'comfortable',true,false,iso(1),300);
 assert.equal(M.budgetedSessionFeedback(q.plan,null,0,'comfortable',true,false,iso(1),300).accepted,false);
+// Safety reporting must remain available even when time is exhausted; the session hold overrides progression.
 let symptom=M.budgetedSessionFeedback(q.plan,null,0,'pain',false,false,iso(1),1);
 assert.ok(symptom.hold);assert.equal(M.budgetedSessionFeedback(symptom.plan,symptom.hold,1,'comfortable',true,false,iso(2),300).accepted,false);
 assert.equal(M.resumeSession(symptom.plan,symptom.hold,{advice:true,safeNow:true},iso(1)).accepted,false);
@@ -38,6 +42,7 @@ assert.equal(M.resumeSession(symptom.plan,symptom.hold,{advice:true,safeNow:true
 console.log('Mobility scenarios:',scenarios,'budget deferrals:',deferred);
 const ids=['bridge30','bridge30x4','bridge60x3','b60x4','b60x5','b60x6','b120x3','b120x4','repeat30x6','repeat30x7','repeat30x8','tempo60x4','tempo180x2','tempo300x2','tempo300x3','tempo360x2','tempo480x2','tempo480x3'];
 const p={goal:'B',restricted:false,vigorousSuitable:true,hardOptIn:false,setup:'s',days:2,existingHard:false,recovery:'normal',movementsFamiliar:true};
+// Synthetic successful logs are distinct-day, full-dose, comparable-setup exposures; not clinical or client evidence.
 const log=(d,day)=>({dose:d,day,setup:'s',status:'full',recovery:'normal',quality:true,effort:d.effort[1]});
 let checks=0;
 for(const mode of ['walk','march','bike','row','elliptical','stairs','run'])for(const id of ids){
@@ -47,6 +52,7 @@ for(const mode of ['walk','march','bike','row','elliptical','stairs','run'])for(
  assert.equal(C.recommend({...pp,setup:'other'},d,logs,100).action,'repeat');
  assert.equal(C.schedule({...pp,vigorousSuitable:false},d).dose,null);
  assert.equal(C.schedule({...pp,existingHard:true},d).dose,null);
+ // Functional time-bound assertion: any offered shortened timed dose must fit the stated seconds.
  const fit=C.fitTime(d,600);assert.ok(!fit.dose||C.seconds(fit.dose)<=600);checks+=6;
 }
 const cp={...p,mode:'circuit',vigorousSuitable:false};
@@ -57,6 +63,7 @@ const g={};Function('globalThis',readFileSync(new URL('../milestones/first-5k/br
 const E=g.BFit5KCore;
 const base={day:100,mainSec:1800,totalSec:2280,runSec:1800,longestBout:1800,fasterSec:0,strategy:'continuous',completed:true,check:E.successCheck};
 const distance=d=>({...base,mainDistanceM:d,runningDistanceM:d,continuousDistanceM:d});
+// Distance achievement requires measured 5K rather than elapsed training duration or a near-threshold distance.
 assert.equal(E.achievement(distance(4900)).distance,false);
 assert.equal(E.achievement(distance(5000)).continuous,true);
 assert.equal(E.achievement({...distance(5000),check:{...E.successCheck,symptoms:'localized'}}).distance,false);
@@ -79,6 +86,7 @@ for(const goal of ['runwalk','continuous'])for(const days of [2,3])for(const wal
   const p=q.workout;
   const rec={day,lane:p.lane,prescriptionId:p.id,runSec:p.runSec,mainSec:p.mainSec,totalSec:p.totalSec,longestBout:p.longestBout,fasterSec:p.fasterSec,mainDistanceM:null,runningDistanceM:null,continuousDistanceM:null,strategy:K.strategy(p),check:K.successCheck,completed:true};
   st=R.log(q.state,rec,q);
+  // The synthetic history omits measured distance; completing sessions cannot by itself establish a 5K milestone.
   assert.ok(!st.completed); // no measured 5K
  }
  assert.ok(st.level>=8);assert.equal(st.days,days);publicCases++;

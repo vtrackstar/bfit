@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 const file='guides/gamer-fit/index.html';
 const source=fs.readFileSync(file,'utf8');
 const catalog=JSON.parse(fs.readFileSync('exercise-library/catalog.json','utf8'));
+// Verify the embedded guide's exercise references against the reviewed catalog, not a name-based match.
 const approvedIds=new Set(catalog.entries.map(e=>e.id));
+// These exact-markup checks are structural proxies; preserve the reference contract if a future authorized UI change alters the representation.
 const exerciseTags=[...source.matchAll(/<div class="gloss-card keep exercise-card"[^>]*>/g)].map(m=>m[0]);
 assert.equal(exerciseTags.length,115,'Unexpected in-guide exercise card count');
 for(const tag of exerciseTags){
@@ -38,6 +40,7 @@ for(const slug of ['build-your-mobility','build-your-conditioning']){
 assert.ok(source.includes('id="gamer-fit-local-exercises"'));
 assert.ok(source.includes('Open the BFit Exercise Library (new tab)'));
 const offline=fs.readFileSync('resources/gamer-fit-exercise-reference.html','utf8');
+// The offline reference must preserve historical destinations, not merely match the number of online cards.
 const offlineIds=new Set([...offline.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const directory=[...source.matchAll(/<div class="gloss-card keep exercise-card"[^>]*>[\s\S]*?<\/div>/g)].map(m=>m[0]);
 assert.equal(directory.length,115);
@@ -51,6 +54,7 @@ for(const card of directory){
 }
 // Owner decision 2026-12-02: original condensation goal is a historical benchmark,
 // not a release gate. Safety, navigation, reference separation and usability tests remain mandatory.
+// Keep the prior size comparison as historical reporting; do not turn it into a pass/fail requirement.
 const historicalBaseline=1131503;
 const reductionPercent=100*(1-source.length/historicalBaseline);
 console.log('Gamer Fit historical source-size reduction: '+reductionPercent.toFixed(2)+'%; original benchmark 40% (informational only).');
@@ -70,6 +74,7 @@ try{
   assert.ok(ready,'Local server unavailable');
   browser=await chromium.launch({headless:true});
   for(const width of [320,390,1366]){
+    // Fresh browser contexts isolate viewport and saved state during first-party guide verification.
     const context=await browser.newContext({viewport:{width,height:844}});
     const page=await context.newPage();
     const errors=[];

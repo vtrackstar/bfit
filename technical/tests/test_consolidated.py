@@ -4,6 +4,7 @@ from contextlib import closing
 from technical.bfit.coach_registry import *
 from technical.bfit import universal_builder as b,cohort_value as cv,integration_contract as ic
 class ConsolidatedTests(unittest.TestCase):
+    # Test scope, version immutability and fixture-only status separately from actual approval.
     def test_registry(self):
         with closing(database()) as db:
             d=fixture();register(db,d,fictional=True)
@@ -13,18 +14,21 @@ class ConsolidatedTests(unittest.TestCase):
             p=replace(d,version="v2",status="provisional")
             register(db,p,fictional=True)
             self.assertEqual(rule_review(db,p.decision_id,p.version,p.population,p.quality)["status"],"hold_unreviewed_decision")
+    # Protect signed change and missing/noncomparable measurement behavior, not a performance forecast.
     def test_outcomes(self):
         a=Outcome("SYN-a","p","v1","same","time","seconds","lower","2026-01-01","10",True)
         z=replace(a,day="2026-02-01",value="9")
         self.assertEqual(compare(a,z,fictional=True)["change"],"-1")
         self.assertIsNone(compare(a,replace(z,value=None),fictional=True)["change"])
         self.assertEqual(compare(a,replace(z,context="different"),fictional=True)["status"],"hold_noncomparable")
+    # Coverage of every declared adapter is a data-contract check, not validation of physiological prescriptions.
     def test_all_adapters(self):
         r=b.example()
         self.assertEqual(r["status"],"draft_for_owner_review")
         self.assertEqual({s["modality"] for s in r["plan"]["sessions"]},set(b.MODALITIES))
         self.assertFalse(r["delivery_enabled"])
         self.assertIn("not for training",b.render(r["plan"]))
+    # Independent modality, timing, safety, complete-week and concurrent-review requirements must all be enforced.
     def test_builder_gates(self):
         raw=dict(case_id="SYN-case",intake_version="v1",population="general_adult",goal="fixture",phase=None,safety="normal",weeks=1,day_minutes=[1]*7,equipment=["floor"],context="single_quality",external_reviewed=True,scope_reviewed=True,synthetic=True)
         s=b.Session("SYN-s",1,1,"mobility","practice",{"mobility_static":20},"fixture",20,10,10,("floor",),"SYN-mobility","v1",effort="fixture",rationale="fixture")

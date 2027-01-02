@@ -6,6 +6,7 @@
  */
 (function(root){
 'use strict';
+// Keep safety events in a separate storage namespace so normal workout replacement cannot overwrite an active concern.
 const PREFIX='bfit-safety-v1:';
 const SOURCES=Object.freeze(['first-push-up','first-pull-up','first-5k','first-pistol-squat','build-mobility','build-conditioning','build-glutes','keep-moving','foundation','athleticism','weekend-warrior','gamer-fit','run-strong','conditioning-education','mobility-education']);
 // Related education/first-routine surfaces share affected local concerns without changing the origin or return authorization.
@@ -13,13 +14,17 @@ const RELATED=Object.freeze([Object.freeze(['mobility-education','build-mobility
 const related=(a,b)=>a===b||RELATED.some(group=>group.includes(a)&&group.includes(b));
 const sourceOK=s=>SOURCES.includes(s);
 const idOK=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{16,100}$/.test(s);
+// Validate calendar dates by round trip; elapsed hours alone do not satisfy the later-day return rule.
 const dayOK=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const n=Date.parse(s+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;};
 const localDay=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
 const err=reason=>({ok:false,blocked:true,reason});
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(v,k));
+// Store only the event identity, origin, scope and date; do not retain symptom narratives or medical details.
 function validHold(v,id){return exact(v,['version','id','source','scope','day'])&&v.version===1&&v.id===id&&idOK(v.id)&&sourceOK(v.source)&&['local','broad'].includes(v.scope)&&dayOK(v.day);}
+// A return is a separate event bound to the original hold, with both explicit confirmations and a later calendar date.
 function validReturn(v,hold){return exact(v,['version','id','day','advice','safeNow'])&&v.version===1&&v.id===hold.id&&dayOK(v.day)&&v.day>hold.day&&v.advice===true&&v.safeNow===true;}
 function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay}={}){
+ // Treat malformed or unavailable safety storage as blocked; absence of a trustworthy read is not evidence of safety.
  function read(){
   try{
    const holds=new Map(),returns=new Map(),observed=new Map();
@@ -43,9 +48,11 @@ function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay
  function inspect(source){
   if(!sourceOK(source))return err('unknown-guide');
   const r=read();if(!r.ok)return r;
+  // Broad holds affect all registered guides; local holds affect their origin and explicitly related surfaces.
   const active=[...r.holds.values()].filter(h=>!r.returns.has(h.id)&&(h.scope==='broad'||related(h.source,source)));
   return {ok:true,blocked:active.length>0,active};
  }
+ // Append and read back the unique event, then confirm that it appears among active holds before reporting success.
  function report(source,scope){
   if(!sourceOK(source)||!['local','broad'].includes(scope))return err('invalid-report');
   try{
@@ -60,6 +67,7 @@ function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay
  function resolve(source,id,confirmation){
   if(!sourceOK(source)||!idOK(id)||confirmation?.advice!==true||confirmation?.safeNow!==true)return err('explicit-return-required');
   const r=read();if(!r.ok)return r;const h=r.holds.get(id);
+  // Only the originating guide can record a return; a related surface may observe the hold but cannot clear it.
   if(!h||h.source!==source||r.returns.has(id))return err('return-in-originating-guide');
   const day=today();if(!dayOK(day)||day<=h.day)return err('same-day-stop');
   try{
@@ -69,12 +77,14 @@ function createStore(storage,{makeId=()=>root.crypto.randomUUID(),today=localDay
    return inspect(source);
   }catch{return err('return-not-saved');}
  }
+ // Resolve only the origin's active events. Other guides' independent concerns remain in force.
  function resolveOwn(source,confirmation){
   const q=inspect(source);if(!q.ok)return q;
   if(confirmation?.advice!==true||confirmation?.safeNow!==true)return err('explicit-return-required');
   const own=q.active.filter(h=>h.source===source);
   if(!own.length)return err('no-originating-concern');
   const day=today();if(!dayOK(day)||own.some(h=>day<=h.day))return err('same-day-stop');
+  // Each return is individually verified; this loop is not an atomic multi-event transaction.
   for(const h of own){const r=resolve(source,h.id,confirmation);if(!r.ok)return r;}
   return inspect(source);
  }

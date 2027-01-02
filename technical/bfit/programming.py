@@ -8,9 +8,11 @@ from .core import ROOT,readiness
 from .pricing import integer
 
 RULES=("U01","U02","U03","U04","U05","U06","U07","U08")
+# Stable serialization fingerprints the exact input or plan; a matching digest is not coach approval.
 def digest(obj):
     return sha256(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
+# Use the reviewed repository catalog and stable IDs; do not infer a movement from its name.
 def library():
     raw=json.loads((ROOT/"exercise-library/catalog.json").read_text())
     rows={r["id"]:r for r in raw["entries"]}
@@ -54,8 +56,10 @@ def draft(case,movements,*,payment_verified=False,intake_accepted=False,suitabil
     """
     out=dict(environment="synthetic",status="hold",plan=None,delivery_enabled=False,
              authoring_enabled=False,checkout_enabled=False,owner_approved=False)
+    # The prototype cannot accept real cases, even if other readiness inputs appear valid.
     if case.synthetic is not True or not case.case_id.startswith("SYN-"):
         return out|{"status":"hold_nonfictional_case"}
+    # Safety routing precedes commercial readiness and draft construction.
     if case.safety!="normal":
         route={"urgent":"urgent_stop_and_emergency_guidance","pain":"stop_and_hcp_review",
                "uncertain":"stop_and_hcp_review","unusual_fatigue":"hold_recovery_review",
@@ -63,16 +67,19 @@ def draft(case,movements,*,payment_verified=False,intake_accepted=False,suitabil
         return out|{"status":route.get(case.safety,"hold_safety_unknown")}
     gate=readiness(suitability=suitability,payment_verified=payment_verified,intake_accepted=intake_accepted,
                    intake_version=case.intake_version,approved_version=None,owner_approved=False)
+    # Only the synthetic pre-approval state may enter assembly; delivery and authoring remain disabled.
     if gate["stage"]!="hold_approval":
         return out|{"status":gate["stage"]}
     if case.population!="general_adult" or not isinstance(case.goal,str) or not case.goal.strip() or case.scope_reviewed is not True:
         return out|{"status":"hold_manual_population_or_scope"}
+    # Available minutes are net of existing training, not total time available in the day.
     if case.external_training_reviewed is not True or len(case.day_minutes)!=7 or not all(integer(n) for n in case.day_minutes):
         return out|{"status":"hold_external_work_or_schedule"}
     version,lib=library()
     if not movements or len({m.exercise_id for m in movements})!=len(movements):
         return out|{"status":"hold_missing_or_duplicate_movements"}
     for m in movements:
+        # Bind the full reviewed exercise record to the supplied ID; stale content requires review.
         if m.exercise_id not in lib or m.catalog_hash!=digest(lib[m.exercise_id]):
             return out|{"status":"hold_stale_or_unknown_exercise"}
         # No inference from free-text library equipment/purpose; explicit reviewed mapping required.
@@ -84,22 +91,27 @@ def draft(case,movements,*,payment_verified=False,intake_accepted=False,suitabil
             (m.weekly_total_sets,0),(m.existing_direct_sets,0),(m.reps,1),(m.work_seconds_per_set,1),
             (m.rest_seconds,1),(m.setup_seconds,0),(m.max_sets_per_session,1))):
             return out|{"status":"hold_missing_dose_or_timing"}
+        # The ceiling includes existing direct sets; exceeding it cannot be solved by prescribing negative work.
         if m.existing_direct_sets>m.weekly_total_sets:
             return out|{"status":"hold_existing_work_exceeds_ceiling"}
     # Deterministic greedy packing, coach input order preserved within each session.
     # Conservative rest after every set including final set. No auto reduction if infeasible.
     days=[dict(day=i+1,available_seconds=n*60,estimated_seconds=0,exercises=[]) for i,n in enumerate(case.day_minutes)]
     for m in movements:
+        # Allocate only the difference between the explicit ceiling and existing direct exposure.
         remaining=m.weekly_total_sets-m.existing_direct_sets
         while remaining:
             eligible=[]
             for d in days:
                 row=next((r for r in d["exercises"] if r["exercise_id"]==m.exercise_id),None)
+                # Charge setup once per exercise per session; work and rest are charged for every set.
                 extra=m.work_seconds_per_set+m.rest_seconds+(0 if row else m.setup_seconds)
                 if (row is None or row["sets"]<m.max_sets_per_session) and d["estimated_seconds"]+extra<=d["available_seconds"]:
                     eligible.append((d,row,extra))
+            # Greedy packing may miss a feasible alternative; hold for manual reallocation instead of silently cutting dose.
             if not eligible:
                 return out|{"status":"hold_schedule_infeasible_or_manual_reallocation"}
+            # Choose the least-filled eligible day with a deterministic day-index tie break.
             d,row,extra=min(eligible,key=lambda x:(x[0]["estimated_seconds"],x[0]["day"]))
             if row is None:
                 row=dict(exercise_id=m.exercise_id,name=lib[m.exercise_id]["name"],sets=0,reps=m.reps,
@@ -117,10 +129,13 @@ def draft(case,movements,*,payment_verified=False,intake_accepted=False,suitabil
             r["sets"]*(r["work_seconds_per_set"]+r["rest_seconds"])+r["setup_seconds"]) for d in days for r in d["exercises"]])
         totals=[dict(r) for r in db.execute("SELECT * FROM dose_summary ORDER BY exercise_id")]
         session_seconds={r["day"]:r["seconds"] for r in db.execute("SELECT day,SUM(seconds) seconds FROM session_dose GROUP BY day")}
+    # SQL independently reconciles direct set counts and estimated session seconds, not physiological adequacy.
     if any(r["planned_sets"]+r["existing_direct_sets"]!=r["weekly_ceiling"] for r in totals) or any(session_seconds.get(d["day"],0)!=d["estimated_seconds"] for d in days):
         return out|{"status":"hold_reconciliation_failed"}
+    # No additional work needed is a valid review outcome; do not manufacture a prescription.
     if not any(r["planned_sets"] for r in totals):
         return out|{"status":"hold_no_added_work_needed"}
+    # Capture exact case, movement inputs and decision references in the unapproved review artifact.
     plan=dict(case_id=case.case_id,intake_version=case.intake_version,library_schema=version,
         input_fingerprint=digest(dict(case=asdict(case),movements=[asdict(m) for m in movements])),
         standard_refs=list(RULES),status="fictional_unapproved",week=days,weekly_direct_sets=totals,
@@ -135,6 +150,7 @@ def feedback_review(*,safety,completion,effort_matched,recovery,setup_comparable
     if safety=="urgent": return out|{"status":"urgent_stop_and_emergency_guidance"}
     if safety in ("pain","uncertain"): return out|{"status":"stop_and_hcp_review"}
     if safety!="normal" or recovery!="normal": return out|{"status":"hold_recovery_or_safety_review"}
+    # Missed, changed or noncomparable practice requires review, not automatic catch-up or an increased dose.
     if completion!="complete" or effort_matched is not True or setup_comparable is not True:
         return out|{"status":"hold_review_no_catchup"}
     return out|{"status":"coach_review_maintain_or_progress_one_variable"}
