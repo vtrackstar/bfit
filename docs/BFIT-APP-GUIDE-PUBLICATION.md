@@ -1,3 +1,7 @@
+## January 1, 2027 — v1.1.0 guide
+
+[Qualification](https://github.com/vtrackstar/bfit-core/actions/runs/53241503774) at `9574ecdee26cca6c768f3354a005930c5d4e895d` and [hosted verification](https://github.com/vtrackstar/bfit-core/actions/runs/53241881690) passed. All 356 files matched, including 222 offline assets. The Progress card and update note describe Running. The generated guide matches the template and existing shared styles. Comparison tables and historical activation evidence remain unchanged.
+
 ## January 1, 2027 — verified v55 presentation release, guide reconciliation
 
 The deployed v55 package passed [focused browser qualification](https://github.com/vtrackstar/bfit-core/actions/runs/53229183930) at 320, 390, 768 and 1366 px and [exact production readback](https://github.com/vtrackstar/bfit-core/actions/runs/53230461995) (355 files, 221 install entries). Update the canonical guide template and derived HTML together: explain Calories/Macros/Both/Journal, on-demand ten-result food browsing, compact workout number controls, and the latest What's new entry. Free and Plus share these presentation improvements. Keep the already-published #322 future-plan versus past-result comparison, price and signed-in acceptance caveats intact. December 27 illustrative screenshots and v52 welcome capture retain their original provenance; refresh affected mobile builder imagery separately using an actual v55 capture, not a mockup. No app redeployment or change to commercial settings is required for this documentation update.
