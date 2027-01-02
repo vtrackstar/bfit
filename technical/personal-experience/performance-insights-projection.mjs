@@ -10,14 +10,17 @@ function bodyRegions(contributions){
  const groups=new Map(),seen=new Map();
  for(const r of contributions.rows){
   const region=regionFor.get(r.muscle);if(!region)continue;
+  // Deduplicate contributions from the same exercise within a parent region and role; conflicting counts cannot support a reliable aggregate.
   const key=JSON.stringify([r.role,region,r.reference]),prior=seen.get(key);
   if(prior!==undefined){if(prior!==r.sets)return unavailable;continue;}
   seen.set(key,r.sets);
+  // Primary and secondary coverage remain distinct even when mapped to the same anatomical region.
   const k=JSON.stringify([r.role,region]),g=groups.get(k)??{role:r.role,label:region,sets:0};
   g.sets+=r.sets;if(!Number.isSafeInteger(g.sets))return unavailable;groups.set(k,g);
  }
  return {status:"ready",rows:[...groups.values()]};
 }
+// This presentation entry requires an already verified membership projection; the host still owns account and entitlement authorization.
 export function projectInsights({membership,report,revision}={}){
  const held=()=>({status:"unavailable",releaseAdmission:false});
  if(!["active-plus","active-coaching"].includes(membership?.state)||!membership.plus?.includes("advanced-insights")||membership.reason!=="Verified connected membership")return held();
@@ -28,12 +31,14 @@ export function projectInsights({membership,report,revision}={}){
 export function projectAuthorizedInsights({report,revision}={}){
  const held=()=>({status:"unavailable",releaseAdmission:false});
  if(report?.status!=="ready"||report.version!=="comprehensive-performance-v1"||!Number.isSafeInteger(revision)||revision<0||report.revision!==revision||!Array.isArray(report.tables)||report.tables.length>100)return held();
+ // A named report table must occur exactly once; ambiguous or missing inputs do not become empty measured results.
  const t=name=>{const rows=report.tables.filter(x=>x?.name===name);return rows.length===1?rows[0]:null};
  const count=v=>Number.isSafeInteger(v)&&v>=0;
  const label=v=>typeof v==="string"&&v.length>0&&v.length<=240;
  const unavailable={status:"unavailable",rows:[]};
  const coverage=t("Data coverage");
  if(!Array.isArray(coverage?.rows)||coverage.omitted!==0||!coverage.rows.every(Array.isArray))return held();
+ // Use the report's explicit coverage status before presenting training tables; existence of rows does not establish coverage.
  const ready=name=>coverage.rows.filter(r=>r[0]===name).length===1&&coverage.rows.find(r=>r[0]===name)[1]==="ready";
  const training=ready("Training"),nutrition=ready("Nutrition");
  function comparisons(name,available){
@@ -49,8 +54,10 @@ export function projectAuthorizedInsights({report,revision}={}){
   return {status:"ready",rows};
  }
  const trends={training:comparisons("Training summary",training),nutrition:comparisons("Nutrition overview",nutrition),habits:comparisons("Habit observations",nutrition)};
+ // Retain recorded set counts only for complete, catalog-backed distributions; omitted rows make the distribution unavailable.
  function distribution(name,roles,tab=t(name)){
   if(!training||!ready("Catalog")||!tab||!Array.isArray(tab.rows)||tab.rows.length>200||tab.omitted!==0)return unavailable;
+  // Reject duplicate role/label aggregates rather than adding two summaries of the same coverage.
   const result=[],seen=new Set();
   for(const r of tab.rows){if(!Array.isArray(r))return unavailable;const [role,key,value]=roles?r:[null,...r];if((roles&&!["Primary","Secondary"].includes(role))||!label(key)||!count(value))return unavailable;const k=JSON.stringify([role,key]);if(seen.has(k))return unavailable;seen.add(k);result.push({role,label:key,sets:value});}
   return {status:"ready",rows:result};
@@ -76,10 +83,12 @@ export function projectAuthorizedInsights({report,revision}={}){
    return {kind,exercise,program,distance,distanceUnit,best,unit,date,attempts};
   if(kind==="Jump"&&["cm","m","ft","in"].includes(unit))return {kind,exercise,program,best,unit,date,attempts};
  });
+ // Retain original unit, loading basis and side for matched exercise volume; this is not a mixed-unit workload score.
  const volumes=projectRows("Resistance volume",([exercise,match,unit,basis,side,sets,highest,volume])=>{
   if(match==="matched"&&label(exercise)&&["lb","kg"].includes(unit)&&label(basis)&&label(side)&&count(sets)&&sets>0&&Number.isFinite(volume)&&volume>=0)
    return {exercise,unit,basis,side,sets,volume};
  });
+ // Source-linked rows require a stable catalog reference and unique role/muscle/exercise identity; never infer drilldown from aggregate counts.
  function linked(source,available){
   const rows=[],keys=new Set();
   if(!available||source?.status!=="ready"||!Array.isArray(source.rows)||source.rows.length>10000)return unavailable;
@@ -92,8 +101,10 @@ export function projectAuthorizedInsights({report,revision}={}){
  }
  const contributions=linked(report.muscleContributions,training&&ready("Catalog"));
  const priorContributions=linked(report.priorMuscleContributions,report.priorMuscles?.name==="Muscle coverage"&&previousMuscles.status==="ready");
+ // Build schematic counts from actual linked contributions, not by distributing broad muscle totals across subregions.
  const regions=bodyRegions(contributions),priorRegions=bodyRegions(priorContributions);
  const recap=Array.isArray(report.highlights)&&report.highlights.length<=20&&report.highlights.every(r=>Array.isArray(r)&&label(r[0])&&(count(r[1])||r[1]==="Unavailable"))?report.highlights.map(([label,value])=>({label,value:value==="Unavailable"?null:value})):null;
+ // Reuse the report's existing matched comparison rows; do not create new lifetime records or infer a personal best.
  const strength=t("Strength comparison");const records=[];
  if(training&&strength&&Array.isArray(strength.rows)&&strength.rows.length<=200&&strength.omitted===0)for(const r of strength.rows){
   if(!Array.isArray(r))return held();

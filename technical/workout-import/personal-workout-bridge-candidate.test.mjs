@@ -5,6 +5,7 @@ import { createProgramContractCandidate } from "./program-contract-candidate.mjs
 import { createPersonalProgramRecord, validatePersonalHistoryRecord } from "./personal-records-candidate.mjs";
 import { createPersonalWorkoutBridge, prepareSavedPersonalSession } from "./personal-workout-bridge-candidate.mjs";
 
+// Use synthetic imported rows to protect the actual review-to-saved-program-to-runner pathway.
 const csv = [
   "phase,week,day,session,exercise,sets,reps,load,load unit,load basis,side basis",
   "Prep,1,Monday,AM,Squat,2,5,100,lb,combined,total",
@@ -28,6 +29,7 @@ assert.equal(prepared.plan.movements[1].target.metric, "repetitions");
 
 let revision = 0;
 let attempts = [];
+// This isolated revisioned store validates attempt records but is not a real browser storage durability test.
 const store = {
   async read() { return { status: "ready", revision, programs: [program], attempts: structuredClone(attempts) }; },
   async saveAttempt(_idb, attempt, { expectedRevision }) {
@@ -46,6 +48,7 @@ assert.equal(attempts[0].status, "active");
 await bridge.recordSet(run, { reps: 5, load: 100, loadUnit: "lb", loadBasis: "combined", sideBasis: "total" }, { recordedAt: now });
 assert.equal(attempts[0].entries.length, 1);
 assert.equal(attempts[0].entries[0].movementId, program.sessions[0].movements[0].id);
+// Resume must preserve attempt identity, prior set history and the next cursor position without creating a second attempt.
 const resumed = await bridge.start(null, program.id, program.sessions[0].id, { startedAt: now });
 assert.equal(resumed.attemptId, run.attemptId);
 assert.equal(resumed.state.activeMovementIndex, 0);
@@ -60,6 +63,7 @@ assert.ok(attempts[0].completedAt);
 assert.equal(attempts[0].entries.length, 4);
 assert.equal(attempts.length, 1);
 
+// A repetitions-only session exercises restoration without assuming that every observation contains load metadata.
 const repsOnlyCsv = ["id,day,session,exercise,sets,reps", "1,Monday,AM,Squat,3,5"].join(String.fromCharCode(10));
 const repsOnlyCandidate = createProgramContractCandidate(assembleReviewDraft(previewImport(repsOnlyCsv)).draft, { name: "Rep-only resume" });
 const repsOnlyProgram = createPersonalProgramRecord(repsOnlyCandidate, {

@@ -5,6 +5,7 @@ import {
   validatePersonalHistoryRecord
 } from "./personal-records-candidate.mjs";
 
+// The program library and attempt history are separate rows in the same existing guest authority; never create an independent store for them.
 const PROGRAM_KEY = "bfit-personal-programs-v1";
 const HISTORY_KEY = "bfit-personal-session-history-v1";
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -17,6 +18,7 @@ const MAX_GUEST_CHARS = 8_000_000;
 const MAX_GUEST_ROWS = 10_000;
 const proposedWriteRefusal = () => ({ok:false,error:"This change could not be saved without invalidating workout records. Review the workout and try again. Existing records have not changed."});
 const capacityRefusal = () => ({ok:false,error:"Device workout record capacity reached. Keep the source file, export a backup and review saved records before adding more. Existing records have not changed."});
+// Check the proposed row sizes and whole-authority capacity before staging; replacing a row must not count its previous contents twice.
 function canStagePersonalRows(storage, replacements) {
   if ([...replacements.values()].some(value=>value.length>MAX_PERSONAL_ROW_CHARS)) return false;
   // The production authority exposes the complete transaction-local storage.
@@ -34,6 +36,7 @@ function canStagePersonalRows(storage, replacements) {
   return size<=MAX_GUEST_CHARS&&count<=MAX_GUEST_ROWS;
 }
 
+// A quarantined or unavailable snapshot is not an empty library. Validate history against its corresponding program inventory.
 function decodeRows(snapshot) {
   if (!snapshot || snapshot.quarantined !== false || !Array.isArray(snapshot.rows)) {
     throw new Error("Personal local records require a ready, non-quarantined authority");
@@ -44,10 +47,12 @@ function decodeRows(snapshot) {
   return { programs, history };
 }
 
+// Inject the existing authority's inspect and revisioned mutation ports; this adapter does not own IndexedDB transactions.
 export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) {
   if (typeof inspectAuthority !== "function" || typeof mutateAuthority !== "function") {
     throw new Error("The existing BFit local authority adapters are required");
   }
+  // Expose detached copies for UI use. Empty arrays under an unavailable/review status must not be treated as authorization to overwrite saved data.
   async function read(idb) {
     const inspected = await inspectAuthority(idb);
     if (inspected?.status !== "ready" || !inspected.snapshot) {
@@ -60,6 +65,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       return { status: "review-required", revision: inspected.snapshot.revision, programs: [], attempts: [] };
     }
   }
+  // Validate the proposal and require the revision observed by the caller before entering the authority transaction.
   async function saveProgram(idb, program, { expectedRevision } = {}) {
     validatePersonalProgramRecord(program);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
@@ -68,11 +74,13 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       decide(storage) {
         const programs = validatePersonalProgramsRow(PROGRAM_KEY, storage.getItem(PROGRAM_KEY) ?? JSON.stringify(emptyPrograms()));
         validatePersonalHistoryRow(HISTORY_KEY, storage.getItem(HISTORY_KEY) ?? JSON.stringify(emptyHistory()), programs);
+        // A new program may not reuse an existing identity, even if its displayed name is different.
         if (programs.programs.some(item => item.id === program.id)) return { ok: false, error: "Program ID already exists" };
         if (programs.programs.length>=500) return capacityRefusal();
         programs.programs.push(clone(program));
         const programRow=JSON.stringify(programs), historyRow=storage.getItem(HISTORY_KEY);
         const replacements=new Map([[PROGRAM_KEY,programRow]]);
+        // Initialize the missing companion history row only; preserve any existing history.
         if (historyRow===null) replacements.set(HISTORY_KEY,JSON.stringify(emptyHistory()));
         if (!canStagePersonalRows(storage,replacements)) return capacityRefusal();
         try { validatePersonalProgramsRow(PROGRAM_KEY,programRow); } catch { return proposedWriteRefusal(); }
@@ -81,6 +89,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       }
     });
   }
+  // An edit preserves the saved program identity and must remain compatible with all previously recorded attempts.
   async function updateProgram(idb, program, { expectedRevision } = {}) {
     validatePersonalProgramRecord(program);
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
@@ -96,6 +105,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         if (!canStagePersonalRows(storage,new Map([[PROGRAM_KEY,programRow]]))) return capacityRefusal();
         try {
           validatePersonalProgramsRow(PROGRAM_KEY,programRow);
+          // Revalidate against the proposed program inventory before committing so an edit cannot orphan existing movement references.
           validatePersonalHistoryRow(HISTORY_KEY, JSON.stringify(history), next);
         } catch { return proposedWriteRefusal(); }
         storage.setItem(PROGRAM_KEY,programRow);
@@ -103,6 +113,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
       }
     });
   }
+  // Replace the current attempt by stable attempt ID rather than creating another record for every set or status update.
   async function saveAttempt(idb, attempt, { expectedRevision } = {}) {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("Expected local revision is required");
     return mutateAuthority(idb, {
@@ -114,6 +125,7 @@ export function createPersonalLocalStore({ inspectAuthority, mutateAuthority }) 
         next.attempts.push(clone(attempt));
         const historyRow=JSON.stringify(next);
         if (next.attempts.length>10000||!canStagePersonalRows(storage,new Map([[HISTORY_KEY,historyRow]]))) return capacityRefusal();
+        // Invalid proposed history is an ordinary refusal; do not quarantine valid existing records for an invalid new write.
         try { validatePersonalHistoryRecord(next, programs); } catch { return proposedWriteRefusal(); }
         storage.setItem(HISTORY_KEY,historyRow);
         return { ok: true, attemptId: attempt.id, attemptStatus: attempt.status };
@@ -130,6 +142,7 @@ function tests() {
     catch (error) { results.push({ name, pass: false, error: String(error) }); }
   };
   const cloneState = x => JSON.parse(JSON.stringify(x));
+  // This isolated test double simulates optimistic revision checks and quarantine on exceptions; it does not qualify real IndexedDB durability.
   function memoryAuthority() {
     let snapshot = { schema: 1, revision: 0, quarantined: false, rows: [] };
     return {
@@ -197,6 +210,7 @@ function tests() {
     test("reload returns the saved program and preserves the original snapshot", () => loaded.status === "ready" && loaded.programs[0].id === program.id && loaded.revision === 1);
     const duplicate = await store.saveProgram(null, program, { expectedRevision: loaded.revision });
     test("duplicate program IDs are refused without a revision increment", () => duplicate.ok === false && duplicate.revision === 1);
+    // Exercise a competing revision, not just duplicate program identity.
     const stale = await store.saveProgram(null, { ...program, id: idFactory(), name: "Stale copy" }, { expectedRevision: 0 });
     test("stale writes are rejected by optimistic revision control", () => stale.ok === false && stale.revision === 1);
     const session = program.sessions[0];
@@ -210,6 +224,7 @@ function tests() {
     test("saves set history through the same revisioned local authority", () => attemptSave.ok && attemptSave.revision === 2);
     const withAttempt = await store.read(null);
     test("reload returns the attempt mapped to the saved movement ID", () => withAttempt.attempts.length === 1 && withAttempt.attempts[0].entries[0].movementId === session.movements[0].id);
+    // The attempt update fixture must preserve its ID and existing recorded entries while changing its status.
     const changedAttempt = { ...attempt, status: "completed-with-skips", completedAt: "2026-12-15T16:10:00.000Z", remainingMovementIds: session.movements.map(m => m.id) };
     const update = await store.saveAttempt(null, changedAttempt, { expectedRevision: withAttempt.revision });
     test("updates an in-progress attempt by stable attempt ID instead of duplicating it", () => update.ok && update.revision === 3);
@@ -222,6 +237,7 @@ function tests() {
     test("updates an existing saved workout through the same revisioned authority", () => substitution.ok === true && substitution.revision === 4);
     const afterSubstitution = await store.read(null);
     test("exercise substitutions preserve movement IDs and existing workout history", () => afterSubstitution.status === "ready" && afterSubstitution.programs[0].sessions[0].movements[0].id === program.sessions[0].movements[0].id && afterSubstitution.programs[0].sessions[0].movements[0].name === "Goblet squat" && afterSubstitution.attempts.length === 1 && afterSubstitution.attempts[0].entries[0].movementId === program.sessions[0].movements[0].id);
+    // Compare complete before/after authority snapshots to protect existing rows and revision on rejected writes.
     const beforeInvalid=await authority.inspectAuthority(null);
     const invalid = { ...attempt, programId: "unknown-program" };
     let unknownProgramRejected=false,directUnknownProgramRejected=false,invalidResult=null;
@@ -232,6 +248,7 @@ function tests() {
     test("unknown program references are refused", () => unknownProgramRejected&&directUnknownProgramRejected);
     const afterInvalid=await authority.inspectAuthority(null);
     test("invalid proposed history is refused without quarantining existing records",()=>invalidResult?.ok===false&&JSON.stringify(beforeInvalid.snapshot)===JSON.stringify(afterInvalid.snapshot));
+    // Changing a referenced movement identity is intentionally invalid even when all other program data is well formed.
     const incompatible=clone(substitutedProgram);incompatible.sessions[0].movements[0].id=idFactory();
     const editRefused=await store.updateProgram(null,incompatible,{expectedRevision:afterInvalid.snapshot.revision});
     const afterEdit=await authority.inspectAuthority(null);
@@ -243,6 +260,7 @@ function tests() {
     test("aggregate capacity refusal accounts for other existing record families",()=>!canStagePersonalRows(enumerable,new Map([[PROGRAM_KEY,"x".repeat(100)]])));
     test("replacing a row counts the replacement only once",()=>canStagePersonalRows(enumerable,new Map([["bfit-existing","x"]])));
     test("a Personal row above its limit is refused before staging",()=>!canStagePersonalRows(enumerable,new Map([[PROGRAM_KEY,"x".repeat(MAX_PERSONAL_ROW_CHARS+1)]])));
+    // Capacity fixture intentionally uses large synthetic notes to test refusal without deleting or quarantining previous records.
     const large=clone(program);large.id=idFactory();large.name="Capacity fixture";
     large.source.notes=Array.from({length:860},(_,index)=>({sourceBlock:index,style:null,text:"x".repeat(8192)}));
     const beforeLimit=await authority.inspectAuthority(null);

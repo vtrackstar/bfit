@@ -7,6 +7,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const stamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
 const fail = message => { throw new Error(message); };
 
+// Project only the selected session from the reviewed shared-engine plan; the queue itself grants neither execution nor storage authority.
 export function buildPersonalEngineSessionQueue(program, session) {
   const plan = program?.source?.enginePlan;
   if (!plan || plan.schema !== "bfit-workout-engine-plan-v1" ||
@@ -22,6 +23,7 @@ export function buildPersonalEngineSessionQueue(program, session) {
   };
 }
 
+// Keep the typed target, actual, measurement status and execution context together; do not flatten unlike modalities into repetition entries.
 function engineEntriesFromState(state) {
   return state.entries.map(entry => ({
     workIndex: entry.workIndex, movementIndex: entry.movementIndex, setIndex: entry.setIndex,
@@ -39,6 +41,7 @@ function engineEntriesFromState(state) {
   }));
 }
 
+// Capture distinct replacement events by movement, circuit station and first affected work index.
 function engineSubstitutionsFromQueue(queue) {
   const substitutions=new Map();
   for(const item of queue.items){
@@ -59,6 +62,7 @@ function applyEngineSubstitutionToQueue(queue, change) {
   const original=change.originalExercise;
   const fromWorkIndex=Number.isSafeInteger(change.fromWorkIndex)?change.fromWorkIndex:0;
   for(const queued of queue.items){
+    // Apply a replacement only from its effective work index forward and only within the matching movement/station.
     if(queued.workIndex>=fromWorkIndex&&queued.movementIndex===change.movementIndex&&
       (queued.circuitStationIndex??null)===(change.circuitStationIndex??null)&&
       (queued.movementName===original||queued.originalMovementName===original)){
@@ -72,6 +76,7 @@ function applyEngineSubstitutionToQueue(queue, change) {
     }
   }
 }
+// Typed engine attempts use engineEntries rather than duplicating observations in the legacy repetition history fields.
 function createAttempt(run, state) {
   const skipped = state.entries.some(entry => entry.status === "skipped");
   const engineSubstitutions=engineSubstitutionsFromQueue(run.queue);
@@ -85,6 +90,7 @@ function createAttempt(run, state) {
   };
 }
 
+// A write acknowledgement alone is insufficient here: require exact attempt and revision readback before advancing the visible run.
 async function persistEngineAttempt(run,attempt) {
   const saved=await run.store.saveAttempt(run.idb,attempt,{expectedRevision:run.revision});
   if(!saved?.ok)fail(saved?.error??"The typed workout result was not saved. Refresh and review Personal records.");
@@ -107,6 +113,7 @@ export function startPersonalEngineSession({ store, idb, programId, sessionId, i
     validatePersonalProgramRecord(program);
     const queue = buildPersonalEngineSessionQueue(program, session);
     const active = snapshot.attempts.find(item => item.programId === programId && item.sessionId === sessionId && item.status === "active");
+    // Do not create a second active attempt for this session; the existing typed history has a separate replay path.
     if (active) fail("An unfinished engine session already exists. Resume it from its saved typed history.");
     const state = startWorkoutExecution(queue, startedAt);
     const run = { idb, store, program, session, queue, state, attemptId: idFactory(), revision: snapshot.revision };
@@ -135,6 +142,7 @@ export async function savePersonalEngineSubstitution(run, {movementIndex,circuit
   if(selectedExercise.trim().toLowerCase()===originalExercise.toLowerCase()){
     fail("Choose a different exercise from the planned movement.");
   }
+  // Retain the previous queue so an unsuccessful or unconfirmed substitution write does not advance in-memory state.
   const before=clone(run.queue.items);
   const change={movementIndex,circuitStationIndex,originalExercise,selectedExercise:selectedExercise.trim(),reason:reason.trim(),fromWorkIndex:active.workIndex,updatedAt};
   applyEngineSubstitutionToQueue(run.queue,change);
@@ -150,6 +158,7 @@ export async function savePersonalEngineSubstitution(run, {movementIndex,circuit
   }
 }
 
+// Explicit completion of a manual work item is distinct from recording a numeric measured result.
 export async function completePersonalEngineWorkItem(run, notes = "Completed as written", { recordedAt = new Date().toISOString() } = {}) {
   if (!run || !stamp(recordedAt) || typeof notes !== "string" || notes.length > 1000) {
     fail("An active Personal engine session and valid timestamp are required.");
@@ -166,6 +175,7 @@ export async function completePersonalEngineWorkItem(run, notes = "Completed as 
     activeIndex: next.activeIndex, total: run.queue.items.length };
 }
 
+// Record a skipped item with its reason and timestamp instead of manufacturing a zero measurement.
 export async function skipPersonalEngineWorkItem(run, reason = "Skipped by user", { recordedAt = new Date().toISOString() } = {}) {
   if (!run || !stamp(recordedAt) || typeof reason !== "string" || !reason.trim() || reason.length > 1000) {
     fail("An active Personal engine session, skip reason and valid timestamp are required.");
@@ -182,6 +192,7 @@ export async function skipPersonalEngineWorkItem(run, reason = "Skipped by user"
     activeIndex: next.activeIndex, total: run.queue.items.length };
 }
 
+// Use the shared typed execution contract to validate actual observations before saving.
 export async function recordPersonalEngineResult(run, actual, { recordedAt = new Date().toISOString() } = {}) {
   if (!run || !stamp(recordedAt)) fail("An active Personal engine session and valid timestamp are required.");
   const next = recordWorkoutResult(run.queue, run.state, actual, { recordedAt });
@@ -193,16 +204,19 @@ export async function recordPersonalEngineResult(run, actual, { recordedAt = new
   return { saved: true, status: attempt.status, completed: next.status !== "active", activeIndex: next.activeIndex, total: run.queue.items.length };
 }
 
+// Reconstruct the reviewed queue and replay observations in order, preserving the original attempt start.
 function replayPersonalEngineAttempt(program,session,attempt) {
   const queue=buildPersonalEngineSessionQueue(program,session);
   let state=startWorkoutExecution(queue,attempt.startedAt);
   for(const change of attempt.engineSubstitutions??[])applyEngineSubstitutionToQueue(queue,change);
   for(const entry of attempt.engineEntries??[]){
     const item=queue.items[state.activeIndex];
+    // Reject history that no longer corresponds to the expected work identity and measurement dimension.
     if(!item||item.workIndex!==entry.workIndex||item.movementIndex!==entry.movementIndex||item.measure!==entry.measure)
       fail("Saved typed history no longer matches the workout plan. Review the source before continuing.");
     const savedSubstitution=entry.context?.substitution;
     const hasAttemptSubstitutionHistory=Array.isArray(attempt.engineSubstitutions)&&attempt.engineSubstitutions.length>0;
+    // Use per-entry substitution provenance as a compatibility fallback only when the attempt lacks a substitution event history.
     if(!hasAttemptSubstitutionHistory&&savedSubstitution&&typeof savedSubstitution.selectedExercise==="string"&&savedSubstitution.selectedExercise.trim()){
       applyEngineSubstitutionToQueue(queue,{
         movementIndex:entry.movementIndex,circuitStationIndex:item.circuitStationIndex??null,
@@ -224,6 +238,7 @@ function replayPersonalEngineAttempt(program,session,attempt) {
   return {queue,state};
 }
 
+// Multiple active attempts are a review condition, not an invitation to choose the newest one.
 function uniqueActiveEngineAttempt(attempts,programId,sessionId) {
   const active=attempts.filter(item=>item.programId===programId&&item.sessionId===sessionId&&item.status==="active");
   if(active.length>1)fail("More than one unfinished typed workout exists for this session. Review saved history before resuming.");
@@ -240,6 +255,7 @@ export async function restorePersonalEngineSession({ store, idb, programId, sess
   const attempt=uniqueActiveEngineAttempt(snapshot.attempts,programId,sessionId);
   validatePersonalProgramRecord(program);
   const replayed=replayPersonalEngineAttempt(program,session,attempt);
+  // Do not resume a fully replayed timeline that contradicts its persisted unfinished status.
   if(replayed.state.status!=="active")fail("Saved typed history is marked unfinished, but its work is already complete. Review saved history before continuing.");
   if(replayed.state.startedAt!==attempt.startedAt)fail("Saved typed workout start time does not match its replayed state. Review saved history before continuing.");
   return { idb, store, program, session, queue:replayed.queue, state:replayed.state, attemptId:attempt.id, revision:snapshot.revision };

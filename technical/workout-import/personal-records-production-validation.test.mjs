@@ -83,6 +83,7 @@ export function runTests() {
     }]
   };
 
+  // Protect accepted imported date representation alongside malformed-date rejection.
   test("production Personal validator accepts an ISO date in an imported engine-plan session", () => {
     assert.equal(validatePersonalProgramRecord(program), program);
   });
@@ -99,10 +100,12 @@ export function runTests() {
     span:"1",verticalMerge:null,nestedTable:false,sourceParagraphIndex:0,sourceLineIndex:0,
     sourceSegmentIndex:0,paragraphText:"AM: Squat 3x5",paragraphLine:"AM: Squat 3x5"
   };
+  // Source paragraph and segment provenance must survive without inventing a field mapping.
   test("production accepts bounded paragraph and segment provenance without a field mapping",()=>{
     const doc=structuredClone(program);doc.source.kind="docx";doc.sessions[0].sourceRows[0].cells=[paragraphCell];
     assert.equal(validatePersonalProgramRecord(doc),doc);
   });
+  // Reject unrecognized provenance fields and invalid positional indices at the production boundary.
   test("production rejects unexpected DOCX provenance and invalid indices",()=>{
     for(const extra of [{unexpected:true},{sourceParagraphIndex:-1},{paragraphLine:"x".repeat(8193)}]){
       const doc=structuredClone(program);doc.source.kind="docx";
@@ -117,6 +120,7 @@ export function runTests() {
     doc.source.enginePlan.sessions[0].sessionType+="x";
     assert.throws(()=>validatePersonalProgramRecord(doc),/source metadata/i);
   });
+  // Preserve original multiline instructions and retained held rows without truncation.
   test("production validates multiline Training Plan schedule and held source rows without truncation",()=>{
     const doc=structuredClone(program);doc.source.kind="xlsx";
     const schedule=Array.from({length:56},(_,index)=>({
@@ -135,6 +139,7 @@ export function runTests() {
       assert.throws(()=>validatePersonalProgramRecord(copy),/source metadata/i);
     }
   });
+  // Both validation paths must accept supported merge provenance and worksheet notes while rejecting malformed variants.
   test("both Personal validators preserve weekly matrix merged-cell provenance and worksheet notes",()=>{
     const doc=structuredClone(program);doc.source.kind="xlsx";
     const original={column:3,header:"Tuesday",raw:"Training block",originalRaw:"Training block",

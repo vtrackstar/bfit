@@ -5,12 +5,14 @@ const object = value => !!value && typeof value === "object" && !Array.isArray(v
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const fail = message => { throw new Error(message); };
 
+// Reconstruct a reviewable native runner plan from validated saved records, not from a second prescription.
 export function prepareSavedPersonalSession(program, sessionId) {
   validatePersonalProgramRecord(program);
   const session = program.sessions.find(item => item.id === sessionId);
   if (!session || session.dayType !== "training" || !session.movements.length) {
     return { status: "HOLD", reason: "Choose a saved training session with supported movements.", session: null, plan: null };
   }
+  // Carry the original grouping, source context and measurement bases into the runner input.
   const sourceSession = {
     dayType: session.dayType,
     sourceSessionLabel: session.sourceSessionLabel,
@@ -42,6 +44,7 @@ export function prepareSavedPersonalSession(program, sessionId) {
   return { status: "READY_FOR_RUNNER_REVIEW", reason: null, session, plan: prepared.plan };
 }
 
+// Restore only an active attempt associated with this saved session; reconstruction does not create a new attempt.
 export function restoreActivePersonalSession(session, plan, attempt) {
   if (!object(session) || !object(plan) || plan.version !== "bfit-native-session-candidate-v1" ||
       !object(attempt) || attempt.status !== "active" || attempt.sessionId !== session.id ||
@@ -51,8 +54,10 @@ export function restoreActivePersonalSession(session, plan, attempt) {
     fail("A valid active attempt for this saved session is required.");
   }
   if (plan.movements.length !== session.movements.length) fail("Saved session and runner plan do not match.");
+  // Translate persistent movement identities into the runner's temporary positional indices.
   const indexById = new Map(session.movements.map((movement, index) => [movement.id, index]));
   const state = startSessionRun(plan, { startedAt: attempt.startedAt });
+  // Recorded and skipped sets share one position namespace; neither can duplicate the other.
   const observations = new Map();
   const entryRows = attempt.entries.map(entry => {
     const movementIndex = indexById.get(entry.movementId);
@@ -81,6 +86,7 @@ export function restoreActivePersonalSession(session, plan, attempt) {
     observations.set(key, "skipped");
     return { movementIndex, setIndex: item.setIndex, movementName: session.movements[movementIndex].name, reason: item.reason, recordedAt: item.recordedAt };
   });
+  // Rebuild the cursor from contiguous per-movement set positions rather than trusting a saved display index.
   const counts = plan.movements.map((movement, movementIndex) => {
     const setIndexes = [...observations.keys()]
       .filter(key => Number(key.split(":")[0]) === movementIndex)
@@ -91,12 +97,14 @@ export function restoreActivePersonalSession(session, plan, attempt) {
     }
     return setIndexes.length;
   });
+  // This sequential runner can resume only the first unfinished movement; later work must not already contain observations.
   const activeIndex = counts.findIndex((count, i) => count < plan.movements[i].target.sets.max);
   if (activeIndex < 0) fail("An active attempt cannot have every prescribed set completed.");
   if (counts.slice(0, activeIndex).some((count, i) => count !== plan.movements[i].target.sets.max) ||
       counts.slice(activeIndex + 1).some(count => count !== 0)) {
     fail("Saved attempt movement order is inconsistent.");
   }
+  // Verify the saved remaining list against the reconstructed cursor before continuing.
   const expectedRemaining = session.movements.slice(activeIndex).map(movement => movement.id);
   if (JSON.stringify(attempt.remainingMovementIds) !== JSON.stringify(expectedRemaining)) {
     fail("Saved attempt remaining movements do not match the session.");
@@ -132,6 +140,7 @@ function tests() {
     const session = program.sessions[0];
     const prepared = prepareSavedPersonalSession(program, session.id);
     test("prepares a saved session from the validated Personal program record", () => prepared.status === "READY_FOR_RUNNER_REVIEW" && prepared.plan.movements.length === 2);
+    // The fixture protects original exercise provenance through preparation of a replacement movement.
     const substitutionDetails = { section:null,sourceLabel:"Squat",plannedPrescription:null,keyCue:null,purpose:null,lookupKey:null,plyometricPrescription:null,contactCounts:null,additionalFields:{bfitSubstitution:{originalExercise:"Back squat",reason:"Equipment unavailable",changedAt:"2026-12-15T18:00:00.000Z"}} };
     const substitutedProgram = { ...program, updatedAt:"2026-12-15T18:01:00.000Z", sessions:program.sessions.map(item=>item.id===session.id?{...item,movements:item.movements.map((movement,index)=>index===0?{...movement,name:"Goblet squat",sourceDetails:substitutionDetails}:movement)}:item) };
     const substitutedPlan = prepareSavedPersonalSession(substitutedProgram,session.id);
@@ -145,6 +154,7 @@ function tests() {
     let state = startSessionRun(prepared.plan, { startedAt });
     state = recordSet(state, prepared.plan, { reps: 5, load: 100, loadUnit: "lb", loadBasis: "combined", sideBasis: "total" }, { recordedAt: startedAt });
     const attempt = createPersonalAttemptRecord(program, session.id, state, { attemptId: idFactory(), idFactory });
+    // Verify cursor, actual load basis and record identity after reconstructing an active attempt.
     const restored = restoreActivePersonalSession(session, prepared.plan, attempt);
     test("restores the exact active movement and set after reload", () => restored.status === "active" && restored.activeMovementIndex === 0 && restored.activeSetIndex === 1 && restored.entries.length === 1);
     test("restores loaded actual values without changing their units or basis", () => restored.entries[0].load === 100 && restored.entries[0].loadUnit === "lb" && restored.entries[0].loadBasis === "combined");

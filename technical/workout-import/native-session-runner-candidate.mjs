@@ -10,6 +10,7 @@ const integer = (value, min = 1, max = 10000) => Number.isSafeInteger(value) && 
 const range = value => Array.isArray(value) && value.length === 2 && integer(value[0]) && integer(value[1]) && value[0] <= value[1];
 const hold = (reason, details = []) => ({ status: "HOLD", reason, details, plan: null, runnerAuthorized: false, persistenceAuthorized: false });
 
+// A scalar target becomes an equal lower/upper bound; a reviewed range retains both bounds.
 function targetRange(value, field) {
   if (integer(value)) return { min: value, max: value };
   if (range(value)) return { min: value[0], max: value[1] };
@@ -33,6 +34,7 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
         kind: movement.kind ?? "other",
         prescription: p
       }, index);
+      // Execution metrics require explicit reviewed mapping; movement classification or name is not sufficient.
       const metric = movement.executionMetric ?? (Number.isSafeInteger(movement.sourceRow) ? executionMetricBySourceRow[String(movement.sourceRow)] : undefined);
       if (!["repetitions", "loaded-repetitions"].includes(metric)) {
         throw new Error("Movement " + (index + 1) + " needs review: unsupported metric " + String(metric) + ".");
@@ -44,6 +46,7 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
         rest: p.rest ?? null,
         tempo: p.tempo ?? null
       };
+      // Loaded work requires scalar load and explicit unit, implement basis and limb basis. Do not infer any of them.
       if (metric === "loaded-repetitions") {
         if (!obj(p.load) || !Number.isFinite(p.load.value) || p.load.value < 0 ||
             !["kg", "lb"].includes(p.load.unit) ||
@@ -77,6 +80,7 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
         target
       };
     });
+    // Preserve group membership independently of the sequential execution capability of this candidate.
     const pairingGroups = new Map();
     for (const [movementIndex, movement] of movements.entries()) {
       if (!movement.pairing) continue;
@@ -112,6 +116,7 @@ export function prepareNativeSession(session, { executionMetricBySourceRow = {} 
   }
 }
 
+// Start creates an empty observation state; it does not log attendance or completed sets.
 export function startSessionRun(plan, { startedAt } = {}) {
   if (!obj(plan) || plan.version !== "bfit-native-session-candidate-v1" ||
       !Array.isArray(plan.movements) || !plan.movements.length ||
@@ -139,6 +144,7 @@ function current(state, plan) {
   return movement;
 }
 
+// Advance the cursor after an observation or skip, using the reviewed maximum set count.
 function advance(state, plan, completedAt) {
   const movement = plan.movements[state.activeMovementIndex];
   const nextSet = state.activeSetIndex + 1;
@@ -151,6 +157,7 @@ function advance(state, plan, completedAt) {
   if (state.activeMovementIndex >= plan.movements.length) { state.status = "completed"; state.completedAt = completedAt; }
 }
 
+// Record actual repetitions separately from the prescription; below/above flags compare only the reviewed repetition range.
 export function recordSet(state, plan, actual, { recordedAt } = {}) {
   const movement = current(state, plan);
   if (!obj(actual) || !integer(actual.reps) || typeof recordedAt !== "string" || !Number.isFinite(Date.parse(recordedAt))) {
@@ -167,6 +174,7 @@ export function recordSet(state, plan, actual, { recordedAt } = {}) {
   };
   if (movement.target.metric === "loaded-repetitions") {
     if (!Number.isFinite(actual.load) || actual.load < 0 ||
+        // Reject a changed measurement basis rather than silently converting or comparing unlike loads.
         actual.loadUnit !== movement.target.load.unit ||
         actual.loadBasis !== movement.target.loadBasis ||
         actual.sideBasis !== movement.target.sideBasis) {
@@ -180,11 +188,13 @@ export function recordSet(state, plan, actual, { recordedAt } = {}) {
     });
   }
   const next = clone(state);
+  // Return a new state so the caller can retain the prior state until persistence succeeds.
   next.entries.push(entry);
   advance(next, plan, recordedAt);
   return next;
 }
 
+// A skip records the reason and position, not a zero-repetition performance.
 export function skipCurrentSet(state, plan, reason, { recordedAt } = {}) {
   const movement = current(state, plan);
   if (!textValue(reason, 240) || typeof recordedAt !== "string" || !Number.isFinite(Date.parse(recordedAt))) {
@@ -207,9 +217,11 @@ export function finishCurrentMovement(state, plan, reason, { recordedAt } = {}) 
   if (!textValue(reason, 240) || typeof recordedAt !== "string" || !Number.isFinite(Date.parse(recordedAt))) {
     throw new Error("An explicit reason and valid timestamp are required.");
   }
+  // Only recorded completed sets satisfy the minimum; skipped sets do not earn that credit.
   const completedSets = state.entries.filter(entry => entry.movementIndex === state.activeMovementIndex).length;
   if (completedSets < movement.target.sets.min) throw new Error("Minimum completed sets are not complete.");
   const next = clone(state);
+  // Explicitly account for remaining optional sets as skips when ending a movement.
   for (let setIndex = state.activeSetIndex; setIndex < movement.target.sets.max; setIndex += 1) {
     next.skipped.push({
       movementIndex: state.activeMovementIndex,
@@ -231,6 +243,7 @@ export function finishSessionRun(state, plan, completedAt) {
     throw new Error("An active session and valid completion timestamp are required.");
   }
   const next = clone(state);
+  // An early session finish retains remaining work and distinguishes partial completion from a fully completed attempt.
   const remaining = plan.movements.slice(next.activeMovementIndex).map(item => item.name);
   next.status = next.skipped.length || remaining.length ? "completed-with-skips" : "completed";
   next.completedAt = completedAt;

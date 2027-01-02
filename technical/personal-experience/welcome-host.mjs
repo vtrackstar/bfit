@@ -6,6 +6,7 @@ import {mountForegroundEntry} from "./welcome-foreground-host.mjs";
 import {readPersonalWorkoutSignal,quickTimerCheckpointSignal} from "./welcome-activity.mjs";
 import {inspectGuestAuthority} from "../runtime/guest-record-authority.mjs";
 import {createPersonalLocalStore} from "../shared/workout-import/personal-store-adapter-candidate.mjs";
+// Inject a deliberately read-only store: entry eligibility must never modify training records.
 const store=createPersonalLocalStore({inspectAuthority:inspectGuestAuthority,mutateAuthority:()=>{throw Error("Welcome is read-only");}});
 export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,notify,openAfterSetup=false,emptyNativeRows=null,foregroundReady=()=>false}){
  if(!screen||typeof eligible!=="function"||typeof readEpoch!=="function"||typeof navigate!=="function"||typeof notify!=="function")return ()=>{};
@@ -15,12 +16,15 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
  button.dataset.bfitManualEntry="true";
  let disposed=false,pending=false,controller=null,requestEpoch=null,serial=0;
  const modalOpen=()=>Boolean(document.querySelector('dialog.bfit-entry-candidate[open]'));
+ // Require the original live screen, visibility and epoch before allowing entry or navigation.
  const current=()=>!disposed&&button.isConnected&&eligible()===true&&document.visibilityState==="visible"&&!screen.querySelector(".warning")&&readEpoch()===requestEpoch;
+ // Invalidate pending observations and dispose the modal together; clear the opener's busy state.
  function close(){serial++;controller?.dispose();controller=null;requestEpoch=null;pending=false;button.removeAttribute("aria-busy");}
  function onVisibility(){if(document.visibilityState!=="visible")close();}
  function onPageHide(){close();}
  async function show(){
   if(disposed||pending)return;
+  // An existing open dialog prevents concurrent opening requests.
   if(controller&&document.querySelector('dialog.bfit-entry-candidate[open]'))return;
   if(controller)close();
   requestEpoch=readEpoch();if(!current())return;
@@ -28,11 +32,14 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
   button.focus({preventScroll:true});pending=true;button.setAttribute("aria-busy","true");
   const token=++serial;
   const active=await readPersonalWorkoutSignal(store.read,win.indexedDB);
+  // Ignore a completed read after disposal or superseding user action.
   if(disposed||token!==serial)return;
   pending=false;button.removeAttribute("aria-busy");
+  // Do not steal focus if the user has moved away while validation was pending.
   if(!current()||document.activeElement!==button)return;
   let timer;
   try{timer=quickTimerCheckpointSignal(win.sessionStorage);}catch{timer=undefined;}
+  // Protect an active or unknown workout inventory and positive timer evidence from manual entry interruption.
   if(active!==false||timer===true){
    notify("Open Train to continue your workout or timer, or check your saved records.");
    return;
@@ -61,6 +68,7 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
     // a fresh cross-window and authority read confirms it remains safe.
     const token=++serial;
     void (async()=>{try{
+     // Revalidate automatic route choice after the dialog closes; its earlier eligibility is not permission to navigate now.
      if(!await revalidate()||disposed||serial!==token||readEpoch()!==openEpoch||!current()){close();return;}
      const target={create:"./programs.html#create-workout",import:"./import.html",nutrition:"../nutrition/full-session-preview.html"}[intent];
      close();if(intent==="train")void navigate("Train");else if(target)win.location.assign(target);
@@ -76,5 +84,6 @@ export function mountManualWelcome({document,screen,eligible,readEpoch,navigate,
  // Fresh setup is a one-shot continuation of the user's explicit successful
  // admission action, not a guessed first visit, reload or inactivity event.
  if(openAfterSetup===true){const setupEpoch=readEpoch();queueMicrotask(()=>{if(!disposed&&readEpoch()===setupEpoch&&eligible()===true&&document.visibilityState==="visible")void show();});}
+ // Remove listeners and invalidate pending work when the host screen unmounts.
  return ()=>{disposed=true;foregroundCleanup();close();button.remove();document.removeEventListener("visibilitychange",onVisibility);win.removeEventListener("pagehide",onPageHide);};
 }

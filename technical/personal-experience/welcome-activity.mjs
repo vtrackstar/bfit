@@ -2,6 +2,7 @@
 // A missing, malformed, stale, or unavailable signal is never "clear".
 export function personalWorkoutSignal(readback){
  if(readback?.status!=="ready"||!Number.isSafeInteger(readback.revision)||readback.revision<0||!Array.isArray(readback.attempts))return undefined;
+ // An unfinished attempt is positive protected-work evidence; only validated terminal attempts establish an idle workout inventory.
  if(readback.attempts.some(a=>a?.status==="active"))return true;
  if(!readback.attempts.every(a=>a&&["completed","completed-with-skips"].includes(a.status)))return undefined;
  return false;
@@ -29,6 +30,7 @@ export function validCivilDay(day){
  if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
  const [y,m,d]=day.split("-").map(Number);
  if(y<1||m<1||m>12||d<1)return false;
+ // Validate the Gregorian calendar rather than accepting any date-shaped string.
  const days=[31,(y%4===0&&(y%100!==0||y%400===0))?29:28,31,30,31,30,31,31,30,31,30,31];
  return d<=days[m-1];
 }
@@ -43,11 +45,14 @@ export function createVisibilityLifecycle(){
  return Object.freeze({
   observe({visibility:next,nowMs,localDay}={}){
    if(!["visible","hidden"].includes(next)){visibility="unknown";exit=null;return null;}
+   // Repeated visibility notifications cannot establish a new exit or return event.
    if(next===visibility)return null;
    const previous=visibility;visibility=next;
    const sample=clockSample(nowMs,localDay);
+   // Record exit only after an observed visible document with a valid clock sample.
    if(next==="hidden"){exit=previous==="visible"?sample:null;return null;}
    const prior=exit;exit=null;
+   // Require a coherent hidden-to-visible transition and nondecreasing clock before emitting foreground evidence.
    if(previous!=="hidden"||!prior||!sample||sample.nowMs<prior.nowMs)return null;
    return {event:"foreground",firstVisit:false,nowMs:sample.nowMs,localDay:sample.localDay,lastExitMs:prior.nowMs,lastExitDay:prior.localDay};
   },
@@ -57,6 +62,7 @@ export function createVisibilityLifecycle(){
 // First visit requires explicit host evidence; missing local metadata alone
 // must not be mistaken for first use. History/reload never launch welcome.
 export function launchEvent({navigationType,firstVisit,nowMs,localDay,lastExitMs,lastExitDay}={}){
+ // Only an explicitly observed navigation is a cold-launch candidate; missing history or reload is not first-use evidence.
  if(navigationType!=="navigate"||!clockSample(nowMs,localDay))return null;
  if(firstVisit===true&&lastExitMs===null&&lastExitDay===null)return {event:"cold-launch",firstVisit,nowMs,localDay,lastExitMs,lastExitDay};
  if(firstVisit!==false||!clockSample(lastExitMs,lastExitDay)||lastExitMs>nowMs)return null;

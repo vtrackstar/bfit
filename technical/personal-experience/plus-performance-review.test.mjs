@@ -9,11 +9,16 @@ current.training.comparableResults=[{name:"Sprint",program:"Fixture",distance:30
 current.training.comparableHeights=[{name:"CMJ",program:"Fixture",height:50,unit:"cm",date:"2026-12-12",count:2}];
 const out=summarizePerformanceReview(current,prior);
 assert.equal(out.status,"ready");assert.equal(out.strength.comparisons[0].difference,20);assert.equal(out.athletic.sprint[0].time,4.2);assert.equal(out.athletic.jump[0].height,50);assert.equal(out.nutrition.current.confirmedAverages.find(x=>x.name==="Protein").average,112);assert.equal(out.nutrition.current.confirmedAverages.find(x=>x.name==="Energy").average,null);assert.equal(out.nutrition.prior.status,"unavailable");
+// A different original load unit must not form a comparable strength group.
 const mixed=structuredClone(prior);mixed.training.exercises[0].loads[0].unit="kg";assert.equal(summarizePerformanceReview(current,mixed).strength.comparableGroups,0);
+// Ambiguous exercise identity prevents a longitudinal match even when the displayed name agrees.
 const unmatched=structuredClone(prior);unmatched.training.exercises[0].match="ambiguous";assert.equal(summarizePerformanceReview(current,unmatched).strength.comparableGroups,0);
+// Both periods must come from one authority revision.
 assert.equal(summarizePerformanceReview({...current,revision:8},prior).status,"unavailable");
+// The inclusive local-civil comparison requires two complete adjacent 30-day ranges.
 assert.equal(summarizePerformanceReview({...current,start:"2026-12-02"},prior).status,"unavailable");
 assert.equal(summarizePerformanceReview({...current,nutrition:{status:"ready",overview:{...food.overview,confirmedDays:31}}},prior).nutrition.current.status,"review-required");
+// Inject one observed snapshot and deterministic projections; this tests source/revision binding rather than live data access.
 const args={observed:{status:"ready",snapshot:{quarantined:false,revision:7}},catalog:{},endDay:current.end,derive:(_o,_c,d)=>d===current.end?current:prior};
 assert.equal(buildPerformanceReview(args).strength.comparableGroups,1);
 assert.equal(buildPerformanceReview({...args,observed:{status:"missing"}}).status,"unavailable");

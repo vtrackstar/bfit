@@ -1,6 +1,7 @@
 // Review-only conflict queue. No source mutation, record creation or authorization.
 import {reviewHistoricalText} from './history-text-review.mjs';
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+// Review options identify ambiguous notation, not permissions to invent missing measurements or dates.
 const options={
  'box-notation':['ordinal-height-in','reps-height-in','hold'],
  'load-unit':['lb','kg','hold'],
@@ -13,11 +14,13 @@ export function buildHistoricalConflictQueue(text,reviewOptions={}){
  const review=reviewHistoricalText(text,reviewOptions);if(review.status==='HOLD')return review;
  const groups=new Map();
  const add=(row,type,scope)=>{
+  // Group conflicts by issue type and normalized exercise heading for review convenience; individual source lines retain their identity.
   const key=JSON.stringify([type,scope]);if(!groups.has(key))groups.set(key,{key,type,scope,options:[...options[type]],members:[]});
   groups.get(key).members.push({line:row.line,raw:row.raw});
  };
  for(const row of review.rows){
   const heading=row.exerciseLine?review.rows[row.exerciseLine-1]:null;
+  // A normalized heading is a grouping cue, not a canonical exercise ID.
   const scope=heading?norm(heading.raw):null;
   if(row.kind==='box-notation-candidate')add(row,'box-notation',scope);
   if(row.kind==='exercise-candidate'&&!row.libraryId)add(row,'exercise-label',scope);
@@ -34,10 +37,12 @@ export function createConflictReview(text,reviewOptions={}){
 }
 export function applyConflictDecision(state,command){
  if(state?.status!=='REVIEW_REQUIRED'||!Number.isSafeInteger(state.revision)||!Array.isArray(state.decisions))throw Error('Invalid review state');
+ // Reject a decision made against an earlier review state.
  if(command.expectedRevision!==state.revision)throw Error('Stale review revision');
  const group=state.groups.find(g=>g.key===command.groupKey);
  if(!group||!group.options.includes(command.choice))throw Error('Invalid conflict choice');
  if(!['one','remaining','selected'].includes(command.scope))throw Error('Invalid decision scope');
+ // Keep decisions keyed by both conflict group and original line; one resolved field does not resolve another.
  const existing=new Map(state.decisions.map(d=>[JSON.stringify([d.groupKey,d.line]),d]));
  const members=new Set(group.members.map(m=>m.line));
  let lines;
@@ -53,6 +58,7 @@ export function applyConflictDecision(state,command){
  }
  return {...state,revision:state.revision+1,decisions:[...existing.values()],saveAuthorized:false,executionAuthorized:false};
 }
+// The same source pair can mean attempt ordinal or repetition count; height remains recorded box height, not vertical-jump performance.
 export function previewBoxNotation(row,choice){
  if(row.kind!=='box-notation-candidate'||!options['box-notation'].includes(choice))throw Error('Invalid box notation');
  if(choice==='hold')return null;

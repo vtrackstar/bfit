@@ -3,6 +3,7 @@ export const PERSONAL_MIGRATION_FORMAT_VERSION = 1;
 
 const text = (value, max = 512) => typeof value === "string" && value.trim().length > 0 &&
   value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+// Bound nesting and collection sizes and reject prototype-sensitive keys before admitting portable payloads.
 const jsonValue = (value, depth = 0) => {
   if (depth > 32) return false;
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
@@ -15,6 +16,7 @@ const jsonValue = (value, depth = 0) => {
   );
 };
 
+// Sort object keys but retain array order: record ordering remains part of the exact digest contract.
 export function canonicalJson(value) {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value && typeof value === "object") return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
@@ -25,6 +27,7 @@ export function canonicalJson(value) {
 
 export async function sha256(value, cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.subtle?.digest) throw new Error("Web Crypto SHA-256 is required for migration files.");
+  // Strings are hashed as supplied; structured values use canonical JSON. Neither digest establishes ownership or permission.
   const bytes = new TextEncoder().encode(typeof value === "string" ? value : canonicalJson(value));
   const digest = await cryptoProvider.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -41,7 +44,9 @@ function assertRecord(record) {
       !text(record.updatedAt, 40) || !Number.isFinite(Date.parse(record.updatedAt)) ||
       !jsonValue(record.payload)) throw new TypeError("Invalid Personal migration record.");
 }
+// Collection and record identity together define the collision boundary, not display labels or timestamps.
 const recordKey = record => `${record.collection}\u0000${record.id}`;
+// Normalize to a browser origin; unencrypted HTTP is supported only for local development.
 function canonicalOrigin(value) {
   const url = new URL(value);
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new TypeError("Migration origins must be HTTP(S) URLs without credentials.");
@@ -63,6 +68,7 @@ export async function createPortableMigrationBundle({
     if (seen.has(key)) throw new TypeError("Duplicate record identity in migration bundle.");
     seen.add(key);
   }
+  // Bind manifest, origin, source revision and payloads in the portable envelope digest.
   const body = {
     format: PERSONAL_MIGRATION_FORMAT, formatVersion: PERSONAL_MIGRATION_FORMAT_VERSION, appId,
     source: { origin, exportedAt, sourceRevision },
@@ -75,6 +81,7 @@ export async function createPortableMigrationBundle({
 export async function inspectPortableMigrationBundle(bundle, {
   expectedAppId = "bfit-personal", targetOrigin, cryptoProvider = globalThis.crypto
 } = {}) {
+  // Validate the complete envelope, manifest and digest independently; cross-origin status is reported separately from validity.
   const errors = [];
   if (!bundle || bundle.format !== PERSONAL_MIGRATION_FORMAT) errors.push("Unsupported migration file.");
   if (bundle?.formatVersion !== PERSONAL_MIGRATION_FORMAT_VERSION) errors.push("Unsupported migration format version.");
@@ -125,6 +132,7 @@ export async function planPortableMigration(bundle, existingRecords = [], option
     if (existing.has(key)) throw new TypeError("Existing store contains duplicate record identities.");
     existing.set(key, record);
   }
+  // The generic plan inserts absent identities and identifies exact matches; differing contents remain conflicts rather than choosing the newest timestamp.
   const operations = [], conflicts = []; let unchanged = 0;
   for (const incoming of bundle.records) {
     const current = existing.get(recordKey(incoming));
@@ -143,6 +151,7 @@ export async function planPortableMigration(bundle, existingRecords = [], option
 export async function commitPortableMigration({ adapter, plan, expectedRevision }) {
   if (!plan?.ready) throw new Error("Resolve migration conflicts before importing.");
   if (!adapter || typeof adapter.createVerifiedBackup !== "function" || typeof adapter.commitMigrationAtomically !== "function") throw new TypeError("A production Personal migration adapter is required.");
+  // A verified checkpoint is a prerequisite; the adapter still owns revision checks, atomic writes and receipt persistence.
   const backup = await adapter.createVerifiedBackup();
   if (!backup?.verified || !text(backup.id)) throw new Error("A verified pre-import backup is required.");
   return adapter.commitMigrationAtomically({

@@ -65,6 +65,7 @@ export function validateGuestSnapshot(snapshot) {
   return validateSnapshot(snapshot);
 }
 
+// Admission is bound to the observed destination; the existence of an IndexedDB snapshot alone does not admit records.
 function verifyAdmission(snapshot, admission, conflict, expectedDestination) {
   if (!snapshot || !admission || Object.keys(admission).sort().join(",") !== "destinationObservation,kind,releaseAdmission,version" ||
       admission.version !== 1 || admission.kind !== "fresh-local" || admission.releaseAdmission !== false ||
@@ -89,6 +90,7 @@ async function openDatabase(idb, { create = true } = {}) {
     const request = idb.open(DB, 1);
     let blocked = false;
     request.onupgradeneeded = () => {
+      // A read-only inspection must not initialize a missing authority database.
       if (!create) { request.transaction.abort(); reject(new Error("Guest authority does not exist")); return; }
       if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
     };
@@ -110,14 +112,17 @@ async function transact(idb, decide, { write = true, create = write, bootstrap =
       let transaction, value, failure;
       try {
         transaction = write ? db.transaction(STORE, "readwrite", { durability: "strict" }) : db.transaction(STORE, "readonly");
+        // Refuse writes when strict IndexedDB durability is unavailable instead of silently falling back.
         if (write && transaction.durability !== "strict") { transaction.abort(); reject(new Error("Strict transaction durability is unavailable")); return; }
       } catch (error) { reject(error); return; }
+      // Return success only after transaction completion, not when a staged request succeeds.
       transaction.oncomplete = () => resolve(value);
       transaction.onabort = () => reject(failure ?? transaction.error ?? new Error("Guest authority transaction aborted"));
       const store = transaction.objectStore(STORE);
       const snapshotRequest = store.get(KEY), admissionRequest = store.get(ADMISSION), conflictRequest = store.get(CONFLICT);
       let completed = 0;
       const ready = () => {
+        // Read snapshot, admission and conflict together before making any decision.
         if (++completed !== 3) return;
         try {
           const snapshot = snapshotRequest.result;
@@ -130,6 +135,7 @@ async function transact(idb, decide, { write = true, create = write, bootstrap =
             verifyAdmission(snapshot, admission, conflict, expectedDestination);
             if (bootstrap) fail("Guest authority already exists");
           }
+          // Track exact staged changes for same-transaction readback, including deletion and unchanged protected sidecars.
           const expectedWrites = new Map();
           const trackedStore = new Proxy(store, {
             get(target, property) {
@@ -142,6 +148,7 @@ async function transact(idb, decide, { write = true, create = write, bootstrap =
                 expectedWrites.set(key, undefined);
                 return target.delete(key);
               };
+              // The authority cannot be cleared through its mutation callback.
               if (property === "clear") return () => fail("Clearing the guest authority store is prohibited");
               const result = Reflect.get(target, property, target);
               return typeof result === "function" ? result.bind(target) : result;
@@ -197,6 +204,7 @@ const EXACT_FRESH_ROWS = [
 
 export async function initializeGuestAuthority(idb, { confirmed = false, initialRows = EXACT_FRESH_ROWS } = {}) {
   if (confirmed !== true || !Array.isArray(initialRows) || !(JSON.stringify(initialRows) === JSON.stringify(EXACT_FRESH_ROWS) || JSON.stringify(initialRows) === "[]")) fail("Only the reviewed fresh guest starting records may be initialized");
+  // Bootstrap only the explicitly reviewed fresh record state; existing authority is never replaced by initialization.
   const seed = validateGuestSnapshot({ schema: 1, revision: 0, quarantined: false, rows: clone(initialRows) });
   const expectedDestination = await destinationObservations();
   const destinationObservation = expectedDestination.write;
@@ -210,6 +218,7 @@ export async function initializeGuestAuthority(idb, { confirmed = false, initial
   return { status: "fresh-guest-ready", trainingAuthorized: true, restoreAuthorized: false, releaseAdmission: false };
 }
 
+// Distinguish missing, unavailable, invalid and quarantined authority from a ready detached snapshot.
 export async function inspectGuestAuthority(idb) {
   try {
     const expectedDestination = await destinationObservations();
@@ -236,11 +245,13 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
   return transact(idb, (snapshot, store) => {
     const current = validateGuestSnapshot(snapshot);
     if (current.quarantined) fail("Guest authority is quarantined");
+    // Ordinary edits require the observed revision; only the restricted append-only safety path may bypass it.
     if (!allowStaleSafety && (!Number.isSafeInteger(expectedRevision) || expectedRevision !== current.revision)) {
       return { ok: false, revision: current.revision, error: "Records changed; review before saving", trainingAuthorized: false };
     }
     const map = new Map(current.rows);
     const receiptKey = receipt ? "bfit-fixture-receipt:" + receipt.id : null;
+    // Do not repeat a previously recorded action merely because the earlier UI response was interrupted.
     if (receiptKey && map.has(receiptKey)) return { ok: false, revision: current.revision, error: "This action was already recorded; review before retrying", trainingAuthorized: false };
     let keys = null;
     const storage = {
@@ -249,6 +260,7 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
       getItem(key) { return map.get(String(key)) ?? null; },
       setItem(key, value) {
         key = String(key);
+        // A stale safety write may add a new safety event but cannot edit or remove any prior event.
         if (allowStaleSafety && (!key.startsWith("bfit-safety-v1:") || map.has(key))) {
           fail("Stale Safety writes may append new Safety events only");
         }
@@ -264,6 +276,7 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
     let result;
     try {
       result = decide(storage);
+      // Require a synchronous decision inside the active transaction; asynchronous callbacks cannot define its staged outcome.
       if (!result || typeof result.ok !== "boolean" || typeof result.then === "function") fail("Mutation decision must be synchronous and return an outcome");
     } catch (error) { result = { ok: false, quarantine: true, error: String(error) }; }
     const changed = JSON.stringify([...map]) !== JSON.stringify(current.rows);
@@ -273,6 +286,7 @@ export async function mutateGuestAuthority(idb, { expectedRevision, allowStaleSa
     let quarantined = result.quarantine === true || (!result.ok && changed);
     try { validateGuestSnapshot({ schema: 1, revision: current.revision + 1, quarantined, rows: nextRows }); }
     catch { nextRows = current.rows; quarantined = true; }
+    // Advance revision only for a changed validated snapshot or quarantine state.
     const anyChange = JSON.stringify(nextRows) !== JSON.stringify(current.rows) || quarantined !== current.quarantined;
     const nextRevision = anyChange ? current.revision + 1 : current.revision;
     if (anyChange) {
@@ -348,6 +362,7 @@ export async function reviewOnlyRestoreTransactionCandidate(idb,{
 }={}){
   assertSupportedOrigin();
   if(confirmed!==true)fail("Explicit restoration review approval required");
+  // Start restore review against the actual admitted authority, not a caller-supplied destination.
   const observation=await inspectGuestAuthority(idb);
   if(observation.status!=="ready")fail("Guest authority must already be admitted and ready");
   const {prepareAuthorityRestore}=await import("../technical/personal-migration/authority-restore-review.mjs");
@@ -359,13 +374,16 @@ export async function reviewOnlyRestoreTransactionCandidate(idb,{
   const expectedDestination=await destinationObservations();
   return transact(idb,(current,store)=>{
     validateGuestSnapshot(current);
+    // Recheck exact destination bytes and revision inside the transaction after expensive decryption/review.
     if(current.quarantined || current.revision!==prepared.expectedRevision ||
        JSON.stringify(current)!==JSON.stringify(prepared.expectedSnapshot)){
       return {ok:false,reason:"stale-review",revision:current.revision,restoreAuthorized:false};
     }
+    // An already-present backup is a no-op; do not manufacture a new revision.
     if(prepared.noOp)return {ok:true,noOp:true,revision:current.revision,insertCount:0,restoreAuthorized:false};
     const next=validateGuestSnapshot(prepared.candidate);
     const prior=new Map(current.rows), proposed=new Map(next.rows);
+    // Validate the final insert-only invariant against the locked current snapshot before staging it.
     if(next.revision<=current.revision || next.quarantined ||
        proposed.size-prior.size!==prepared.insertCount ||
        [...prior].some(([key,value])=>proposed.get(key)!==value))fail("Restoration candidate is not an insert-only transaction");
