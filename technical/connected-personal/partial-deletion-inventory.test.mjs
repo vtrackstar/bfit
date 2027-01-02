@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {reviewPartialDeletionInventory} from "./partial-deletion-inventory.mjs";
+const jobId="11111111-1111-4111-8111-111111111111",identityRevision=4,flags={providerInventoryComplete:false,deletionAuthorized:false,releaseAdmission:false};
+const c={status:"deletion-review-checkpoint",jobId,identityRevision,sessionClearAtObservation:true,counts:{activeCredentials:0,authSessions:0,refreshableTokens:0,browserBindings:0,confirmations:0},...flags};
+const i={status:"post-logout-inventory-reviewed",jobId,identityRevision,legacy:{head:0,anchor:0,event:0,initial_receipt:0,customer_journal:0,erasure_receipt:0,restore_review:0,publicSnapshot:0},scoped:{training:{consent:1,initial:1,events:2},nutrition:{consent:1,initial:1,events:1}},provider:{authUsers:1,authSessions:0,authIdentities:1,authRefreshTokens:0,credentials:2,browserBindings:0,confirmations:0},...flags};
+const run=x=>reviewPartialDeletionInventory({enabled:true,readCheckpoint:async()=>c,readInventory:async()=>i,...x});
+let n=0;const test=async(name,fn)=>{await fn();n++;console.log("PASS "+name);},held=v=>assert.equal(v.status,"review-required");
+await test("partial inventory default off",async()=>held(await run({enabled:false,readInventory:()=>{throw Error("read");}})));
+await test("observed zeros never imply unobserved categories absent",async()=>{const v=await run();assert.equal(v.status,"partial-inventory-reviewed");assert.deepEqual(v.observed.scoped,i.scoped);assert(v.unverified.includes("billing"));assert(v.unverified.includes("backups"));assert.equal(v.deletionAuthorized,false);assert.equal(v.providerInventoryComplete,false);});
+await test("mismatched job and inconsistent session counts held",async()=>{held(await run({readInventory:async()=>({...i,identityRevision:3})}));held(await run({readInventory:async()=>({...i,provider:{...i.provider,authSessions:1}})}));});
+await test("changed or incomplete count inventory held",async()=>{let n=0;held(await run({readInventory:async()=>++n===1?i:{...i,legacy:{...i.legacy,head:1}}}));held(await run({readInventory:async()=>({...i,scoped:{training:i.scoped.training}})}));});
+console.log("PASS "+n+" partial deletion inventory contract cases; no execution authorization");

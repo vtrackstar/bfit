@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import {qualifyScopedUpdate} from "./real-scoped-update.test.mjs";
+import {randomUUID,createHash} from "node:crypto";
+import {createScopedInitialTransactions} from "./scoped-initial-transactions.mjs";
+import {createGuestAuthoritySnapshotValidator} from "../workout-import/guest-authority-snapshot-validator.mjs";
+import {validateNutritionRow} from "../nutrition/nutrition-authority-bridge.mjs";
+import {emptyBundle,encodeBundle,transition} from "../nutrition/nutrition-local-adapter.mjs";
+import {note} from "../nutrition/nutrition-core.mjs";
+import {connectRealFixtureLane} from "./fixtures/state-psql-driver.mjs";
+const sha=v=>createHash("sha256").update(v).digest("hex"),date="2026-12-23T12:00:00.000Z";
+const program={schema:1,id:"program_0001",name:"Fixture training plan",createdAt:date,updatedAt:date,source:{kind:"manual",sourceRowCount:1},sessions:[{id:"session_01",order:0,sourceContext:{phase:null,week:null,day:null,date:null},sourceSessionLabel:"Monday",dayType:"training",sourceRows:[{sourceRow:2,sourceId:null,cells:[],dayType:"training"}],movements:[{id:"movement_01",sourceRow:2,order:0,name:"Squat",sourceMetric:null,executionMetric:"repetitions",target:{sets:{min:1,max:1},reps:{min:5,max:5},metric:"repetitions",rest:null,tempo:null,load:null,loadBasis:null,sideBasis:null}}]}]};
+const attempt={id:"attempt_01",programId:program.id,sessionId:"session_01",startedAt:date,completedAt:date,status:"completed",entries:[{movementId:"movement_01",setIndex:0,reps:5,recordedAt:date,belowTarget:false,aboveTarget:false,load:null,loadUnit:null,loadBasis:null,sideBasis:null}],skipped:[],remainingMovementIds:[]};
+
+const native=[["first-push-up","bfit-first-pushup-v1"],["first-pull-up","bfit-first-pullup-v1"],["first-pistol-squat","bfit-first-pistol-squat-v1"],["first-5k","bfit-first-5k-dev-v1"]];
+const routines=["bfit-glutes-v1","bfit-mobility-draft-v1","bfit.conditioning.public.v1","bfit-50plus-v1","bfit-weekend-warrior-v1"];
+const validator=createGuestAuthoritySnapshotValidator({validateNutritionRow,reviewNativeSnapshot:s=>({guides:native.map(([guide,key])=>({guide,status:s.rows.some(r=>r[0]===key)?"native-valid":"absent"})),attempt:"absent"}),reviewRoutineSemantics:s=>({records:routines.map(key=>({key,semanticStatus:s.rows.some(r=>r[0]===key)?"semantic-checks-passed":"absent"}))}),validateSafetyRows:()=>true});
+
+export async function qualifyScopedSemanticWriter({issuer,claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest}){
+ const owner="fixture-guest",food=transition(emptyBundle(owner),owner,0,{type:"diary",action:{type:"add",entry:{id:"fixture-food",date:"2026-12-23",meal:"Lunch",item:note("Fixture meal")}}},{today:"2026-12-23"});
+ let source={schema:1,revision:7,quarantined:false,rows:[["bfit-personal-programs-v1",JSON.stringify({schema:1,programs:[program]})],["bfit-personal-session-history-v1",JSON.stringify({schema:1,attempts:[attempt]})],["bfit-nutrition-v1:"+owner,encodeBundle(food,owner)]]};
+ const review={accountId:account,identityRevision:1,sourceRevision:7,sourceDigest:sha(JSON.stringify([1,7,false,source.rows])),reviewDigest:sha("review"),checkpointDigest:sha("fixture-checkpoint"),selection:{training:true,nutrition:true}};
+ const sourceReaders={readSource:async()=>({status:"ready",snapshot:source}),validateSource:validator,readVerifiedReview:async()=>review,readScope:async()=>({status:"scope-verified",subject:claims.sub,accountId:account,identityRevision:1,releaseAdmission:false}),readInventory:async()=>({status:"candidate-history-empty",accountId:account,identityRevision:1,consentRevision:0,epoch:1,legacyInventoryVerified:true,legacySnapshotPresent:false,uploadAuthorized:false,releaseAdmission:false}),guestNutritionOwner:owner};
+ const config={enabled:true,issuer,trialApprovalDigest,connectLane:connectRealFixtureLane,sourceReaders},tx=createScopedInitialTransactions(config);
+ const snap=await browserFence.snapshot(input.browserToken,ref);assert(snap);
+ const context=async p=>{const token=await confirmations.issue({sessionRef:ref,subject:claims.sub,session:claims.session_id,account,operation:"scoped-initial-link",requestDigest:p.confirmationDigest},{explicit:true,browserToken:input.browserToken});assert(token);return {...input,browserEpoch:snap.epoch,generation:snap.binding.generation,confirmationToken:token};};
+ const t=await tx.prepare("training",randomUUID()),n=await tx.prepare("nutrition",randomUUID());
+ assert.equal(t.status,"scoped-intent-reviewed");assert.equal(n.status,"scoped-intent-reviewed");assert(!JSON.stringify(n).includes("Fixture meal"));
+ const a=await context(t),b=await context(n),before=JSON.stringify(source);
+ const count=()=>sql("SELECT count(*) FROM bfit_training_candidate.scoped_initial");
+ let checks=0;const pass=x=>{checks++;console.log("PASS "+x);},held=v=>assert.equal(v.status,"review-required");
+ try{
+  assert.equal(count(),"0");const old=source;source={...source,revision:8};held(await tx.write(a,claims,t.intent));source=old;assert.equal(count(),"0");pass("changed validated source cannot consume original scoped confirmation");
+  held(await tx.write(a,claims,{...t.intent,packetDigest:sha("wrong")}));held(await tx.write(a,claims,{...t.intent,domain:"nutrition"}));assert.equal(count(),"0");pass("rederived packet and selected domain reject substituted intent");
+  assert.equal((await tx.write(a,claims,t.intent)).status,"commit-acknowledged");assert.equal((await tx.receipt(claims,t.intent)).status,"receipt-verified");
+  const stored=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='training'"));assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-programs-v1")[1]).programs,[program]);assert.deepEqual(JSON.parse(stored.find(r=>r[0]==="bfit-personal-session-history-v1")[1]).attempts,[attempt]);pass("actual validated populated Personal workout stored with exact verified receipt");
+  const uncertain=createScopedInitialTransactions({...config,connectLane:async lane=>{const db=connectRealFixtureLane(lane);return {query:async(q,args)=>{const out=await db.query(q,args);if(q==="COMMIT")throw Error("fixture lost acknowledgement");return out;},close:()=>db.close()};}});
+  assert.equal((await uncertain.write(b,claims,n.intent)).status,"commit-review-required");assert.equal((await tx.receipt(claims,n.intent)).status,"receipt-verified");
+  const [key,raw]=JSON.parse(sql("SELECT raw FROM bfit_training_candidate.scoped_initial WHERE domain='nutrition'"))[0];
+  assert.deepEqual(validateNutritionRow(key,raw).nutrition.diary,food.nutrition.diary);assert.equal(key,"bfit-nutrition-v1:"+claims.sub);assert.equal(count(),"2");pass("validated nutrition survives uncertain commit and receipt-only recovery");
+  held(await tx.write(b,claims,n.intent));assert.equal(count(),"2");assert.equal(JSON.stringify(source),before);pass("duplicate write denied and original local records remain unchanged");
+  await qualifyScopedUpdate({claims,account,input,ref,browserFence,confirmations,sql,trialApprovalDigest});
+ }finally{sql("DELETE FROM bfit_training_candidate.scoped_initial; DELETE FROM bfit_training_candidate.scoped_consent");}
+ console.log("PASS "+checks+" real scoped semantic writer adapter cases; actual Personal/nutrition validators, injected checkpoint/scope/inventory and native/safety reviewers");
+}
