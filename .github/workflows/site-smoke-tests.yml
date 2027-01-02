@@ -45,7 +45,9 @@ jobs:
       - name: Check free adaptive programming regression scenarios
         run: node scripts/audit-free-programming-scenarios.mjs
       - name: Validate athletic training workload data and Starter totals
-        run: node scripts/audit-program-data.mjs
+        run: |
+          node scripts/audit-program-data.mjs
+          node shared/running-calculator.test.cjs
       - name: Install headless browser
         run: |
           set -euo pipefail
