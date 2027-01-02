@@ -1,3 +1,13 @@
+## January 1, 2027 — BFIT Personal v1.1.0 Running Progress
+
+[Production app](https://bfit-app.trainwithbfit.workers.dev/bfit/app/app/index.html) served by Cloudflare v58 `a3d2e887-ab20-4cb6-aaa9-6cdbe73c12c9` at 100%, deployment `9b8f1718-ddd8-4227-ba26-8e1cb767202a`. Supabase integrated backend v87. [Qualification](https://github.com/vtrackstar/bfit-core/actions/runs/53241503774) at `9574ecdee26cca6c768f3354a005930c5d4e895d` and [hosted verification](https://github.com/vtrackstar/bfit-core/actions/runs/53241881690) passed. All 356 files matched, including 222 offline assets. Inventory SHA-256 `1cfe57c1769216373616babd5295f8d06acc3b82512b4040e6baea1fbc7a829e`.
+
+Open Progress → Running for recent efforts, recorded time, distance and weekly totals. Average pace pairs measured time and distance from the same continuous effort. Completed continuous Your First 5K runs qualify with actual measurements. Plans and run/walk targets never supply results. Plus can filter by saved tags. Eligible imported measurements appear separately in connected reports.
+
+Keep protocol 3 and the compatible backend in service during recovery. Restore the reader-only v56 (`c02a6a0b-0d71-400f-917d-7dadb2573645`) if needed. Original v55 cannot read native running tags. Older clients receive HTTP 426 for connected record operations. Update the app in the same browser without clearing site data. Never strip tags or rewrite records to make a downgrade work.
+
+Production probes verified the protocol boundary. Authenticated cross-device transfer, live member filtering and physical screen-reader use were not exercised in this release. Earlier release entries are historical.
+
 ## January 1, 2027 — current verified Personal v55 and public surfaces
 
 **Resume here for Personal and Plus.** Earlier dated states below are historical, not a current deployment or instruction to repeat their release gates. This checkpoint records the latest verified presentation release, not a new commercial or connected-account acceptance.

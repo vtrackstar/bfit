@@ -1,3 +1,10 @@
+## January 1, 2027 — Personal v1.1.0 Running Progress
+
+Open Progress → Running for recent efforts, recorded time, distance and weekly totals. Average pace pairs measured time and distance from the same continuous effort. Completed continuous Your First 5K runs qualify with actual measurements. Plans and run/walk targets never supply results. Plus can filter by saved tags. Eligible imported measurements appear separately in connected reports.
+
+- Record multiple tags on a run. Sprints and efforts tagged Intervals, Sprint or Fartlek stay out of average pace.
+- If prompted to update before syncing, reopen BFIT in the same browser. Keep your local data.
+
 ## January 1, 2027 — BFIT Personal and Plus v55: presentation and usability
 
 - Choose Calories, Macros, Both or Journal in the Nutrition diary. Both plans use one food diary; the display does not change stored foods or nutrient calculations. Journal hides numerical summaries; missing nutrient values remain unknown. Numeric focus is retained within the browser session; visibility uses the existing saved preference.
