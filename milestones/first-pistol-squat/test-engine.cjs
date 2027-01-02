@@ -2,6 +2,7 @@
 function test(E){
 const results=[],fail=[],sides=["left","right"],days=[0,1,2,3,4,5,6];
 const A=(x,msg)=>{if(!x)throw Error(msg)}, eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Synthetic safe inputs are explicit fixtures, not assumed safety defaults for a real athlete.
 const leg={pain:false,unsure:false,safeSupported:true,safeBilateral:true,safeExit:true,easySupportedVerified:true,easyBilateralVerified:true};
 const base={id:"fixture-v1",frequency:2,mode:"focused",load:"none",availableDays:[0,2,4],existingDays:[],existingSets:[],equipment:{support:true,seat:true,wedge:true,weight:true,wall:true},legs:{left:{...leg},right:{...leg}}};
 const p=(over={},l={},r={})=>({...base,...over,legs:{left:{...leg,...l},right:{...leg,...r}}});
@@ -11,11 +12,14 @@ const hard=q=>q.sessions.flatMap(s=>s.sets.filter(E.demand));
 const check=(name,fn)=>{try{fn();results.push({name,pass:true});}catch(err){results.push({name,pass:false,error:String(err)});}};
 check("focused beginner: 2 primary days, four challenging exposures per leg/day, skill first",()=>{let q=get(p());A(q.sessions.length===2&&eq(q.weekly,{left:8,right:8}),"weekly");for(const s of q.sessions){A(eq(s.sets.map(x=>x.kind),["skill","skill","skill","skill","strength","strength","strength","strength"]),"order");A(s.sets.filter(x=>x.kind==="skill").every(x=>x.target===3),"reps");A(s.sets.filter(x=>x.kind==="strength").every(x=>x.target===6),"strength");}});
 check("one weekly day has four max challenging slots/leg",()=>{let q=get(p({frequency:1}));A(q.sessions.length===1&&q.weekly.left===4,"one day");});
+// Protect the distinction between requested frequency and demanding-work frequency.
 check("three days gives two demanding days plus easy practice",()=>{let q=get(p({frequency:3}));A(q.sessions.filter(s=>s.kind==="primary").length===2&&q.sessions.filter(s=>s.kind==="light").length===1&&q.weekly.left===8,"light");});
+// Weekly spacing must remain cyclic across the week boundary.
 check("Sunday/Monday cannot both be demanding",()=>{let q=get(p({availableDays:[6,0]}));A(q.sessions.filter(s=>s.kind==="primary").length===1,"wrap");});
 check("complementary with no current work does not add strength",()=>{let q=get(p({mode:"complementary"}));A(hard(q).every(x=>x.kind==="skill")&&q.weekly.left===4,"skill only");});
 check("experienced user can choose skill-only per leg",()=>{let q=get(p({}, {skillOnly:true}));A(q.weekly.left===4&&q.weekly.right===8,"side dose");});
 check("both paused: no actual scheduled or phantom days",()=>{let q=get(p({}, {pain:true},{unsure:true}));A(q.sessions.length===0&&q.unfilled===2,"pause");});
+// A symptom hold cannot be bypassed by a bilateral fallback or an unverified opposite-leg route.
 check("one paused, safe opposite exit not verified: no bilateral or independent fallback",()=>{let q=get(p({equipment:{...base.equipment,support:false}}, {pain:true}));A(!q.sessions.length,"unsafe fallback");});
 check("opposite side verified supported safe exit: no paused-side prescription",()=>{let q=get(p({}, {pain:true},{safeWithOtherPaused:true}));A(hard(q).length>0&&q.sessions.flatMap(x=>x.sets).every(x=>x.side==="right"&&x.exercise==="supported-partial"),"one safe side");});
 check("no fixed support: one physical bilateral set per round",()=>{let q=get(p({equipment:{...base.equipment,support:false}}));A(q.sessions.every(s=>s.kind==="foundation"&&s.sets.length===2&&s.sets.every(x=>x.side==="both"))&&q.weekly.left===4&&q.weekly.right===4,"bilateral counted once");});
@@ -28,8 +32,10 @@ check("counterbalance requires prior independent control of chosen depth",()=>{l
 check("light day cannot retain weighted or deep demanding route",()=>{let q=get(p({frequency:3},{cannotStand:true,safeBottom:true},{balance:true,counterbalanceHelps:true,safeWithoutSupport:true}));A(q.sessions.find(s=>s.kind==="light").sets.every(x=>x.exercise==="supported-partial"&&x.target===3),"light");});
 check("unknown existing workload means no demanding work",()=>{let q=get(p({load:"unknown",existingDays:[0]}));A(!hard(q).length,"unknown");});
 check("unverified easy practice is omitted",()=>{let q=get(p({load:"unknown"},{easySupportedVerified:false,easyBilateralVerified:false},{easySupportedVerified:false,easyBilateralVerified:false}));A(!q.sessions.length,"easy unverified");});
+// Verify physical-set removal accounting independently of per-limb replacement exposure.
 check("one bilateral removal creates two side-specific practice sets, not two removals",()=>{let q=get(p({load:"known",availableDays:[0],existingDays:[0],existingSets:[rec("bilat1",0,"both")]}));let s=q.sessions[0];A(s.removed.length===1&&s.removed[0].id==="bilat1"&&s.sets.filter(E.demand).length===2&&s.sets.filter(E.demand).every(x=>eq(x.replacementIds,["bilat1"])),"ledger");});
 check("mixed 0/1 slots and light opposite side",()=>{let q=get(p({load:"known",availableDays:[0],existingDays:[0],existingSets:[rec("r1",0,"right")]}));let s=q.sessions[0];A(s.sets.filter(E.demand).length===1&&s.sets.filter(E.demand)[0].side==="right"&&s.sets.some(x=>x.kind==="light"&&x.side==="left"),"mixed");});
+// Do not consume the unused side of a bilateral set without explicit permission.
 check("no opposite collateral without explicit consent",()=>{let q=get(p({load:"known",availableDays:[0],existingDays:[0],existingSets:[rec("b",0,"both")]},{pain:true},{safeWithOtherPaused:true}));A(!hard(q).length,"consent");});
 check("accepted unused bilateral capacity recorded",()=>{let q=get(p({load:"known",availableDays:[0],existingDays:[0],existingSets:[rec("b",0,"both",{allowUnusedOpposite:true})]},{pain:true},{safeWithOtherPaused:true}));let s=q.sessions[0];A(s.removed.length===1&&eq(s.removed[0].unused,["left"])&&s.sets.filter(E.demand)[0].side==="right","collateral");});
 check("wrong day and non-overlap or nonremovable cannot be consumed",()=>{let q=get(p({load:"known",availableDays:[0],existingDays:[0,3],existingSets:[rec("r1",3,"right"),rec("b1",0,"both",{removable:false}),rec("b2",0,"both",{overlaps:false})]}));A(!hard(q).length,"no replacement");});
@@ -37,6 +43,7 @@ check("duplicate physical ID rejected before schedule",()=>{let q=E.buildPlan(p(
 check("no known replacements on adjacent existing days",()=>{let q=get(p({load:"known",existingDays:[0,1],existingSets:[rec("x",0,"both"),rec("y",1,"both")]}));A(!hard(q).length,"adjacent");});
 check("bilateral fallback requires both sides allocated; no unneeded removal",()=>{let q=get(p({load:"known",availableDays:[0],existingDays:[0],existingSets:[rec("a",0,"left"),rec("b",0,"left"),rec("c",0,"right")],equipment:{...base.equipment,support:false}}));let s=q.sessions[0];A(s.sets.filter(E.demand).length===1&&s.sets[0].side==="both"&&s.removed.length===2&&eq(s.sets[0].replacementIds,["a","c"]),"paired");});
 check("target free-leg drill goes on opposite leg only",()=>{let q=get(p({}, {freeLeg:true,targetFreeLeg:true}));A(q.sessions.every(s=>s.sets.filter(x=>x.kind==="control").length===1&&s.sets.find(x=>x.kind==="control").side==="right"),"free side");});
+// Duration is estimated from physical sets, not the sum of both limb-exposure counts.
 check("generated estimate includes actual plan, bilateral physical set once",()=>{let s={sets:[{exercise:"BFIT-00029",side:"both",kind:"foundation",target:6,unit:"reps",tempoSeconds:3,restAfterSeconds:90,round:1}]};A(eq(E.estimate(s),{minMinutes:4,maxMinutes:7,method:"physical sets, paired-round and inter-side rest, prep and setup; actual rest may be longer"}),"hand calculation");});
 check("profile malformed input not coerced",()=>{for(const x of [null,p({frequency:2.5}),p({availableDays:[0,0]}),p({load:"none",existingDays:[0]}),p({}, {pain:"false"}),p({existingSets:[null]})])A(!E.buildPlan(x).ok,"invalid");});
 check("no public catalog approval implied",()=>{let q=get(p());A(q.publicReady===false&&q.sessions.flatMap(x=>x.sets).filter(x=>x.exercise==="supported-partial").every(x=>x.referenceStatus==="draft-unapproved"),"approval");});
