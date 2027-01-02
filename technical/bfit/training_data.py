@@ -23,6 +23,7 @@ MEASURES={
 }
 ROLES=("develop","maintain","practice")
 POPULATIONS=("general_adult","recreational","competitive_athlete","hybrid")
+# Use an isolated in-memory database for this fictional data contract; it is not the connected athlete database.
 def database():
     db=sqlite3.connect(":memory:")
     db.row_factory=sqlite3.Row
@@ -30,6 +31,7 @@ def database():
     return db
 
 @dataclass(frozen=True)
+# An exposure is one typed amount with explicit source, context and role, not a generic training-load score.
 class Exposure:
     key:str
     measure:str
@@ -54,6 +56,7 @@ class Record:
     external_reviewed:bool
     synthetic:bool=False
 
+# Plan records are fictional and versioned; competitive-athlete records need a phase, and safety/external-work review must be explicit.
 def validate_record(r):
     return (r.synthetic is True and isinstance(r.case_id,str) and r.case_id.startswith("SYN-")
             and all(isinstance(v,str) and v.strip() for v in (r.intake_version,r.plan_version,r.goal))
@@ -68,6 +71,7 @@ def record_plan(db,r,entries,*,fictional_reviewed=False):
         return out|{"status":"hold_unverified_record_or_safety"}
     version,lib=library()
     if not entries: return out|{"status":"hold_empty_plan"}
+    # Require unique exposure keys across the plan version, including external workload entries.
     seen=set()
     for week,day,e in entries:
         if (not integer(week,1) or week>r.weeks or not integer(day,1) or day>7
@@ -77,6 +81,7 @@ def record_plan(db,r,entries,*,fictional_reviewed=False):
             or e.source not in ("planned","external") or e.decision_ref not in RULES):
             return out|{"status":"hold_invalid_or_duplicate_exposure"}
         seen.add(e.key)
+        # Bind optional exercise provenance to the entire current library record, not merely the stable ID.
         if e.exercise_id is not None:
             if e.exercise_id not in lib or e.catalog_hash!=digest(lib[e.exercise_id]):
                 return out|{"status":"hold_stale_or_unknown_exercise"}
@@ -84,7 +89,9 @@ def record_plan(db,r,entries,*,fictional_reviewed=False):
             return out|{"status":"hold_invalid_exercise_reference"}
     if not any(e.source=="planned" for _,_,e in entries):
         return out|{"status":"hold_no_added_work"}
+    # Fingerprint the original entries and record version before storing them; revisions are separate records.
     fingerprint=digest(dict(record=asdict(r),entries=[(w,d,asdict(e)) for w,d,e in entries],library_schema=version))
+    # Persist the plan header and its exposure rows in one transaction.
     with db:
         db.execute("INSERT INTO plan_versions VALUES (?,?,?,?,?,?,?,?,?)",
             (r.case_id,r.plan_version,r.intake_version,r.population,r.goal,r.phase,r.weeks,version,fingerprint))
@@ -97,6 +104,7 @@ def record_actual(db,case_id,plan_version,key,*,amount,status,context,effort,rec
     """Only one initial observation per planned exposure. Corrections require a future revision contract."""
     if fictional is not True or status not in ("completed","partial","missed") or not integer(amount) or not all(isinstance(v,str) and v.strip() for v in (context,effort,recovery,safety)):
         raise ValueError("invalid fictional observation")
+    # Distinguish an explicitly missed exposure (zero) from a missing observation (no row).
     if status=="missed" and amount!=0 or status!="missed" and amount==0:
         raise ValueError("inconsistent observation")
     with db:
@@ -108,12 +116,14 @@ def weekly_report(db,case_id,plan_version):
     rows=[dict(r) for r in db.execute("SELECT * FROM weekly_workload WHERE case_id=? AND plan_version=? ORDER BY week,measure,context,role",(case_id,plan_version))]
     return dict(environment="synthetic",rows=rows,auto_progress=False,auto_delivery=False)
 
+# Review planned exposures against their own actual rows; external reports are not performed observations.
 def review_week(db,case_id,plan_version,week):
     records=[dict(r) for r in db.execute("""SELECT e.*,a.amount actual_amount,a.status actual_status,a.context actual_context,
         a.effort,a.recovery,a.safety FROM exposure_rows e LEFT JOIN actual_rows a USING(case_id,plan_version,exposure_key)
         WHERE e.case_id=? AND e.plan_version=? AND e.week=? AND e.source='planned'""",(case_id,plan_version,week))]
     out=dict(auto_progress=False,auto_delivery=False,owner_approved=False)
     if not records:return out|{"status":"hold_no_planned_exposures"}
+    # A recorded safety concern takes priority even when other planned exposures have no actual observation.
     for s in ("urgent","pain","uncertain"):
         if any(r["safety"]==s for r in records):
             return out|{"status":feedback_review(safety=s,completion="unknown",effort_matched=False,recovery="unknown",setup_comparable=False)["status"]}
@@ -121,10 +131,12 @@ def review_week(db,case_id,plan_version,week):
         return out|{"status":"hold_missing_actuals"}
     if any(r["safety"]!="normal" or r["recovery"]!="normal" for r in records):
         return out|{"status":"hold_recovery_or_safety_review"}
+    # Comparable actuals require matching context, dose, completion and effort; review is not automatic progression.
     if any(r["context"]!=r["actual_context"] or r["actual_status"]!="completed" or r["effort"]!="matched" or r["amount"]!=r["actual_amount"] for r in records):
         return out|{"status":"hold_review_no_catchup"}
     return out|{"status":"coach_review_maintain_or_progress_one_variable"}
 
+# An alternative is an explicit comparison of retained and changed stimulus; no automatic substitution or transfer of dose.
 def substitution_review(source_id,target_id,*,source_hash,target_hash,relationship,retained,changed,
                         equipment_verified=False,suitability_verified=False,fictional=False):
     out=dict(environment="synthetic",auto_substitute=False,owner_approved=False)
@@ -135,6 +147,7 @@ def substitution_review(source_id,target_id,*,source_hash,target_hash,relationsh
         return out|{"status":"hold_stale_library_reference"}
     if relationship not in ("close","partial","practice_only") or not all(isinstance(v,str) and v.strip() for v in (retained,changed)):
         return out|{"status":"hold_missing_stimulus_comparison"}
+    # Catalog membership and a stated relationship do not establish equipment availability or individual suitability.
     if equipment_verified is not True or suitability_verified is not True:
         return out|{"status":"hold_unverified_suitability"}
     return out|{"status":"alternative_for_coach_review","relationship":relationship,"retained":retained,"changed":changed,
