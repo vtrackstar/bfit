@@ -5,17 +5,21 @@
 "use strict";
 const COPY="Muscle effort and familiar next-day soreness can be normal. If fatigue or soreness is unusually high, rest or choose less demanding practice. If movement hurts or you are unsure about symptoms, stop the workout and contact a qualified healthcare professional before returning to affected training. For chest pain, fainting or severe breathing difficulty, seek emergency medical help immediately.";
 function create(source,storage,options={}){
+ // An unsuccessful safety write latches a conservative in-memory block rather than relying on the previous stored state.
  let ledger=null,unsaved=false;
  try{ledger=root.BFitSafetyLedger.createStore(storage,options);}catch{}
  const status=()=>unsaved?{ok:false,blocked:true}:ledger?ledger.inspect(source):{ok:false,blocked:true};
  function report(answer){
+  // Pain is scoped to the affected guide; uncertainty or urgent symptoms trigger broad restriction under this manual-guide policy.
   const scope=answer==="pain"?"local":["unsure","urgent"].includes(answer)?"broad":null;
   if(!scope)return {ok:false,blocked:status().blocked};
   const q=status();
+  // An existing matching active concern already provides the hold; repeating the selection need not create a duplicate event.
   if(q.ok&&q.active.some(h=>h.source===source&&h.scope===scope))return {ok:true,blocked:true};
   const result=ledger?.report(source,scope);if(!result?.ok)unsaved=true;
   return result??{ok:false,blocked:true};
  }
+ // Require both explicit return confirmations and an originating concern; the ledger also enforces its later-day rule.
  function resolve(advice,safeNow){
   const q=status();if(!q.ok||!q.blocked||!q.active.some(h=>h.source===source)||!advice||!safeNow)return {ok:false,blocked:q.blocked};
   return ledger.resolveOwn(source,{advice:true,safeNow:true});
@@ -44,9 +48,11 @@ function create(source,storage,options={}){
   };
   label.append(sel);host.append(label);
   }
+  // Keep educational material and previous records accessible while restricting training.
   if(q.blocked){
    const own=q.ok&&q.active.some(e=>e.source===source),foreign=q.ok&&q.active.some(e=>e.source!==source);
    host.append(make("p",!q.ok?"Safety records could not be checked or saved. Stop training; your browser must be able to save and check records before you use this plan.":own?"Your safety report remains active. You can read, review your old records and record what you actually did. Do not continue the affected workout.":"A safety concern from another BFit guide is still active. Confirm an appropriate return in that guide. Reading and previous records remain available."));
+   // Returning from this guide's concern must not remove independent restrictions recorded elsewhere.
    if(own&&foreign)host.append(make("p","Another guide also has an active safety concern. Confirming your return here will not remove that restriction."));
    if(own){
     const advice=make("input"),safe=make("input");advice.type=safe.type="checkbox";
