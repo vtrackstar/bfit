@@ -1,6 +1,8 @@
 // Private exact-source presentation transforms. No controller or data changes.
 import assert from "node:assert/strict";
+// Exact source seams intentionally reject drift; review changed upstream markup before applying a transform.
 const once=(s,from,to)=>{assert.equal(s.split(from).length,2,"Unexpected workflow markup seam: "+from.slice(0,100));return s.replace(from,()=>to);};
+// Apply the presentation overlay once, preserving the existing controller and route contract.
 const style=(s,css)=>{assert(!s.includes('id="bfit-personal-workflow-presentation"'),"Presentation already applied");return once(s,"</head>",'<style id="bfit-personal-workflow-presentation">'+css+'</style></head>');};
 const shared=`
 @media screen{
@@ -35,12 +37,14 @@ const shared=`
 export function presentWorkouts(s){
  const intro='<p>Open a saved workout, import a plan, or create a new session. Your workouts stay on this device.</p>';
  const nav='<nav class="bfit-workflow-jump" aria-label="My workouts shortcuts"><a href="#library">Saved workouts <span aria-hidden="true">›</span></a><a href="#create-workout">Create workout <span aria-hidden="true">›</span></a><a href="#quick-timer">Quick Timer <span aria-hidden="true">›</span></a><a href="#history">Workout history <span aria-hidden="true">›</span></a></nav>';
+ // Shortcuts must resolve to unique existing sections rather than introduce alternate navigation or state.
  for(const id of ["library","create-workout","quick-timer","history"])assert.equal(s.split('id="'+id+'"').length,2);
  return style(once(s,intro,intro+nav),shared);
 }
 export function presentImport(s){
  const start='<section class="panel" aria-label="How workout import works">\n    <h2>How this works</h2>';
  const end='  </section>\n  <p class="muted">Only have one workout to enter?';
+ // Explain the existing review-before-save workflow; this copy does not introduce new save authority.
  const process='<ol class="bfit-import-process" aria-label="Import steps"><li><strong>1.</strong> Choose file</li><li><strong>2.</strong> Review</li><li><strong>3.</strong> Save</li></ol><p class="bfit-import-reassurance">Your file stays on this device. Nothing is saved to your workout library until you confirm.</p>';
  s=once(s,start,process+'<details class="panel bfit-import-help" aria-label="How workout import works"><summary>How this works &amp; file help</summary>\n    <h2>How this works</h2>');
  s=once(s,end,'  </details>\n  <p class="muted">Only have one workout to enter?');
@@ -49,9 +53,11 @@ export function presentImport(s){
 
 export function presentRunner(s){
  assert(!s.includes("bfit-result-extras"),"Runner presentation already applied");
+ // Retain the original input elements and their bindings when placing optional details behind a disclosure.
  const fields='  const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);panel.append(effortLabel);\n  const notes=document.createElement("textarea");notes.maxLength=1000;\n  const notesLabel=el("label","Training notes (optional)");notesLabel.append(notes);panel.append(notesLabel);';
  const replacement='  const extras=el("details","","bfit-result-extras");extras.append(el("summary","Add effort or notes (optional)"));\n  const effortLabel=el("label","Effort (optional)");effortLabel.append(effort);extras.append(effortLabel);\n  const notes=document.createElement("textarea");notes.maxLength=1000;\n  const notesLabel=el("label","Training notes (optional)");notesLabel.append(notes);extras.append(notesLabel);panel.append(extras);';
  s=once(s,fields,replacement);
+ // Keep the original skip reason and handler together while changing only their presentation.
  s=once(s,'  skipReasonLabel.append(skipReason);panel.append(skipReasonLabel);','  const skipDetails=el("details","","bfit-skip-item");skipDetails.append(el("summary","Skip work item"));\n  skipReasonLabel.append(skipReason);skipDetails.append(skipReasonLabel);');
  s=once(s,'  panel.append(skip,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));','  skipDetails.append(skip);panel.append(skipDetails,el("p","Your saved work stays on this device. You can resume this session from My Workouts.","muted"),button("Save and leave workout",leaveWorkout,true));');
  return s;
