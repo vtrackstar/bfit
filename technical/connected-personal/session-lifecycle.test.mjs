@@ -16,6 +16,7 @@ const sha=async v=>Buffer.from(await crypto.subtle.digest("SHA-256",new TextEnco
 let count=0;
 async function test(name,fn){const f=await fixture();try{await fn(f);count++;console.log("PASS "+name);}catch(e){throw Error(name,{cause:e});}finally{f.db.close();}}
 async function fixture(){
+ // Use disposable SQLite-backed storage and synthetic provider exchanges; this does not exercise a hosted identity provider.
  const db=new DatabaseSync(":memory:");
  const storage={sql:{exec(s,...a){return {toArray:()=>db.prepare(s).all(...a)}}},transactionSync(fn){db.exec("BEGIN IMMEDIATE");try{const r=fn();db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}};
  let time=start,exchange=0,verify=0,reads=0,expectedChallenge=null,issued=null;
@@ -44,21 +45,28 @@ await test("established PKCE code exchange with actual durable browser proof",as
 await test("wrong browser proof makes no provider call",async f=>{const x=await f.begin();hold(await f.lifecycle.signIn({...x,browserProof:"b".repeat(64)}));assert.equal(f.stats().exchange,0);});
 await test("expired flow makes no provider call",async f=>{const x=await f.begin();f.advance(300001);hold(await f.lifecycle.signIn(x));assert.equal(f.stats().exchange,0);});
 await test("callback extra account parameter rejected",async f=>{hold(await f.lifecycle.signIn({...await f.begin(),account}));assert.equal(f.stats().exchange,0);});
+// Concurrent callbacks may consume the same flow only once, with a single provider exchange and retained credential.
 await test("one-use PKCE concurrency",async f=>{const x=await f.begin();const a=await Promise.all([f.lifecycle.signIn(x),f.lifecycle.signIn(x)]);assert.equal(a.filter(v=>v.status==="established-sign-in").length,1);assert.equal(f.stats().exchange,1);assert.equal(f.count(),1);});
 await test("first enrollment not admitted by established flow fixture",async f=>{assert.equal(await f.flows.begin({explicit:true,kind:"first-enrollment"}),null);assert.equal(f.count(),0);});
 await test("unknown account held",async f=>{f.hooks.inspect=()=>null;hold(await f.lifecycle.signIn(await f.begin()));assert.equal(f.count(),0);});
 await test("provider denial consumes flow, no retry",async f=>{const x=await f.begin();f.hooks.exchange=()=>new Response("denied",{status:401});hold(await f.lifecycle.signIn(x));hold(await f.lifecycle.signIn(x));assert.equal(f.stats().exchange,1);assert.equal(f.count(),0);});
 await test("provider timeout consumes flow, no retry",async f=>{const x=await f.begin();f.hooks.exchange=()=>new Promise(()=>{});hold(await f.lifecycle.signIn(x));hold(await f.lifecycle.signIn(x));assert.equal(f.stats().exchange,1);});
+// A change after credential creation must prevent cookie publication and remove the attempted entry.
 await test("identity revision changes after vault create",async f=>{f.hooks.inspect=(_p,n)=>({...gate,identityRevision:n});hold(await f.lifecycle.signIn(await f.begin()));assert.equal(f.count(),0);});
 await test("revoked session after vault create",async f=>{f.hooks.inspect=(_p,n)=>({...gate,active:n===1});hold(await f.lifecycle.signIn(await f.begin()));assert.equal(f.count(),0);});
 await test("expired flow after provider verification",async f=>{f.hooks.inspect=()=>{f.advance(300001);return gate;};hold(await f.lifecycle.signIn(await f.begin()));assert.equal(f.count(),0);});
+// Foreground and online conditions are both required before renewal contacts the provider.
 await test("offline and background never refresh",async f=>{const b=await f.signin();f.advance(250000);for(const o of [{online:true},{foreground:true},{}])assert.equal((await f.lifecycle.renew(b,o)).status,"local-only");assert.equal(f.stats().exchange,1);});
 await test("fresh credential no refresh",async f=>{const b=await f.signin();assert.equal((await f.lifecycle.renew(b,{foreground:true,online:true})).status,"renewal-not-needed");assert.equal(f.stats().exchange,1);});
+// Verify exact generation advancement while preserving account, session and original local lifetime.
 await test("foreground refresh advances exact generation",async f=>{const b=await f.signin();f.advance(250000);const res=await f.lifecycle.renew(b,{foreground:true,online:true});assert.deepEqual(res,{status:"renewed",uploadAuthorized:false,releaseAdmission:false});const v=await f.vault.get(b.ref);assert.equal(v.binding.generation,1);assert.equal(v.binding.account,b.account);assert.equal(v.binding.session,b.session);assert.equal(v.binding.localUntil,b.localUntil);assert.equal(f.stats().exchange,2);});
+// Reserve the credential before rotating so simultaneous renewals cannot both use its refresh token.
 await test("concurrent renewal exchanges once",async f=>{const b=await f.signin();f.advance(250000);const a=await Promise.all([f.lifecycle.renew(b,{foreground:true,online:true}),f.lifecycle.renew(b,{foreground:true,online:true})]);assert.equal(a.filter(x=>x.status==="renewed").length,1);assert.equal(f.stats().exchange,2);});
 await test("wrong account during renewal retires pending generation",async f=>{const b=await f.signin();f.advance(250000);f.hooks.inspect=()=>({...gate,accountId:other});hold(await f.lifecycle.renew(b,{foreground:true,online:true}));assert.equal(await f.vault.get(b.ref),null);assert.equal(f.count(),0);});
 await test("changed provider session during renewal retires generation",async f=>{const b=await f.signin();f.advance(250000);f.hooks.claims={session_id:other};f.hooks.inspect=()=>({...gate,sessionId:other});hold(await f.lifecycle.renew(b,{foreground:true,online:true}));assert.equal(await f.vault.get(b.ref),null);});
+// A concurrent revocation must not be undone by a delayed renewal.
 await test("logout wins during refresh DB verification",async f=>{const b=await f.signin();f.advance(250000);f.hooks.inspect=async()=>{assert(await f.vault.revoke(b.ref));return gate;};hold(await f.lifecycle.renew(b,{foreground:true,online:true}));assert.equal(await f.vault.get(b.ref),null);});
+// An uncertain provider rotation retires the pending credential instead of reusing the token.
 await test("provider refresh timeout retires without retry",async f=>{const b=await f.signin();f.advance(250000);f.hooks.exchange=()=>new Promise(()=>{});hold(await f.lifecycle.renew(b,{foreground:true,online:true}));hold(await f.lifecycle.renew(b,{foreground:true,online:true}));assert.equal(f.stats().exchange,2);assert.equal(f.count(),0);});
 await test("same refresh token held",async f=>{const b=await f.signin();f.advance(250000);f.hooks.pair={refresh_token:"fixture-refresh-original"};hold(await f.lifecycle.renew(b,{foreground:true,online:true}));assert.equal(f.count(),0);});
 await test("local lifetime expired no provider call",async f=>{const b=await f.signin();f.advance(3601000);hold(await f.lifecycle.renew(b,{foreground:true,online:true}));assert.equal(f.stats().exchange,1);});

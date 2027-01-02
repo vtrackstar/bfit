@@ -84,6 +84,7 @@ BEGIN
  OR EXISTS(SELECT 1 FROM bfit_training_candidate.customer_journal WHERE account_id=p_account)
  OR EXISTS(SELECT 1 FROM bfit_training_candidate.erasure_receipt WHERE account_id=p_account)
  OR EXISTS(SELECT 1 FROM bfit_training_candidate.restore_review WHERE account_id=p_account) INTO occupied;
+ -- Check the older training snapshot authority independently; its presence blocks the initial scoped transfer.
  SELECT EXISTS(SELECT 1 FROM public.bfit_account_sync_training_snapshot WHERE user_id=sub) INTO legacy_occupied;
  PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub OR NOT bfit_account.customer_trial_scope_matches(sub,p_account) THEN RETURN hold;END IF;
@@ -95,6 +96,7 @@ REVOKE ALL ON FUNCTION bfit_account.customer_scoped_writer_legacy_inventory(uuid
 GRANT EXECUTE ON FUNCTION bfit_account.customer_scoped_writer_legacy_inventory(uuid) TO bfit_training_linker;
 
 CREATE TABLE bfit_training_candidate.scoped_consent(account_id uuid NOT NULL REFERENCES bfit_account.identity(account_id),domain text NOT NULL CHECK(domain IN ('training','nutrition')),revision bigint NOT NULL DEFAULT 1 CHECK(revision=1),epoch bigint NOT NULL DEFAULT 1 CHECK(epoch=1),enabled boolean NOT NULL CHECK(enabled),PRIMARY KEY(account_id,domain));
+-- The first payload is unique per account and scope, and its request identity is unique within the account.
 CREATE TABLE bfit_training_candidate.scoped_initial(account_id uuid NOT NULL,domain text NOT NULL,request uuid NOT NULL,source_digest text NOT NULL CHECK(source_digest ~ '^[a-f0-9]{64}$'),checkpoint_digest text NOT NULL CHECK(checkpoint_digest ~ '^[a-f0-9]{64}$'),digest text NOT NULL CHECK(digest ~ '^[a-f0-9]{64}$'),raw text NOT NULL CHECK(octet_length(raw)<=8000000),PRIMARY KEY(account_id,domain),UNIQUE(account_id,request),FOREIGN KEY(account_id,domain) REFERENCES bfit_training_candidate.scoped_consent(account_id,domain));
 ALTER TABLE bfit_training_candidate.scoped_consent ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bfit_training_candidate.scoped_consent FORCE ROW LEVEL SECURITY;
@@ -106,11 +108,14 @@ CREATE POLICY scoped_insert ON bfit_training_candidate.scoped_consent FOR INSERT
 ALTER TABLE bfit_training_candidate.scoped_initial ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bfit_training_candidate.scoped_initial FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON bfit_training_candidate.scoped_initial FROM PUBLIC,anon,authenticated,service_role;
+-- The initial record is append-only under the linker grant; receipt readers receive SELECT only.
 GRANT SELECT,INSERT ON bfit_training_candidate.scoped_initial TO bfit_training_linker;
 GRANT SELECT ON bfit_training_candidate.scoped_initial TO bfit_customer_receipt_reader;
 CREATE POLICY scoped_read ON bfit_training_candidate.scoped_initial FOR SELECT TO bfit_training_linker,bfit_customer_receipt_reader USING (account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_initial.account_id AND i.auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
+-- Enforce scoped account and subject ownership for insertion; later lifecycle fences narrow read admission further.
 CREATE POLICY scoped_insert ON bfit_training_candidate.scoped_initial FOR INSERT TO bfit_training_linker WITH CHECK (account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_initial.account_id AND i.auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
 -- Structural SQL validation only; full semantic replay is a required upstream gate.
+-- This structural validator is not the full training semantic validator; the caller must perform upstream replay and review.
 CREATE FUNCTION bfit_account.customer_scoped_rows_valid(p_domain text,p_raw text,p_sub uuid) RETURNS boolean LANGUAGE plpgsql IMMUTABLE SET search_path TO pg_catalog AS $fn$
 DECLARE item jsonb;k text;v jsonb;keys text[]:=ARRAY[]::text[];canonical text;
 BEGIN
@@ -139,20 +144,26 @@ BEGIN
  sub:=bfit_account.customer_session_subject();IF sub IS NULL THEN RETURN hold;END IF;
  sess:=(current_setting('request.jwt.claims',true)::jsonb->>'session_id')::uuid;
  IF NOT bfit_account.customer_scoped_rows_valid(p_domain,p_raw,sub) THEN RETURN hold;END IF;
+ -- Hash the exact bytes that will be persisted and bind the confirmation to that digest.
  h:=encode(sha256(convert_to(p_raw,'UTF8')),'hex');
  IF NOT bfit_customer_state.consume_scoped_initial_confirmation(p_browser,p_ref,p_browser_epoch,p_generation,p_account,sub,sess,'scoped-initial-link',p_ir,p_cr,p_ep,p_token,p_request,p_source,h,p_domain,p_checkpoint) THEN RETURN hold;END IF;
  inv:=bfit_account.customer_scoped_writer_legacy_inventory(p_account);
+ -- Recheck the locked legacy inventory and exact account lifecycle revisions after consuming confirmation.
  IF inv->>'status' IS DISTINCT FROM 'candidate-history-empty' OR inv->>'identityRevision' IS DISTINCT FROM p_ir::text OR inv->>'consentRevision' IS DISTINCT FROM p_cr::text OR inv->>'epoch' IS DISTINCT FROM p_ep::text THEN RAISE EXCEPTION 'scoped inventory held' USING ERRCODE='40001';END IF;
  PERFORM set_config('bfit.training_subject',sub::text,true);PERFORM set_config('bfit.training_account',p_account::text,true);
+ -- Do not create a second initial record or reuse an existing request identity.
  IF EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_consent WHERE account_id=p_account AND domain=p_domain) OR EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_initial WHERE account_id=p_account AND (domain=p_domain OR request=p_request)) THEN RAISE EXCEPTION 'scoped intent held' USING ERRCODE='40001';END IF;
+ -- Create the first scoped consent and initial payload within the same transaction.
  INSERT INTO bfit_training_candidate.scoped_consent(account_id,domain,enabled) VALUES(p_account,p_domain,true);
  INSERT INTO bfit_training_candidate.scoped_initial(account_id,domain,request,source_digest,checkpoint_digest,digest,raw) VALUES(p_account,p_domain,p_request,p_source,p_checkpoint,h,p_raw);
+ -- Require exact payload, request and enabled consent readback before acknowledging the first revision.
  IF NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_initial i JOIN bfit_training_candidate.scoped_consent c USING(account_id,domain) WHERE i.account_id=p_account AND i.domain=p_domain AND i.request=p_request AND i.source_digest=p_source AND i.checkpoint_digest=p_checkpoint AND i.digest=h AND i.raw=p_raw AND c.enabled AND c.revision=1 AND c.epoch=1) THEN RAISE EXCEPTION 'scoped readback mismatch' USING ERRCODE='40001';END IF;
  PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RAISE EXCEPTION 'session changed' USING ERRCODE='40001';END IF;
  RETURN jsonb_build_object('status','committed','domain',p_domain,'revision',1,'digest',h,'releaseAdmission',false);
 END;
 $fn$;
+-- Independent receipt verification reads the retained exact write evidence; it does not recreate the initial transfer.
 CREATE FUNCTION bfit_account.customer_scoped_initial_receipt(p_account uuid,p_domain text,p_request uuid,p_source text,p_checkpoint text,p_digest text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
 DECLARE sub uuid;found_receipt boolean;hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
 BEGIN
