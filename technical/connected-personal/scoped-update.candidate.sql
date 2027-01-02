@@ -51,6 +51,7 @@ GRANT USAGE ON SCHEMA bfit_customer_state TO bfit_training_linker;
 GRANT EXECUTE ON FUNCTION bfit_customer_state.consume_scoped_update_confirmation(text,text,bigint,bigint,uuid,uuid,uuid,text,bigint,bigint,bigint,text,uuid,text,text,text,text,bigint) TO bfit_training_linker;
 COMMIT;
 BEGIN;
+-- Retain successive scoped snapshots and their base digests as immutable events, rather than replacing the initial record.
 CREATE TABLE bfit_training_candidate.scoped_event(
  account_id uuid NOT NULL, domain text NOT NULL, revision bigint NOT NULL CHECK(revision BETWEEN 2 AND 64),
  request uuid NOT NULL, source_digest text NOT NULL CHECK(source_digest ~ '^[a-f0-9]{64}$'),
@@ -62,9 +63,11 @@ CREATE TABLE bfit_training_candidate.scoped_event(
 ALTER TABLE bfit_training_candidate.scoped_event ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bfit_training_candidate.scoped_event FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON bfit_training_candidate.scoped_event FROM PUBLIC,anon,authenticated,service_role;
+-- The writer role may append events but cannot update or delete existing revisions.
 GRANT SELECT,INSERT ON bfit_training_candidate.scoped_event TO bfit_training_linker;
 GRANT SELECT ON bfit_training_candidate.scoped_event TO bfit_customer_receipt_reader;
 CREATE POLICY scoped_event_read ON bfit_training_candidate.scoped_event FOR SELECT TO bfit_training_linker,bfit_customer_receipt_reader USING(account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_event.account_id AND i.auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle IN ('active','paused')));
+-- Require active identity and exact account/subject context for every inserted event.
 CREATE POLICY scoped_event_insert ON bfit_training_candidate.scoped_event FOR INSERT TO bfit_training_linker WITH CHECK(account_id=NULLIF(current_setting('bfit.training_account',true),'')::uuid AND EXISTS(SELECT 1 FROM bfit_account.identity i WHERE i.account_id=scoped_event.account_id AND i.auth_subject=NULLIF(current_setting('bfit.training_subject',true),'')::uuid AND i.lifecycle='active'));
 CREATE FUNCTION bfit_account.customer_scoped_update(p_browser text,p_ref text,p_browser_epoch bigint,p_generation bigint,p_account uuid,p_request uuid,p_ir bigint,p_cr bigint,p_ep bigint,p_token text,p_domain text,p_source text,p_base_digest text,p_base_revision bigint,p_raw text,p_explicit boolean) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
 DECLARE sub uuid;sess uuid;h text;inv jsonb;prev bigint;prev_hash text;prev_raw text;bytes bigint;
@@ -75,28 +78,37 @@ BEGIN
  sess:=(current_setting('request.jwt.claims',true)::jsonb->>'session_id')::uuid;
  IF NOT bfit_account.customer_scoped_rows_valid(p_domain,p_raw,sub) THEN RETURN hold;END IF;
  h:=encode(sha256(convert_to(p_raw,'UTF8')),'hex');
+ -- An unchanged digest is not a new revision in this candidate.
  IF h=p_base_digest THEN RETURN hold;END IF;
+ -- Bind the one-use confirmation to the exact observed base and newly proposed digest.
  IF NOT bfit_customer_state.consume_scoped_update_confirmation(p_browser,p_ref,p_browser_epoch,p_generation,p_account,sub,sess,'scoped-update',p_ir,p_cr,p_ep,p_token,p_request,p_source,h,p_domain,p_base_digest,p_base_revision) THEN RETURN hold;END IF;
  -- Existing account lock, legacy inventory and active lifecycle check.
  inv:=bfit_account.customer_scoped_writer_legacy_inventory(p_account);
  IF inv->>'status' IS DISTINCT FROM 'candidate-history-empty' OR inv->>'identityRevision' IS DISTINCT FROM p_ir::text OR inv->>'consentRevision' IS DISTINCT FROM p_cr::text OR inv->>'epoch' IS DISTINCT FROM p_ep::text THEN RAISE EXCEPTION 'scoped update held' USING ERRCODE='40001';END IF;
  PERFORM set_config('bfit.training_subject',sub::text,true);PERFORM set_config('bfit.training_account',p_account::text,true);
  IF NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_consent WHERE account_id=p_account AND domain=p_domain AND enabled AND revision=1 AND epoch=1) THEN RAISE EXCEPTION 'scope held' USING ERRCODE='40001';END IF;
+ -- Reject request reuse across both the initial transfer and subsequent event history.
  IF EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_initial WHERE account_id=p_account AND request=p_request) OR EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_event WHERE account_id=p_account AND request=p_request) THEN RAISE EXCEPTION 'request held' USING ERRCODE='40001';END IF;
+ -- Resolve the actual latest stored revision under the existing shared account lock.
  SELECT x.rev,x.digest,x.raw INTO prev,prev_hash,prev_raw FROM (
  SELECT 1::bigint AS rev,i.digest,i.raw FROM bfit_training_candidate.scoped_initial i WHERE i.account_id=p_account AND i.domain=p_domain
  UNION ALL SELECT e.revision,e.digest,e.raw FROM bfit_training_candidate.scoped_event e WHERE e.account_id=p_account AND e.domain=p_domain) x ORDER BY x.rev DESC LIMIT 1;
+ -- Compare the observed revision and digest against the current head, including its byte integrity, before appending.
  IF NOT FOUND OR prev IS DISTINCT FROM p_base_revision OR prev_hash IS DISTINCT FROM p_base_digest OR encode(sha256(convert_to(prev_raw,'UTF8')),'hex') IS DISTINCT FROM prev_hash THEN RAISE EXCEPTION 'revision conflict' USING ERRCODE='40001';END IF;
  -- Temporary test ceilings, not production quotas. Preserve all old versions.
  SELECT coalesce(sum(octet_length(raw)),0) INTO bytes FROM bfit_training_candidate.scoped_event WHERE account_id=p_account AND domain=p_domain;
+ -- Enforce the temporary fixture storage bound without deleting earlier revisions.
  IF bytes+octet_length(p_raw)+(SELECT octet_length(raw) FROM bfit_training_candidate.scoped_initial WHERE account_id=p_account AND domain=p_domain)>16777216 THEN RAISE EXCEPTION 'capacity held' USING ERRCODE='40001';END IF;
+ -- Append exactly the next revision with its original base digest and submitted bytes.
  INSERT INTO bfit_training_candidate.scoped_event(account_id,domain,revision,request,source_digest,base_digest,digest,raw) VALUES(p_account,p_domain,prev+1,p_request,p_source,p_base_digest,h,p_raw);
+ -- Verify the exact stored event before returning an acknowledgement.
  IF NOT EXISTS(SELECT 1 FROM bfit_training_candidate.scoped_event WHERE account_id=p_account AND domain=p_domain AND revision=prev+1 AND request=p_request AND source_digest=p_source AND base_digest=p_base_digest AND digest=h AND raw=p_raw) THEN RAISE EXCEPTION 'readback held' USING ERRCODE='40001';END IF;
  PERFORM set_config('bfit.training_subject','',true);PERFORM set_config('bfit.training_account','',true);
  IF bfit_account.customer_session_subject() IS DISTINCT FROM sub THEN RAISE EXCEPTION 'session changed' USING ERRCODE='40001';END IF;
  RETURN jsonb_build_object('status','committed','domain',p_domain,'revision',prev+1,'digest',h,'releaseAdmission',false);
 END;
 $fn$;
+-- Reconcile an exact retained update through a separate read-only receipt function.
 CREATE FUNCTION bfit_account.customer_scoped_update_receipt(p_account uuid,p_domain text,p_request uuid,p_revision bigint,p_source text,p_base text,p_digest text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog AS $fn$
 DECLARE sub uuid;ok boolean;hold constant jsonb:='{"status":"review-required","releaseAdmission":false}';
 BEGIN
