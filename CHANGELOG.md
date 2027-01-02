@@ -9,6 +9,8 @@ Open Progress → Running for recent efforts, recorded time, distance and weekly
 - Record multiple tags on a run. Sprints and efforts tagged Intervals, Sprint or Fartlek stay out of average pace.
 - If prompted to update before syncing, reopen BFIT in the same browser. Keep your local data.
 
+Production: Cloudflare v58, Supabase backend v87, protocol 3. [Qualified release](https://github.com/vtrackstar/bfit-core/actions/runs/53241503774) and [production readback](https://github.com/vtrackstar/bfit-core/actions/runs/53241881690) passed; 356 files and 222 offline entries verified. The compatible reader-only v56 is the recovery floor; v55 cannot read the new tagged results. See [current state](docs/BFIT-CURRENT-STATE.md) for precise release and remaining acceptance evidence.
+
 ## January 1, 2027 — BFIT Personal and Plus v55: presentation and usability
 
 - Choose Calories, Macros, Both or Journal in the Nutrition diary. Both plans use one food diary; the display does not change stored foods or nutrient calculations. Journal hides numerical summaries; missing nutrient values remain unknown. Numeric focus is retained within the browser session; visibility uses the existing saved preference.
@@ -16,7 +18,7 @@ Open Progress → Running for recent efforts, recorded time, distance and weekly
 - Build workouts with compact preset grids, accessible plus/minus controls, wider mobile inputs, selected states and the existing Quick/Detailed options. The shared numeric controls preserve prescriptions and workout records.
 - The app and public guide distinguish future workout plans (Free and Plus) from local review of past completed workouts and eligible Plus connected history saving/comparison. Membership pricing, eligibility and Training sync requirements are unchanged.
 
-Cloudflare v55 `45f58e2c-7ac5-4a88-b77e-41359246023e` is live at 100% traffic (deployment `85084c59-01a3-486c-ac99-7fbf833edb67`). [Exact candidate browser qualification](https://github.com/vtrackstar/bfit-core/actions/runs/53229183930) passed the four focused checks at each of 320, 390, 768 and 1366 px. [Production readback](https://github.com/vtrackstar/bfit-core/actions/runs/53230461995) passed all 355 assets and 221 offline installation entries. Worker runtime, bindings and backend are unchanged. No live customer records or payments were changed. Physical-device acceptance and signed-in commercial/history acceptance are separate; neither is established by these checks.
+Cloudflare v55 `45f58e2c-7ac5-4a88-b77e-41359246023e` was live at 100% traffic at this historical checkpoint (deployment `85084c59-01a3-486c-ac99-7fbf833edb67`). [Exact candidate browser qualification](https://github.com/vtrackstar/bfit-core/actions/runs/53229183930) passed the four focused checks at each of 320, 390, 768 and 1366 px. [Production readback](https://github.com/vtrackstar/bfit-core/actions/runs/53230461995) passed all 355 assets and 221 offline installation entries. Worker runtime, bindings and backend are unchanged. No live customer records or payments were changed. Physical-device acceptance and signed-in commercial/history acceptance are separate; neither is established by these checks.
 
 ## January 1, 2027 — earlier same-day website and app improvements
 

@@ -1,3 +1,7 @@
+## January 1, 2027 — current privacy links and release continuity
+
+PR #325 published the current public privacy notice v6 ([Pages evidence](https://github.com/vtrackstar/bfit/actions/runs/53246318744)). The guide links to the current notice for general information and account deletion; the original versioned Personal privacy v5 link remains explicitly labeled for historical acceptance reference beside the unchanged Personal terms. Canonical template and generated page change together. The running guide content from #324 is already published; no duplicated feature work, comparison-table changes, pricing changes or app redeployment. App Account current-notice link and physical screenshot/accessibility acceptance remain separate follow-ups.
+
 ## January 1, 2027 — v1.1.0 guide
 
 [Qualification](https://github.com/vtrackstar/bfit-core/actions/runs/53241503774) at `9574ecdee26cca6c768f3354a005930c5d4e895d` and [hosted verification](https://github.com/vtrackstar/bfit-core/actions/runs/53241881690) passed. All 356 files matched, including 222 offline assets. The Progress card and update note describe Running. The generated guide matches the template and existing shared styles. Comparison tables and historical activation evidence remain unchanged.
